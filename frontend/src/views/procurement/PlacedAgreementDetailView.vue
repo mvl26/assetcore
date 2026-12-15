@@ -23,7 +23,7 @@ import {
   PLACED_AGREEMENT_TYPES, PLACED_END_OF_TERM, PLACED_JOINT_VENTURE_TYPE, PLACED_RESPONSIBILITIES,
   PLACED_SERVICE_VOLUME_TYPE, placedStateClass, placedStateLabel,
 } from '@/constants/labels'
-import { formatDate } from '@/utils/formatters'
+import { formatDate, formatDateTime } from '@/utils/formatters'
 import type { PlacedAgreementAssetLine } from '@/types/imm03'
 
 const props = defineProps<{ id?: string }>()
@@ -66,6 +66,7 @@ const actionReason = ref('')
 const actionError = ref('')
 const showTransfer = ref(false)
 const transferError = ref('')
+const showAccountant = ref(false)
 
 function fillForm(): void {
   const d = doc.value
@@ -158,6 +159,15 @@ async function recordVolume(period: string, used: number, note: string): Promise
   const res = await store.recordVolume(props.id as string, period, used, note)
   if (!res) { notify.fromError(store.lastApiError); return }
   notify.show({ code: MSG.UI_SAVE_SUCCESS, ctx: { entity: `khối lượng tháng ${period}` } })
+}
+
+async function confirmHandover(_d: string, _m: string, values: { asset: string; handover_value: number }[]): Promise<void> {
+  transferError.value = ''
+  const res = await store.confirmHandover(props.id as string, values)
+  if (!res) { transferError.value = store.lastApiError?.message || 'Không xác nhận được.'; return }
+  showAccountant.value = false
+  notify.show({ code: MSG.UI_SAVE_SUCCESS, ctx: { entity: 'xác nhận của kế toán' } })
+  fillForm()
 }
 
 async function transfer(date: string, minutes: string, values: { asset: string; handover_value: number }[],
@@ -296,6 +306,12 @@ v-model="form.jv_approval_file" :doctype="DT" fieldname="jv_approval_file"
           :docname="props.id || ''" label="Văn bản phê duyệt đề án liên doanh, liên kết" :disabled="!editable" />
       </div>
       <p v-if="doc?.termination_reason" class="text-sm sm:col-span-2">Lý do chấm dứt: {{ doc.termination_reason }}</p>
+      <p v-if="doc?.can_transfer_to_hospital || doc?.accountant_confirmation" class="text-sm sm:col-span-2" data-testid="pea-accountant-confirmation">
+        <template v-if="doc?.accountant_confirmation">
+          Kế toán đã xác nhận chuyển giao: {{ doc.accountant_confirmation.by_name }}<span v-if="doc.accountant_confirmation.on"> — {{ formatDateTime(doc.accountant_confirmation.on) }}</span>
+        </template>
+        <span v-else class="text-amber-700">Chưa có xác nhận của kế toán tài sản — cần xác nhận trước khi chuyển giao cho bệnh viện.</span>
+      </p>
     </section>
 
     <PlacedAgreementAssetsTab
@@ -317,6 +333,11 @@ v-if="editable && (isNew ? can('procurement.create') : can('procurement.write'))
 v-for="t in doc?.allowed_transitions || []" :key="t.action" class="btn-secondary text-sm"
         :disabled="store.saving" @click="openConfirm(t.action)">
         {{ t.action }}
+      </button>
+      <button
+v-if="doc?.can_confirm_handover" class="btn-secondary text-sm" :disabled="store.saving"
+        data-testid="pea-confirm-handover" @click="transferError = ''; showAccountant = true">
+        Kế toán xác nhận chuyển giao
       </button>
       <button v-if="doc?.can_transfer_to_hospital" class="btn-secondary text-sm" @click="transferError = ''; showTransfer = true">
         Chuyển giao cho bệnh viện
@@ -343,6 +364,10 @@ class="btn-primary text-sm" :disabled="store.saving || (needsReason(confirmActio
 
     <PlacedTransferToHospitalDialog
 v-if="showTransfer && doc" :agreement="doc.name" :lines="openLines"
-      :busy="store.saving" :error="transferError" @close="showTransfer = false" @confirm="transfer" />
+      :busy="store.saving" :error="transferError" :confirmed-values="doc.accountant_confirmation?.values ?? null"
+      @close="showTransfer = false" @confirm="transfer" />
+    <PlacedTransferToHospitalDialog
+v-if="showAccountant && doc" mode="accountant" :agreement="doc.name" :lines="openLines"
+      :busy="store.saving" :error="transferError" @close="showAccountant = false" @confirm="confirmHandover" />
   </DetailPageShell>
 </template>

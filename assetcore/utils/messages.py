@@ -389,6 +389,8 @@ class MSG:
     IMM03_PEA_TERMINATION_REASON_REQUIRED = "IMM03-PEA-TERMINATION-REASON-REQUIRED"
     IMM03_PEA_HANDOVER_REQUIRED = "IMM03-PEA-HANDOVER-REQUIRED"
     IMM03_PEA_ACCOUNTANT_CONFIRM_REQUIRED = "IMM03-PEA-ACCOUNTANT-CONFIRM-REQUIRED"
+    IMM03_PEA_HANDOVER_VALUE_MISMATCH = "IMM03-PEA-HANDOVER-VALUE-MISMATCH"
+    IMM03_PEA_HANDOVER_SELF_CONFIRM = "IMM03-PEA-HANDOVER-SELF-CONFIRM"
     IMM03_PEA_PERIOD_INVALID = "IMM03-PEA-PERIOD-INVALID"
     IMM03_PEA_VOLUME_INVALID = "IMM03-PEA-VOLUME-INVALID"
     IMM03_PEA_COMMISSIONING_AGREEMENT_REQUIRED = "IMM03-PEA-COMMISSIONING-AGREEMENT-REQUIRED"
@@ -2208,6 +2210,20 @@ MESSAGES: dict[str, MessageEntry] = {
         "title": "Cần kế toán xác nhận",
         "template": "Chuyển giao cho bệnh viện làm tăng tài sản nên cần người giữ vai trò kế toán tài sản xác nhận.",
         "action_hint": "Nhờ kế toán tài sản xác nhận chuyển giao.",
+        "severity": "warning",
+        "http_status": 403,
+    },
+    MSG.IMM03_PEA_HANDOVER_VALUE_MISMATCH: {
+        "title": "Giá trị khác với kế toán đã xác nhận",
+        "template": "Giá trị chuyển giao của thiết bị {asset} khác với giá trị kế toán tài sản đã xác nhận.",
+        "action_hint": "Dùng đúng giá trị kế toán đã xác nhận, hoặc nhờ kế toán xác nhận lại.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM03_PEA_HANDOVER_SELF_CONFIRM: {
+        "title": "Không tự xác nhận rồi tự chuyển giao",
+        "template": "Người xác nhận giá trị (kế toán) và người thực hiện chuyển giao phải là hai người khác nhau.",
+        "action_hint": "Nhờ người quản lý mua sắm khác thực hiện chuyển giao.",
         "severity": "warning",
         "http_status": 403,
     },

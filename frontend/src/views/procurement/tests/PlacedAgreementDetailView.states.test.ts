@@ -122,6 +122,27 @@ describe('/procurement/placed-agreements/:id — 4 trạng thái loại trừ', 
     expect(buttons(w)).toContain('Chuyển giao cho bệnh viện')
   })
 
+  it('(c3) kế toán: can_confirm_handover = 1 ⇒ nút xác nhận; chưa xác nhận ⇒ cảnh báo', async () => {
+    fakeStore.fetchOne.mockImplementation(async () => {
+      fakeStore.current = { ...DOC, can_transfer_to_hospital: 1, can_confirm_handover: 1, accountant_confirmation: null }
+      return fakeStore.current
+    })
+    const w = await mountView()
+    expect(buttons(w)).toContain('Kế toán xác nhận chuyển giao')
+    expect(w.find('[data-testid="pea-accountant-confirmation"]').text()).toContain('Chưa có xác nhận')
+  })
+
+  it('(c4) đã có xác nhận kế toán ⇒ hiện tên người xác nhận, ẩn nút xác nhận', async () => {
+    fakeStore.fetchOne.mockImplementation(async () => {
+      fakeStore.current = { ...DOC, can_transfer_to_hospital: 1, can_confirm_handover: 0,
+        accountant_confirmation: { by: 'kt@bv.vn', by_name: 'Nguyễn Kế Toán', on: '2026-12-01 09:00:00' } }
+      return fakeStore.current
+    })
+    const w = await mountView()
+    expect(buttons(w)).not.toContain('Kế toán xác nhận chuyển giao')
+    expect(w.find('[data-testid="pea-accountant-confirmation"]').text()).toContain('Nguyễn Kế Toán')
+  })
+
   it('(d) soạn mới ⇒ vào thẳng nội dung, không gọi nạp bản ghi, có nút Lưu', async () => {
     const w = await mountView({})
     expect(state(w)).toBe('content')

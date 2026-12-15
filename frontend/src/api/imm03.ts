@@ -170,6 +170,7 @@ export function getVendorScorecard(supplier: string, year: number, quarter: numb
 
 import type {
   PlacedAgreementListItem, PlacedAgreementDoc, PlacedEquipmentReportRow, PlacedHandoverValue,
+  PlacedAccountantConfirmation,
 } from '@/types/imm03'
 
 export interface PlacedAgreementListResult {
@@ -228,6 +229,13 @@ export function transferAgreementToHospital(
     agreement, handover_date, handover_minutes, values: JSON.stringify(values),
     accountant_confirmed: accountant_confirmed ? 1 : 0,
   })
+}
+
+/** P-07a — kế toán tài sản xác nhận giá trị chuyển giao (bước riêng trước khi chuyển giao). */
+export function confirmAgreementHandover(
+  agreement: string, values: PlacedHandoverValue[],
+): Promise<{ agreement: string; accountant_confirmation: PlacedAccountantConfirmation | null }> {
+  return frappePost(`${BASE}.confirm_agreement_handover`, { agreement, values: JSON.stringify(values) })
 }
 
 export function getPlacedEquipmentReport(

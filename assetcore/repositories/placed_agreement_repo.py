@@ -93,6 +93,15 @@ class PlacedAgreementRepo:
             "change_summary": ["like", f"%{marker}%"]}))
 
     @staticmethod
+    def latest_audit(event_type: str, ref_name: str) -> dict | None:
+        """Dòng audit mới nhất (actor, timestamp) của 1 sự kiện trên hợp đồng."""
+        rows = frappe.get_all(DT_AUDIT, filters={"ref_doctype": DT_PEA, "ref_name": ref_name,
+                                                 "event_type": event_type},
+                              fields=["actor", "timestamp", "change_summary"],
+                              order_by="creation desc", limit=1)
+        return rows[0] if rows else None
+
+    @staticmethod
     def vendor_suppliers(user: str) -> list[str]:
         """NCC mà ``user`` là kỹ thuật viên được uỷ quyền (khớp email)."""
         return sorted(set(frappe.get_all(

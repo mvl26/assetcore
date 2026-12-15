@@ -362,6 +362,38 @@ class TestAgreementLifecycle(PlacedFixture):
             svc.transition_placed_agreement(pea.name, svc.PEAAction.CLOSE_RETURNED)
         self.assertMsg(ctx, MSG.IMM03_PEA_OPEN_ASSETS)
 
+    def test_sec_only_accountant_confirms_handover(self) -> None:
+        """SEC — người có quyền mua sắm nhưng KHÔNG phải kế toán không tự xác nhận được."""
+        from assetcore.tests._helpers.inspection_fixtures import make_user
+
+        pea, assets = self.active_agreement(end_of_term_action=svc.EndOfTerm.HANDOVER)
+        vals = [{"asset": a, "handover_value": 50_000_000} for a in assets]
+        pm = make_user("pm", ["Procurement Manager"])
+        frappe.set_user(pm)
+        try:
+            self.assertEqual(svc.get_agreement(pea.name)["can_confirm_handover"], 0)
+            with self.assertRaises(ServiceError) as ctx:
+                svc.confirm_handover_by_accountant(pea.name, vals)
+            self.assertMsg(ctx, MSG.IMM03_PEA_ACCOUNTANT_CONFIRM_REQUIRED)
+        finally:
+            frappe.set_user("Administrator")
+        acc = make_user("acc", ["Asset Accountant", "Procurement Manager"])
+        frappe.set_user(acc)
+        try:
+            out = svc.confirm_handover_by_accountant(pea.name, vals)
+            self.assertEqual(out["accountant_confirmation"]["by"], acc)
+            # Người xác nhận KHÔNG tự chuyển giao (4 mắt).
+            with self.assertRaises(ServiceError) as ctx:
+                svc.transfer_to_hospital(pea.name, "2027-06-30", "/files/bb.pdf", vals)
+            self.assertMsg(ctx, MSG.IMM03_PEA_HANDOVER_SELF_CONFIRM)
+        finally:
+            frappe.set_user("Administrator")
+        # Giá trị gửi khác giá trị kế toán đã chốt ⇒ từ chối.
+        with self.assertRaises(ServiceError) as ctx:
+            svc.transfer_to_hospital(pea.name, "2027-06-30", "/files/bb.pdf",
+                                     [{"asset": assets[0], "handover_value": 1}])
+        self.assertMsg(ctx, MSG.IMM03_PEA_HANDOVER_VALUE_MISMATCH)
+
     def test_tc14_transfer_to_hospital(self) -> None:
         """TC-14 / BR-03-21: chuyển giao 200.000.000 ⇒ tài sản bệnh viện, hao mòn từ biên bản."""
         from assetcore.services.imm03_placed import assert_disposable
@@ -371,13 +403,23 @@ class TestAgreementLifecycle(PlacedFixture):
         a = assets[0]
         frappe.db.set_value("AC Asset", a, {"depreciation_method": "Straight Line",
                                             "total_depreciation_months": 60})
-        with self.assertRaises(ServiceError) as ctx:
-            svc.transfer_to_hospital(pea.name, "2027-06-30", None, [], accountant_confirmed=1)
-        self.assertMsg(ctx, MSG.IMM03_PEA_HANDOVER_REQUIRED)
+        # SEC: cờ ``accountant_confirmed`` do client gửi KHÔNG còn đủ — phải có bước kế toán.
         with self.assertRaises(ServiceError) as ctx:
             svc.transfer_to_hospital(pea.name, "2027-06-30", "/files/bb.pdf",
-                                     [{"asset": a, "handover_value": 200_000_000}])
+                                     [{"asset": a, "handover_value": 200_000_000}],
+                                     accountant_confirmed=1)
         self.assertMsg(ctx, MSG.IMM03_PEA_ACCOUNTANT_CONFIRM_REQUIRED)
+        self.assertIsNone(svc.get_agreement(pea.name)["accountant_confirmation"])
+        with self.assertRaises(ServiceError) as ctx:
+            svc.confirm_handover_by_accountant(pea.name, [])
+        self.assertMsg(ctx, MSG.IMM03_PEA_HANDOVER_REQUIRED)
+        confirmed = svc.confirm_handover_by_accountant(
+            pea.name, [{"asset": a, "handover_value": 200_000_000}])
+        self.assertEqual(confirmed["accountant_confirmation"]["by"], "Administrator")
+        self.assertEqual(confirmed["accountant_confirmation"]["values"], {a: 200_000_000})
+        with self.assertRaises(ServiceError) as ctx:
+            svc.transfer_to_hospital(pea.name, "2027-06-30", None, [])
+        self.assertMsg(ctx, MSG.IMM03_PEA_HANDOVER_REQUIRED)
         out = svc.transfer_to_hospital(pea.name, "2027-06-30", "/files/bb.pdf",
                                        [{"asset": a, "handover_value": 200_000_000}],
                                        accountant_confirmed=1)

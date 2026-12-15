@@ -1024,6 +1024,13 @@ def transfer_agreement_to_hospital(agreement: str, handover_date: str = "",
                   accountant_confirmed=accountant_confirmed)
 
 
+@frappe.whitelist(methods=["POST"])
+def confirm_agreement_handover(agreement: str, values: str = "") -> dict:
+    """P-07a — kế toán tài sản xác nhận giá trị chuyển giao từng thiết bị (BR-03-21)."""
+    return handle(svc_placed.confirm_handover_by_accountant, agreement,
+                  parse_json(values, default=[]))
+
+
 @frappe.whitelist()
 def get_placed_equipment_report(supplier: str = "", department: str = "",
                                 status: str = "") -> dict:

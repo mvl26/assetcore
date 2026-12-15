@@ -448,11 +448,19 @@ def _can_attach() -> bool:
 
 
 def attach_asset(agreement: str, asset: str, received_date: str | None = None) -> dict:
-    """P-05 — gắn tài sản có sẵn vào hợp đồng (BR-03-14, 15)."""
+    """P-05 — gắn tài sản có sẵn vào hợp đồng (BR-03-14, 15).
+
+    SEC: gắn = sửa cả hợp đồng lẫn tài sản (đổi chủ sở hữu, huỷ kỳ hao mòn) ⇒ ngoài
+    capability ghi (``_can_attach``) người gọi phải VỚI TỚI được CHÍNH hai bản ghi theo
+    phạm vi dòng (NCC / khoa) — trước đây tài sản không được kiểm quyền gì (IDOR).
+    Ghi ``AC Asset`` chỉ Super Admin có DocPerm (ghi qua service) nên ở đây kiểm ``read``.
+    """
     if not _can_attach():
         frappe.throw(frappe._("Không đủ quyền: procurement.write"), frappe.PermissionError)
     doc = _agreement_or_404(agreement)
     doc.check_permission("read")
+    if asset and frappe.db.exists(DT_ASSET, asset):
+        frappe.get_doc(DT_ASSET, asset).check_permission("read")
     return _attach(doc, asset, received_date)
 
 
@@ -657,17 +665,94 @@ def transition_placed_agreement(name: str, action: str, reason: str | None = Non
     return out
 
 
+_EV_ACCOUNTANT_CONFIRMED = "placed_agreement_handover_accountant_confirmed"
+_ACCOUNTANT_ROLES = frozenset({"Asset Accountant", "AssetCore Super Admin", "System Manager"})
+
+
+def _is_accountant(user: str | None = None) -> bool:
+    user = user or frappe.session.user
+    return user == "Administrator" or bool(set(frappe.get_roles(user)) & _ACCOUNTANT_ROLES)
+
+
+def _values_digest(values: dict[str, float]) -> str:
+    """Dấu vân tay bộ giá trị (tài sản → giá trị) để gắn xác nhận với ĐÚNG con số."""
+    import hashlib  # noqa: PLC0415
+
+    raw = "|".join(f"{a}={flt(v):.2f}" for a, v in sorted(values.items()))
+    return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+
+def accountant_confirmation(doc) -> dict | None:
+    """Xác nhận của kế toán (ghi ở bước riêng) còn hiệu lực cho hợp đồng, hoặc ``None``.
+
+    Hiệu lực khi: người xác nhận VẪN giữ vai trò kế toán, VÀ giá trị trên các dòng đang
+    dùng còn khớp dấu vân tay ghi trong audit (sửa giá trị sau xác nhận ⇒ mất hiệu lực).
+    Bằng chứng nằm trong chuỗi ``IMM Audit Trail`` (có hash), không phải cờ do client gửi.
+    """
+    row = Repo.latest_audit(_EV_ACCOUNTANT_CONFIRMED, doc.name)
+    if not row or not _is_accountant(row.actor):
+        return None
+    values = {r.asset: flt(r.handover_value) for r in _open_lines(doc)}
+    if not values or f"[values:{_values_digest(values)}]" not in (row.change_summary or ""):
+        return None
+    return {"by": row.actor, "by_name": frappe.utils.get_fullname(row.actor),
+            "on": str(row.timestamp) if row.timestamp else None, "values": values}
+
+
+def confirm_handover_by_accountant(agreement: str, values: list[dict] | None) -> dict:
+    """P-07a / BR-03-21 — KẾ TOÁN xác nhận giá trị chuyển giao từng thiết bị (4 mắt).
+
+    SEC: trước đây «kế toán đã xác nhận» chỉ là cờ ``accountant_confirmed`` do chính người
+    chuyển giao gửi kèm ⇒ ai có ``procurement.submit`` cũng tự khai được. Nay kế toán chốt
+    GIÁ TRỊ (lưu vào dòng thiết bị + dấu vân tay trong audit); bước chuyển giao dùng đúng
+    các giá trị đó.
+    """
+    doc = _agreement_or_404(agreement)
+    doc.check_permission("read")
+    if not _is_accountant():
+        nthrow(MSG.IMM03_PEA_ACCOUNTANT_CONFIRM_REQUIRED)
+    state = doc.workflow_state
+    lines = _open_lines(doc)
+    if doc.docstatus != 1 or state not in PEAState.EFFECTIVE or not lines:
+        nthrow(MSG.IMM03_PEA_ACTION_INVALID, action=PEAAction.HANDOVER, state=state or "—")
+    by_asset = {v.get("asset"): flt(v.get("handover_value")) for v in values or []}
+    lacking = [r.asset for r in lines if by_asset.get(r.asset, 0) <= 0]
+    if lacking:
+        nthrow(MSG.IMM03_PEA_HANDOVER_REQUIRED, missing="giá trị thiết bị " + ", ".join(lacking))
+    confirmed = {r.asset: by_asset[r.asset] for r in lines}
+    for r in lines:
+        Repo.set_line(r.name, {"handover_value": confirmed[r.asset]})
+    _audit(_EV_ACCOUNTANT_CONFIRMED, doc.name,
+           f"Kế toán {frappe.session.user} xác nhận giá trị chuyển giao {len(confirmed)} thiết bị, "
+           f"tổng {_fmt_num(sum(confirmed.values()))} VND [values:{_values_digest(confirmed)}]")
+    return {"agreement": doc.name,
+            "accountant_confirmation": accountant_confirmation(frappe.get_doc(DT_PEA, doc.name))}
+
+
 def transfer_to_hospital(agreement: str, handover_date: str | None, handover_minutes: str | None,
                          values: list[dict] | None, accountant_confirmed: Any = 0) -> dict:
-    """P-07 / BR-03-21 — kết thúc bằng chuyển giao thiết bị cho bệnh viện."""
+    """P-07 / BR-03-21 — kết thúc bằng chuyển giao thiết bị cho bệnh viện.
+
+    ``accountant_confirmed`` chỉ còn để tương thích chữ ký cũ — KHÔNG được tin: bắt buộc
+    có xác nhận kế toán đã ghi qua ``confirm_handover_by_accountant``.
+    """
     rbac.require("procurement.submit")
     doc = _agreement_or_404(agreement)
     state = doc.workflow_state
     if state not in PEAState.EFFECTIVE:
         nthrow(MSG.IMM03_PEA_ACTION_INVALID, action=PEAAction.HANDOVER, state=state or "—")
-    if not cint(accountant_confirmed):
+    confirmation = accountant_confirmation(doc)
+    if not confirmation:
         nthrow(MSG.IMM03_PEA_ACCOUNTANT_CONFIRM_REQUIRED)
-    by_asset = {v.get("asset"): flt(v.get("handover_value")) for v in values or []}
+    if confirmation["by"] == frappe.session.user and frappe.session.user != "Administrator":
+        nthrow(MSG.IMM03_PEA_HANDOVER_SELF_CONFIRM)
+    # Giá trị = giá trị kế toán đã chốt; client gửi khác ⇒ từ chối (không âm thầm ghi đè).
+    confirmed = confirmation["values"]
+    for v in values or []:
+        a = v.get("asset")
+        if a in confirmed and abs(flt(v.get("handover_value")) - confirmed[a]) > 0.005:
+            nthrow(MSG.IMM03_PEA_HANDOVER_VALUE_MISMATCH, asset=a)
+    by_asset = dict(confirmed)
     lines = _open_lines(doc)
     missing = []
     if not handover_date:
@@ -686,7 +771,8 @@ def transfer_to_hospital(agreement: str, handover_date: str | None, handover_min
     doc.db_set({"handover_date": hdate, "handover_minutes": handover_minutes,
                 "handover_value": sum(by_asset[r.asset] for r in lines)}, update_modified=False)
     _audit("placed_agreement_handover_confirmed", doc.name,
-           f"Kế toán xác nhận chuyển giao ({frappe.session.user}), ngày biên bản {_fmt(hdate)}")
+           f"Chuyển giao ({frappe.session.user}), kế toán xác nhận: {confirmation['by']}, "
+           f"ngày biên bản {_fmt(hdate)}")
     _apply(frappe.get_doc(DT_PEA, doc.name), PEAAction.HANDOVER)
     return {"agreement": doc.name, "assets": assets_out, "postings": []}
 
@@ -1012,6 +1098,9 @@ def get_agreement(name: str) -> dict:
     data["can_record_volume"] = 1 if effective and rbac.can("procurement.write") else 0
     data["can_transfer_to_hospital"] = 1 if (effective and _open_lines(doc)
                                              and rbac.can("procurement.submit")) else 0
+    data["accountant_confirmation"] = accountant_confirmation(doc) if effective else None
+    data["can_confirm_handover"] = 1 if (effective and _open_lines(doc) and _is_accountant()
+                                         and not data["accountant_confirmation"]) else 0
     data["warnings"] = term_warnings(doc)
     data["volume_summary"] = volume_summary(doc)
     data["days_to_end"] = date_diff(doc.end_date, nowdate()) if doc.end_date else None

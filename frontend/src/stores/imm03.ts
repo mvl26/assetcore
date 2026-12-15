@@ -227,9 +227,13 @@ export const usePlacedAgreementStore = defineStore('imm03-placed', () => {
     return _act(() => api.transferAgreementToHospital(name, date, minutes, values, confirmed), name)
   }
 
+  function confirmHandover(name: string, values: PlacedHandoverValue[]) {
+    return _act(() => api.confirmAgreementHandover(name, values), name)
+  }
+
   return {
     items, total, current, reportRows, loading, saving, error, lastApiError,
     fetchList, fetchOne, fetchReport, create, update, transition, attachAsset,
-    recordVolume, transferToHospital,
+    recordVolume, transferToHospital, confirmHandover,
   }
 })

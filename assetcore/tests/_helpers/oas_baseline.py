@@ -193,21 +193,24 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   record_agreement_volume, transfer_agreement_to_hospital (+6). parse_json: list_placed_agreements.filters ·
   create_placed_agreement.payload · update_placed_agreement.payload · transfer_agreement_to_hospital.values
   (+4). Không guest; authed ⇒ typed==total GIỮ. Dùng lại tag IMM-03 ⇒ D9-TAGS GIỮ.
+  +1 imm03 (P1 security hardening — BR-03-21 bốn mắt): POST confirm_agreement_handover (kế toán
+  xác nhận giá trị chuyển giao ở bước riêng, thay cờ accountant_confirmed client tự khai).
+  parse_json: confirm_agreement_handover.values (+1); không guest; tag IMM-03 GIỮ.
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 557
+BASELINE_TOTAL: int = 558
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
 BASELINE_GET: int = 263
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
-BASELINE_POST: int = 294
+BASELINE_POST: int = 295
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.
 BASELINE_GUEST: int = 7
 # json_param operation-param dùng parse_json (JSON-string query param).
-BASELINE_JSON_PARAM: int = 81
+BASELINE_JSON_PARAM: int = 82
 # error_responses_typed_count == total: mọi op authed có ≥1 status 4xx (401/403)
 # + guest op có 403 → typed == total (bất biến "mọi op có error contract điển hình").
 BASELINE_TYPED: int = BASELINE_TOTAL

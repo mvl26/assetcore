@@ -211,6 +211,14 @@ export interface PlacedVolumeSummary {
 
 export interface PlacedTermWarning { code: string; message: string }
 
+export interface PlacedAccountantConfirmation {
+  by: string
+  by_name: string
+  on: string | null
+  /** Giá trị kế toán đã chốt cho từng thiết bị đang dùng (tài sản → VND). */
+  values: Record<string, number>
+}
+
 export interface PlacedAgreementDoc {
   name: string
   docstatus: 0 | 1 | 2
@@ -251,6 +259,10 @@ export interface PlacedAgreementDoc {
   can_attach_asset: 0 | 1
   can_record_volume: 0 | 1
   can_transfer_to_hospital: 0 | 1
+  /** BR-03-21 — kế toán đã xác nhận chuyển giao ở bước riêng (null = chưa). */
+  accountant_confirmation?: PlacedAccountantConfirmation | null
+  /** Người xem là kế toán và hợp đồng đang hiệu lực, chưa xác nhận. */
+  can_confirm_handover?: 0 | 1
   warnings: PlacedTermWarning[]
   volume_summary: PlacedVolumeSummary
   days_to_end?: number | null
