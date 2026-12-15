@@ -13,6 +13,7 @@ import uuid
 import frappe
 
 from assetcore.tests._helpers._asset_cleanup import purge_asset
+from assetcore.tests._helpers.device_model import classification_fields
 
 PREFIX = "_TST-E2"
 RULE_REF = "TT 05/2022/TT-BYT Đ8 sửa đổi bởi TT 24/2026/TT-BYT"
@@ -64,7 +65,7 @@ def make_model(regulation: str | None) -> str:
     doc = frappe.get_doc({
         "doctype": "IMM Device Model", "naming_series": "IMM-MDL-.YYYY.-.####",
         "model_name": f"{PREFIX} Model {uid()}", "manufacturer": "Mfr E2",
-        "asset_category": _category(), "medical_device_class": "Class III",
+        "asset_category": _category(), **classification_fields("C"),
     })
     if regulation:
         doc.inspection_regulation = regulation

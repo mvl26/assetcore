@@ -17,6 +17,7 @@ import frappe
 
 from assetcore.api.imm10 import check_asset_recall
 from assetcore.tests._helpers._asset_cleanup import purge_asset
+from assetcore.tests._helpers.device_model import classification_fields
 from frappe.tests.utils import FrappeTestCase
 
 _DT_RECALL = "IMM Recall Notice"
@@ -51,9 +52,9 @@ class TestImm10Base(FrappeTestCase):
     def setUpClass(cls):
         frappe.set_user("Administrator")
         cls.model_a = _ensure_doc(
-            "IMM Device Model", {"model_name": "_Test Model IMM-10 A"}, {})
+            "IMM Device Model", {"model_name": "_Test Model IMM-10 A"}, classification_fields("B"))
         cls.model_b = _ensure_doc(
-            "IMM Device Model", {"model_name": "_Test Model IMM-10 B"}, {})
+            "IMM Device Model", {"model_name": "_Test Model IMM-10 B"}, classification_fields("B"))
         cls.asset = _ensure_doc(
             "AC Asset", {"asset_name": "_Test Asset IMM-10"}, {})
         cls.asset_no_model = _ensure_doc(

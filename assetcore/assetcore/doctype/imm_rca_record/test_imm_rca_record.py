@@ -9,6 +9,8 @@ import unittest
 import frappe
 from frappe.utils import add_days, today
 
+from assetcore.tests._helpers.device_model import classification_fields
+
 
 def _ensure_test_asset() -> str:
     """Tạo asset test (idempotent) — trả về tên."""
@@ -42,6 +44,7 @@ def _ensure_test_asset() -> str:
             "model_name": "_Test RCA Model",
             "manufacturer": "_Test Mfg",
             "asset_category": cat_name,
+            **classification_fields("B"),
         }).insert(ignore_permissions=True)
         model = model_doc.name
 
