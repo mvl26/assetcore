@@ -1382,3 +1382,275 @@ HTTP Request / Frappe Scheduler
 ### VI. Business Rules
 - [x] 12 core BRs (BR-00-01 → BR-00-12)
 - [x] Inventory BRs
+
+---
+
+# Phần P1-E5 — Chi phí vòng đời, hao mòn TT 141/2025, kê khai tài sản công và adapter kế toán ERPNext (phần tài chính IMM-00) · bổ sung 15/12/2026
+
+| Mục | Giá trị |
+|---|---|
+| Epic | **E5** — Định mức TT 10/2026, chi phí vòng đời và báo cáo tài sản công (tài liệu COO 14/12/2026 §6) + **§11.2** nối hao mòn với sổ kế toán ERPNext |
+| Mã yêu cầu | **BC-09** (chi phí vòng đời), **BC-15** (kê khai tài sản công) ở file này · **G1-01, G1-02** (định mức) ở [`../imm-01/02_Analysis_Design.md` §P1-E5](../imm-01/02_Analysis_Design.md) · đối chiếu định mức ở bước đặc tả: [`../imm-02/02_Analysis_Design.md` §P1-E5](../imm-02/02_Analysis_Design.md) |
+| Đợt | **Đợt 3** (03–05/2027) theo `docs/PLAN_trien_khai_16_yeu_cau_P1.md` §3. BC-15 (báo cáo kê khai + `IMM Report Template`) nằm ở **Đợt 5** theo cùng kế hoạch |
+| Nguồn | TT 141/2025/TT-BTC (Đ5, Phụ lục 1); NĐ 186/2025/NĐ-CP (Đ104–Đ105); TT 120/2025/TT-BTC (mẫu kê khai); NĐ98 Đ63–Đ64; tài liệu COO §6, §10.1.7, §10.3 (Q5, Q6, Q11), §11.1, §11.2, §11.3, §11.5; PLAN D1, D3 |
+| Trạng thái | **Spec đã chốt nghiệp vụ, chưa code.** 23 điểm mở ở §P1-E5.10 đã chốt 15/12/2026 theo đề xuất BA; ADR **Accepted**. Còn chờ kế toán: OQ-E5-10, OQ-E5-12 (§P1-E5.6) |
+| Ranh giới | Chỉ đặc tả; OQ-E5 đã chốt nên được code theo spec (spec-before-code đã qua). KHÔNG sửa các mục Đợt 0 đã có (§I.4a, §VI BR-00-59…64) |
+
+> **Vì sao chia E5 làm ba nơi.** PLAN ánh xạ E5 → IMM-01/02 + IMM-00 (tài chính). IMM-01 giữ **định mức** (G1-01, G1-02) vì kiểm tra định mức chạy trên `IMM Needs Request`. IMM-02 giữ **đối chiếu định mức và đơn giá tối đa ở bước đặc tả kỹ thuật**. IMM-00 giữ **mọi thứ gắn với sổ tài sản**: `AC Asset`, hao mòn, sổ chi phí, kê khai, adapter kế toán. **Bảng điểm mở OQ-E5 của cả epic nằm ở §P1-E5.10 file này** để USER chốt một lượt.
+
+## P1-E5.1 Mục tiêu và căn cứ
+
+- **BC-09:** biết **chi phí vòng đời thực tế** (TCO) của từng thiết bị, model, khoa: mua, lắp đặt, đào tạo, bảo trì, sửa chữa, phụ tùng, hiệu chuẩn, kiểm định, hợp đồng dịch vụ, năng lượng, xử lý cuối đời, trừ tiền thu thanh lý. `IMM Needs Request.tco_5y` hiện chỉ là số ước tính, chưa có số thực tế để so (COO §6.1; W-Procurement §6.4–6.7, W-IMM25 §8).
+- **BC-15:** báo cáo **kê khai, tình hình quản lý sử dụng tài sản công** theo NĐ186 và mẫu TT 120/2025/TT-BTC, xuất file nhập CSDL quốc gia về tài sản công; công khai theo NĐ186 Đ104–Đ105. Chỉ áp dụng khi bệnh viện là đơn vị công lập (COO Q6, §11.5).
+- **Hao mòn theo TT 141/2025/TT-BTC:** mỗi TSCĐ là một đối tượng ghi sổ (Đ5); thời gian sử dụng và tỷ lệ hao mòn theo Phụ lục 1. Code hiện **không dẫn chiếu văn bản nào**, luật nằm tự do trên `AC Asset Category` (COO §6.4 quy tắc 8).
+- **§11.2 (Q11 "có nối"), theo D1:** AssetCore vẫn tính hao mòn; mọi phát sinh có giá trị đi sang sổ cái ERPNext bằng **Journal Entry nháp** để kế toán soát và submit. Adapter **tuỳ chọn**: chỉ bật khi có ERPNext và hồ sơ bệnh viện có `company` cùng ánh xạ tài khoản. Không bật thì E1–E8 vẫn chạy đủ.
+
+## P1-E5.2 Tác nhân (role theo D3, §I.4a)
+
+| Persona (COO) | Role thực thi | Việc làm với phần tài chính E5 |
+|---|---|---|
+| Kế toán tài sản | `Asset Accountant` (gán trực tiếp) | Khai báo `IMM Wear Rate Rule`, `IMM Accounting Mapping`; nhập chi phí năng lượng, vận hành theo kỳ; xem/xuất BC-09, BC-15; soát, submit Journal Entry trên ERPNext; xem báo cáo đối chiếu |
+| Trưởng phòng VT-TTBYT (HTM Manager) | Role Profile "Trưởng phòng VT-TTBYT" (`Norm Manager` + các Manager miền vận hành) | Xem TCO, cảnh báo chi phí sửa chữa vượt ngưỡng, quyết định đề xuất thanh lý (nối E4) |
+| Kỹ sư thiết bị (Biomed) | Role Profile "Kỹ thuật viên" / "Trưởng xưởng kỹ thuật" (`PM User`, `Repair User`, `Calibration User`) | Nhập chi phí trên phiếu PM, sửa chữa, hiệu chuẩn (trường mới) |
+| Quản trị AssetCore | `AssetCore Super Admin` | Bật adapter, chạy bước tạo custom field ERPNext, khai báo `IMM Legal Parameter` |
+| Hệ thống (scheduler) | `Administrator` | Chạy hao mòn, sinh Journal Entry, tính TCO hằng tháng |
+
+## P1-E5.3 Thay đổi dữ liệu (nghiệp vụ; kỹ thuật ở 04 §P1-E5)
+
+**a) `IMM Asset Cost Entry` — sổ chi phí vòng đời (DocType mới, không submittable, chỉ service ghi)**
+
+| Fieldname | Kiểu | Ghi chú |
+|---|---|---|
+| `asset` | Link `AC Asset` | Bắt buộc |
+| `posting_date` | Date | Ngày của chứng từ nguồn (ngày hoàn thành phiếu, ngày nghiệm thu…) |
+| `cost_type` | Select | Nguyên văn COO §6.3c: `Mua sắm`, `Lắp đặt, vận chuyển`, `Đào tạo`, `Bảo trì dự phòng`, `Sửa chữa`, `Phụ tùng, vật tư`, `Hiệu chuẩn`, `Kiểm định`, `Hợp đồng dịch vụ`, `Năng lượng, vận hành`, `Xử lý cuối đời`, `Thu từ thanh lý` (số âm) |
+| `amount` | Currency | ≠ 0; âm chỉ với `Thu từ thanh lý` |
+| `source_doctype`, `source_name` | Link DocType / Dynamic Link | `Asset Commissioning`, `PM Work Order`, `Asset Repair`, `IMM Asset Calibration`, `IMM Asset Inspection` (E2), `Service Contract`, `Asset Decommission` (E4), `IMM Asset Cost Entry` (dòng nhập tay) |
+| `funding_source` | Select | Cùng danh sách `IMM Needs Request.funding_source` (`NSNN`, `Tài trợ`, `Xã hội hoá`, `BHYT`, `Khác`) |
+| `department` | Link `AC Department` | Chụp từ tài sản tại `posting_date` (báo cáo theo khoa không lệch khi tài sản điều chuyển sau đó) |
+| `device_model` | Link `IMM Device Model` | Chụp từ tài sản |
+| `parts_component` | Currency | Phần phụ tùng nằm trong `amount` (chỉ để phân tích; xem BR-00-68) |
+| `status` | Select | `Active`, `Cancelled` |
+| `cancelled_on`, `cancel_reason` | Datetime / Small Text | Khi chứng từ nguồn bị cancel |
+| `is_manual` | Check | Chỉ dòng `Năng lượng, vận hành` |
+| `period_from`, `period_to` | Date | Bắt buộc với dòng nhập tay theo kỳ |
+
+**b) Trường chi phí trên chứng từ nguồn** (trường mới, đều nhập trước khi hoàn thành phiếu)
+
+| DocType | Trường mới | Ghi chú |
+|---|---|---|
+| `PM Work Order` | `labor_cost`, `parts_cost`, `external_service_cost` (Currency), `total_cost` (Currency, Read Only = tổng ba trường), `cost_bearer` (Select: `Bệnh viện`, `Nhà cung cấp`, `Theo hợp đồng dịch vụ`) | Hiện không có trường chi phí nào |
+| `Asset Repair` | `labor_cost`, `external_service_cost` (Currency), `total_repair_cost` (Currency, Read Only = `total_parts_cost` + 2 trường), `cost_bearer` (Select như trên; mặc định `Nhà cung cấp` khi `is_warranty_claim = 1`) | Hiện chỉ có `total_parts_cost` |
+| `IMM Asset Calibration` | `calibration_cost` (Currency), `cost_bearer` | Hiện không có |
+| `IMM Asset Inspection` (E2) | `inspection_cost` (Currency), `cost_bearer` | Phụ thuộc E2 (IMM-11) tạo DocType |
+| `Asset Decommission` (E4) | `disposal_cost`, `proceeds_amount` (đã có trong thiết kế E4 COO §5.3b) | Phụ thuộc E4 (IMM-14) |
+
+**c) Bổ sung `AC Asset` để kê khai** (COO §6.3d; dùng chung với `ownership` của E6b)
+
+| Fieldname | Kiểu | Ghi chú |
+|---|---|---|
+| `asset_origin` | Select | `Mua sắm`, `Điều chuyển đến`, `Tài trợ, viện trợ, tặng cho`, `Phát hiện thừa khi kiểm kê`, `Thiết bị đặt, mượn (không phải tài sản đơn vị)` (nguyên văn COO) + giá trị đề xuất `Chuyển giao khi hết hợp đồng đặt, thuê` (OQ-E6b-05) |
+| `is_public_asset` | Check, Read Only | = `public_asset_rules_apply` của hồ sơ bệnh viện ∧ `ownership = Sở hữu của bệnh viện` (OQ-E5-22) |
+| `funding_source` | Select | Nguồn vốn hình thành tài sản; mặc định từ `IMM Procurement Decision.funding_source` khi mint (OQ-E5-16) |
+| `national_db_code` | Data | Mã tài sản trên CSDL quốc gia về tài sản công |
+| `national_db_synced_on` | Date | Ngày đồng bộ gần nhất |
+| `wear_rate_rule` | Link `IMM Wear Rate Rule` | Fetch từ `AC Asset Category.wear_rate_rule`; sửa được bởi `Asset Accountant` kèm lý do |
+| `useful_life_years` | Int | **Đã có** (`ac_asset.json:236`); nay lấy từ `wear_rate_rule` thay vì `total_months // 12` (`services/imm04.py:786-788`) |
+| `annual_wear_rate` | Percent, Read Only | Fetch từ `wear_rate_rule` |
+
+**d) Cấu hình hao mòn `IMM Wear Rate Rule`** (bảng cấu hình pháp lý theo mẫu `services/shared/legal_config.py`)
+
+`rule_code` (Data, unique), `asset_class_name` (Data: tên nhóm/loại TSCĐ theo Phụ lục 1), `applies_to_regime` (Select như `IMM Hospital Profile.accounting_regime`), `useful_life_years` (Int), `annual_wear_rate` (Percent; mặc định = 100 / `useful_life_years`, sửa được theo đúng Phụ lục), `legal_reference` (mặc định "TT 141/2025/TT-BTC, Phụ lục 1"), `effective_from`, `effective_to`. `AC Asset Category` thêm `wear_rate_rule` (Link). **Số năm và tỷ lệ do kế toán nhập từ văn bản gốc**, BA không điền sẵn (OQ-E5-10).
+
+**e) Bổ sung `IMM Hospital Profile`** (thêm mục mới, KHÔNG sửa mục Đợt 0 §II.1.5a/§II.4a)
+
+| Fieldname | Kiểu | Ghi chú |
+|---|---|---|
+| `wear_posting_frequency` | Select | `Tháng`, `Năm`; mặc định theo `accounting_regime` (COO §11.1) |
+| `pause_wear_when_out_of_service` | Check | OQ-E5-12 đã chốt: mặc định tắt với chế độ TT 24/2024, bật với chế độ khác (kế toán xác nhận trước UAT) |
+| `norm_check_enabled` | Check | Mặc định = `public_asset_rules_apply` (OQ-E5-03; dùng ở IMM-01) |
+| `report_deadlines` | Table | Tên báo cáo, `IMM Report Template`, hạn nộp (ngày/tháng), nơi nhận (COO §11.1; dùng ở BC-15, Đợt 5) |
+| `erpnext_posting_enabled` | Check | Công tắc thủ công cho adapter, ngoài điều kiện tự động của D1 |
+
+**f) Tham số pháp lý chung `IMM Legal Parameter`** (OQ-E5-20, đã chốt): `param_code` (unique theo hiệu lực), `value` (Data), `value_type` (Select: `Số`, `Phần trăm`, `Ngày`, `Số ngày`), `legal_reference`, `effective_from`, `effective_to`, `description`. Dòng khởi tạo (fixture) cho E5/E6b:
+
+| `param_code` | Giá trị khởi tạo | Văn bản |
+|---|---|---|
+| `REPAIR_COST_RATIO_ALERT_PCT` | 30 | NĐ186 Đ28–Đ31 (căn cứ thanh lý khi chi phí sửa > 30% nguyên giá, COO §5.1), COO §6.6 |
+| `REPAIR_COST_ALERT_WINDOW_MONTHS` | 12 | COO §6.6 |
+| `NORM_DEFAULT_VALIDITY_YEARS` | 3 | TT 10/2026/TT-BYT (nhu cầu dự kiến 3 năm), COO §6.3a |
+| `NORM_EXPIRY_REMINDER_DAYS` | 90 | COO §6.6 |
+| `SERVICE_VOLUME_CONTRACT_MAX_YEARS` | 5 | Luật Đấu thầu 60/2026/QH16 Đ35 (E6b) |
+| `BIDDING_LAW_60_2026_EFFECTIVE` | 2027-03-01 | Luật Đấu thầu 60/2026/QH16 (E6b) |
+| `PLACED_AGREEMENT_REMINDER_DAYS` | 90,30 | COO §7.5 (E6b) |
+
+**g) Adapter kế toán (§11.2, D1)** — chỉ có ý nghĩa khi ERPNext có cài
+
+- `IMM Accounting Mapping` (cấu hình): `company` (Data), `accounting_regime`, `asset_category` (Link `AC Asset Category`), `funding_source` (Select; trống = mọi nguồn), `asset_account`, `accumulated_wear_account`, `wear_expense_account`, `offset_account_on_increase`, `donation_offset_account`, `disposal_loss_account`, `disposal_income_account`, `proceeds_payable_account` (đều Data, kiểm tra tồn tại trong `Account` của ERPNext khi lưu nếu ERPNext có cài), `is_active`. Code không chứa số tài khoản (COO §11.2b).
+- `IMM Accounting Posting` (hàng đợi, chỉ service ghi): `event_type` (Select: `Ghi tăng`, `Hao mòn`, `Ghi giảm`, `Thu thanh lý`, `Điều chỉnh kiểm kê`), `source_doctype`, `source_name`, `period` (Data `YYYY-MM` hoặc `YYYY`), `amount`, `company`, `journal_entry` (Data), `status` (`Pending`, `Drafted`, `Submitted`, `Cancelled`, `Skipped`, `Failed`), `message`.
+- Ánh xạ danh mục (COO §11.2a): `AC Supplier.erpnext_supplier` (Data), `AC Purchase.purchase_invoice` (Data), `AC Department.cost_center` (Data), Accounting Dimension "Nguồn kinh phí" trên ERPNext (adapter tạo nếu chưa có).
+- Custom field trên ERPNext `Journal Entry`: `assetcore_ref_doctype`, `assetcore_ref_name` (OQ-E5-18).
+
+## P1-E5.4 Quy tắc nghiệp vụ
+
+| Mã | Quy tắc | Nguồn |
+|---|---|---|
+| **BR-00-65** | `IMM Asset Cost Entry` chỉ do service ghi khi **hoàn thành/submit** chứng từ nguồn (bảng nguồn ở 04 §P1-E5.3). Không cho tạo, sửa, xoá tay qua Desk hoặc REST, trừ dòng `Năng lượng, vận hành` (`is_manual = 1`) do `Asset Accountant` nhập theo kỳ. | COO §6.4 quy tắc 6 |
+| **BR-00-66** | Chứng từ nguồn bị cancel → mọi dòng `Active` của nó chuyển `Cancelled` (ghi `cancelled_on`, `cancel_reason`, audit). Không xoá dòng. Báo cáo chỉ cộng dòng `Active`. Amend chứng từ nguồn sinh dòng mới cho bản amend. | COO §6.4 quy tắc 6, §6.8 tiêu chí 3; ADR-IMM00-E5-01 |
+| **BR-00-67** | Một chứng từ nguồn sinh **tối đa một dòng cho mỗi `cost_type`** (idempotent theo khoá `source_doctype + source_name + cost_type`). Gọi lại không nhân đôi. | Tránh đếm trùng (TCO) |
+| **BR-00-68** | `Asset Repair` sinh **một** dòng `Sửa chữa` với `amount = total_repair_cost` (đã gồm phụ tùng), `parts_component = total_parts_cost`. `PM Work Order` sinh một dòng `Bảo trì dự phòng` với `amount = total_cost`. Cột `Phụ tùng, vật tư` dành cho xuất kho phụ tùng không gắn phiếu (OQ-E5-08). | COO §6.8 tiêu chí 3 |
+| **BR-00-69** | Không sinh dòng chi phí khi `amount = 0` hoặc `cost_bearer ≠ Bệnh viện`. Thiết bị đặt có `maintenance_responsibility = Nhà cung cấp` mặc định `cost_bearer = Nhà cung cấp` (E6b BR-03-20). | COO §7.4 quy tắc 6 |
+| **BR-00-70** | Dòng `Mua sắm` sinh khi mint `AC Asset` từ `Asset Commissioning`, `amount = gross_purchase_amount`, nguồn = `Asset Commissioning` (không sinh từ `AC Purchase` để không đếm hai lần; OQ-E5-07). Thiết bị đặt, mượn (`ownership` bên thứ ba) không có dòng `Mua sắm`. | COO §6.3c; BR-04-11b |
+| **BR-00-71** | `is_public_asset` là trường tính, chỉ đọc: = `public_asset_rules_apply` ∧ `ownership = Sở hữu của bệnh viện`. Tính lại khi đổi hồ sơ bệnh viện (job nền) hoặc đổi `ownership`. | COO §6.4 quy tắc 7, §7.4 quy tắc 5 |
+| **BR-00-72** | **Hao mòn theo TT 141/2025** áp dụng khi `accounting_regime = TT 24/2024/TT-BTC`: phương pháp đường thẳng; `total_depreciation_months = useful_life_years × 12` lấy từ `wear_rate_rule` còn hiệu lực ở ngày nghiệm thu; giá trị thu hồi = 0 (OQ-E5-13); số hao mòn năm = nguyên giá × `annual_wear_rate`. Thiếu `wear_rate_rule` → **không sinh lịch**, tài sản vào danh sách "Chưa cấu hình hao mòn" (không bịa số). Chế độ khác giữ luật trên `AC Asset Category` như hiện nay (OQ-E5-14). | TT 141/2025 Đ5, Phụ lục 1; COO §6.4 quy tắc 8 |
+| **BR-00-73** | Mốc bắt đầu hao mòn = **ngày nghiệm thu** (`Asset Commissioning.commissioning_date`, COO Q2). Bỏ fallback `nowdate()` (`ac_asset.py:128`): thiếu cả `in_service_date`, `commissioning_date`, `purchase_date` thì không sinh lịch và cảnh báo (đóng hẳn L-06). Kỳ đầu tính theo tháng từ tháng nghiệm thu (OQ-E5-11). | COO Q2; audit L-06 |
+| **BR-00-74** | Kỳ ghi sổ theo `IMM Hospital Profile.wear_posting_frequency`: `Năm` → mỗi năm một kỳ ghi vào tháng 12 (số = tổng 12 tháng); `Tháng` → mỗi tháng một kỳ. Lịch chi tiết vẫn sinh theo tháng để tính đúng khi tăng/giảm giữa năm. | COO §11.1, §11.2c |
+| **BR-00-75** | Không tính hao mòn cho: thiết bị `ownership` bên thứ ba (E6b BR-03-15), thiết bị `Decommissioned` (từ tháng sau tháng hoàn tất, COO §5.4 quy tắc 8). Thiết bị `Out of Service`: theo cờ `pause_wear_when_out_of_service` (OQ-E5-12). | COO §7.4 quy tắc 5, §5.4 quy tắc 8 |
+| **BR-00-76** | Đổi `wear_rate_rule` (hoặc luật) của tài sản đã chạy hao mòn: chỉ sinh lại các kỳ `Pending`, giữ kỳ `Executed`; ghi `IMM Audit Trail` (giá trị cũ → mới, người sửa, lý do bắt buộc). | Toàn vẹn sổ (OQ-E5-15) |
+| **BR-00-77** | Cảnh báo hằng tháng: tổng dòng `Sửa chữa` + `Phụ tùng, vật tư` trong `REPAIR_COST_ALERT_WINDOW_MONTHS` tháng > `REPAIR_COST_RATIO_ALERT_PCT`% nguyên giá → thông báo HTM Manager, gợi ý lập hồ sơ thanh lý (nối E4). Ngưỡng đọc từ `IMM Legal Parameter`, không viết cứng. | COO §6.6; NĐ186 Đ28–Đ31 (COO §5.1) |
+| **BR-00-78** | **Adapter kế toán chỉ bật khi đủ cả bốn điều kiện** (D1): `"erpnext" in frappe.get_installed_apps()`; hồ sơ bệnh viện có `company` và `Company` đó tồn tại; `erpnext_posting_enabled = 1`; có `IMM Accounting Mapping` đang hoạt động khớp `asset_category` (+ `funding_source`). Thiếu một điều kiện → chứng từ AssetCore vẫn hoàn tất, posting `Skipped` kèm lý do, thông báo `Asset Accountant` (không tạo bút toán thiếu tài khoản). | PLAN D1; COO §11.2e tiêu chí 3 |
+| **BR-00-79** | Journal Entry luôn tạo ở **Draft**, gắn `assetcore_ref_doctype/name` + `user_remark`, mỗi dòng có Cost Center của khoa (`AC Department.cost_center`) và chiều "Nguồn kinh phí". Kế toán submit trên ERPNext. | COO §11.2d quy tắc 1, §11.2e tiêu chí 1 |
+| **BR-00-80** | Chứng từ AssetCore bị cancel → JE tương ứng: còn Draft thì xoá; đã submit thì cancel. Posting chuyển `Cancelled`. | COO §11.2d quy tắc 2 |
+| **BR-00-81** | Thiết bị đặt, mượn, thuê (E6b) không sinh bút toán nguyên giá, hao mòn. | COO §11.2d quy tắc 3 |
+| **BR-00-82** | Khi adapter bật: không chạy hao mòn kỳ mới cho một `company` khi kỳ trước còn posting `Hao mòn` ở `Drafted` (JE chưa submit). Cron ghi lý do, thông báo kế toán; chạy lại khi đã submit. | COO §11.2d quy tắc 4 |
+| **BR-00-83** | Tổng các dòng bút toán hao mòn của một kỳ = tổng hao mòn AssetCore đã thực thi trong kỳ đó (theo company). Lệch → posting `Failed`, không tạo JE. | COO §11.2e tiêu chí 2 |
+| **BR-00-84** | Báo cáo đối chiếu hằng tháng: tổng nguyên giá, hao mòn luỹ kế AssetCore so với số dư các TK ánh xạ trên ERPNext, theo company và nguồn vốn; lệch → thông báo `Asset Accountant`. | COO §11.2d quy tắc 5 |
+| **BR-00-85** | Báo cáo kê khai tài sản công (BC-15) chỉ hiện khi `public_asset_rules_apply = 1`; chỉ lấy tài sản `is_public_asset = 1`; cột theo `IMM Report Template` còn hiệu lực (COO §11.3); hao mòn lấy từ sổ hao mòn đã chạy. | COO §6.4 quy tắc 7–8, §11.5, Q6 |
+| **BR-00-86** | Mọi DocType mới của phần này ghi `IMM Audit Trail` khi tạo, đổi trạng thái, cancel; DocType cấu hình (`IMM Wear Rate Rule`, `IMM Accounting Mapping`, `IMM Legal Parameter`) dùng `legal_config.validate_legal_config` (không chồng hiệu lực). | COO §10.1.4, §10.1.6 |
+| **BR-00-87** | Không dùng DocType của E5 khi hồ sơ bệnh viện chưa hoàn chỉnh (`hospital_profile.require_complete_profile`). | COO §11.1 đoạn cuối |
+
+## P1-E5.5 Luồng chính (To-Be)
+
+```mermaid
+flowchart LR
+    subgraph Nguon[Chứng từ nguồn]
+      C[Asset Commissioning<br/>mint AC Asset] 
+      P[PM Work Order submit]
+      R[Asset Repair submit]
+      K[IMM Asset Calibration submit]
+    end
+    C -->|Mua sắm| E[(IMM Asset Cost Entry)]
+    P -->|Bảo trì dự phòng| E
+    R -->|Sửa chữa| E
+    K -->|Hiệu chuẩn| E
+    E --> TCO[BC-09 Chi phí vòng đời]
+    C --> S[Sinh lịch hao mòn<br/>theo IMM Wear Rate Rule]
+    S --> H[run_due_depreciation<br/>theo wear_posting_frequency]
+    H --> KK[BC-15 kê khai, Đợt 5]
+    C -. adapter bật .-> Q[(IMM Accounting Posting)]
+    H -. adapter bật .-> Q
+    Q -->|Journal Entry Draft| ERP[ERPNext GL]
+    ERP --> DC[Báo cáo đối chiếu hằng tháng]
+```
+
+## P1-E5.6 Phụ thuộc chéo
+
+| Bên | Phụ thuộc | Ghi chú |
+|---|---|---|
+| **Hospital Profile (Đợt 0)** | `public_asset_rules_apply`, `accounting_regime`, `company`, `holidays` đã có; E5 thêm 5 trường (§P1-E5.3e) | `services/hospital_profile.py` |
+| **E1** (IMM-05/08) | Không chặn E5. `byt_device_class` dùng làm cột lọc báo cáo TCO | — |
+| **E2** (IMM-11) | `IMM Asset Inspection.inspection_cost` → dòng `Kiểm định` | Làm cùng Đợt 3; E2 chưa xong thì bỏ nguồn này |
+| **E4** (IMM-14, Đợt 4) | `disposal_cost`, `proceeds_amount` → dòng `Xử lý cuối đời`, `Thu từ thanh lý`; ghi giảm sổ và bút toán ghi giảm/thu thanh lý; BR-00-77 gợi ý thanh lý | E5 chỉ định nghĩa điểm nối; E4 gọi `cost_ledger.record` và `accounting.post_disposal` |
+| **E3** (IMM-05, Đợt 5) | Bút toán điều chỉnh sau kiểm kê | Điểm nối `accounting.post_stocktake_adjustment` |
+| **E6b** (IMM-03, Đợt 2) | `ownership`; loại khỏi hao mòn, kê khai, bút toán, định mức | Làm trước E5; E5 đọc trường |
+| **E7** (IMM-04) | `asset_origin = Tài trợ…`; bút toán đối ứng TK nguồn tài trợ (`donation_offset_account`) | — |
+| **IMM-01** | `norm_check_enabled`; `funding_source` | §P1-E5 IMM-01 |
+| **IMM-04** | mint `AC Asset` (`services/imm04.py:759`) phải ghi `funding_source`, `wear_rate_rule`, `asset_origin`, gọi cost ledger + posting | Sửa trong Đợt 3 (ngoài thư mục spec này: cần một dòng dẫn chiếu ở spec IMM-04) |
+| **Kế toán bệnh viện (chờ người ngoài, sau khi đã chốt)** | OQ-E5-10: nhập số năm sử dụng và tỷ lệ hao mòn TTBYT theo TT 141/2025 Phụ lục 1 vào `IMM Wear Rate Rule` **trước UAT** | Rủi ro: thiếu dữ liệu thì BR-00-72 không sinh lịch hao mòn cho chế độ TT 24/2024 |
+| **Kế toán bệnh viện (chờ xác nhận)** | OQ-E5-12: xác nhận mặc định cờ `pause_wear_when_out_of_service` (tắt với TT 24/2024 — vẫn tính hao mòn khi Out of Service) | Rủi ro: nếu kế toán không đồng ý, chỉ đổi giá trị mặc định của cờ, không đổi code |
+
+## P1-E5.7 ADR (Accepted 15/12/2026)
+
+### ADR-IMM00-E5-01: Sổ chi phí là bảng dẫn xuất do service ghi, cancel là đánh dấu
+- **Status**: Accepted (USER chốt 15/12/2026) · **Date**: 2026-12-15
+- **Context**: TCO phải truy về chứng từ gốc (CLAUDE.md §5 "Dashboard phải truy về source") và tiêu chí COO §6.8 yêu cầu cancel `Asset Repair` thì báo cáo giảm lại.
+- **Decision**: `IMM Asset Cost Entry` chỉ được ghi qua `services/cost_ledger.py` từ hook submit/cancel của chứng từ nguồn; cancel chuyển `status = Cancelled`, không xoá, không ghi dòng âm đối ứng. Báo cáo cộng `Active`.
+- **Alternatives**: (1) Tính TCO trực tiếp bằng truy vấn trên các chứng từ — loại vì mỗi chứng từ một cấu trúc, khó thêm nguồn mới (E2, E4) và không có chỗ cho chi phí năng lượng nhập tay. (2) Dòng âm đối ứng khi cancel — loại vì báo cáo phải lọc cặp, dễ sai khi amend.
+- **Consequences**: Cần hook ở 5–7 DocType nguồn; một patch dựng sổ cho chứng từ đã submit trước đó (tuỳ chọn, OQ-E5-06).
+
+### ADR-IMM00-E5-02: Hao mòn TT 141/2025 là dữ liệu cấu hình, chọn theo chế độ kế toán
+- **Status**: Accepted (USER chốt 15/12/2026) · **Date**: 2026-12-15
+- **Context**: Luật khấu hao đang nằm tự do trên `AC Asset Category` (`ac_asset_category.json:90-118`), không có số năm theo văn bản, không dẫn chiếu. TT 141/2025 thay TT 23/2023 từ năm tài chính 2026; sau này có thể đổi tiếp.
+- **Decision**: Thêm `IMM Wear Rate Rule` (legal_config, `effective_from/to`, `applies_to_regime`); `AC Asset Category.wear_rate_rule` trỏ vào. Bệnh viện chế độ TT 24/2024 dùng luật này (BR-00-72); chế độ khác giữ luật Category. Kỳ ghi sổ theo `wear_posting_frequency`.
+- **Alternatives**: Viết bảng Phụ lục 1 vào code — loại (COO §1 lưu ý cho dev, §10.3).
+- **Consequences**: `generate_schedule` (`services/depreciation.py:294`) phải đọc luật hiệu lực; cần patch gán `wear_rate_rule` cho Category đã có (để trống, kế toán gán); FE màn Category thêm ô chọn.
+
+### ADR-IMM00-E5-03: Adapter ERPNext qua hàng đợi `IMM Accounting Posting`, không phụ thuộc cứng
+- **Status**: Accepted (USER chốt 15/12/2026) · **Date**: 2026-12-15
+- **Context**: D1 chốt adapter tuỳ chọn. App không có `Company`, `Cost Center`, `Journal Entry` (PLAN H2); `IMM Hospital Profile.company` đã là Data vì Link Company làm hỏng site không ERPNext (ghi chú S3). `Journal Entry Account.reference_type` của ERPNext chỉ nhận DocType ERPNext.
+- **Decision**: Mọi phát sinh ghi một dòng `IMM Accounting Posting` (idempotent theo `event_type + source + period`); worker `services/accounting/erpnext_adapter.py` đọc hàng đợi, tạo JE Draft, cập nhật trạng thái. Mọi trường trỏ sang ERPNext là **Data** có kiểm tra tồn tại khi chạy. Liên kết ngược bằng custom field `assetcore_ref_doctype/name` trên JE, tạo bằng `setup` khi ERPNext có cài (mẫu `setup/install.py:613`).
+- **Alternatives**: (1) Gọi ERPNext đồng bộ trong hook submit — loại vì lỗi kế toán sẽ chặn nghiệp vụ thiết bị (trái COO §11.2e tiêu chí 3). (2) Dùng DocType `Asset` của ERPNext — loại (COO §11.2 nguyên tắc: hai nơi tính khấu hao).
+- **Consequences**: Có chỗ hiển thị "bút toán bị bỏ qua vì thiếu ánh xạ"; báo cáo đối chiếu đọc được trạng thái. Test chạy được cả trên site không ERPNext (adapter tắt).
+
+### ADR-IMM00-E5-04: Một bảng tham số pháp lý chung `IMM Legal Parameter`
+- **Status**: Accepted (USER chốt 15/12/2026) · **Date**: 2026-12-15
+- **Context**: E5 và E6b có 7 ngưỡng đơn lẻ (30%, 12 tháng, 3 năm, 90 ngày, 5 năm, 01/03/2027, 90/30 ngày) không đáng một DocType riêng mỗi cái; PLAN §4 yêu cầu "mọi ngưỡng pháp lý nằm trong bảng cấu hình".
+- **Decision**: Một DocType cấu hình theo mẫu legal_config, đọc qua helper `legal_config.get_parameter(code, on_date)`; fixture các dòng ở §P1-E5.3f.
+- **Alternatives**: Đặt trường trên `IMM Hospital Profile` — loại vì ngưỡng là của văn bản, không của bệnh viện, và cần `effective_from/to`.
+- **Consequences**: E4 có thể dùng chung (ví dụ mốc 10/50/500 triệu của NĐ186 Đ31) — cần phiên E4 đồng ý (OQ-E5-20).
+
+## P1-E5.8 Hiện trạng L-03…L-07 (audit 17/06/2026, `docs/audit/BaoCao_RaSoat_AssetCore_17062026.html:214-218`)
+
+PLAN §1.2 ghi "L-03…L-07 vẫn còn mở". Đọc code nhánh `feature/p1-foundation` ngày 15/12/2026 thì **cả năm lỗi đã có bản sửa và test**; phần còn lại của E5 là xác nhận trên staging và đóng dứt điểm L-06.
+
+| Mã | Lỗi audit | Bản sửa trong code | Test có sẵn | Còn phải làm trong E5 |
+|---|---|---|---|---|
+| L-03 | "Sinh lịch khấu hao" treo UI | Trần `_MAX_SCHEDULE_PERIODS = 240` + raise sớm (`services/depreciation.py:291`, `:352-358`); raise rõ khi nguyên giá = 0 (`:324-330`) | `tests/depreciation/test_depreciation_l03_no_hang.py` | Chạy lại kịch bản audit trên staging; chuyển cột "Trạng thái" báo cáo audit sang "Đã sửa" |
+| L-04 | "Giá trị còn lại" = 0 với tài sản mới | `effective_book_value` (`services/depreciation.py:170-199`) | `tests/depreciation/test_depreciation.py:459` | Như trên |
+| L-05 | Tài sản mới bị gắn "Hết khấu hao" | `is_fully_depreciated` dùng `effective_book_value` (`:202-223`) | `test_depreciation.py:388` | Như trên |
+| L-06 | Ngày bắt đầu = ngày tạo bản ghi | `ACAsset.before_save` ưu tiên `in_service_date → commissioning_date → purchase_date` (`ac_asset.py:120-129`) | (chưa thấy test riêng L-06) | **Còn fallback `nowdate()`** ở `ac_asset.py:128` → BR-00-73 bỏ fallback; thêm test TC-IMM00-E5-12 |
+| L-07 | Lịch không tự sinh | Hook `after_insert` → `generate_schedule_on_insert` (`hooks.py:274-275`, `services/depreciation.py:402-424`) | `test_depreciation.py:90` | Như L-03 |
+
+## P1-E5.9 Gap so với code (`feature/p1-foundation` @ 5a13f9a, đọc 15/12/2026)
+
+| # | Hiện trạng code | Evidence | Việc phải làm |
+|---|---|---|---|
+| G-E5-01 | Chưa có sổ chi phí vòng đời | Không có DocType `IMM Asset Cost Entry` trong `assetcore/assetcore/doctype/` | Tạo DocType + `services/cost_ledger.py` (BR-00-65…70) |
+| G-E5-02 | `PM Work Order` không có trường chi phí | `pm_work_order.json` (trường cuối nhóm kết quả: `completion_date` :100, `duration_minutes` :151) | Thêm 5 trường (§P1-E5.3b) |
+| G-E5-03 | `Asset Repair` chỉ có chi phí phụ tùng | `asset_repair.json:271` (`spare_parts_used`), `:277` (`total_parts_cost`), `:332` (`is_warranty_claim`) | Thêm `labor_cost`, `external_service_cost`, `total_repair_cost`, `cost_bearer` |
+| G-E5-04 | `IMM Asset Calibration` không có chi phí | `imm_asset_calibration.json` (không có trường Currency) | Thêm `calibration_cost`, `cost_bearer` |
+| G-E5-05 | `Service Contract` không submittable, có `contract_value` | `service_contract.json:101`, `:154` (`is_submittable: 0`) | Sinh dòng `Hợp đồng dịch vụ` theo OQ-E5-09 |
+| G-E5-06 | `AC Asset` thiếu trường kê khai và nguồn vốn | `ac_asset.json` (không có `asset_origin`, `is_public_asset`, `funding_source`, `national_db_code`, `wear_rate_rule`, `annual_wear_rate`); `useful_life_years` có ở `:236` | Thêm trường (§P1-E5.3c) |
+| G-E5-07 | `useful_life_years` suy từ số tháng của Category | `services/imm04.py:786-788` | Lấy từ `wear_rate_rule` khi chế độ TT 24/2024 |
+| G-E5-08 | Luật khấu hao không dẫn chiếu văn bản | `ac_asset_category.json:90-118` (`default_depreciation_method`, `total_depreciation_months`, `depreciation_frequency`, `default_residual_value_pct`); docstring `services/depreciation.py:5` | `IMM Wear Rate Rule` + `AC Asset Category.wear_rate_rule` (ADR-IMM00-E5-02) |
+| G-E5-09 | Fallback ngày bắt đầu = hôm nay | `ac_asset.py:124-129` | BR-00-73 |
+| G-E5-10 | Hao mòn luôn theo tháng, dừng khi Out of Service | `hooks.py:403-406` (monthly); SQL `services/depreciation.py:461`; dời kỳ khi khôi phục `services/imm00.py:2024` | BR-00-74, BR-00-75, OQ-E5-12 |
+| G-E5-11 | Không loại tài sản bên thứ ba khỏi hao mòn | `services/depreciation.py:461` (chỉ lọc `lifecycle_status`), `:414` (gate chỉ xét cấu hình) | Thêm điều kiện `ownership` (E6b BR-03-15) |
+| G-E5-12 | Docstring nói cron "daily" nhưng hook là monthly | `services/depreciation.py:9` vs `hooks.py:406` | Sửa docstring khi làm BR-00-74 |
+| G-E5-13 | `journal_entry` có nhưng không bao giờ được ghi | `ac_asset_depreciation_schedule.json:80`; chỉ được đọc ở `api/imm00.py:3132` | Adapter ghi tên JE vào đây (BR-00-79) |
+| G-E5-14 | Chưa có adapter kế toán, chưa có thư mục `services/accounting/` | `assetcore/services/` | Tạo `services/accounting/erpnext_adapter.py` (D1) |
+| G-E5-15 | Hồ sơ bệnh viện thiếu trường E5 | `imm_hospital_profile.json:31-81` (chỉ `ownership_type`, `public_asset_rules_apply`, `governing_body`, `accounting_regime`, `company` :69, `holidays`) | Thêm mục mới (§P1-E5.3e), không sửa mục cũ |
+| G-E5-16 | Không có ánh xạ ERPNext cho Supplier, Purchase, Department | `ac_supplier.json`, `ac_purchase.json`, `ac_department` | Thêm `erpnext_supplier`, `purchase_invoice`, `cost_center` (Data) |
+| G-E5-17 | Chưa có bảng tham số pháp lý chung | `services/shared/legal_config.py:41-124` chỉ là helper | `IMM Legal Parameter` + `get_parameter` (ADR-IMM00-E5-04) |
+| G-E5-18 | Capability miền `Norm` mới chỉ khai báo | `services/shared/rbac.py:111-118` (`PLANNED_DOMAIN_PRIMARY`) | Khi tạo `IMM Equipment Norm` + DocPerm thì chuyển `Norm` sang `_DOMAIN_PRIMARY` (guard `test_role_catalog_d3`) |
+| G-E5-19 | Chưa có Print Format/Report Frappe nào cho BC-15 | PLAN §1.3 nợ #6 | Đợt 5 cùng `IMM Report Template` |
+
+## P1-E5.10 Điểm mở OQ-E5 — đã chốt 15/12/2026 (USER: "Chốt theo đề xuất")
+
+> USER chốt cả 23 câu theo cột "Đề xuất BA" ngày 15/12/2026. Phần 02–07 đã viết theo các phương án này.
+
+| # | Câu hỏi | Đề xuất BA | Quyết định |
+|---|---|---|---|
+| OQ-E5-01 | `IMM Equipment Type` gắn vào đâu để biết một thiết bị thuộc chủng loại định mức nào? | Link `equipment_type` trên `IMM Device Model`; `AC Asset` fetch; `AC Asset Category.default_equipment_type` làm dự phòng khi model chưa gán. (ADR-IMM01-E5-01) | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-02 | Dòng định mức theo khoa và dòng toàn viện cùng tồn tại cho một chủng loại thì kiểm tra thế nào? | Kiểm tra cả hai: dòng khoa đếm theo khoa, dòng toàn viện đếm toàn viện; vượt dòng nào cũng `exceeds_norm = 1` | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-03 | Bệnh viện ngoài công lập có bắt buộc kiểm tra định mức TT 10/2026 không? | Không bắt buộc: `norm_check_enabled` mặc định = `public_asset_rules_apply`; ngoài công lập chỉ cảnh báo nếu có nhập định mức nội bộ | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-04 | "Đang mua" (`in_procurement_qty`) đếm gì? | Số lượng trên dòng `IMM Procurement Item` của Decision `docstatus = 1` chưa mint đủ tài sản, **cộng** số lượng NR đã duyệt chưa vào Decision nào (tránh hai khoa cùng xin vượt) | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-05 | Ai chuyển định mức sang `Issued` khi Giám đốc ký quyết định? | `Norm Manager`, bắt buộc đính kèm `decision_file`; không thêm role Giám đốc | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-06 | Cancel chứng từ nguồn xử lý dòng chi phí thế nào? Có dựng sổ cho chứng từ đã submit trước Đợt 3? | Đánh dấu `Cancelled`, không xoá (ADR-IMM00-E5-01). Có patch dựng sổ từ PM/Repair/Calibration đã submit, với chi phí = 0 thì bỏ qua | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-07 | Dòng `Mua sắm` sinh từ `AC Purchase` (như COO §6.3c) hay khi mint tài sản? | Khi mint từ `Asset Commissioning` (một tài sản một dòng, đúng nguyên giá); `AC Purchase` là đơn nhiều thiết bị nên dễ đếm hai lần | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-08 | Phụ tùng trên phiếu sửa chữa vào cột nào? | Vào cột `Sửa chữa` (đúng tiêu chí "15 triệu ở cột tương ứng"), lưu `parts_component`; cột `Phụ tùng, vật tư` cho xuất kho phụ tùng gắn thiết bị không qua phiếu (IMM-15) | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-09 | `Service Contract` (không submittable) sinh chi phí lúc nào, chia cho thiết bị ra sao? | Khi hợp đồng có `sign_date` và chuyển hiệu lực: chia `contract_value` cho `covered_assets` theo tỷ lệ nguyên giá, `posting_date = contract_start`; hợp đồng huỷ → `Cancelled` | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-10 | Số năm, tỷ lệ hao mòn TTBYT theo Phụ lục 1 TT 141/2025 lấy từ đâu? | Kế toán/pháp chế nhập `IMM Wear Rate Rule` từ văn bản gốc trước UAT; BA không điền số (chưa có văn bản gốc trong repo) | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-11 | Kỳ đầu tính hao mòn từ đâu? | Từ tháng có ngày nghiệm thu, tính theo tháng; ghi sổ theo `wear_posting_frequency`; ngừng từ tháng sau tháng hoàn tất thanh lý | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-12 | Thiết bị `Out of Service` có dừng tính hao mòn không? (code hiện dừng, BR-00-25) | Cờ `pause_wear_when_out_of_service` trên hồ sơ bệnh viện; mặc định **tắt** với chế độ TT 24/2024 (tài sản vẫn được quản lý thì vẫn tính hao mòn), **bật** với chế độ khác để giữ hành vi cũ. Cần kế toán xác nhận | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-13 | Giá trị thu hồi (residual) theo TT 141/2025? | = 0 với chế độ TT 24/2024 (hao mòn hết nguyên giá); chế độ khác giữ `default_residual_value_pct` | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-14 | Bệnh viện chế độ TT 99/2025 (doanh nghiệp) khấu hao theo khung nào? | Giữ luật trên `AC Asset Category` như hiện nay; `IMM Wear Rate Rule.applies_to_regime` cho phép thêm bảng khác về sau | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-15 | Đổi luật hao mòn khi đã chạy vài kỳ? | Chỉ sinh lại kỳ `Pending`, giữ kỳ `Executed`, bắt buộc lý do, ghi audit | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-16 | Nguồn vốn trên tài sản (BC-15 cần nguyên giá theo nguồn)? | Thêm `AC Asset.funding_source`, mặc định từ Decision khi mint; tài sản nhiều nguồn dùng bảng con `funding_breakdown` (để Đợt 5 nếu chưa cần) | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-17 | Kiểu trường `company` và tài khoản trong `IMM Accounting Mapping`? | Data + kiểm tra tồn tại khi lưu (khi ERPNext có cài), giống `IMM Hospital Profile.company` | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-18 | JE trỏ về chứng từ AssetCore bằng gì (ERPNext `reference_type` không nhận DocType ngoài)? | Custom field `assetcore_ref_doctype/name` trên `Journal Entry`, tạo khi ERPNext có cài; thêm `user_remark` | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-19 | Bút toán hao mòn gộp thế nào? | Một JE mỗi kỳ cho mỗi company; dòng chi tiết theo (TK chi phí, TK hao mòn, Cost Center, Nguồn kinh phí); không một JE mỗi thiết bị | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-20 | Ngưỡng đơn lẻ (30%, 12 tháng, 3 năm, 90 ngày, 5 năm…) đặt ở đâu? Có dùng chung với E4? | `IMM Legal Parameter` (ADR-IMM00-E5-04); mời phiên E4 dùng chung cho mốc 10/50/500 triệu | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-21 | BC-15 (báo cáo kê khai) làm đợt nào? | Giữ Đợt 5 theo PLAN (cần `IMM Report Template` và xác nhận mẫu nộp); Đợt 3 chỉ làm trường kê khai trên `AC Asset` | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-22 | `is_public_asset` nhập tay hay tính? | Tính, chỉ đọc (BR-00-71); `asset_origin` nhập tay, mặc định theo đường mint | Đã chốt 15/12/2026 — theo đề xuất BA |
+| OQ-E5-23 | Coi L-03…L-07 là đã sửa? | Có (bảng §P1-E5.8); E5 chỉ bỏ fallback `nowdate()` (L-06), chạy lại kịch bản audit trên staging và cập nhật báo cáo audit | Đã chốt 15/12/2026 — theo đề xuất BA |

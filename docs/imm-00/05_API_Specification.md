@@ -2864,3 +2864,54 @@ rbac.can(cap_b) is False  ⇒  endpoint_b trả ĐÚNG:
 
 ### IV. Business Rule mapping
 - [x] Endpoint → BR table
+
+---
+
+## §P1-E5 — API phần tài chính E5 + kế toán (bổ sung 15/12/2026) — 📝 PLANNED
+
+> Nghiệp vụ: [`02_Analysis_Design.md` §P1-E5](./02_Analysis_Design.md); backend: [`04_Backend_Design.md` §P1-E5](./04_Backend_Design.md). Namespace mới `assetcore.api.finance` (tách khỏi `api/imm00.py` vốn đã > 3.700 dòng). Envelope chuẩn `{success, data}` / `{success: false, code, message, http_status}`. Gate cap là câu lệnh đầu của handler.
+
+| # | Endpoint | Method | Gate | Request | Response `data` | BR |
+|---|---|---|---|---|---|---|
+| F-01 | `finance.get_asset_tco` | GET | `cost.read` | `asset`, `from_date?`, `to_date?` | `{asset, gross, by_cost_type: {<cost_type>: amount}, total, cosr_pct, tco_5y_estimate, tco_5y_gap, rows_url}` | BR-00-65…68 |
+| F-02 | `finance.list_cost_entries` | GET | `cost.read` | `asset?`, `device_model?`, `department?`, `cost_type?`, `status? (Active)`, `from_date?`, `to_date?`, `page`, `page_size ≤ 100` | `{rows: [...], pagination: {page, page_size, total}}` — `ORDER BY posting_date DESC, name DESC` (BR-00-TL-08) | BR-00-66 |
+| F-03 | `finance.create_manual_cost_entry` | POST | `cost.create_manual` | `asset`, `amount > 0`, `period_from`, `period_to`, `note` | `{name}` | BR-00-65 |
+| F-04 | `finance.get_tco_report` | GET | `cost.read` | `group_by ∈ {asset, device_model, department}`, `from_date`, `to_date`, `department?` | `{rows: [{key, gross, <cost_type>…, total, cosr_pct, tco_5y_estimate}], totals}` (BC-09) | COO §6.7 |
+| F-05 | `finance.list_wear_rate_rules` / `finance.save_wear_rate_rule` | GET / POST | `asset.read` / cap `accounting.configure` | `rule_code, asset_class_name, applies_to_regime, useful_life_years, annual_wear_rate, legal_reference, effective_from, effective_to?` | rule | BR-00-72, 86 |
+| F-06 | `finance.change_asset_wear_rule` | POST | `accounting.configure` | `asset`, `wear_rate_rule`, `reason` (bắt buộc) | `{asset, regenerated_periods, kept_executed}` | BR-00-76 |
+| F-07 | `finance.get_accounting_status` | GET | `accounting.read` | — | `{enabled: bool, reason?: str, company?, erpnext_installed: bool, mapping_count}` | BR-00-78 |
+| F-08 | `finance.list_accounting_postings` | GET | `accounting.read` | `status?`, `event_type?`, `period?`, `page`, `page_size` | phân trang | BR-00-79…83 |
+| F-09 | `finance.retry_posting` | POST | `accounting.configure` | `name` (chỉ `Failed`/`Skipped`) | posting | BR-00-78 |
+| F-10 | `finance.get_reconciliation` | GET | `accounting.read` | `period`, `company?` | `{rows: [{funding_source, account, assetcore_amount, gl_balance, diff}], has_diff}` | BR-00-84 |
+| F-11 | `finance.list_accounting_mappings` / `finance.save_accounting_mapping` | GET / POST | `accounting.read` / `accounting.configure` | trường 02 §P1-E5.3g | mapping (kèm `account_errors[]` khi TK không tồn tại) | OQ-E5-17 |
+| F-12 | `finance.get_public_asset_declaration` | GET | `asset.read` | `year?`, `department?`, `asset_category?`, `funding_source?`, `asset_origin?` | `{applicable, rows: [...], totals, by_funding_source}` — chỉ `is_public_asset = 1`; hồ sơ không áp tài sản công ⇒ `applicable = false` + `message_code = PUBLIC-ASSET-NOT-APPLICABLE`. **[ĐÃ CÀI — JSON]**; xuất `.xlsx` theo `IMM Report Template` để Đợt 5 (OQ-E5-21) | BR-00-85 |
+| F-13 | `finance.get_source_costs` | GET | `<miền>.read` của phiếu (pm/repair/calibration/inspection) | `doctype ∈ {PM Work Order, Asset Repair, IMM Asset Calibration, IMM Asset Inspection}`, `name` | `{doctype, name, total_field, input_fields[], <ô chi phí>…, cost_bearer, can_edit_costs}` — FE lái nút sửa theo `can_edit_costs` | BR-00-68, 69 |
+| F-14 | `finance.set_source_costs` | POST | `<miền>.write` của phiếu | `doctype`, `name`, `costs` (JSON: ô nhập + `cost_bearer?`) | như F-13; chỉ khi `docstatus = 0` (đã hoàn thành ⇒ `COST-SOURCE-LOCKED` 409); ghi `db.set_value` + audit `source_cost_updated` | BR-00-68, 69 |
+
+**Endpoint có sẵn thay đổi hành vi (không đổi chữ ký):** `api/imm00.run_due_depreciation_now` (:3300) có thể trả lỗi mới `ACC-PREV-PERIOD-DRAFT` (BR-00-82); `list_assets_depreciation` (:3369) và `get_depreciation_stats` (:3445) thêm cột `wear_rate_rule`, `annual_wear_rate`, `ownership`; tài sản bên thứ ba có `depreciation_state = "Không tính (thiết bị bên thứ ba)"`; `compute_all_depreciation` (:3684) bỏ qua tài sản bên thứ ba và tài sản thiếu luật TT 141.
+
+**Mã lỗi mới**
+
+| Code | HTTP | Ý nghĩa |
+|---|---|---|
+| `COST-MANUAL-ONLY-ENERGY` | 422 | Nhập tay loại khác `Năng lượng, vận hành` |
+| `COST-SOURCE-IMMUTABLE` | 403 | Sửa/xoá dòng do chứng từ sinh |
+| `DEP-WEAR-RULE-MISSING` | 422 | Chưa có `IMM Wear Rate Rule` hiệu lực (TT 141/2025) |
+| `DEP-START-DATE-MISSING` | 422 | Thiếu ngày nghiệm thu/đưa vào sử dụng (BR-00-73) |
+| `ACC-PREV-PERIOD-DRAFT` | 409 | Kỳ trước còn JE nháp (COO §11.2d quy tắc 4) |
+| `ACC-ADAPTER-DISABLED` | 409 | Gọi API kế toán khi adapter tắt (trả kèm `reason`) |
+| `CFG-LEGAL-PARAM-MISSING` | 500 | Thiếu tham số pháp lý cấu hình |
+
+**TypeScript (FE `types/finance.ts`)**
+
+```ts
+export type CostType =
+  | 'Mua sắm' | 'Lắp đặt, vận chuyển' | 'Đào tạo' | 'Bảo trì dự phòng' | 'Sửa chữa'
+  | 'Phụ tùng, vật tư' | 'Hiệu chuẩn' | 'Kiểm định' | 'Hợp đồng dịch vụ'
+  | 'Năng lượng, vận hành' | 'Xử lý cuối đời' | 'Thu từ thanh lý'
+export interface AssetTco {
+  asset: string; gross: number; by_cost_type: Partial<Record<CostType, number>>
+  total: number; cosr_pct: number | null; tco_5y_estimate: number | null; tco_5y_gap: number | null
+}
+export interface AccountingStatus { enabled: boolean; reason?: string; company?: string; erpnext_installed: boolean; mapping_count: number }
+```

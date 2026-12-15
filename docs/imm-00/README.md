@@ -109,3 +109,12 @@ Các discrepancy chính được sửa trong lần review này:
 ---
 
 *IMM-00 là foundation layer — deploy trước mọi module IMM-01→IMM-17.*
+
+## P1 — 16 yêu cầu bắt buộc: phần E5 tài chính (bổ sung 15/12/2026)
+
+| Phần | Nội dung | Đợt | Trạng thái |
+|---|---|---|---|
+| [02 §P1-E5](./02_Analysis_Design.md) | BC-09 sổ chi phí vòng đời (`IMM Asset Cost Entry`, chi phí trên PM/Repair/Calibration), hao mòn TT 141/2025 (`IMM Wear Rate Rule`), kê khai tài sản công BC-15, adapter kế toán ERPNext §11.2 (D1), `IMM Legal Parameter`; BR-00-65…87; ADR-IMM00-E5-01…04 (Accepted); hiện trạng L-03…L-07; gap G-E5-01…19; **bảng OQ-E5-01…23 của cả epic (đã chốt)** | 3 (BC-15: 5) | Spec đã chốt 15/12/2026; còn chờ kế toán OQ-E5-10, -12 |
+| [03 §P1-E5](./03_Diagrams.md) · [04 §P1-E5](./04_Backend_Design.md) · [05 §P1-E5](./05_API_Specification.md) · [06 §P1-E5](./06_Frontend_Design.md) · [07 §P1-E5](./07_Testing_QA.md) | ERD + sequence; DocType/DocPerm/service/scheduler/patch; API `assetcore.api.finance` (F-01…12); màn tài chính; TC-IMM00-E5-01…27 (tiêu chí COO §6.8, §11.2e chép nguyên văn) | 3 | Thiết kế, chưa code |
+
+Phần định mức của E5 ở [IMM-01 §P1-E5](../imm-01/README.md); thiết bị đặt, mượn (E6b) ở [IMM-03 §P1-E6b](../imm-03/README.md).

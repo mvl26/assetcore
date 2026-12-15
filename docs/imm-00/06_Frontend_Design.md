@@ -3498,3 +3498,32 @@ Màn danh sách của module này áp **khuôn dùng chung** `frontend/src/compo
 - **Ràng buộc riêng phải giữ:** xem cột «Bẫy riêng theo màn» ở [`§14.4`](../ui-ux/02_LIST_PAGE_SHELL.md) —
   lỗi **lượt nạp danh sách** là nguồn DUY NHẤT của `:error-message`; lỗi biểu mẫu / cảnh báo bộ lọc /
   hành động ghi **không** được lật trạng thái danh sách (`ADR-UX-24`).
+
+---
+
+## §P1-E5 — Frontend phần tài chính E5 + kế toán (bổ sung 15/12/2026)
+
+> API: [`05_API_Specification.md` §P1-E5](./05_API_Specification.md). Vị trí/tên file theo skill `assetcore-structure`. Nhãn tiếng Việt qua SSoT nhãn đã có (`constants/labels.ts`). Nút hành động lái bởi cờ server (`can_*`, `allowed_transitions`) — GATE-8 / LL-FE-51. Trạng thái: **đã cài (15/12/2026)** — `api/finance.ts`, `stores/finance.ts`, `types/finance.ts`, `components/asset/AssetLifecycleCost.vue` (tab «Chi phí vòng đời», cap `cost.read`) + khối «Kê khai tài sản công» trong `AssetDetailView`, `components/finance/SourceCostPanel.vue` (gắn PM/sửa chữa/hiệu chuẩn/kiểm định qua F-13/F-14), `views/finance/{LifecycleCostReportView,WearRateRuleListView,AccountingPostingListView,PublicAssetDeclarationView}.vue` + `components/finance/AccountingMappingPanel.vue` (ánh xạ + đối chiếu gộp làm tab trong màn kế toán), route `/finance/*` trong nhóm sidebar «Tài sản & Đối tác». **Chưa làm**: cột luật hao mòn + nút «Đổi luật hao mòn» trong màn Khấu hao, khối «Tài chính & kê khai» trong Hồ sơ bệnh viện (sửa qua Desk), xuất xlsx BC-15 (Đợt 5).
+
+### Màn hình và thành phần
+
+| Màn / thành phần | File đề xuất | Nội dung | BR |
+|---|---|---|---|
+| Tab «Chi phí vòng đời» trong chi tiết tài sản | `components/asset/AssetLifecycleCost.vue` (gắn vào `views/asset/AssetDetailView.vue`) | Thẻ tổng TCO, COSR, so `tco_5y` ước tính; bảng theo `cost_type`; danh sách dòng (phân trang «Tải thêm» theo BR-00-TL-*), mỗi dòng mở chứng từ nguồn; dòng `Cancelled` gạch ngang, ẩn mặc định | BR-00-65…68 |
+| Nút «Nhập chi phí vận hành» | trong tab trên, hiện khi `can_create_manual` | Hộp thoại: số tiền, từ ngày, đến ngày, ghi chú | BR-00-65 |
+| Báo cáo «Chi phí vòng đời thiết bị» (BC-09) | `views/finance/LifecycleCostReportView.vue` | Lọc theo khoa, model, khoảng ngày; nhóm theo thiết bị/model/khoa; cột theo `cost_type`; xuất Excel | COO §6.7 |
+| Cột/khối chi phí trên phiếu PM, sửa chữa, hiệu chuẩn | `views/pm/*Detail*`, `views/cm/*Detail*`, `views/calibration/*Detail*` | Ô nhập chi phí + «Bên chịu chi phí»; tổng tự tính, chỉ đọc; khoá sau khi hoàn thành | §P1-E5.3b |
+| Màn «Khấu hao tài sản» có sẵn | `views/asset/DepreciationView.vue`, `components/asset/AssetDepreciationSchedule.vue` | Thêm cột «Luật hao mòn (TT 141/2025)», «Tỷ lệ/năm», «Chủ sở hữu»; trạng thái «Chưa cấu hình hao mòn TT 141/2025», «Không tính (thiết bị bên thứ ba)»; nút «Đổi luật hao mòn» bắt buộc lý do | BR-00-72…76 |
+| Danh mục «Luật hao mòn TT 141/2025» | `views/finance/WearRateRuleListView.vue` | Bảng cấu hình có hiệu lực từ/đến, dẫn chiếu văn bản | BR-00-86 |
+| Kế toán ERPNext | `views/finance/AccountingPostingListView.vue`, `views/finance/AccountingMappingListView.vue`, `views/finance/AccountingReconciliationView.vue` | Chỉ hiện trong menu khi `get_accounting_status.enabled` **hoặc** ERPNext có cài (để khai báo). Dải trạng thái nêu lý do tắt. Danh sách posting lọc `Skipped/Failed` + nút «Chạy lại»; đối chiếu tô đỏ dòng lệch | BR-00-78…84 |
+| Hồ sơ bệnh viện | màn hồ sơ của Đợt 0 | Thêm khối «Tài chính & kê khai»: tần suất ghi hao mòn, dừng hao mòn khi ngừng sử dụng, kiểm tra định mức, bật bút toán ERPNext, hạn nộp báo cáo | §P1-E5.3e |
+| Chi tiết tài sản — khối «Kê khai tài sản công» | `views/asset/AssetDetailView.vue` | Nguồn hình thành, nguồn vốn, là tài sản công (chỉ đọc), mã CSDL quốc gia | §P1-E5.3c |
+| BC-15 «Báo cáo kê khai tài sản công» | `views/finance/PublicAssetDeclarationView.vue` | **Đợt 5**; chỉ hiện khi `public_asset_rules_apply` | BR-00-85 |
+
+Store/API: `api/finance.ts`, `stores/finance.ts`, `types/finance.ts`; route `/finance/*`, launcher nhóm «Tài chính tài sản». Cap: `cost.read` cho tab chi phí; `accounting.read` cho menu kế toán.
+
+### Trạng thái rỗng và lỗi
+
+- Tài sản chưa có chi phí: «Chưa có chi phí nào được ghi nhận cho thiết bị này» (không hiện 0 ₫ như số thật).
+- Adapter tắt: «Chưa nối sổ kế toán ERPNext: {reason}» — không hiện nút tạo bút toán.
+- Lỗi `DEP-WEAR-RULE-MISSING`: thông báo kèm liên kết tới danh mục luật hao mòn.
