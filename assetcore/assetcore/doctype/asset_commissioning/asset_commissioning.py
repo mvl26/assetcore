@@ -45,12 +45,12 @@ class AssetCommissioning(Document):
 			self._gw2_check_document_compliance()
 
 	def on_submit(self):
-		"""Chỉ chạy Mint Asset khi ở trạng thái Clinical_Release."""
+		"""Mint Asset khi Clinical_Release; Return To Vendor (BR-04-47, docstatus 1) chỉ ghi sự kiện, không mint."""
+		if self.workflow_state == "Return To Vendor":  # trước đây rơi xuống throw ⇒ không trả lại được
+			return imm04_svc.log_lifecycle_event(self, "Return", "Non Conformance", "Return To Vendor", "Trả lại nhà cung cấp / bên tặng")
 		if self.workflow_state != _STATE_CLINICAL_RELEASE:
-			frappe.throw(
-				_("Không thể Submit khi trạng thái chưa phải Clinical Release. "
-				  "Hiện tại: {0}").format(self.workflow_state)
-			)
+			frappe.throw(_("Không thể Submit khi trạng thái chưa phải Clinical Release. "
+				  "Hiện tại: {0}").format(self.workflow_state))
 		self.mint_core_asset()
 		self.create_initial_document_set()  # IMM-05: auto-import docs
 		imm04_svc.log_lifecycle_event(self, "Release", _STATE_INITIAL_INSPECTION, _STATE_CLINICAL_RELEASE, "Commissioning hoàn thành")

@@ -125,14 +125,14 @@ _LIST_FIELDS = [
     "po_reference", "master_item", "vendor",
     "clinical_dept", "expected_installation_date",
     "installation_date", "vendor_serial_no",
-    "internal_tag_qr", "final_asset", "modified",
+    "internal_tag_qr", "final_asset", "modified", "source_type", "donation_offer",
 ]
 
 _ALLOWED_FILTER_KEYS = frozenset({
     "workflow_state", "po_reference", "master_item", "vendor",
     "clinical_dept", "docstatus", "is_radiation_device",
     "doa_incident", "vendor_serial_no", "internal_tag_qr",
-    "expected_installation_date", "final_asset",
+    "expected_installation_date", "final_asset", "source_type", "donation_offer",
 })
 
 _ORDER_MODIFIED = "modified desc"
@@ -1000,7 +1000,7 @@ def _serialize_commissioning(doc) -> dict:
         "site_photo": doc.site_photo,
         "installation_evidence": doc.installation_evidence,
         "qa_license_doc": doc.qa_license_doc,
-        "final_asset": doc.final_asset,
+        "final_asset": doc.final_asset, **_donation_source_fields(doc),
         "amend_reason": doc.amend_reason,
         "amended_from": doc.amended_from,
         "modified": str(doc.modified),
@@ -1601,7 +1601,7 @@ def create_commissioning(data: dict) -> dict:
     except frappe.PermissionError:
         raise ServiceError(ErrorCode.FORBIDDEN, "Bạn không có quyền tạo phiếu mới")
 
-    missing = [f for f in _REQUIRED_FIELDS if not data.get(f)]
+    missing = _missing_required(data)
     if missing:
         raise ServiceError(ErrorCode.INVALID_PARAMS, f"Thiếu trường bắt buộc: {', '.join(missing)}")
 
@@ -2371,3 +2371,35 @@ def get_commissioning_origin(asset_name: str) -> dict:
     )
     comm["transferred_doc_count"] = doc_count
     return {"asset": asset_name, "commissioning": comm}
+
+
+# ══ P1-E7 — nguồn phiếu nghiệm thu (đặt CUỐI file để không dịch số dòng các cite mobile OAS) ══
+# ADR-IMM04-E7-02: phiếu nguồn tài trợ không có đơn mua / nhà cung cấp — thay bằng offer.
+_SOURCE_PURCHASE = "Mua sắm"
+_SOURCE_DONATION = "Tài trợ, viện trợ, tặng cho"
+
+
+def required_fields(data) -> tuple[str, ...]:
+    """Trường bắt buộc khi tạo phiếu theo ``source_type`` (ADR-IMM04-E7-02)."""
+    src = (data.get("source_type") if hasattr(data, "get") else None) or _SOURCE_PURCHASE
+    if src == _SOURCE_DONATION:
+        return tuple(f for f in _REQUIRED_FIELDS if f not in ("po_reference", "vendor"))
+    return _REQUIRED_FIELDS
+
+
+def _missing_required(data: dict) -> list[str]:
+    """BR-04-40: phiếu nguồn tài trợ chỉ sinh từ offer; còn lại trả trường bắt buộc thiếu."""
+    if (data.get("source_type") or _SOURCE_PURCHASE) == _SOURCE_DONATION:
+        nthrow(MSG.DON_MANUAL_COMMISSIONING_FORBIDDEN)
+    return [f for f in required_fields(data) if not data.get(f)]
+
+
+def _donation_source_fields(doc) -> dict:
+    """Khoá nguồn phiếu cho ``_serialize_commissioning`` (ADR-IMM04-E7-02)."""
+    offer = doc.get("donation_offer") or ""
+    return {
+        "source_type": doc.get("source_type") or _SOURCE_PURCHASE,
+        "donation_offer": offer,
+        "donation_offer_state": (frappe.db.get_value("IMM Donation Offer", offer, "workflow_state")
+                                 or "") if offer else "",
+    }
