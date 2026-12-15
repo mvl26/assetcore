@@ -159,18 +159,22 @@ không "sửa" nhầm bên nào:
 > ⇒ Quy ước tạm thời: **mọi DELTA của vòng 3–4 chấm bằng BỘ DÒ** (chạy TRƯỚC/SAU, so số), **không** chấm bằng
 > bảng tay. Bảng tay giữ nguyên làm ảnh chụp vòng 1.
 
-### 2.2 Phân bố mức đau (153 route)
+### 2.2 Phân bố mức đau (165 route)
 | Mức | Số route | Ghi chú |
 |---|---|---|
 | P0 | **11** | dồn ở màn tạo/sửa (form) và 2 màn quản trị |
-| P1 | **53** | +2 `/assets`, `/assets/:id` · −1 `/compliance/heatmap` (§3.4) · +4 P1-E1 (`/pm/em-scorings`, `/new`, `/:id/edit`, `/pm/ipm-program`) |
-| P2 | **89** | gồm 13 route redirect (mặc định P2) · +1 P1-E1 `/pm/em-scorings/:id` |
+| P1 | **58** | +2 `/assets`, `/assets/:id` · −1 `/compliance/heatmap` (§3.4) · +4 P1-E1 (`/pm/em-scorings`, `/new`, `/:id/edit`, `/pm/ipm-program`) · +1 P1-E5 `/equipment-types` · +4 P1-E2 (`/inspection`, `/new`, `/regulations`, `/:id`) |
+| P2 | **96** | gồm 13 route redirect (mặc định P2) · +1 P1-E1 `/pm/em-scorings/:id` · +4 route định mức P1-E5 (`/equipment-norms`, `/new`, `/status`, `/:id`) · +3 P1-E2 (`/inspection/dashboard`, `/reports/plan`, `/reports/roadmap`) |
 
 > 2026-12-15 P1-E1: router 148 → **153** route (+5 chấm điểm EM / chương trình IPM, §3.1 #46–#50). Ô của 5 dòng mới = bộ dò đo LIVE; token nợ cột *Lỗi+Thử lại* (sổ AC-UX-047) **không đổi** (cả 5 màn có lối «Thử lại»).
+>
+> 2026-12-15 P1-E5: router +5 route định mức (`/equipment-norms`, `/equipment-norms/new`, `/equipment-norms/status`, `/equipment-norms/:id`, `/equipment-types` — §3.1 #139–#143). Ô = bộ dò đo LIVE; cả 5 màn có lối «Thử lại» ⇒ token AC-UX-047 không đổi vì E5.
+>
+> 2026-12-15 P1-E2: router +7 route kiểm định pháp lý (`/inspection/dashboard`, `/inspection`, `/inspection/new`, `/inspection/regulations`, `/inspection/reports/plan`, `/inspection/reports/roadmap`, `/inspection/:id` — §3.1 #67–#73) ⇒ tổng **165** route (152 có view + 13 redirect). Ô = bộ dò đo LIVE. `/inspection/new` có cột *Lỗi+Thử lại* = ❌ ⇒ token `NO-CON` của AC-UX-047 50 → **51** (đúng số bộ dò in ra).
 
 ---
 
-## §3. Bảng hiện trạng — 153 route × 7 tiêu chí
+## §3. Bảng hiện trạng — 165 route × 7 tiêu chí
 
 Đọc bảng: `✅` đạt · `❌` nợ · `n/a` không áp dụng (§1.3). Cột *view file* là đường dẫn
 tương đối repo, đã kiểm tra tồn tại trên đĩa. Dòng `— (redirect)` là route chuyển hướng,
@@ -274,93 +278,105 @@ không có giao diện riêng. Thứ tự dòng = thứ tự khai báo trong `fr
 | 64 | `/calibration/new` | `frontend/src/views/calibration/CalibrationCreateView.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P2 |
 | 65 | `/calibration/schedules` | `frontend/src/views/calibration/CalibrationScheduleListView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
 | 66 | `/calibration/:id` | `frontend/src/views/calibration/CalibrationDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 67 | `/incidents/dashboard` | `frontend/src/views/incident/IMM12DashboardView.vue` | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | n/a | P2 |
-| 68 | `/incidents/list` | `frontend/src/views/incident/IncidentListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 69 | `/incidents/new` | `frontend/src/views/incident/IncidentCreateView.vue` | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | P1 |
-| 70 | `/incidents/:id` | `frontend/src/views/incident/IncidentDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ | ✅ | P2 |
-| 71 | `/incidents` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
-| 72 | `/rca` | `frontend/src/views/incident/RCAListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 73 | `/rca/:id` | `frontend/src/views/incident/RCADetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ✅ | P0 |
-| 74 | `/capas` | `frontend/src/views/incident/CAPAListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 75 | `/capas/:id` | `frontend/src/views/incident/CAPADetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 76 | `/audit-trail` | `frontend/src/views/audit/AuditTrailListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 77 | `/compliance/rules` | `frontend/src/views/compliance/ComplianceRuleListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 78 | `/compliance/rules/:id` | `frontend/src/views/compliance/ComplianceRuleDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 79 | `/compliance/findings` | `frontend/src/views/compliance/FindingListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 80 | `/compliance/findings/:id` | `frontend/src/views/compliance/FindingDetailView.vue` | ✅ | ✅ | n/a | ✅ | ✅ | ✅ | ❌ | P2 |
-| 81 | `/compliance/audits` | `frontend/src/views/compliance/InternalAuditListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 82 | `/compliance/audits/:id` | `frontend/src/views/compliance/InternalAuditDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 83 | `/compliance/scorecard` | `frontend/src/views/compliance/ScorecardView.vue` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | P2 |
-| 84 | `/compliance/mr` | `frontend/src/views/compliance/ManagementReviewListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 85 | `/compliance/mr/:id` | `frontend/src/views/compliance/ManagementReviewDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P2 |
-| 86 | `/compliance/heatmap` | `frontend/src/views/compliance/ComplianceHeatmapView.vue` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | P2 |
-| 87 | `/asset-transfers` | `frontend/src/views/asset/AssetTransferListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 88 | `/asset-transfers/new` | `frontend/src/views/asset/AssetTransferCreateView.vue` | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | P1 |
-| 89 | `/asset-transfers/:id` | `frontend/src/views/asset/AssetTransferDetailView.vue` | ✅ | ❌ | n/a | ✅ | ✅ | ✅ | ✅ | P2 |
-| 90 | `/decommissions` | `frontend/src/views/eol/DecommissionListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 91 | `/decommissions/:id` | `frontend/src/views/eol/DecommissionDetailView.vue` | ✅ | ✅ | n/a | ✅ | ✅ | ✅ | n/a | P2 |
-| 92 | `/service-contracts` | `frontend/src/views/purchase/ServiceContractListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 93 | `/service-contracts/new` | `frontend/src/views/purchase/ServiceContractCreateView.vue` | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | ✅ | P1 |
-| 94 | `/service-contracts/:id` | `frontend/src/views/purchase/ServiceContractDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 95 | `/depreciation` | `frontend/src/views/asset/DepreciationView.vue` | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | P1 |
-| 96 | `/inventory` | `frontend/src/views/inventory/InventoryDashboardView.vue` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | n/a | P2 |
-| 97 | `/warehouses` | `frontend/src/views/inventory/WarehouseListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 98 | `/warehouses/:name` | `frontend/src/views/inventory/WarehouseDetailView.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | P1 |
-| 99 | `/spare-parts` | `frontend/src/views/inventory/SparePartListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 100 | `/spare-parts/:name` | `frontend/src/views/inventory/SparePartDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 101 | `/stock` | `frontend/src/views/inventory/StockLevelView.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ✅ | P2 |
-| 102 | `/stock-movements` | `frontend/src/views/inventory/StockMovementListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 103 | `/stock-movements/new` | `frontend/src/views/inventory/StockMovementCreateView.vue` | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | P0 |
-| 104 | `/stock-movements/:name/edit` | `frontend/src/views/inventory/StockMovementEditView.vue` | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | P0 |
-| 105 | `/stock-movements/:name` | `frontend/src/views/inventory/StockMovementDetailView.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | n/a | P1 |
-| 106 | `/inventory/uom` | `frontend/src/views/inventory/UomConversionView.vue` | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ❌ | P0 |
-| 107 | `/inventory/forecasts` | `frontend/src/views/inventory/SpareForecastView.vue` | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 108 | `/inventory/watchlist` | `frontend/src/views/inventory/WatchlistView.vue` | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P1 |
-| 109 | `/inventory/cycle-counts` | `frontend/src/views/inventory/CycleCountListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 110 | `/inventory/cycle-counts/new` | `frontend/src/views/inventory/CycleCountCreateView.vue` | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P1 |
-| 111 | `/inventory/cycle-counts/:name` | `frontend/src/views/inventory/CycleCountDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | P2 |
-| 112 | `/approvals/pending` | `frontend/src/views/audit/PendingApprovalsView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | n/a | P2 |
-| 113 | `/purchases` | `frontend/src/views/purchase/PurchaseListView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 114 | `/purchases/new` | `frontend/src/views/purchase/PurchaseCreateView.vue` | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | P1 |
-| 115 | `/purchases/:name/edit` | `frontend/src/views/purchase/PurchaseEditView.vue` | ✅ | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | P1 |
-| 116 | `/purchases/:name` | `frontend/src/views/purchase/PurchaseDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 117 | `/purchase-orders` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
-| 118 | `/purchase-orders/new` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
-| 119 | `/purchase-orders/:name` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
-| 120 | `/purchase-orders/:name/edit` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
-| 121 | `/admin/roles` | `frontend/src/views/admin/RoleAdminView.vue` | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | P0 |
-| 122 | `/user-profiles` | `frontend/src/views/auth/UserProfileListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | P1 |
-| 123 | `/user-profiles/new` | `frontend/src/views/auth/UserProfileFormView.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P2 |
-| 124 | `/user-profiles/:user` | `frontend/src/views/auth/UserProfileFormView.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P2 |
-| 125 | `/account/change-password` | `frontend/src/views/auth/ChangePasswordView.vue` | ❌ | ❌ | n/a | ❌ | ✅ | ✅ | ❌ | P2 |
-| 126 | `/account/profile` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
-| 127 | `/needs-requests` | `frontend/src/views/needs/NeedsRequestListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 128 | `/needs-requests/new` | `frontend/src/views/needs/NeedsRequestCreateView.vue` | ❌ | ❌ | n/a | ❌ | ❌ | ✅ | ❌ | P1 |
-| 129 | `/needs-requests/:id` | `frontend/src/views/needs/NeedsRequestDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P2 |
-| 130 | `/procurement-plans` | `frontend/src/views/needs/ProcurementPlanListView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 131 | `/procurement-plans/:id` | `frontend/src/views/needs/ProcurementPlanDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | P1 |
-| 132 | `/tech-specs` | `frontend/src/views/tech-specs/TechSpecListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P1 |
-| 133 | `/tech-specs/new` | `frontend/src/views/tech-specs/TechSpecCreateView.vue` | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ❌ | P0 |
-| 134 | `/tech-specs/:id` | `frontend/src/views/tech-specs/TechSpecDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 135 | `/vendor-evaluations` | `frontend/src/views/procurement/VendorEvalListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P1 |
-| 136 | `/vendor-evaluations/:id` | `frontend/src/views/procurement/VendorEvalDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 137 | `/approved-vendors` | `frontend/src/views/procurement/AvlListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P1 |
-| 138 | `/procurement-decisions` | `frontend/src/views/procurement/DecisionListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 139 | `/procurement-decisions/:id` | `frontend/src/views/procurement/DecisionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 140 | `/vendor-profiles` | `frontend/src/views/procurement/VendorProfileListView.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ | P1 |
-| 141 | `/vendor-profiles/:id` | `frontend/src/views/procurement/VendorProfileDetailView.vue` | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ | P0 |
-| 142 | `/imm06` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
-| 143 | `/imm06/programs` | `frontend/src/views/training/ProgramListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 144 | `/imm06/programs/new` | `frontend/src/views/training/ProgramDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 145 | `/imm06/programs/:name` | `frontend/src/views/training/ProgramDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 146 | `/imm06/sessions` | `frontend/src/views/training/SessionListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 147 | `/imm06/sessions/new` | `frontend/src/views/training/SessionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 148 | `/imm06/sessions/:name` | `frontend/src/views/training/SessionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 149 | `/imm06/dashboard` | `frontend/src/views/training/TrainingDashboardView.vue` | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | n/a | P2 |
-| 150 | `/imm06/competencies` | `frontend/src/views/training/CompetencyListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 151 | `/imm06/competencies/:name` | `frontend/src/views/training/CompetencyDetailView.vue` | ✅ | ❌ | n/a | ✅ | ✅ | ✅ | ❌ | P2 |
-| 152 | `/debug/asset-dashboard` | `frontend/src/components/commissioning/AssetDashboard.vue` | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | n/a | P1 |
-| 153 | `/:pathMatch(.*)*` | `frontend/src/views/system/NotFoundView.vue` | n/a | n/a | n/a | n/a | ✅ | ✅ | n/a | P2 |
+| 67 | `/inspection/dashboard` | `frontend/src/views/inspection/InspectionDashboard.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | n/a | P2 |
+| 68 | `/inspection` | `frontend/src/views/inspection/InspectionListView.vue` | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | P1 |
+| 69 | `/inspection/new` | `frontend/src/views/inspection/InspectionCreateView.vue` | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | P1 |
+| 70 | `/inspection/regulations` | `frontend/src/views/inspection/InspectionRegulationView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 71 | `/inspection/reports/plan` | `frontend/src/views/inspection/InspectionPlanReport.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 72 | `/inspection/reports/roadmap` | `frontend/src/views/inspection/InspectionRoadmapReport.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | n/a | P2 |
+| 73 | `/inspection/:id` | `frontend/src/views/inspection/InspectionDetailView.vue` | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | P1 |
+| 74 | `/incidents/dashboard` | `frontend/src/views/incident/IMM12DashboardView.vue` | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | n/a | P2 |
+| 75 | `/incidents/list` | `frontend/src/views/incident/IncidentListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 76 | `/incidents/new` | `frontend/src/views/incident/IncidentCreateView.vue` | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | P1 |
+| 77 | `/incidents/:id` | `frontend/src/views/incident/IncidentDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ | ✅ | P2 |
+| 78 | `/incidents` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
+| 79 | `/rca` | `frontend/src/views/incident/RCAListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 80 | `/rca/:id` | `frontend/src/views/incident/RCADetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ✅ | P0 |
+| 81 | `/capas` | `frontend/src/views/incident/CAPAListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 82 | `/capas/:id` | `frontend/src/views/incident/CAPADetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 83 | `/audit-trail` | `frontend/src/views/audit/AuditTrailListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 84 | `/compliance/rules` | `frontend/src/views/compliance/ComplianceRuleListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 85 | `/compliance/rules/:id` | `frontend/src/views/compliance/ComplianceRuleDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 86 | `/compliance/findings` | `frontend/src/views/compliance/FindingListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 87 | `/compliance/findings/:id` | `frontend/src/views/compliance/FindingDetailView.vue` | ✅ | ✅ | n/a | ✅ | ✅ | ✅ | ❌ | P2 |
+| 88 | `/compliance/audits` | `frontend/src/views/compliance/InternalAuditListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 89 | `/compliance/audits/:id` | `frontend/src/views/compliance/InternalAuditDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 90 | `/compliance/scorecard` | `frontend/src/views/compliance/ScorecardView.vue` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | P2 |
+| 91 | `/compliance/mr` | `frontend/src/views/compliance/ManagementReviewListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 92 | `/compliance/mr/:id` | `frontend/src/views/compliance/ManagementReviewDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P2 |
+| 93 | `/compliance/heatmap` | `frontend/src/views/compliance/ComplianceHeatmapView.vue` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | P2 |
+| 94 | `/asset-transfers` | `frontend/src/views/asset/AssetTransferListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 95 | `/asset-transfers/new` | `frontend/src/views/asset/AssetTransferCreateView.vue` | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | P1 |
+| 96 | `/asset-transfers/:id` | `frontend/src/views/asset/AssetTransferDetailView.vue` | ✅ | ❌ | n/a | ✅ | ✅ | ✅ | ✅ | P2 |
+| 97 | `/decommissions` | `frontend/src/views/eol/DecommissionListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 98 | `/decommissions/:id` | `frontend/src/views/eol/DecommissionDetailView.vue` | ✅ | ✅ | n/a | ✅ | ✅ | ✅ | n/a | P2 |
+| 99 | `/service-contracts` | `frontend/src/views/purchase/ServiceContractListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 100 | `/service-contracts/new` | `frontend/src/views/purchase/ServiceContractCreateView.vue` | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | ✅ | P1 |
+| 101 | `/service-contracts/:id` | `frontend/src/views/purchase/ServiceContractDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 102 | `/depreciation` | `frontend/src/views/asset/DepreciationView.vue` | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | P1 |
+| 103 | `/inventory` | `frontend/src/views/inventory/InventoryDashboardView.vue` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | n/a | P2 |
+| 104 | `/warehouses` | `frontend/src/views/inventory/WarehouseListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 105 | `/warehouses/:name` | `frontend/src/views/inventory/WarehouseDetailView.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | P1 |
+| 106 | `/spare-parts` | `frontend/src/views/inventory/SparePartListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 107 | `/spare-parts/:name` | `frontend/src/views/inventory/SparePartDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 108 | `/stock` | `frontend/src/views/inventory/StockLevelView.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ✅ | P2 |
+| 109 | `/stock-movements` | `frontend/src/views/inventory/StockMovementListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 110 | `/stock-movements/new` | `frontend/src/views/inventory/StockMovementCreateView.vue` | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | P0 |
+| 111 | `/stock-movements/:name/edit` | `frontend/src/views/inventory/StockMovementEditView.vue` | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | P0 |
+| 112 | `/stock-movements/:name` | `frontend/src/views/inventory/StockMovementDetailView.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | n/a | P1 |
+| 113 | `/inventory/uom` | `frontend/src/views/inventory/UomConversionView.vue` | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ❌ | P0 |
+| 114 | `/inventory/forecasts` | `frontend/src/views/inventory/SpareForecastView.vue` | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 115 | `/inventory/watchlist` | `frontend/src/views/inventory/WatchlistView.vue` | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P1 |
+| 116 | `/inventory/cycle-counts` | `frontend/src/views/inventory/CycleCountListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 117 | `/inventory/cycle-counts/new` | `frontend/src/views/inventory/CycleCountCreateView.vue` | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P1 |
+| 118 | `/inventory/cycle-counts/:name` | `frontend/src/views/inventory/CycleCountDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | P2 |
+| 119 | `/approvals/pending` | `frontend/src/views/audit/PendingApprovalsView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | n/a | P2 |
+| 120 | `/purchases` | `frontend/src/views/purchase/PurchaseListView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 121 | `/purchases/new` | `frontend/src/views/purchase/PurchaseCreateView.vue` | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | P1 |
+| 122 | `/purchases/:name/edit` | `frontend/src/views/purchase/PurchaseEditView.vue` | ✅ | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | P1 |
+| 123 | `/purchases/:name` | `frontend/src/views/purchase/PurchaseDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 124 | `/purchase-orders` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
+| 125 | `/purchase-orders/new` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
+| 126 | `/purchase-orders/:name` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
+| 127 | `/purchase-orders/:name/edit` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
+| 128 | `/admin/roles` | `frontend/src/views/admin/RoleAdminView.vue` | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | P0 |
+| 129 | `/user-profiles` | `frontend/src/views/auth/UserProfileListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | P1 |
+| 130 | `/user-profiles/new` | `frontend/src/views/auth/UserProfileFormView.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P2 |
+| 131 | `/user-profiles/:user` | `frontend/src/views/auth/UserProfileFormView.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P2 |
+| 132 | `/account/change-password` | `frontend/src/views/auth/ChangePasswordView.vue` | ❌ | ❌ | n/a | ❌ | ✅ | ✅ | ❌ | P2 |
+| 133 | `/account/profile` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
+| 134 | `/needs-requests` | `frontend/src/views/needs/NeedsRequestListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 135 | `/needs-requests/new` | `frontend/src/views/needs/NeedsRequestCreateView.vue` | ❌ | ❌ | n/a | ❌ | ❌ | ✅ | ❌ | P1 |
+| 136 | `/needs-requests/:id` | `frontend/src/views/needs/NeedsRequestDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P2 |
+| 137 | `/procurement-plans` | `frontend/src/views/needs/ProcurementPlanListView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 138 | `/procurement-plans/:id` | `frontend/src/views/needs/ProcurementPlanDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | P1 |
+| 139 | `/equipment-norms` | `frontend/src/views/needs/EquipmentNormListView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | P2 |
+| 140 | `/equipment-norms/new` | `frontend/src/views/needs/EquipmentNormDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 141 | `/equipment-norms/status` | `frontend/src/views/needs/NormStatusReportView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 142 | `/equipment-norms/:id` | `frontend/src/views/needs/EquipmentNormDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 143 | `/equipment-types` | `frontend/src/views/needs/EquipmentTypeListView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 144 | `/tech-specs` | `frontend/src/views/tech-specs/TechSpecListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P1 |
+| 145 | `/tech-specs/new` | `frontend/src/views/tech-specs/TechSpecCreateView.vue` | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ❌ | P0 |
+| 146 | `/tech-specs/:id` | `frontend/src/views/tech-specs/TechSpecDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 147 | `/vendor-evaluations` | `frontend/src/views/procurement/VendorEvalListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P1 |
+| 148 | `/vendor-evaluations/:id` | `frontend/src/views/procurement/VendorEvalDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 149 | `/approved-vendors` | `frontend/src/views/procurement/AvlListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P1 |
+| 150 | `/procurement-decisions` | `frontend/src/views/procurement/DecisionListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 151 | `/procurement-decisions/:id` | `frontend/src/views/procurement/DecisionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 152 | `/vendor-profiles` | `frontend/src/views/procurement/VendorProfileListView.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ | P1 |
+| 153 | `/vendor-profiles/:id` | `frontend/src/views/procurement/VendorProfileDetailView.vue` | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ | P0 |
+| 154 | `/imm06` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
+| 155 | `/imm06/programs` | `frontend/src/views/training/ProgramListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 156 | `/imm06/programs/new` | `frontend/src/views/training/ProgramDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 157 | `/imm06/programs/:name` | `frontend/src/views/training/ProgramDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 158 | `/imm06/sessions` | `frontend/src/views/training/SessionListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 159 | `/imm06/sessions/new` | `frontend/src/views/training/SessionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 160 | `/imm06/sessions/:name` | `frontend/src/views/training/SessionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 161 | `/imm06/dashboard` | `frontend/src/views/training/TrainingDashboardView.vue` | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | n/a | P2 |
+| 162 | `/imm06/competencies` | `frontend/src/views/training/CompetencyListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 163 | `/imm06/competencies/:name` | `frontend/src/views/training/CompetencyDetailView.vue` | ✅ | ❌ | n/a | ✅ | ✅ | ✅ | ❌ | P2 |
+| 164 | `/debug/asset-dashboard` | `frontend/src/components/commissioning/AssetDashboard.vue` | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | n/a | P1 |
+| 165 | `/:pathMatch(.*)*` | `frontend/src/views/system/NotFoundView.vue` | n/a | n/a | n/a | n/a | ✅ | ✅ | n/a | P2 |
 
 ### 3.2 Bằng chứng đo — 11 route P0
 
@@ -567,7 +583,7 @@ Quy ước: `vòng` = vòng factory dự kiến xử lý (2–10). `Nguồn`: `�
 | **AC-UX-044** | `frontend/src/stores/imm01.ts:108-113` (`fetchPlans`) | Không set `loading`, không clear `error` đầu lượt ⇒ nhánh `v-if="store.loading"` (`ProcurementPlanListView.vue:213`) là **mã chết** và lỗi cũ dính lại sau lượt nạp mới. Vòng 3 **không được** sửa `stores/` ⇒ view tự giữ cờ | P1 | 4 | §3 |
 | **AC-UX-045** | `frontend/src/views/procurement/VendorProfileListView.vue:88-90` ⇄ `:167-169` | **Double-state**: banner lỗi và khung rỗng «Chưa có nhà cung cấp nào.» hiện **cùng lúc**; banner không có nút thử lại | P1 | 3 | §3 |
 | **AC-UX-046** | `VendorProfileListView.vue:116-118` · `ProcurementPlanListView.vue:233-235` | Nhánh rỗng **mã chết**: `v-if="…length === 0"` nằm trong `v-else-if="…length"` ⇒ không bao giờ render (in «Không có dữ liệu») | P2 | 3 | §3 |
-| **AC-UX-047** | Bộ dò **đo LIVE 2026-08-04 (sau lô 2)** — nợ còn lại: **`[NO-CON=50]`** route có cột *Lỗi+Thử lại* = ❌, **0** trong đó là màn danh sách | Adoption `ListPageShell` diện rộng — phần còn lại của **AC-UX-005**; chia lô, mỗi lô kèm test render. **Lô 1 = 12 route ĐÃ ĐÓNG (2026-08-03)**, đặc tả ở [`02 §12`](./02_LIST_PAGE_SHELL.md): `/stock-movements` · `/asset-transfers` · `/warehouses` · `/device-models` · `/suppliers` · `/spare-parts` · `/documents/requests` · `/pm/templates` · `/cm/firmware` · `/sla-policies` · `/incidents/list` · `/rca`. **Lô 2 = 12 route DANH SÁCH CUỐI CÙNG** (đặc tả [`02 §13`](./02_LIST_PAGE_SHELL.md), chốt 2026-08-04): `/assets` · `/calibration` · `/calibration/schedules` · `/capas` · `/compliance/rules` · `/compliance/findings` · `/compliance/audits` · `/compliance/mr` · `/tech-specs` · `/vendor-evaluations` · `/approved-vendors` · `/procurement-decisions` ⇒ **ĐÃ ĐÓNG 2026-08-04**: bộ dò đo LIVE `69 → 57`, lọc `❌ AND /ListView/` = **0 route** — **họ `*ListView` hết nợ cột này**, phần còn lại (57) là màn chi tiết/tạo/sửa/tiện ích, không áp `ListPageShell`. Adopter `*ListView` **16 → 28**, test trạng thái **16 → 28** file. Guard `uiListShellLot1Parity.guard.test.ts` **KHÔNG còn** phép trừ ảo `89 − flipped`: nó **neo vào bộ dò đo LIVE** (`ADR-UX-22`) + parity **từng ô** cột này trên cả 148 dòng. **⚠️ ĐÍNH CHÍNH 2026-08-04 (BA Self-Correction, `ADR-UX-23`)**: câu «CUỐI CÙNG» của lô 2 đúng theo **cột *Lỗi+Thử lại*** nhưng **không** đồng nghĩa «mọi màn danh sách đã áp khuôn» — đo từ đĩa cùng ngày còn **12** file `*ListView.vue` chưa có `ListPageShell` (adopter **28/40**), trong đó `/audit-trail` và `/needs-requests` in banner lỗi **KÈM** câu «Không có… phù hợp» (lỗi giả dạng rỗng THẬT) mà bộ dò vẫn chấm ✅ vì nó đo **sự có mặt** của nút «Thử lại», không đo **loại trừ**. **Lô 3 = 12 route CÒN LẠI THẬT SỰ** (đặc tả [`02 §14`](./02_LIST_PAGE_SHELL.md), chốt 2026-08-04): `/audit-trail` · `/cm/work-orders` · `/service-contracts` · `/decommissions` · `/inventory/cycle-counts` · `/pm/work-orders` · `/pm/schedules` · `/needs-requests` · `/commissioning` · `/imm06/programs` · `/imm06/sessions` · `/imm06/competencies` ⇒ nghiệm thu = **adoption 28 → 40/40**, non-adopter **12 → 0** (guard `AC-UX-070`), test trạng thái **28 → 40** file. Token `[NO-CON=…]` **KHÔNG đổi** vì lô 3 vô hình với bộ dò — đó chính là lý do phải có phép đo thứ hai. **⇒ ĐÓNG HẲN 2026-08-04 (vòng 9)**: đo lại từ đĩa sau khi lô 3 land — `grep -L ListPageShell views/*/*ListView.vue` đếm được **0** dòng, `grep -l` được **40/40**, test trạng thái `*ListStates.test.ts` = **40** file, tổng file test FE **363 → 376**. Bộ dò đo LIVE cùng ngày vẫn `❌ 57` và `--check` = **0 ô lệch** — đúng như dự báo: lô 3 trả **nợ ADOPTION**, một đại lượng KHÁC với cột *Lỗi+Thử lại*, nên token `[NO-CON=57]` giữ nguyên. Nợ còn lại (57) là màn chi tiết/tạo/sửa/tiện ích, KHÔNG áp `ListPageShell`. Từ nay non-adopter bị **đóng băng ở 0** bằng guard `AC-UX-070` (CHỈ-GIẢM hai chiều). **🆕 2026-08-04 (vòng 10, lô 2 lớp CHI TIẾT — `AC-UX-048`):** 21 màn `*DetailView` áp `DetailPageShell` ⇒ bộ dò đo LIVE lật **7 ô ❌ → ✅** ở cột này (`/rca/:id` · `/service-contracts/:id` · `/purchases/:name` · `/procurement-plans/:id` · `/tech-specs/:id` · `/vendor-evaluations/:id` · `/vendor-profiles/:id`) và token đi **57 → `[NO-CON=50]`** — **số do `node frontend/scripts/ui-audit-inventory.mjs --summary` in ra**, KHÔNG phải phép trừ tay. 14 ô còn lại của lô 2 vốn đã ✅ (nay ✅ **đúng lý do**) | P0 | 4 | §3 |
+| **AC-UX-047** | Bộ dò **đo LIVE 2026-08-04 (sau lô 2)** — nợ còn lại: **`[NO-CON=51]`** route có cột *Lỗi+Thử lại* = ❌, **0** trong đó là màn danh sách | Adoption `ListPageShell` diện rộng — phần còn lại của **AC-UX-005**; chia lô, mỗi lô kèm test render. **Lô 1 = 12 route ĐÃ ĐÓNG (2026-08-03)**, đặc tả ở [`02 §12`](./02_LIST_PAGE_SHELL.md): `/stock-movements` · `/asset-transfers` · `/warehouses` · `/device-models` · `/suppliers` · `/spare-parts` · `/documents/requests` · `/pm/templates` · `/cm/firmware` · `/sla-policies` · `/incidents/list` · `/rca`. **Lô 2 = 12 route DANH SÁCH CUỐI CÙNG** (đặc tả [`02 §13`](./02_LIST_PAGE_SHELL.md), chốt 2026-08-04): `/assets` · `/calibration` · `/calibration/schedules` · `/capas` · `/compliance/rules` · `/compliance/findings` · `/compliance/audits` · `/compliance/mr` · `/tech-specs` · `/vendor-evaluations` · `/approved-vendors` · `/procurement-decisions` ⇒ **ĐÃ ĐÓNG 2026-08-04**: bộ dò đo LIVE `69 → 57`, lọc `❌ AND /ListView/` = **0 route** — **họ `*ListView` hết nợ cột này**, phần còn lại (57) là màn chi tiết/tạo/sửa/tiện ích, không áp `ListPageShell`. Adopter `*ListView` **16 → 28**, test trạng thái **16 → 28** file. Guard `uiListShellLot1Parity.guard.test.ts` **KHÔNG còn** phép trừ ảo `89 − flipped`: nó **neo vào bộ dò đo LIVE** (`ADR-UX-22`) + parity **từng ô** cột này trên cả 148 dòng. **⚠️ ĐÍNH CHÍNH 2026-08-04 (BA Self-Correction, `ADR-UX-23`)**: câu «CUỐI CÙNG» của lô 2 đúng theo **cột *Lỗi+Thử lại*** nhưng **không** đồng nghĩa «mọi màn danh sách đã áp khuôn» — đo từ đĩa cùng ngày còn **12** file `*ListView.vue` chưa có `ListPageShell` (adopter **28/40**), trong đó `/audit-trail` và `/needs-requests` in banner lỗi **KÈM** câu «Không có… phù hợp» (lỗi giả dạng rỗng THẬT) mà bộ dò vẫn chấm ✅ vì nó đo **sự có mặt** của nút «Thử lại», không đo **loại trừ**. **Lô 3 = 12 route CÒN LẠI THẬT SỰ** (đặc tả [`02 §14`](./02_LIST_PAGE_SHELL.md), chốt 2026-08-04): `/audit-trail` · `/cm/work-orders` · `/service-contracts` · `/decommissions` · `/inventory/cycle-counts` · `/pm/work-orders` · `/pm/schedules` · `/needs-requests` · `/commissioning` · `/imm06/programs` · `/imm06/sessions` · `/imm06/competencies` ⇒ nghiệm thu = **adoption 28 → 40/40**, non-adopter **12 → 0** (guard `AC-UX-070`), test trạng thái **28 → 40** file. Token `[NO-CON=…]` **KHÔNG đổi** vì lô 3 vô hình với bộ dò — đó chính là lý do phải có phép đo thứ hai. **⇒ ĐÓNG HẲN 2026-08-04 (vòng 9)**: đo lại từ đĩa sau khi lô 3 land — `grep -L ListPageShell views/*/*ListView.vue` đếm được **0** dòng, `grep -l` được **40/40**, test trạng thái `*ListStates.test.ts` = **40** file, tổng file test FE **363 → 376**. Bộ dò đo LIVE cùng ngày vẫn `❌ 57` và `--check` = **0 ô lệch** — đúng như dự báo: lô 3 trả **nợ ADOPTION**, một đại lượng KHÁC với cột *Lỗi+Thử lại*, nên token `[NO-CON=57]` giữ nguyên. Nợ còn lại (57) là màn chi tiết/tạo/sửa/tiện ích, KHÔNG áp `ListPageShell`. Từ nay non-adopter bị **đóng băng ở 0** bằng guard `AC-UX-070` (CHỈ-GIẢM hai chiều). **🆕 2026-08-04 (vòng 10, lô 2 lớp CHI TIẾT — `AC-UX-048`):** 21 màn `*DetailView` áp `DetailPageShell` ⇒ bộ dò đo LIVE lật **7 ô ❌ → ✅** ở cột này (`/rca/:id` · `/service-contracts/:id` · `/purchases/:name` · `/procurement-plans/:id` · `/tech-specs/:id` · `/vendor-evaluations/:id` · `/vendor-profiles/:id`) và token đi **57 → `[NO-CON=50]`** — **số do `node frontend/scripts/ui-audit-inventory.mjs --summary` in ra**, KHÔNG phải phép trừ tay. 14 ô còn lại của lô 2 vốn đã ✅ (nay ✅ **đúng lý do**) | P0 | 4 | §3 |
 | **AC-UX-048** | **21/32** màn chi tiết KHÔNG có lối nạp lại nào — không dùng `DetailLoadError` và cũng không có `@retry` (đo 2026-07-31): `asset/AssetDetailView` · `asset/AssetTransferDetailView` · `commissioning/CommissioningDetailView` · `compliance/FindingDetailView` · `document/DocumentDetailView` · `document/FirmwareCrDetailView` · `incident/CAPADetailView` *(đóng ở vòng 4)* · `incident/RCADetailView` · `inventory/SparePartDetailView` · `inventory/StockMovementDetailView` · `inventory/WarehouseDetailView` · `needs/NeedsRequestDetailView` · `needs/ProcurementPlanDetailView` · `procurement/DecisionDetailView` · `procurement/VendorEvalDetailView` · `procurement/VendorProfileDetailView` · `purchase/PurchaseDetailView` · `purchase/ServiceContractDetailView` · `purchase/SupplierDetailView` · `tech-specs/TechSpecDetailView` · `training/CompetencyDetailView` | Nạp bản ghi hỏng ⇒ trang trắng / khung rỗng «—» / dòng chữ đỏ cụt (14 màn còn `text-red-500`); panel thao tác vẫn hiện trên bản ghi không tồn tại. Vòng 4 đóng **1** (CAPA) ⇒ còn **20**; adoption `DetailPageShell` diện rộng. **Lô 1 (8 route) ĐÃ ĐÓNG 2026-08-03 ⇒ đo lại từ đĩa — nợ còn lại: `[NO-DET=0]`** màn chi tiết không có lối nạp lại nào. **Lô 1 = 8 route**, đặc tả ở [`03_DETAIL_PAGE_SHELL.md §12`](./03_DETAIL_PAGE_SHELL.md): `/stock-movements/:name` · `/warehouses/:name` · `/spare-parts/:name` · `/asset-transfers/:id` · `/cm/firmware/:id` · `/compliance/findings/:id` · `/suppliers/:id` · `/procurement-decisions/:id` — cả 8 đã áp khuôn (`20 → 12`); guard `uiDetailShellLot1Parity.guard.test.ts` ép `NO-DET == 20 − số route lô 1 ĐÃ ĐÓNG` **và** khớp số đo lại từ đĩa. **Nợ còn lại (12 màn)** cho lô 2–3: `asset/AssetDetailView` · `commissioning/CommissioningDetailView` · `document/DocumentDetailView` · `incident/RCADetailView` · `needs/NeedsRequestDetailView` · `needs/ProcurementPlanDetailView` · `procurement/VendorEvalDetailView` · `procurement/VendorProfileDetailView` · `purchase/PurchaseDetailView` · `purchase/ServiceContractDetailView` · `tech-specs/TechSpecDetailView` · `training/CompetencyDetailView`. **⇒ LÔ 2 = ĐÓNG HẲN họ `*DetailView` (vòng 10, chốt BA 2026-08-04)** — đặc tả [`03 §13`](./03_DETAIL_PAGE_SHELL.md): **21 màn CÒN LẠI** (`Asset` · `Calibration` · `CMWorkOrder` · `Commissioning` · `ComplianceRule` · `Document` · `Decommission` · `Incident` · `RCA` · `CycleCount` · `NeedsRequest` · `ProcurementPlan` · `PMWorkOrder` · `VendorEval` · `VendorProfile` · `Purchase` · `ServiceContract` · `TechSpec` · `Competency` · `Program` · `Session`). **Phép đo của lô 2 KHÔNG phải cột *Lỗi+Thử lại*** (bài học `ADR-UX-23` ở lớp danh sách) mà là **dấu vân tay IMPORT** `from '@/components/common/DetailPageShell.vue'`: adoption **11/32 → 32/32**, non-adopter **21 → 0**, khoá vĩnh viễn bằng guard `AC-UX-071`. Kèm `AC-UX-053` (SSoT lỗi `useDetailAccess` **3 → 21**, guard `AC-UX-072`) và `AC-UX-073` (chống 2 thanh tab, `ADR-UX-25`). **LÔ 2 ĐÃ LAND 2026-08-04 — đo lại TỪ ĐĨA:** adoption `DetailPageShell` = **32/32** (non-adopter **0**), `useDetailAccess` = **21**, màn 0-lối-nạp-lại = **0** ⇒ token trên dòng này là `[NO-DET=0]`; công thức của `uiDetailShellLot1Parity.guard.test.ts` đã được nới bằng số hạng lô 2 (`LOT2_NO_RECOVERY`, `ADR-UX-26`, [`03 §13.8`](./03_DETAIL_PAGE_SHELL.md)) và giữ nguyên vế đo-từ-đĩa. **AC-UX-048 + AC-UX-053: ĐÓNG HẲN** | P0 | 4–5 | §3 |
 | **AC-UX-049** | `frontend/src/views/needs/ProcurementPlanDetailView.vue:168, 192, 219, 231, 241` | 5 chỗ gate hiển thị bằng **hardcode** `plan.workflow_state === 'Draft'` (vi phạm GATE-8 / LL-FE-51). **CẤM sửa ở vòng 4**: cần BE emit cờ `can_edit` trong `get_procurement_plan` trước — **hard-dependency**, sửa FE trước sẽ tạo dead-control | P1 | 5 | §3 |
 | **AC-UX-050** | `frontend/src/views/compliance/InternalAuditDetailView.vue:24` | `const loading = ref(false)` ⇒ lượt render **trước** `onMounted` rơi vào nhánh `!audit` ⇒ **nháy 404 một nhịp** rồi mới ra khung xương (false-notfound flash). **ĐÓNG vòng 4** — `ref(true)` + test khoá nhịp render đầu (`InternalAuditDetailView.states.test.ts`) | P1 | 4 | §3 |

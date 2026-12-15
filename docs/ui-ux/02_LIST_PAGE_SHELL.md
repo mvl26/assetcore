@@ -1244,21 +1244,24 @@ vừa in banner lỗi vừa in khối «Chưa có dữ liệu» và vẫn đư�
 |---|---|---|---|
 | Sổ `AC-UX` lớn nhất | `grep -rhoE "AC-UX-[0-9]{3}" docs/ \| sort -u \| tail -1` | **AC-UX-069** (69 mục) | **AC-UX-070** (70 mục) |
 | `*ListView.vue` CHƯA áp khuôn | `cd frontend/src && grep -L ListPageShell views/*/*ListView.vue \| wc -l` | **12** | **0** |
-| `*ListView.vue` ĐÃ áp khuôn | `grep -l …` | **28** / 40 | **41** / 41 |
+| `*ListView.vue` ĐÃ áp khuôn | `grep -l …` | **28** / 44 | **44** / 44 |
 | File `*ListStates.test.ts` | `ls frontend/src/views/*/*ListStates.test.ts \| wc -l` | **28** | **40** |
 | File test FE | `find frontend/src -name '*.test.ts' \| wc -l` | **363** → **364** sau bước BA (+1 guard `AC-UX-070`) | **≥ 376** |
 | `Test Files` do `npx vitest run` công bố | đọc bằng mắt cuối output | **365** sau bước BA *(364 `.test.ts` + 1 `.spec.ts` — vitest đếm cả hai, đừng so thẳng với `find`)* | **≥ 377** |
 | `Tests` do `npx vitest run` công bố | như trên | **3638** (0 ĐỎ, đo sau bước BA) | **≥ 3710** (+72) |
 | Bộ dò — ô ❌ *Lỗi+Thử lại* | `node frontend/scripts/ui-audit-inventory.mjs --summary` | **57** | **57** (KHÔNG đổi — xem §14.1) |
 
-> 2026-12-15 P1-E1: họ `*ListView` = **41** (thêm `views/pm/EmScoringListView.vue`, áp `ListPageShell` ngay khi sinh, test `views/pm/tests/EmScoringListView.states.test.ts`) ⇒ hằng `TOTAL_LIST_VIEWS = 41` trong `listShellAdoption.guard.test.ts`.
 | Token `[NO-CON=N]` (`00 §6`) | `grep -o "\[NO-CON=[0-9]*\]" docs/ui-ux/00_AUDIT_HIEN_TRANG.md` | **57** | **57** |
 | `TC-UX3-*` lớn nhất | `grep -rhoE "TC-UX3-[0-9]+" docs frontend/src \| sort -uV \| tail -1` | **TC-UX3-34** | **TC-UX3-46** |
 | `INV-UX3-*` lớn nhất | như trên | **INV-UX3-23** | **INV-UX3-29** |
 | `ADR-UX-*` lớn nhất | như trên | **ADR-UX-22** | **ADR-UX-23** |
 | `confirm(` trần | `grep -rn "confirm(" frontend/src --include=*.vue --include=*.ts \| wc -l` | **80 thô** (42 sau lọc allowlist của `bareConfirmBudget`) | không đụng ở lô 3 |
 
+> 2026-12-15 P1-E1: họ `*ListView` = **41** (thêm `views/pm/EmScoringListView.vue`, áp `ListPageShell` ngay khi sinh, test `views/pm/tests/EmScoringListView.states.test.ts`) ⇒ hằng `TOTAL_LIST_VIEWS = 41` trong `listShellAdoption.guard.test.ts`.
+>
 > **Cập nhật 2026-12-15 (P1-E5 định mức):** họ `*ListView` mở rộng **40 → 42** — `needs/EquipmentNormListView` + `needs/EquipmentTypeListView` land **đã áp khuôn** (`ListPageShell` + `.states.test.ts`), non-adopter vẫn **0**. Mẫu số của dòng trên đổi theo; hằng `TOTAL_LIST_VIEWS` trong `listShellAdoption.guard.test.ts` đổi CÙNG lượt.
+>
+> 2026-12-15 P1-E2 (kiểm định pháp lý): họ `*ListView` = **44** (40 + E1 1 + E5 2 + E2 1) — `views/inspection/InspectionListView.vue` land đã áp khuôn `ListPageShell` (non-adopter **0**); khi gộp đã bổ sung `views/inspection/tests/InspectionListView.states.test.ts` theo §14.6. `TOTAL_LIST_VIEWS` = **44**.
 
 > ⚠️ **Ô §3.1 của 12 route lô 3: KHÔNG lật ô nào.** Cả 12 dòng đã là ✅ ở cột *Lỗi+Thử lại* từ trước
 > (bộ dò `--json` 2026-08-04: dòng 28, 41, 44, 49, 71, 85, 87, 104, 122, 138, 141, 145). Chạm vào là làm vỡ

@@ -1167,6 +1167,10 @@ Xem **ADR-UX-12** ở [`00_AUDIT_HIEN_TRANG.md` §9](./00_AUDIT_HIEN_TRANG.md) �
 ### 13.1 Số đo TỪ ĐĨA hôm nay (baseline chấm DELTA) — kèm **3 đính chính BA** so với prompt
 
 > **Cập nhật 2026-12-15 (P1-E5 định mức):** họ `*DetailView` mở rộng **32 → 33** — `needs/EquipmentNormDetailView` land **đã áp khuôn** (`DetailPageShell` là thẻ gốc + `useDetailAccess` + `.states.test.ts`), non-adopter vẫn **0**. Hằng `TOTAL_DETAIL_VIEWS` trong `detailShellAdoption.guard.test.ts` đổi CÙNG lượt. Số màn dùng `useDetailAccess` **21 → 22** (hằng `ACCESS_ADOPTION_TARGET`, `detailAccessAdoption.guard.test.ts`). Các số «32/32» bên dưới là ảnh chụp lô 2 (2026-08-04).
+>
+> 2026-12-15 P1-E1: họ `*DetailView` = **33** (thêm `views/pm/EmScoringDetailView.vue`, áp `DetailPageShell` + `useDetailAccess` ngay khi sinh, test `views/pm/tests/EmScoringDetailView.states.test.ts`) ⇒ hằng `TOTAL_DETAIL_VIEWS = 33` trong `detailShellAdoption.guard.test.ts`; số màn dùng `useDetailAccess` 21 → **22** (`ACCESS_ADOPTION_TARGET` trong `detailAccessAdoption.guard.test.ts`).
+>
+> 2026-12-15 P1-E2 (kiểm định pháp lý): họ `*DetailView` = **35** trên đĩa (32 + E1 1 + E5 1 + E2 1). `views/inspection/InspectionDetailView.vue` land chưa áp khuôn; khi gộp vào `feat/p1-foundation` đã áp `DetailPageShell` + `useDetailAccess` (lỗi nạp qua `DetailLoadError`/`@retry`) và thêm `views/inspection/tests/InspectionDetailView.states.test.ts` ⇒ non-adopter = **0**. `TOTAL_DETAIL_VIEWS` = **35**, `ACCESS_ADOPTION_TARGET` = **24**.
 
 | Đại lượng | Lệnh (chạy tại `frontend/`) | **Đĩa 2026-08-04** | Prompt | Kết luận |
 |---|---|---|---|---|
@@ -1180,8 +1184,6 @@ Xem **ADR-UX-12** ở [`00_AUDIT_HIEN_TRANG.md` §9](./00_AUDIT_HIEN_TRANG.md) �
 | File test FE | `find src -name '*.test.ts' -o -name '*.spec.ts' \| wc -l` | **377** | 377 (340 là STALE) | khớp — cuối vòng phải **400** (+21 trạng thái +2 guard) |
 | Suite FE **sau bước BA** | `npx vitest run` (đo 16:59) | **377 file / 3731 test — 0 ĐỎ** | ~~3352~~ STALE | mốc chấm delta của FE; cuối vòng **400 file**, vẫn 0 đỏ |
 | `TC-UX4-*` lớn nhất | `grep -rhoE 'TC-UX4-[0-9]+' docs frontend/src` | **TC-UX4-31** | — | lô 2 dùng **32…52** |
-
-> 2026-12-15 P1-E1: họ `*DetailView` = **33** (thêm `views/pm/EmScoringDetailView.vue`, áp `DetailPageShell` + `useDetailAccess` ngay khi sinh, test `views/pm/tests/EmScoringDetailView.states.test.ts`) ⇒ hằng `TOTAL_DETAIL_VIEWS = 33` trong `detailShellAdoption.guard.test.ts`; số màn dùng `useDetailAccess` 21 → **22** (`ACCESS_ADOPTION_TARGET` trong `detailAccessAdoption.guard.test.ts`).
 | `ADR-UX-*` lớn nhất | grep | **ADR-UX-24** | — | lô 2 dùng **25, 26, 27** |
 | Sổ `AC-UX` lớn nhất / tổng | `grep -rhoE 'AC-UX-[0-9]{3}' docs frontend/src \| sort -u` | **070 / 70 mục** | 070 | khớp — cấp **071/072/073**, tổng thành **73** |
 | `INV-UX4L*` | grep | `INV-UX4L1-1…6` | — | lô 2 dùng namespace MỚI **`INV-UX4L2-1…8`** |
