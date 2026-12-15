@@ -289,6 +289,27 @@ async function submit() {
             <label class="form-label">Mã UDI</label>
             <input v-model="form.udi_code" type="text" class="form-input w-full font-mono" />
           </div>
+          <!-- P1-E8 (IMM-10, BR-10-17/27): định danh sản xuất dùng đối chiếu thu hồi. -->
+          <div>
+            <label for="udi_di" class="form-label">UDI-DI (mã thiết bị)</label>
+            <input id="udi_di" v-model="form.udi_di" type="text" class="form-input w-full font-mono" data-testid="inp-udi-di" />
+          </div>
+          <div>
+            <label for="udi_pi" class="form-label">UDI-PI (mã sản xuất)</label>
+            <input id="udi_pi" v-model="form.udi_pi" type="text" class="form-input w-full font-mono" />
+          </div>
+          <div>
+            <label for="lot_no" class="form-label">Số lô</label>
+            <input id="lot_no" v-model="form.lot_no" type="text" class="form-input w-full font-mono" data-testid="inp-lot-no" />
+          </div>
+          <div>
+            <label for="manufacturing_date" class="form-label">Ngày sản xuất</label>
+            <input id="manufacturing_date" v-model="form.manufacturing_date" type="date" class="form-input w-full" />
+          </div>
+          <div>
+            <label for="software_version" class="form-label">Phiên bản phần mềm</label>
+            <input id="software_version" v-model="form.software_version" type="text" class="form-input w-full font-mono" />
+          </div>
           <div>
             <label class="form-label">
               Mã GMDN

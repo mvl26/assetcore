@@ -145,6 +145,31 @@ onMounted(load)
             <label class="form-label">Mã định danh thiết bị (UDI)</label>
             <input v-model="form.udi_code" type="text" class="form-input w-full font-mono" />
           </div>
+          <!-- P1-E8 (IMM-10, BR-10-17/27): định danh sản xuất dùng đối chiếu thu hồi. -->
+          <div>
+            <label for="udi_di" class="form-label">UDI-DI (mã thiết bị)</label>
+            <input id="udi_di" v-model="form.udi_di" type="text" class="form-input w-full font-mono" data-testid="inp-udi-di" />
+          </div>
+          <div>
+            <label for="udi_pi" class="form-label">UDI-PI (mã sản xuất)</label>
+            <input id="udi_pi" v-model="form.udi_pi" type="text" class="form-input w-full font-mono" />
+          </div>
+          <div>
+            <label for="lot_no" class="form-label">Số lô</label>
+            <input id="lot_no" v-model="form.lot_no" type="text" class="form-input w-full font-mono" data-testid="inp-lot-no" />
+          </div>
+          <div>
+            <label for="manufacturing_date" class="form-label">Ngày sản xuất</label>
+            <input id="manufacturing_date" v-model="form.manufacturing_date" type="date" class="form-input w-full" />
+          </div>
+          <div>
+            <label for="software_version" class="form-label">Phiên bản phần mềm</label>
+            <input id="software_version" v-model="form.software_version" type="text" class="form-input w-full font-mono" />
+          </div>
+          <div>
+            <label class="form-label">Mã QR nội bộ <span class="ml-1 text-[10px] font-normal text-blue-500">(hệ thống cấp — chỉ đọc)</span></label>
+            <div class="form-input w-full bg-gray-50 text-gray-700 font-mono">{{ form.internal_tag_qr || '—' }}</div>
+          </div>
           <div>
             <label class="form-label">Mã danh mục thiết bị y tế (GMDN)</label>
             <input v-model="form.gmdn_code" type="text" class="form-input w-full" />

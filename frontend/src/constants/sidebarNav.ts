@@ -299,3 +299,9 @@ export function buildSidebarGroupsForRoles(
   }
   return out
 }
+
+// P1-E8 — IMM-10 Thu hồi thiết bị (06 §P1-E8.1): thêm vào nhóm "Tuân thủ".
+MODULE_NAV.imm16.items.push(
+  { label: 'Thu hồi thiết bị',        path: '/recalls',               icon: 'alert', cap: 'recall.read' },
+  { label: 'Thiết bị thu hồi cần xử lý', path: '/recalls/my-department', icon: 'inbox', cap: 'recall.read' },
+)

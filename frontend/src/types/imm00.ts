@@ -127,6 +127,15 @@ export interface AcAsset extends AcAssetListItem {
   // (KHÔNG bảng TRANSITION_MAP hardcode). Rỗng ([]) = read-only / terminal → ẩn khối
   // CTA. Thanh lý (→Decommissioned) KHÔNG bao giờ ở đây — đi qua cổng IMM-14 riêng.
   allowed_transitions?: LifecycleStatus[]
+  // P1-E8 (IMM-10 Thu hồi, BR-10-12/17/27): định danh sản xuất + cờ thu hồi (read-only, BE tính).
+  lot_no?: string | null
+  manufacturing_date?: string | null
+  software_version?: string | null
+  udi_di?: string | null
+  udi_pi?: string | null
+  internal_tag_qr?: string | null
+  open_recall?: 0 | 1
+  recall_block_use?: 0 | 1
 }
 
 export interface AcAuthorizedTechnician {

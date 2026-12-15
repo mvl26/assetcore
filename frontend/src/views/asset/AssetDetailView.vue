@@ -550,6 +550,18 @@ onMounted(loadAsset)
     </template>
 
     <template v-if="store.currentAsset">
+      <!-- P1-E8 (IMM-10, BR-10-12): cảnh báo thu hồi — cờ do server tính. -->
+      <div v-if="store.currentAsset.recall_block_use" class="card p-3 mb-4 bg-red-50 text-red-800 border border-red-200"
+        role="alert" data-testid="recall-block-banner">
+        <b>Đang bị thu hồi — tạm ngừng sử dụng.</b>
+        Thiết bị nằm trong thông báo thu hồi đang hiệu lực; không đưa vào sử dụng tới khi xử lý xong.
+        <a class="link ml-1" @click="router.push('/recalls/my-department')">Xem việc cần xử lý</a>
+      </div>
+      <div v-else-if="store.currentAsset.open_recall" class="card p-3 mb-4 bg-amber-50 text-amber-800 border border-amber-200"
+        role="status" data-testid="recall-open-banner">
+        Thiết bị có thông báo thu hồi / cảnh báo an toàn đang mở.
+        <a class="link ml-1" @click="router.push('/recalls/my-department')">Xem việc cần xử lý</a>
+      </div>
       <!-- Asset Header -->
       <div class="card p-5 mb-5">
         <div class="flex items-start justify-between">

@@ -1168,6 +1168,40 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/system/NotFoundView.vue'),
     meta: { requiresAuth: false, title: 'Không tìm thấy trang — AssetCore' },
   },
+  // ─── 13. IMM-10 P1-E8 — Thu hồi thiết bị (docs/imm-10/06 §P1-E8.1) ───────────
+  // Đặt sau catch-all là an toàn: Vue Router 4 xếp hạng theo độ cụ thể, không theo thứ tự.
+  {
+    path: '/recalls',
+    name: 'RecallNoticeList',
+    component: () => import('@/views/compliance/RecallNoticeListView.vue'),
+    meta: { requiresAuth: true, title: 'Thu hồi thiết bị', moduleId: 'imm16', requiredCapabilities: ['recall.read'] },
+  },
+  {
+    path: '/recalls/new',
+    name: 'RecallNoticeCreate',
+    component: () => import('@/views/compliance/RecallNoticeFormView.vue'),
+    meta: { requiresAuth: true, title: 'Nhập thông báo thu hồi', moduleId: 'imm16', requiredCapabilities: ['recall.create'] },
+  },
+  {
+    path: '/recalls/my-department',
+    name: 'RecallDepartmentActions',
+    component: () => import('@/views/compliance/RecallDepartmentActionsView.vue'),
+    meta: { requiresAuth: true, title: 'Thiết bị bị thu hồi cần xử lý', moduleId: 'imm16', requiredCapabilities: ['recall.read'] },
+  },
+  {
+    path: '/recalls/:id/edit',
+    name: 'RecallNoticeEdit',
+    component: () => import('@/views/compliance/RecallNoticeFormView.vue'),
+    props: true,
+    meta: { requiresAuth: true, title: 'Sửa thông báo thu hồi', moduleId: 'imm16', requiredCapabilities: ['recall.write'] },
+  },
+  {
+    path: '/recalls/:id',
+    name: 'RecallNoticeDetail',
+    component: () => import('@/views/compliance/RecallNoticeDetailView.vue'),
+    props: true,
+    meta: { requiresAuth: true, title: 'Chi tiết thông báo thu hồi', moduleId: 'imm16', requiredCapabilities: ['recall.read'] },
+  },
 ]
 
 // ─── Module tagging ─────────────────────────────────────────────────────────
@@ -1336,3 +1370,6 @@ router.onError((err, to) => {
 })
 
 export default router
+
+// P1-E8 — deep-link `/recalls/*` thuộc nhóm sidebar Tuân thủ (IMM-16).
+MODULE_RULES.push([/^\/recalls/, 'imm16'])
