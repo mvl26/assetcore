@@ -21,6 +21,7 @@
   "depreciation_frequency",
   "column_break_fin",
   "default_residual_value_pct",
+  "default_equipment_type",
   "section_reg",
   "gmdn_code",
   "gmdn_term",
@@ -120,6 +121,13 @@
    "label": "Tỉ lệ giá trị thu hồi (%)",
    "description": "Phần còn lại khi hết khấu hao, ví dụ 5%"
   },
+ {
+  "fieldname": "default_equipment_type",
+  "fieldtype": "Link",
+  "label": "Chủng loại định mức mặc định",
+  "options": "IMM Equipment Type",
+  "description": "Dự phòng khi model thiết bị chưa gán chủng loại (ADR-IMM01-E5-01)."
+ },
   {
    "fieldname": "section_reg",
    "fieldtype": "Section Break",

@@ -104,6 +104,17 @@ export interface NeedsRequestDoc {
    *  hiện tại được phép (dedupe). Nguồn từ `get_needs_request` — FE gate nút
    *  Phê duyệt/Bác đề xuất theo list này, KHÔNG theo role hardcode. */
   allowed_transitions?: string[]
+  // P1-E5 — đối chiếu định mức TT 10/2026/TT-BYT (BE tính, chỉ đọc trừ 3 trường cuối)
+  equipment_type?: string | null
+  norm_ref?: string | null
+  norm_max_qty?: number | null
+  current_qty?: number | null
+  in_procurement_qty?: number | null
+  remaining_norm?: number | null
+  exceeds_norm?: 0 | 1
+  norm_checked_on?: string | null
+  norm_exception_reason?: string | null
+  norm_adjustment_file?: string | null
 }
 
 export interface NeedsRequestFilters {
@@ -152,4 +163,146 @@ export interface DashboardKpis {
   by_state: Record<string, number>
   g01_pass_rate: number
   envelope_utilization: number
+}
+
+// ─── P1-E5 — Tiêu chuẩn định mức (TT 10/2026/TT-BYT) ──────────────────────────
+// Khớp services/imm01_norm.py (NormState / NormAction / evaluate / get_norm).
+
+export type NormState =
+  | 'Draft' | 'Pending Approval' | 'Issued' | 'Published' | 'Superseded' | 'Expired'
+
+export interface NormEvaluationLine {
+  scope: 'department' | 'hospital'
+  norm_ref: string
+  norm_line: string
+  decision_no: string
+  department: string | null
+  norm_max_qty: number
+  current_qty: number
+  in_procurement_qty: number
+  remaining_norm: number
+  exceeds_norm: 0 | 1
+  max_unit_price: number | null
+}
+
+export interface NormEvaluation {
+  equipment_type: string | null
+  norm_ref: string | null
+  norm_line: string | null
+  norm_max_qty: number | null
+  current_qty: number
+  in_procurement_qty: number
+  remaining_norm: number | null
+  exceeds_norm: 0 | 1
+  message: string | null
+  message_code: string | null
+  scope: 'department' | 'hospital' | null
+  has_norm: boolean
+  check_enabled: boolean
+  max_unit_price: number | null
+  lines: NormEvaluationLine[]
+}
+
+export interface EquipmentType {
+  name: string
+  type_code: string
+  type_name: string
+  parent_type?: string | null
+  parent_type_name?: string | null
+  is_active: 0 | 1
+  description?: string | null
+  model_count?: number
+  asset_count?: number
+}
+
+export interface EquipmentTypeListResponse {
+  items: EquipmentType[]
+  pagination: { page: number; page_size: number; total: number }
+  /** false khi IMM Device Model chưa có trường chủng loại (chờ E1). */
+  model_link_available: boolean
+}
+
+export interface EquipmentNormLine {
+  name?: string
+  idx?: number
+  equipment_type: string
+  equipment_type_name?: string
+  department?: string | null
+  department_name?: string | null
+  max_quantity: number
+  max_unit_price?: number | null
+  basis_note?: string | null
+}
+
+export interface EquipmentNormListItem {
+  name: string
+  decision_no: string
+  decision_date?: string | null
+  valid_from: string
+  valid_to?: string | null
+  workflow_state: NormState
+  status?: string
+  published_on?: string | null
+  superseded_by?: string | null
+  line_count: number
+}
+
+export interface EquipmentNormListResponse {
+  items: EquipmentNormListItem[]
+  pagination: { page: number; page_size: number; total: number }
+}
+
+export interface NormOverlap {
+  norm: string
+  decision_no: string
+  equipment_type: string
+  department: string | null
+}
+
+export interface EquipmentNormDoc {
+  name: string
+  decision_no: string
+  decision_date?: string | null
+  issued_by?: string | null
+  decision_file?: string | null
+  legal_reference?: string | null
+  valid_from: string
+  valid_to?: string | null
+  workflow_state: NormState
+  docstatus: 0 | 1 | 2
+  published_on?: string | null
+  publication_url?: string | null
+  superseded_by?: string | null
+  lines: EquipmentNormLine[]
+  allowed_transitions: { action: string; next_state: NormState }[]
+  can_edit: boolean
+  can_publish_edit: boolean
+  overlaps: NormOverlap[]
+}
+
+export type EquipmentNormPayload = Partial<Pick<EquipmentNormDoc,
+  'decision_no' | 'decision_date' | 'issued_by' | 'decision_file' | 'legal_reference'
+  | 'valid_from' | 'valid_to' | 'published_on' | 'publication_url'>> & {
+  lines?: EquipmentNormLine[]
+}
+
+export interface NormStatusRow {
+  norm_ref: string
+  decision_no: string
+  equipment_type: string
+  equipment_type_name: string
+  department: string | null
+  department_name: string | null
+  max_quantity: number
+  max_unit_price: number | null
+  basis_note: string | null
+  current_qty?: number
+  in_procurement_qty?: number
+  remaining?: number
+}
+
+export interface NormStatusReport {
+  on_date: string
+  public: boolean
+  rows: NormStatusRow[]
 }

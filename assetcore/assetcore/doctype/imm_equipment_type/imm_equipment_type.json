@@ -1,0 +1,155 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "type_code",
+  "type_name",
+  "parent_type",
+  "column_break_main",
+  "is_active",
+  "description"
+ ],
+ "fields": [
+  {
+   "fieldname": "type_code",
+   "fieldtype": "Data",
+   "label": "Mã chủng loại",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "type_name",
+   "fieldtype": "Data",
+   "label": "Tên chủng loại",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "parent_type",
+   "fieldtype": "Link",
+   "label": "Nhóm cha",
+   "options": "IMM Equipment Type",
+   "description": "Tuỳ chọn — dùng để gộp nhóm khi báo cáo."
+  },
+  {
+   "fieldname": "column_break_main",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "label": "Đang dùng",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Mô tả"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Equipment Type",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "AssetCore Super Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Norm Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Norm User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Needs User",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Needs Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Spec User",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Spec Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Procurement User",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Procurement Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore System User",
+   "read": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "field:type_code",
+ "naming_rule": "By fieldname",
+ "title_field": "type_name",
+ "show_title_field_in_link": 1,
+ "search_fields": "type_name",
+ "track_changes": 1,
+ "description": "Chủng loại thiết bị theo quyết định định mức TT 10/2026/TT-BYT (ADR-IMM01-E5-01)."
+}

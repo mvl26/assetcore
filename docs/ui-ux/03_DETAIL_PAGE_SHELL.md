@@ -1166,6 +1166,8 @@ Xem **ADR-UX-12** ở [`00_AUDIT_HIEN_TRANG.md` §9](./00_AUDIT_HIEN_TRANG.md) �
 
 ### 13.1 Số đo TỪ ĐĨA hôm nay (baseline chấm DELTA) — kèm **3 đính chính BA** so với prompt
 
+> **Cập nhật 2026-12-15 (P1-E5 định mức):** họ `*DetailView` mở rộng **32 → 33** — `needs/EquipmentNormDetailView` land **đã áp khuôn** (`DetailPageShell` là thẻ gốc + `useDetailAccess` + `.states.test.ts`), non-adopter vẫn **0**. Hằng `TOTAL_DETAIL_VIEWS` trong `detailShellAdoption.guard.test.ts` đổi CÙNG lượt. Số màn dùng `useDetailAccess` **21 → 22** (hằng `ACCESS_ADOPTION_TARGET`, `detailAccessAdoption.guard.test.ts`). Các số «32/32» bên dưới là ảnh chụp lô 2 (2026-08-04).
+
 | Đại lượng | Lệnh (chạy tại `frontend/`) | **Đĩa 2026-08-04** | Prompt | Kết luận |
 |---|---|---|---|---|
 | `*DetailView.vue` tổng | `find src/views -name '*DetailView.vue' \| wc -l` | **32** | 32 | khớp |

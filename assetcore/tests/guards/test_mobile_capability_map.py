@@ -16,7 +16,7 @@ Mức guard (chủ ý — KHÔNG re-implement gate):
     `(DocType, ptype)` KHỚP ĐÚNG matrix. Cap thiếu / đổi-binding = hard-fail (= drift
     hợp đồng quyền).
   - Anti-cap-creep: 0 cap MỚI vì mobile — `len(CAPABILITY_MAP)==111` + cap-set version
-    == 'v111.cdf27cfa12fd' (bench-verified) ⇒ mọi cap mobile dùng ⊆ tập hiện hữu (chống
+    == 'v117.72fcf83313d3' (bench-verified) ⇒ mọi cap mobile dùng ⊆ tập hiện hữu (chống
     'hệ quyền thứ 2' — ADR-MOBILE-001 (b)).
   - Drift-guard 2 chiều doc↔source: version đóng băng trong test = version doc 11
     §1/§3/§4/§Tham-chiếu. Nếu cap-set đổi (thêm/bớt/đổi cap) → test ĐỎ → buộc [BA]
@@ -43,7 +43,7 @@ from assetcore.services.shared.rbac import (
 # Giá trị NÀY PHẢI khớp doc `docs/mobile/11-phase-a-exit.md` (§1 legend · A-5 · §4
 # row 'Capability khớp SSoT' · §Tham chiếu chéo) VÀ `03-auth-oauth2.md §3 / §3.2`.
 # @source bench-verified: `bench --site miyano execute
-#   assetcore.services.shared.rbac._compute_cap_set_version` → "v105.b50a24e5f62f"
+#   assetcore.services.shared.rbac._compute_cap_set_version` → "v117.72fcf83313d3"
 # (= rbac.py:144-153 _compute_cap_set_version → f"v{len(MAP)}.{sha256(sorted keys)[:12]}").
 # Đổi cap-set (thêm/bớt/đổi cap) ⇒ version đổi ⇒ test ĐỎ ⇒ buộc [BA] cập nhật
 # matrix 11 §1 + version trong các doc trên + dòng dưới TRƯỚC khi qua.
@@ -52,12 +52,14 @@ from assetcore.services.shared.rbac import (
 # Re-freeze AC-CR-119 (ADR-IMM00-ASSET-OP-HISTORY §11.2 D-OPH-21 / §11.9 blast-radius):
 # +1 cap `pm.read_history` bind ("PM Task Log","read") — vị-từ SOUND cho nhánh «Lịch sử
 # bảo trì» của hồ sơ thiết bị (`pm.read` bind PM Work Order ⇒ KHÔNG sound) → 104→105.
+# Re-freeze P1-E5 (IMM-01 định mức): +6 cap norm.{read,write,create,delete,submit,
+# cancel} bind IMM Equipment Norm (promote khỏi PLANNED_DOMAIN_PRIMARY) → 105→111.
 # Guard này VẪN nguyên độ chặt: KHÔNG nới assert, chỉ cập nhật giá trị ĐO TỪ ĐĨA.
 # Re-freeze P1-E2 (IMM-11 Kiểm định, docs/imm-11 §P1-E2): miền Inspection chuyển PLANNED →
 # _DOMAIN_PRIMARY ⇒ +6 cap inspection.{read,write,create,delete,submit,cancel} bind
-# IMM Asset Inspection → 105→111 (bench-verified: after_migrate in "cap-set v111.cdf27cfa12fd").
-_EXPECTED_CAP_SET_VERSION = "v111.cdf27cfa12fd"
-_EXPECTED_CAP_COUNT = 111
+# IMM Asset Inspection → 105→111 (bench-verified: after_migrate in "cap-set v117.72fcf83313d3").
+_EXPECTED_CAP_SET_VERSION = "v117.72fcf83313d3"
+_EXPECTED_CAP_COUNT = 117
 
 # ── Ma trận endpoint MVP → capability (11 §1, 6 flow) ───────────────────────────
 # Mỗi dòng: dotted-path endpoint → (capability, (DocType, ptype) kỳ vọng).

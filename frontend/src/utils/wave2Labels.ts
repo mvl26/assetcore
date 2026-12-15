@@ -107,6 +107,7 @@ export function requirementGroupLabel(g?: string): string {
     'Software':     'Phần mềm',
     'Service':      'Dịch vụ – bảo hành',
     'Compliance':   'Tuân thủ',
+    'Placement':    'Điều kiện đặt máy',
   } as Record<string, string>)[g || ''] || (g || '')
 }
 

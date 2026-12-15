@@ -33,6 +33,8 @@ fixtures = [
     {"dt": "IMM SLA Policy"},
     # Cấu hình pháp lý — Phụ lục TT 57/2025/TT-BYT (9 cơ quan tham chiếu, E6a P1).
     {"dt": "IMM TT57 Reference Authority"},
+    # P1-E5 (ADR-IMM00-E5-04) — tham số pháp lý chung (8 dòng E5 + E6b).
+    {"dt": "IMM Legal Parameter"},
     {"dt": "Workspace", "filters": [["name", "in", ["IMM Operations"]]]},
     {"dt": "Workflow", "filters": [["name", "in", [
         "AC Asset Lifecycle",
@@ -348,6 +350,9 @@ doc_events = {
 # ──────────────────────────────────────────────
 scheduler_events = {
     "daily": [
+        # P1-E5 (IMM-01) — định mức: hết hiệu lực + nhắc trước hạn (BR-01-22)
+        "assetcore.services.imm01_norm.expire_norms",
+        "assetcore.services.imm01_norm.remind_norm_expiry",
         # IMM-00 foundation alerts
         "assetcore.services.imm00.check_capa_overdue",
         "assetcore.services.imm00.check_vendor_contract_expiry",

@@ -985,6 +985,39 @@ export const routes: RouteRecordRaw[] = [
     props: true,
     meta: { requiresAuth: true, title: 'Chi tiết kế hoạch mua sắm', requiredCapabilities: ['needs.read'] },
   },
+  // P1-E5 — Tiêu chuẩn định mức TT 10/2026/TT-BYT (miền Norm: norm.* = DocPerm IMM
+  // Equipment Norm; màn chủng loại gate norm.read = mục sidebar — BE N-01 vẫn mở asset.read).
+  {
+    path: '/equipment-norms',
+    name: 'EquipmentNormList',
+    component: () => import('@/views/needs/EquipmentNormListView.vue'),
+    meta: { requiresAuth: true, title: 'Tiêu chuẩn định mức thiết bị', requiredCapabilities: ['norm.read'] },
+  },
+  {
+    path: '/equipment-norms/new',
+    name: 'EquipmentNormCreate',
+    component: () => import('@/views/needs/EquipmentNormDetailView.vue'),
+    meta: { requiresAuth: true, title: 'Nhập quyết định định mức', requiredCapabilities: ['norm.create'] },
+  },
+  {
+    path: '/equipment-norms/status',
+    name: 'NormStatusReport',
+    component: () => import('@/views/needs/NormStatusReportView.vue'),
+    meta: { requiresAuth: true, title: 'Tiêu chuẩn định mức và hiện trạng', requiredCapabilities: ['norm.read'] },
+  },
+  {
+    path: '/equipment-norms/:id',
+    name: 'EquipmentNormDetail',
+    component: () => import('@/views/needs/EquipmentNormDetailView.vue'),
+    props: true,
+    meta: { requiresAuth: true, title: 'Quyết định định mức', requiredCapabilities: ['norm.read'] },
+  },
+  {
+    path: '/equipment-types',
+    name: 'EquipmentTypeList',
+    component: () => import('@/views/needs/EquipmentTypeListView.vue'),
+    meta: { requiresAuth: true, title: 'Chủng loại định mức', requiredCapabilities: ['norm.read'] },
+  },
 
   // Hồ sơ kỹ thuật
   {
@@ -1145,6 +1178,8 @@ const MODULE_RULES: Array<[RegExp, string]> = [
   // Khối 1 — Hoạch định & Mua sắm
   [/^\/needs-requests/,        'imm01'],
   [/^\/procurement-plans/,     'imm01'],
+  [/^\/equipment-norms/,       'imm01'],
+  [/^\/equipment-types/,       'imm01'],
   [/^\/tech-specs/,            'imm02'],
   [/^\/vendor-evaluations/,    'imm03'],
   [/^\/approved-vendors/,      'imm03'],

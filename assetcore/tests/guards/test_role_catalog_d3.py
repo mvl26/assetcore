@@ -41,7 +41,8 @@ from assetcore.tests._helpers.paths import (
 P1_DOMAINS = ("Inspection", "Stocktake", "Disposal", "Norm", "Donation", "Recall")
 #: Miền P1 đã có DocType + DocPerm thật ⇒ đã chuyển PLANNED → _DOMAIN_PRIMARY (CHỈ THÊM).
 #: Inspection: P1-E2 (IMM Asset Inspection, docs/imm-11 §P1-E2).
-PROMOTED_P1_DOMAINS = ("Inspection",)
+#: Norm: P1-E5 (IMM Equipment Norm, docs/imm-01 §P1-E5).
+PROMOTED_P1_DOMAINS = ("Inspection", "Norm")
 PLANNED_P1_DOMAINS = tuple(d for d in P1_DOMAINS if d not in PROMOTED_P1_DOMAINS)
 SPECIALISTS = ("Radiation Safety Officer", "Asset Accountant")
 
@@ -121,6 +122,7 @@ class TestPlannedCapabilitiesD3(unittest.TestCase):
             self.assertNotIn(d, rbac.PLANNED_DOMAIN_PRIMARY)
             for pt in rbac._PTYPES:
                 self.assertIn(f"{d.lower()}.{pt}", rbac.CAPABILITY_MAP)
+        self.assertEqual(set(rbac.PROMOTED_P1_DOMAINS), set(PROMOTED_P1_DOMAINS))
 
     def test_planned_caps_not_in_capability_map(self):
         prefixes = {k.split(".", 1)[0] for k in rbac.CAPABILITY_MAP}

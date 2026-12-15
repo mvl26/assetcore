@@ -343,6 +343,35 @@ class MSG:
     IMM11_INSP_CYCLE_INVALID = "IMM11-INSP-CYCLE-INVALID"
     IMM11_INSP_REMINDER_DAYS_INVALID = "IMM11-INSP-REMINDER-DAYS-INVALID"
     IMM11_INSP_REGULATION_FORBIDDEN = "IMM11-INSP-REGULATION-FORBIDDEN"
+    # ── P1-E5 — tham số pháp lý chung (IMM Legal Parameter, ADR-IMM00-E5-04) ──
+    CFG_LEGAL_PARAM_MISSING = "CFG-LEGAL-PARAM-MISSING"
+    CFG_LEGAL_PARAM_INVALID = "CFG-LEGAL-PARAM-INVALID"
+
+    # ── P1-E5 — định mức TT 10/2026/TT-BYT (IMM-01, BR-01-12…24) ─────────────
+    IMM01_NORM_MISSING = "IMM01-NORM-MISSING"
+    IMM01_NORM_MISSING_WARNING = "IMM01-NORM-MISSING-WARNING"
+    IMM01_NORM_EXCEEDED = "IMM01-NORM-EXCEEDED"
+    IMM01_NORM_EXCEEDED_WARNING = "IMM01-NORM-EXCEEDED-WARNING"
+    IMM01_NORM_OVERLAP = "IMM01-NORM-OVERLAP"
+    IMM01_NORM_DECISION_REQUIRED = "IMM01-NORM-DECISION-REQUIRED"
+    IMM01_NORM_PUBLICATION_REQUIRED = "IMM01-NORM-PUBLICATION-REQUIRED"
+    IMM01_NORM_LINES_REQUIRED = "IMM01-NORM-LINES-REQUIRED"
+    IMM01_NORM_LINES_TOO_MANY = "IMM01-NORM-LINES-TOO-MANY"
+    IMM01_NORM_LINE_QTY_INVALID = "IMM01-NORM-LINE-QTY-INVALID"
+    IMM01_NORM_VALIDITY_INVALID = "IMM01-NORM-VALIDITY-INVALID"
+    IMM01_NORM_NOT_EDITABLE = "IMM01-NORM-NOT-EDITABLE"
+    IMM01_NORM_NOT_FOUND = "IMM01-NORM-NOT-FOUND"
+    IMM01_NORM_ACTION_INVALID = "IMM01-NORM-ACTION-INVALID"
+    IMM01_EQUIPMENT_TYPE_REQUIRED = "IMM01-EQUIPMENT-TYPE-REQUIRED"
+    IMM01_EQUIPMENT_TYPE_CYCLE = "IMM01-EQUIPMENT-TYPE-CYCLE"
+    IMM01_EQUIPMENT_TYPE_NOT_FOUND = "IMM01-EQUIPMENT-TYPE-NOT-FOUND"
+
+    # ── P1-E5 / P1-E6b — đối chiếu khi khoá đặc tả (IMM-02, BR-02-11…16) ─────
+    IMM02_NORM_EXCEEDED = "IMM02-NORM-EXCEEDED"
+    IMM02_QTY_OVER_NR = "IMM02-QTY-OVER-NR"
+    IMM02_PRICE_OVER_NORM_ACK = "IMM02-PRICE-OVER-NORM-ACK"
+    IMM02_PLACEMENT_TERMS_MISSING = "IMM02-PLACEMENT-TERMS-MISSING"
+    IMM02_PLACEMENT_TERM_TOO_LONG = "IMM02-PLACEMENT-TERM-TOO-LONG"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1864,6 +1893,196 @@ MESSAGES: dict[str, MessageEntry] = {
         "action_hint": "Liên hệ Trưởng phòng VT-TTBYT.",
         "severity": "error",
         "http_status": 403,
+    },
+    # ── P1-E5 — tham số pháp lý chung ─────────────────────────────────────────
+    MSG.CFG_LEGAL_PARAM_MISSING: {
+        "title": "Thiếu tham số pháp lý",
+        "template": "Chưa có tham số pháp lý \"{code}\" còn hiệu lực vào ngày {on_date}.",
+        "action_hint": "Nhờ quản trị khai báo tham số này trong danh mục Tham số pháp lý.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.CFG_LEGAL_PARAM_INVALID: {
+        "title": "Giá trị tham số không hợp lệ",
+        "template": "Tham số \"{code}\" có giá trị \"{value}\" không đúng kiểu {value_type}.",
+        "action_hint": "Sửa giá trị: số, phần trăm, ngày (YYYY-MM-DD) hoặc các số cách nhau bằng dấu phẩy.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    # ── P1-E5 — định mức TT 10/2026/TT-BYT (IMM-01) ──────────────────────────
+    MSG.IMM01_NORM_MISSING: {
+        "title": "Chưa có định mức",
+        "template": "Chưa có tiêu chuẩn định mức cho chủng loại này theo TT 10/2026 "
+                    "(chủng loại: {equipment_type}).",
+        "action_hint": "Đề nghị phòng Vật tư - Thiết bị y tế bổ sung định mức trước khi lập đề xuất.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM01_NORM_MISSING_WARNING: {
+        "title": "Chưa có định mức",
+        "template": "Chưa có tiêu chuẩn định mức cho chủng loại này theo TT 10/2026 "
+                    "(chủng loại: {equipment_type}). Bệnh viện không bắt buộc kiểm tra định mức "
+                    "nên đề xuất vẫn được lưu.",
+        "action_hint": "Có thể nhập định mức nội bộ để theo dõi.",
+        "severity": "info",
+        "http_status": 200,
+    },
+    MSG.IMM01_NORM_EXCEEDED: {
+        "title": "Vượt tiêu chuẩn định mức",
+        "template": "Vượt tiêu chuẩn định mức (TT 10/2026/TT-BYT Đ5: định mức là mức tối đa). "
+                    "Cần lý do và quyết định điều chỉnh định mức để duyệt. "
+                    "Định mức {norm_max_qty}, hiện có {current_qty}, đang mua {in_procurement_qty}, "
+                    "đề xuất {quantity}.",
+        "action_hint": "Nhập \"Lý do vượt định mức\" và đính kèm \"Quyết định điều chỉnh định mức\".",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM01_NORM_EXCEEDED_WARNING: {
+        "title": "Vượt định mức",
+        "template": "Đề xuất vượt tiêu chuẩn định mức (TT 10/2026/TT-BYT Đ5: định mức là mức tối đa). "
+                    "Định mức {norm_max_qty}, hiện có {current_qty}, đang mua {in_procurement_qty}, "
+                    "đề xuất {quantity}.",
+        "action_hint": "Bổ sung lý do vượt và quyết định điều chỉnh định mức trước bước duyệt cuối.",
+        "severity": "warning",
+        "http_status": 200,
+    },
+    MSG.IMM01_NORM_OVERLAP: {
+        "title": "Trùng dòng định mức",
+        "template": "Chủng loại {equipment_type} ({scope}) có hơn một dòng định mức còn hiệu lực "
+                    "trong cùng khoảng thời gian (quyết định {decision_no}).",
+        "action_hint": "Gộp thành một dòng cho mỗi chủng loại và khoa phòng.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM01_NORM_DECISION_REQUIRED: {
+        "title": "Thiếu quyết định ban hành",
+        "template": "Chỉ ban hành định mức khi có đủ số quyết định, ngày quyết định và tệp quyết định "
+                    "đã ký (thiếu: {missing}).",
+        "action_hint": "Bổ sung thông tin quyết định rồi bấm Ban hành lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM01_NORM_PUBLICATION_REQUIRED: {
+        "title": "Thiếu thông tin công khai",
+        "template": "Định mức phải công khai theo TT 10/2026/TT-BYT Điều 9: cần ngày công khai và "
+                    "nơi công khai (thiếu: {missing}).",
+        "action_hint": "Nhập ngày và đường dẫn nơi công khai rồi bấm Công khai lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM01_NORM_LINES_REQUIRED: {
+        "title": "Chưa có dòng định mức",
+        "template": "Quyết định định mức phải có ít nhất một dòng chủng loại.",
+        "action_hint": "Thêm dòng chủng loại, khoa phòng và số lượng tối đa.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM01_NORM_LINES_TOO_MANY: {
+        "title": "Quá nhiều dòng định mức",
+        "template": "Một lần lưu nhận tối đa {limit} dòng định mức (đang gửi {count}).",
+        "action_hint": "Chia quyết định thành nhiều lần nhập.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM01_NORM_LINE_QTY_INVALID: {
+        "title": "Số lượng tối đa không hợp lệ",
+        "template": "Dòng {idx}: số lượng tối đa phải lớn hơn 0.",
+        "action_hint": "Sửa số lượng tối đa của dòng này.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM01_NORM_VALIDITY_INVALID: {
+        "title": "Khoảng hiệu lực không hợp lệ",
+        "template": "Ngày hết hiệu lực {valid_to} đứng trước ngày bắt đầu {valid_from}.",
+        "action_hint": "Sửa \"Hiệu lực đến\" bằng hoặc sau \"Hiệu lực từ\".",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM01_NORM_NOT_EDITABLE: {
+        "title": "Định mức đã ban hành",
+        "template": "Định mức {name} đã ban hành, không sửa trực tiếp được.",
+        "action_hint": "Lập bản sửa đổi hoặc quyết định định mức mới.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM01_NORM_NOT_FOUND: {
+        "title": "Không tìm thấy định mức",
+        "template": "Không tìm thấy quyết định định mức {name}.",
+        "action_hint": "Kiểm tra lại mã hoặc tải lại danh sách.",
+        "severity": "warning",
+        "http_status": 404,
+    },
+    MSG.IMM01_NORM_ACTION_INVALID: {
+        "title": "Thao tác không hợp lệ",
+        "template": "Không thể \"{action}\" định mức đang ở trạng thái {state}.",
+        "action_hint": "Tải lại trang để thấy các thao tác còn được phép.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM01_EQUIPMENT_TYPE_REQUIRED: {
+        "title": "Chưa xác định chủng loại",
+        "template": "Đề xuất chưa xác định được chủng loại định mức. Chọn chủng loại khi đề xuất theo "
+                    "nhóm thiết bị chưa có model.",
+        "action_hint": "Chọn \"Chủng loại định mức\" trên phiếu đề xuất.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM01_EQUIPMENT_TYPE_CYCLE: {
+        "title": "Nhóm cha không hợp lệ",
+        "template": "Chủng loại {type_code} không thể có nhóm cha là chính nó hoặc nhóm con của nó.",
+        "action_hint": "Chọn nhóm cha khác.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM01_EQUIPMENT_TYPE_NOT_FOUND: {
+        "title": "Không tìm thấy chủng loại",
+        "template": "Không tìm thấy chủng loại thiết bị {name}.",
+        "action_hint": "Kiểm tra lại mã chủng loại.",
+        "severity": "warning",
+        "http_status": 404,
+    },
+    # ── P1-E5 / P1-E6b — đối chiếu khi khoá đặc tả (IMM-02) ──────────────────
+    MSG.IMM02_NORM_EXCEEDED: {
+        "title": "Vượt định mức khi khoá đặc tả",
+        "template": "Không khoá được đặc tả: số lượng nay vượt tiêu chuẩn định mức (TT 10/2026/TT-BYT "
+                    "Đ5: định mức là mức tối đa) mà đề xuất {needs_request} chưa có lý do vượt và quyết "
+                    "định điều chỉnh. Định mức {norm_max_qty}, hiện có {current_qty}, đang mua "
+                    "{in_procurement_qty}, đặc tả {quantity}.",
+        "action_hint": "Bổ sung lý do và quyết định điều chỉnh định mức trên đề xuất nguồn, hoặc giảm số lượng.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM02_QTY_OVER_NR: {
+        "title": "Số lượng vượt đề xuất",
+        "template": "Số lượng đặc tả ({quantity}) lớn hơn số lượng của đề xuất nguồn {needs_request} "
+                    "({nr_quantity}).",
+        "action_hint": "Giảm số lượng đặc tả hoặc lập đề xuất bổ sung.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM02_PRICE_OVER_NORM_ACK: {
+        "title": "Giá vượt đơn giá tối đa",
+        "template": "Giá ước tính theo khảo sát thị trường ({benchmark_median_price}) cao hơn đơn giá "
+                    "tối đa của định mức ({max_unit_price}).",
+        "action_hint": "Đánh dấu \"Đã xem xét giá vượt đơn giá tối đa\" rồi khoá lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM02_PLACEMENT_TERMS_MISSING: {
+        "title": "Thiếu điều kiện đặt máy",
+        "template": "Hình thức \"{contract_model}\" cần đủ yêu cầu nhóm \"Điều kiện đặt máy\" trước "
+                    "khi khoá đặc tả. Còn thiếu: {missing}.",
+        "action_hint": "Thêm các yêu cầu còn thiếu vào bảng yêu cầu kỹ thuật, nhóm Điều kiện đặt máy.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM02_PLACEMENT_TERM_TOO_LONG: {
+        "title": "Thời hạn hợp đồng quá dài",
+        "template": "Thời hạn hợp đồng theo khối lượng dịch vụ ({years} năm) vượt mức tối đa "
+                    "{max_years} năm (Luật Đấu thầu 60/2026/QH16 Đ35).",
+        "action_hint": "Sửa thời hạn trong yêu cầu \"Thời hạn hợp đồng\".",
+        "severity": "warning",
+        "http_status": 422,
     },
 }
 

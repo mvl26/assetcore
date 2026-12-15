@@ -6,6 +6,8 @@ import type {
   NeedsRequestDoc, NeedsRequestListResponse, NeedsRequestFilters,
   NeedsPriorityScoringRow, BudgetEstimateLineRow,
   ProcurementPlanListItem, DemandForecastItem, DashboardKpis, FundingSource,
+  NormEvaluation, EquipmentType, EquipmentTypeListResponse, EquipmentNormDoc,
+  EquipmentNormListResponse, EquipmentNormPayload, NormStatusReport, NormState,
 } from '@/types/imm01'
 
 const BASE = '/api/method/assetcore.api.imm01'
@@ -152,4 +154,64 @@ export function getDemandForecast(forecast_year: number, device_category?: strin
 
 export function getDashboardKpis(period?: string): Promise<DashboardKpis> {
   return frappeGet(`${BASE}.dashboard_kpis`, { period })
+}
+
+// ─── P1-E5 — Tiêu chuẩn định mức TT 10/2026/TT-BYT (05 §P1-E5 N-01…N-09) ──────
+
+export function listEquipmentTypes(
+  params: { q?: string; is_active?: '' | '0' | '1'; page?: number; page_size?: number } = {},
+): Promise<EquipmentTypeListResponse> {
+  return frappeGet(`${BASE}.list_equipment_types`, { page: 1, page_size: 20, ...params })
+}
+
+export function saveEquipmentType(payload: Partial<EquipmentType>): Promise<EquipmentType> {
+  return frappePost(`${BASE}.save_equipment_type`, { payload: JSON.stringify(payload) })
+}
+
+export function listNorms(
+  params: { status?: NormState | ''; valid_on?: string; page?: number; page_size?: number } = {},
+): Promise<EquipmentNormListResponse> {
+  return frappeGet(`${BASE}.list_norms`, { page: 1, page_size: 20, ...params })
+}
+
+export function getNorm(name: string): Promise<EquipmentNormDoc> {
+  return frappeGet(`${BASE}.get_norm`, { name })
+}
+
+export function createNorm(payload: EquipmentNormPayload): Promise<EquipmentNormDoc> {
+  return frappePost(`${BASE}.create_norm`, { payload: JSON.stringify(payload) })
+}
+
+export function updateNorm(name: string, payload: EquipmentNormPayload): Promise<EquipmentNormDoc> {
+  return frappePost(`${BASE}.update_norm`, { name, payload: JSON.stringify(payload) })
+}
+
+export function transitionNorm(name: string, action: string): Promise<{
+  name: string; workflow_state: NormState; docstatus: number
+}> {
+  return frappePost(`${BASE}.transition_norm`, { name, action })
+}
+
+export interface NormEvaluateParams {
+  needs_request?: string
+  equipment_type?: string
+  department?: string
+  quantity?: number
+  device_model?: string
+  device_category?: string
+}
+
+export function evaluateNeedsRequest(params: NormEvaluateParams): Promise<NormEvaluation> {
+  return frappeGet(`${BASE}.evaluate_needs_request`, { ...params })
+}
+
+export function getNormStatusReport(
+  params: { equipment_type?: string; department?: string; on_date?: string } = {},
+): Promise<NormStatusReport> {
+  return frappeGet(`${BASE}.get_norm_status_report`, { ...params })
+}
+
+/** URL tải tệp .xlsx công khai (N-09) — mở bằng trình duyệt, cookie phiên tự gửi. */
+export function normPublicExportUrl(norm: string): string {
+  return `${BASE}.export_norm_public?norm=${encodeURIComponent(norm)}`
 }

@@ -21,7 +21,7 @@ class HospitalProfileRepo:
     DOCTYPE = "IMM Hospital Profile"
     HOLIDAY_DOCTYPE = "IMM Hospital Holiday"
     FIELDS = ("ownership_type", "public_asset_rules_apply", "accounting_regime",
-              "governing_body", "company")
+              "governing_body", "company", "norm_check_enabled")
 
     @classmethod
     def load(cls) -> dict[str, Any]:

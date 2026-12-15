@@ -67,6 +67,11 @@ def validate_hospital_profile(doc) -> None:
     prev_type = before.ownership_type if before else None
     if doc.ownership_type and doc.ownership_type != prev_type:
         doc.public_asset_rules_apply = 1 if doc.ownership_type == OwnershipType.PUBLIC else 0
+    # OQ-E5-03: `norm_check_enabled` mặc định theo `public_asset_rules_apply` — chỉ đồng
+    # bộ lại khi cờ tài sản công vừa đổi (hoặc hồ sơ mới); không đổi thì giữ chỉnh tay.
+    prev_public = before.public_asset_rules_apply if before else None
+    if before is None or cint(doc.public_asset_rules_apply) != cint(prev_public):
+        doc.norm_check_enabled = cint(doc.public_asset_rules_apply)
 
     company = (doc.company or "").strip()
     doc.company = company
@@ -105,6 +110,10 @@ def _build(raw: dict[str, Any]) -> dict[str, Any]:
         "governing_body": raw.get("governing_body") or None,
         "company": (raw.get("company") or "").strip() or None,
         "holidays": sorted({getdate(d).isoformat() for d in raw.get("holidays") or [] if d}),
+        # P1-E5 (OQ-E5-03): chưa từng lưu trường ⇒ theo `public_asset_rules_apply`.
+        "norm_check_enabled": bool(cint(
+            raw["norm_check_enabled"] if raw.get("norm_check_enabled") is not None
+            else raw.get("public_asset_rules_apply"))),
     }
     prof["is_complete"] = all(prof[f] for f in _REQUIRED_FOR_COMPLETE)
     return prof
@@ -114,7 +123,8 @@ def get_hospital_profile(*, use_cache: bool = True) -> dict[str, Any]:
     """Hồ sơ bệnh viện dạng dict (bản sao — sửa không ảnh hưởng cache).
 
     Khoá: ownership_type, public_asset_rules_apply (bool), accounting_regime,
-    governing_body, company (None nếu trống), holidays (list ISO date), is_complete.
+    governing_body, company (None nếu trống), holidays (list ISO date),
+    norm_check_enabled (bool, P1-E5), is_complete.
     """
     if use_cache:
         # expires=True: khoá có TTL (setex) không được lưu vào frappe.local.cache —
@@ -137,6 +147,11 @@ def invalidate_hospital_profile_cache() -> None:
 def public_asset_rules_apply() -> bool:
     """True ⇒ áp thủ tục tài sản công (NĐ 186/2025) cho E4/E5/E7."""
     return get_hospital_profile()["public_asset_rules_apply"]
+
+
+def norm_check_enabled(profile: dict | None = None) -> bool:
+    """True ⇒ định mức TT 10/2026 CHẶN (BR-01-17/16, BR-02-13); False ⇒ chỉ cảnh báo."""
+    return bool((profile or get_hospital_profile()).get("norm_check_enabled"))
 
 
 def is_profile_complete(profile: dict | None = None) -> bool:

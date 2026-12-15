@@ -1258,6 +1258,8 @@ vừa in banner lỗi vừa in khối «Chưa có dữ liệu» và vẫn đư�
 | `ADR-UX-*` lớn nhất | như trên | **ADR-UX-22** | **ADR-UX-23** |
 | `confirm(` trần | `grep -rn "confirm(" frontend/src --include=*.vue --include=*.ts \| wc -l` | **80 thô** (42 sau lọc allowlist của `bareConfirmBudget`) | không đụng ở lô 3 |
 
+> **Cập nhật 2026-12-15 (P1-E5 định mức):** họ `*ListView` mở rộng **40 → 42** — `needs/EquipmentNormListView` + `needs/EquipmentTypeListView` land **đã áp khuôn** (`ListPageShell` + `.states.test.ts`), non-adopter vẫn **0**. Mẫu số của dòng trên đổi theo; hằng `TOTAL_LIST_VIEWS` trong `listShellAdoption.guard.test.ts` đổi CÙNG lượt.
+
 > ⚠️ **Ô §3.1 của 12 route lô 3: KHÔNG lật ô nào.** Cả 12 dòng đã là ✅ ở cột *Lỗi+Thử lại* từ trước
 > (bộ dò `--json` 2026-08-04: dòng 28, 41, 44, 49, 71, 85, 87, 104, 122, 138, 141, 145). Chạm vào là làm vỡ
 > `INV-UX3L-6` (parity từng ô) và `INV-UX3L-5` (token == bộ dò).

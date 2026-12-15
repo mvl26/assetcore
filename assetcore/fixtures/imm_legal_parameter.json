@@ -1,0 +1,90 @@
+[
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-REPAIR_COST_RATIO_ALERT_PCT-2026-01-01",
+  "param_code": "REPAIR_COST_RATIO_ALERT_PCT",
+  "value": "30",
+  "value_type": "Phần trăm",
+  "description": "Cảnh báo khi tổng chi phí sửa chữa trong cửa sổ theo dõi vượt tỷ lệ này so với nguyên giá (gợi ý lập hồ sơ thanh lý).",
+  "legal_reference": "NĐ 186/2025/NĐ-CP Đ28–Đ31; tài liệu COO §6.6",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-REPAIR_COST_ALERT_WINDOW_MONTHS-2026-01-01",
+  "param_code": "REPAIR_COST_ALERT_WINDOW_MONTHS",
+  "value": "12",
+  "value_type": "Số",
+  "description": "Cửa sổ (tháng) cộng dồn chi phí sửa chữa để so với nguyên giá.",
+  "legal_reference": "Tài liệu COO §6.6",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-NORM_DEFAULT_VALIDITY_YEARS-2026-01-01",
+  "param_code": "NORM_DEFAULT_VALIDITY_YEARS",
+  "value": "3",
+  "value_type": "Số",
+  "description": "Số năm hiệu lực mặc định của quyết định định mức khi không nhập ngày hết hiệu lực.",
+  "legal_reference": "TT 10/2026/TT-BYT (nhu cầu dự kiến 3 năm); tài liệu COO §6.3a",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-NORM_EXPIRY_REMINDER_DAYS-2026-01-01",
+  "param_code": "NORM_EXPIRY_REMINDER_DAYS",
+  "value": "90",
+  "value_type": "Số ngày",
+  "description": "Nhắc người quản lý định mức trước ngày hết hiệu lực bao nhiêu ngày.",
+  "legal_reference": "Tài liệu COO §6.6",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-SERVICE_VOLUME_CONTRACT_MAX_YEARS-2026-01-01",
+  "param_code": "SERVICE_VOLUME_CONTRACT_MAX_YEARS",
+  "value": "5",
+  "value_type": "Số",
+  "description": "Thời hạn tối đa (năm) của hợp đồng theo khối lượng dịch vụ (E6b).",
+  "legal_reference": "Luật Đấu thầu 60/2026/QH16 Điều 35",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-BIDDING_LAW_60_2026_EFFECTIVE-2026-01-01",
+  "param_code": "BIDDING_LAW_60_2026_EFFECTIVE",
+  "value": "2027-03-01",
+  "value_type": "Ngày",
+  "description": "Ngày Luật Đấu thầu 60/2026/QH16 có hiệu lực (E6b).",
+  "legal_reference": "Luật Đấu thầu 60/2026/QH16",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-PLACED_AGREEMENT_REMINDER_DAYS-2026-01-01",
+  "param_code": "PLACED_AGREEMENT_REMINDER_DAYS",
+  "value": "90,30",
+  "value_type": "Số ngày",
+  "description": "Các mốc nhắc trước khi hết hạn hợp đồng đặt/mượn thiết bị (E6b).",
+  "legal_reference": "Tài liệu COO §7.5",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-PLACED_VOLUME_DEVIATION_PCT-2026-01-01",
+  "param_code": "PLACED_VOLUME_DEVIATION_PCT",
+  "value": "20",
+  "value_type": "Phần trăm",
+  "description": "Ngưỡng lệch (±%) giữa khối lượng sử dụng luỹ kế và khối lượng cam kết theo tiến độ thời gian (E6b).",
+  "legal_reference": "Tài liệu COO §7.5 (OQ-E6b-09)",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ }
+]

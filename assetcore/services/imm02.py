@@ -7,6 +7,7 @@ from frappe import _
 from frappe.utils import today, now_datetime
 from frappe.model.document import Document
 
+from assetcore.services import imm02_norm
 from assetcore.services.shared import ErrorCode, ServiceError
 
 # ─── Constants ────────────────────────────────────────────────────────────────
@@ -54,12 +55,17 @@ def validate_tech_spec(doc: Document) -> None:
     _vr05_infra_completeness(doc)
     _rollup_requirement_counts(doc)
     _rollup_infra_status(doc)
+    # P1-E5 (BR-02-11, 12): định mức của NR nguồn + số lượng ≤ NR.
+    imm02_norm.fill_norm_fields(doc)
     _check_workflow_gates_ts(doc)
 
 
 def before_submit_tech_spec(doc: Document) -> None:
     """G04 lock-in check trước khi submit (Locked)."""
     _validate_gate_g04(doc)
+    # P1-E5 G05 (BR-02-13, 14) + P1-E6b G06 (BR-02-16) — chạy ngay trước khi khoá.
+    imm02_norm.gate_g05_norm(doc)
+    imm02_norm.gate_g06_placement(doc)
     if not doc.approval_date:
         doc.approval_date = today()
 

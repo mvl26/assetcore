@@ -24,6 +24,19 @@
   "column_break_t1",
   "target_year",
   "weighted_score",
+  "section_norm",
+  "equipment_type",
+  "norm_ref",
+  "norm_line",
+  "norm_max_qty",
+  "current_qty",
+  "in_procurement_qty",
+  "column_break_norm",
+  "remaining_norm",
+  "exceeds_norm",
+  "norm_checked_on",
+  "norm_exception_reason",
+  "norm_adjustment_file",
   "section_justification",
   "clinical_justification",
   "replacement_for_asset",
@@ -166,6 +179,93 @@
    "read_only": 1,
    "precision": "4"
   },
+ {
+  "fieldname": "section_norm",
+  "fieldtype": "Section Break",
+  "label": "Định mức TT 10/2026",
+  "collapsible": 0
+ },
+ {
+  "fieldname": "equipment_type",
+  "fieldtype": "Link",
+  "label": "Chủng loại định mức",
+  "options": "IMM Equipment Type",
+  "description": "Tự điền theo model/nhóm thiết bị; chọn tay khi đề xuất theo nhóm chưa có model."
+ },
+ {
+  "fieldname": "norm_ref",
+  "fieldtype": "Link",
+  "label": "Quyết định định mức",
+  "options": "IMM Equipment Norm",
+  "read_only": 1,
+  "no_copy": 1
+ },
+ {
+  "fieldname": "norm_line",
+  "fieldtype": "Data",
+  "label": "Dòng định mức áp dụng",
+  "hidden": 1,
+  "read_only": 1,
+  "no_copy": 1
+ },
+ {
+  "fieldname": "norm_max_qty",
+  "fieldtype": "Int",
+  "label": "Định mức tối đa",
+  "read_only": 1,
+  "no_copy": 1
+ },
+ {
+  "fieldname": "current_qty",
+  "fieldtype": "Int",
+  "label": "Hiện có",
+  "read_only": 1,
+  "no_copy": 1
+ },
+ {
+  "fieldname": "in_procurement_qty",
+  "fieldtype": "Int",
+  "label": "Đang mua",
+  "read_only": 1,
+  "no_copy": 1
+ },
+ {
+  "fieldname": "column_break_norm",
+  "fieldtype": "Column Break"
+ },
+ {
+  "fieldname": "remaining_norm",
+  "fieldtype": "Int",
+  "label": "Còn lại theo định mức",
+  "read_only": 1,
+  "no_copy": 1
+ },
+ {
+  "fieldname": "exceeds_norm",
+  "fieldtype": "Check",
+  "label": "Vượt định mức",
+  "read_only": 1,
+  "no_copy": 1
+ },
+ {
+  "fieldname": "norm_checked_on",
+  "fieldtype": "Datetime",
+  "label": "Thời điểm đối chiếu",
+  "read_only": 1,
+  "no_copy": 1
+ },
+ {
+  "fieldname": "norm_exception_reason",
+  "fieldtype": "Small Text",
+  "label": "Lý do vượt định mức",
+  "depends_on": "eval:doc.exceeds_norm"
+ },
+ {
+  "fieldname": "norm_adjustment_file",
+  "fieldtype": "Attach",
+  "label": "Quyết định điều chỉnh định mức",
+  "depends_on": "eval:doc.exceeds_norm"
+ },
   {
    "fieldname": "section_justification",
    "fieldtype": "Section Break",

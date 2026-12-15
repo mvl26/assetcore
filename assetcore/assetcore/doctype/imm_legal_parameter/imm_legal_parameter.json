@@ -1,0 +1,136 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "param_code",
+  "value",
+  "value_type",
+  "description",
+  "column_break_legal",
+  "legal_reference",
+  "effective_from",
+  "effective_to"
+ ],
+ "fields": [
+  {
+   "fieldname": "param_code",
+   "fieldtype": "Data",
+   "label": "Mã tham số",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Mã cố định mà nghiệp vụ đọc (ví dụ NORM_DEFAULT_VALIDITY_YEARS). Không đổi sau khi tạo."
+  },
+  {
+   "fieldname": "value",
+   "fieldtype": "Data",
+   "label": "Giá trị",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Số, phần trăm, ngày (YYYY-MM-DD) hoặc danh sách số cách nhau bằng dấu phẩy."
+  },
+  {
+   "fieldname": "value_type",
+   "fieldtype": "Select",
+   "label": "Kiểu giá trị",
+   "reqd": 1,
+   "options": "Số\nPhần trăm\nNgày\nSố ngày",
+   "default": "Số",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Diễn giải"
+  },
+  {
+   "fieldname": "column_break_legal",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "legal_reference",
+   "fieldtype": "Data",
+   "label": "Căn cứ pháp lý",
+   "reqd": 1
+  },
+  {
+   "fieldname": "effective_from",
+   "fieldtype": "Date",
+   "label": "Hiệu lực từ",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "effective_to",
+   "fieldtype": "Date",
+   "label": "Hiệu lực đến"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Legal Parameter",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "AssetCore Super Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Asset Accountant",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Norm Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Procurement Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore Auditor",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "format:LP-{param_code}-{effective_from}",
+ "naming_rule": "Expression",
+ "title_field": "param_code",
+ "search_fields": "param_code,legal_reference",
+ "track_changes": 1,
+ "description": "Tham số pháp lý dùng chung (ADR-IMM00-E5-04): mọi ngưỡng đơn lẻ của văn bản đặt ở đây theo khoảng hiệu lực, không viết cứng trong mã."
+}

@@ -2,7 +2,7 @@
 // API — IMM-02 Tech Spec
 
 import { frappeGet, frappePost } from './helpers'
-import type { TechSpecDoc, TechSpecListItem, DashboardKpis } from '@/types/imm02'
+import type { TechSpecDoc, TechSpecListItem, DashboardKpis, PlacementTerms } from '@/types/imm02'
 
 const BASE = '/api/method/assetcore.api.imm02'
 
@@ -75,4 +75,9 @@ export function submitLockInAssessment(
 
 export function getDashboardKpis(): Promise<DashboardKpis> {
   return frappeGet(`${BASE}.dashboard_kpis`)
+}
+
+/** BR-02-17 (P1-E6b) — trách nhiệm/điều kiện đặt máy từ yêu cầu nhóm «Placement». */
+export function getPlacementTerms(spec: string): Promise<PlacementTerms> {
+  return frappeGet(`${BASE}.get_placement_terms`, { spec })
 }

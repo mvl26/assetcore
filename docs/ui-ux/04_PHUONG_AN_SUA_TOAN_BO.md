@@ -577,14 +577,14 @@ Theo **tên file view** (`00 §3.1` cột 3):
 
 | Nhóm | Luật | Số route |
 |---|---|---|
-| **Danh sách** | tên file kết thúc `ListView.vue` | 40 |
-| **Chi tiết** | kết thúc `DetailView.vue` | 34 |
+| **Danh sách** | tên file kết thúc `ListView.vue` | 42 |
+| **Chi tiết** | kết thúc `DetailView.vue` | 36 |
 | **Biểu mẫu** | kết thúc `CreateView.vue` / `EditView.vue` / `FormView.vue` | 23 |
 | **Bảng điều khiển** | kết thúc `DashboardView.vue`, hoặc tên chứa `Calendar` / `Heatmap` | 8 |
-| **Khác** | phần còn lại (xác thực, công cụ, bước quy trình, màn hệ thống) | 30 |
-| | **Tổng** | **135** |
+| **Khác** | phần còn lại (xác thực, công cụ, bước quy trình, màn hệ thống) | 31 |
+| | **Tổng** | **140** |
 
-13 route `redirect` **không có giao diện riêng** ⇒ ngoài phạm vi (mẫu số luôn là **135**, đúng như `00 §2.1`).
+13 route `redirect` **không có giao diện riêng** ⇒ ngoài phạm vi (mẫu số **135** đến vòng 10; **140** từ 2026-12-15 khi P1-E5 thêm 5 route định mức `/equipment-norms*` + `/equipment-types` — dòng 115–119 của §11).
 
 ### 9.3 Luật gán đợt
 

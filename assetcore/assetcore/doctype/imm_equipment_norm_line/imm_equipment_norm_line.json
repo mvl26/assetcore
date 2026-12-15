@@ -1,0 +1,66 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "equipment_type",
+  "department",
+  "max_quantity",
+  "max_unit_price",
+  "basis_note"
+ ],
+ "fields": [
+  {
+   "fieldname": "equipment_type",
+   "fieldtype": "Link",
+   "label": "Chủng loại",
+   "options": "IMM Equipment Type",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 3
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Khoa phòng",
+   "options": "AC Department",
+   "in_list_view": 1,
+   "columns": 2,
+   "description": "Để trống = định mức toàn viện."
+  },
+  {
+   "fieldname": "max_quantity",
+   "fieldtype": "Int",
+   "label": "Số lượng tối đa",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "max_unit_price",
+   "fieldtype": "Currency",
+   "label": "Đơn giá tối đa",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "basis_note",
+   "fieldtype": "Small Text",
+   "label": "Căn cứ xác định",
+   "description": "Số giường, số lượt khám, kỹ thuật được phê duyệt…"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Equipment Norm Line",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

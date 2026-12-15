@@ -23,6 +23,7 @@ import { type DetailTab } from '@/components/common/DetailTabBar.vue'
 import { useDetailAccess } from '@/composables/useDetailAccess'
 import BaseModal from '@/components/common/BaseModal.vue'
 import ApproverSelect from '@/components/commissioning/ApproverSelect.vue'
+import NeedsNormPanel from '@/components/needs/NeedsNormPanel.vue'
 
 const props = defineProps<{ id?: string }>()
 const route  = useRoute()
@@ -443,6 +444,17 @@ watch(currentDoc, (doc) => {
     <!-- Tab 1 — Tổng quan                                       -->
     <!-- ═══════════════════════════════════════════════════════ -->
     <div v-show="activeTab === 'overview'" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+      <!-- P1-E5 — đối chiếu định mức TT 10/2026/TT-BYT -->
+      <NeedsNormPanel
+        v-if="currentDoc.name && ['New', 'Replacement'].includes(currentDoc.request_type)"
+        class="lg:col-span-2"
+        :needs-request="currentDoc.name"
+        :editable="(currentDoc.docstatus ?? 0) === 0"
+        :exception-reason="currentDoc.norm_exception_reason"
+        :adjustment-file="currentDoc.norm_adjustment_file"
+        @saved="store.fetchOne(currentDoc.name)"
+      />
 
       <div class="card">
         <h3 class="card-title">Lý do lâm sàng</h3>

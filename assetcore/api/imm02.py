@@ -11,7 +11,9 @@ import frappe
 from frappe import _
 
 from assetcore.services import imm02 as svc
-from assetcore.services.shared import ErrorCode, ServiceError
+from assetcore.services import imm02_norm as svc_norm
+from assetcore.utils.api_handler import _service_error_to_envelope, handle
+from assetcore.services.shared import ErrorCode, ServiceError, rbac
 from assetcore.services.shared.filters import count_with_or, pop_search
 from assetcore.utils.helpers import _ok, _err
 from assetcore.utils.lifecycle import log_audit_event as _audit
@@ -33,6 +35,9 @@ def _handle(fn, *args, **kwargs) -> dict:
     try:
         return _ok(fn(*args, **kwargs))
     except ServiceError as e:
+        if getattr(e, "message_code", None):
+            # P1-E5: lỗi có mã registry (IMM0x-NORM-*…) giữ đủ message_code/http_status.
+            return _service_error_to_envelope(e)
         return _err(e.message, e.code)
     except frappe.DoesNotExistError as e:
         return _err(str(e), ErrorCode.NOT_FOUND)
@@ -133,7 +138,18 @@ def _get_tech_spec(name: str) -> dict:
     # double-render 'Phê duyệt spec'/'Rút spec'.
     data["allowed_actions"] = svc.spec_allowed_actions(
         doc.workflow_state, frappe.get_roles(frappe.session.user))
+    # P1-E5 / P1-E6b (BR-02-11, 14, 15, 16): định mức tính lại khi mở + điều kiện đặt máy.
+    data["norm"] = svc_norm.norm_payload(doc)
+    data["placement_terms_complete"] = svc_norm.placement_terms_complete(doc)
+    data["missing_placement_terms"] = svc_norm.missing_placement_terms(doc)
     return data
+
+
+@frappe.whitelist()
+def get_placement_terms(spec: str) -> dict:
+    """BR-02-17 — trách nhiệm/điều kiện nhóm «Điều kiện đặt máy» (IMM-03 điền sẵn hợp đồng)."""
+    rbac.require("spec.read")
+    return handle(svc_norm.get_placement_terms, spec)
 
 
 @frappe.whitelist(methods=["POST"])

@@ -53,3 +53,5 @@ assetcore.patches.v3_2.013_backfill_asset_service_hold
 assetcore.patches.v3_2.014_inspection_setup
 # ── P1-E1 ── phân loại TBYT A–D (NĐ98): xoá risk_class Radiation/Class I–III đã suy, đếm model thiếu loại
 assetcore.patches.v3_3.001_e1_byt_device_class
+# ── P1-E5 (OQ-E5-03) ── norm_check_enabled mặc định theo public_asset_rules_apply
+assetcore.patches.v3_3.001_e5_norm_check_flag
