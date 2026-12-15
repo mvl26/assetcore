@@ -458,3 +458,21 @@ class TestDonationWorkflow(DonationFixture):
             self.assertMsg(ctx, MSG.AUTH_FORBIDDEN)
         finally:
             frappe.set_user("Administrator")
+
+    def test_sec06_submitted_offer_generic_write_blocked(self) -> None:
+        """SEC-06: offer đã submit — sửa sau submit / huỷ qua API chung cũng bị chặn."""
+        name = self.to_accepted()
+        frappe.set_user(self._user("Donation Manager"))
+        try:
+            doc = frappe.get_doc(DT_OFFER, name)
+            doc.received_date = nowdate()
+            with self.assertRaises(ServiceError) as ctx:
+                doc.save()
+            self.assertMsg(ctx, MSG.AUTH_FORBIDDEN)
+            doc = frappe.get_doc(DT_OFFER, name)
+            doc.cancel_reason = "lén huỷ"
+            with self.assertRaises(ServiceError) as ctx:
+                doc.cancel()
+            self.assertMsg(ctx, MSG.AUTH_FORBIDDEN)
+        finally:
+            frappe.set_user("Administrator")

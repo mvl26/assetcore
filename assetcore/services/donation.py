@@ -608,6 +608,7 @@ def on_submit_offer(doc) -> None:
 
 
 def before_update_after_submit_offer(doc) -> None:
+    _assert_service_write(doc)  # validate không chạy khi sửa sau submit
     prev = _prev_state(doc)
     cur = doc.workflow_state
     if prev != cur:
@@ -622,6 +623,7 @@ def on_update_after_submit_offer(doc) -> None:
 
 def before_cancel_offer(doc) -> None:
     """BR-04-49 — chỉ huỷ khi mọi phiếu còn Draft; xoá phiếu Draft (ghi audit)."""
+    _assert_service_write(doc)
     if not (doc.get("cancel_reason") or "").strip():
         nthrow(MSG.DON_CANCEL_REASON_REQUIRED)
     rows = Repo.commissionings(doc.name)
@@ -1086,7 +1088,8 @@ def cancel_donation_offer(name: str, reason: str) -> dict:
     if started:
         nthrow(MSG.DON_CANCEL_COMMISSIONING_STARTED, commissionings=", ".join(started[:5]))
     doc.db_set("cancel_reason", reason.strip(), update_modified=False)
-    _apply(frappe.get_doc(DT_OFFER, doc.name), DonAction.CANCEL)
+    with _service_write():
+        _apply(frappe.get_doc(DT_OFFER, doc.name), DonAction.CANCEL)
     return get_donation_offer(doc.name)
 
 
