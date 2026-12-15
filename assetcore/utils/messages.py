@@ -373,6 +373,27 @@ class MSG:
     IMM02_PLACEMENT_TERMS_MISSING = "IMM02-PLACEMENT-TERMS-MISSING"
     IMM02_PLACEMENT_TERM_TOO_LONG = "IMM02-PLACEMENT-TERM-TOO-LONG"
 
+    # ── P1-E6b — thiết bị đặt, mượn, thuê (IMM-03, BR-03-10…26) ─────────────
+    IMM03_PEA_NOT_FOUND = "IMM03-PEA-NOT-FOUND"
+    IMM03_PEA_TERM_EXCEEDED = "IMM03-PEA-TERM-EXCEEDED"
+    IMM03_PEA_TERM_REASON_REQUIRED = "IMM03-PEA-TERM-REASON-REQUIRED"
+    IMM03_PEA_JV_FILE_REQUIRED = "IMM03-PEA-JV-FILE-REQUIRED"
+    IMM03_PEA_DATES_INVALID = "IMM03-PEA-DATES-INVALID"
+    IMM03_PEA_UOM_REQUIRED = "IMM03-PEA-UOM-REQUIRED"
+    IMM03_PEA_SUBMIT_INCOMPLETE = "IMM03-PEA-SUBMIT-INCOMPLETE"
+    IMM03_PEA_ASSET_IN_OTHER_AGREEMENT = "IMM03-PEA-ASSET-IN-OTHER-AGREEMENT"
+    IMM03_PEA_ASSET_NOT_ATTACHABLE = "IMM03-PEA-ASSET-NOT-ATTACHABLE"
+    IMM03_PEA_NOT_ATTACHABLE = "IMM03-PEA-NOT-ATTACHABLE"
+    IMM03_PEA_ACTION_INVALID = "IMM03-PEA-ACTION-INVALID"
+    IMM03_PEA_OPEN_ASSETS = "IMM03-PEA-OPEN-ASSETS"
+    IMM03_PEA_TERMINATION_REASON_REQUIRED = "IMM03-PEA-TERMINATION-REASON-REQUIRED"
+    IMM03_PEA_HANDOVER_REQUIRED = "IMM03-PEA-HANDOVER-REQUIRED"
+    IMM03_PEA_ACCOUNTANT_CONFIRM_REQUIRED = "IMM03-PEA-ACCOUNTANT-CONFIRM-REQUIRED"
+    IMM03_PEA_PERIOD_INVALID = "IMM03-PEA-PERIOD-INVALID"
+    IMM03_PEA_VOLUME_INVALID = "IMM03-PEA-VOLUME-INVALID"
+    IMM03_PEA_COMMISSIONING_AGREEMENT_REQUIRED = "IMM03-PEA-COMMISSIONING-AGREEMENT-REQUIRED"
+    IMM14_THIRD_PARTY_NO_DISPOSAL = "IMM14-THIRD-PARTY-NO-DISPOSAL"
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # REGISTRY — câu chữ tiếng Việt, biên tập theo §5 miyano-error-framework.md
@@ -2081,6 +2102,140 @@ MESSAGES: dict[str, MessageEntry] = {
         "template": "Thời hạn hợp đồng theo khối lượng dịch vụ ({years} năm) vượt mức tối đa "
                     "{max_years} năm (Luật Đấu thầu 60/2026/QH16 Đ35).",
         "action_hint": "Sửa thời hạn trong yêu cầu \"Thời hạn hợp đồng\".",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    # ── P1-E6b — thiết bị đặt, mượn, thuê ──────────────────────────────────
+    MSG.IMM03_PEA_NOT_FOUND: {
+        "title": "Không tìm thấy hợp đồng",
+        "template": "Không tìm thấy hợp đồng đặt, mượn thiết bị {name}.",
+        "action_hint": "Kiểm tra lại mã hợp đồng hoặc tải lại danh sách.",
+        "severity": "error",
+        "http_status": 404,
+    },
+    MSG.IMM03_PEA_TERM_EXCEEDED: {
+        "title": "Thời hạn hợp đồng vượt mức cho phép",
+        "template": "Luật Đấu thầu 60/2026/QH16 Đ35: hợp đồng theo khối lượng dịch vụ tối đa {max_years} năm. Hợp đồng này kéo dài {years} năm.",
+        "action_hint": "Rút ngắn thời hạn hoặc sửa ngày kết thúc để không vượt {max_years} năm.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM03_PEA_TERM_REASON_REQUIRED: {
+        "title": "Thiếu lý do ký trước ngày Luật có hiệu lực",
+        "template": "Hợp đồng theo khối lượng dịch vụ ký ngày {sign_date}, trước ngày Luật Đấu thầu 60/2026/QH16 có hiệu lực ({effective}). Cần ghi lý do.",
+        "action_hint": "Nhập lý do vào ô \"Lý do ký trước khi Luật 60/2026 có hiệu lực\".",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM03_PEA_JV_FILE_REQUIRED: {
+        "title": "Thiếu đề án liên doanh, liên kết",
+        "template": "Hợp đồng liên doanh, liên kết cần đề án được duyệt trước khi duyệt hợp đồng (NĐ 186/2025/NĐ-CP Đ55).",
+        "action_hint": "Đính kèm đề án liên doanh, liên kết đã được phê duyệt.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM03_PEA_DATES_INVALID: {
+        "title": "Ngày hợp đồng không hợp lệ",
+        "template": "Ngày kết thúc ({end_date}) phải sau hoặc bằng ngày bắt đầu ({start_date}).",
+        "action_hint": "Sửa lại ngày bắt đầu hoặc ngày kết thúc.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM03_PEA_UOM_REQUIRED: {
+        "title": "Thiếu đơn vị khối lượng",
+        "template": "Đã nhập khối lượng cam kết nhưng chưa chọn đơn vị khối lượng.",
+        "action_hint": "Chọn đơn vị khối lượng, ví dụ số xét nghiệm hoặc số ca.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM03_PEA_SUBMIT_INCOMPLETE: {
+        "title": "Hợp đồng chưa đủ thông tin để duyệt",
+        "template": "Hợp đồng cần ít nhất một thiết bị và tệp hợp đồng trước khi duyệt. Còn thiếu: {missing}.",
+        "action_hint": "Bổ sung các mục còn thiếu rồi gửi duyệt lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM03_PEA_ASSET_IN_OTHER_AGREEMENT: {
+        "title": "Thiết bị đã thuộc hợp đồng khác",
+        "template": "Thiết bị {asset} đang thuộc hợp đồng {other} còn hiệu lực. Một thiết bị chỉ thuộc một hợp đồng đặt, mượn.",
+        "action_hint": "Trả thiết bị hoặc kết thúc hợp đồng {other} trước khi gắn vào hợp đồng mới.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM03_PEA_ASSET_NOT_ATTACHABLE: {
+        "title": "Không gắn được thiết bị",
+        "template": "Không gắn được thiết bị {asset}: {reason}.",
+        "action_hint": "Chọn thiết bị khác hoặc kiểm tra trạng thái thiết bị.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM03_PEA_NOT_ATTACHABLE: {
+        "title": "Hợp đồng không nhận thêm thiết bị",
+        "template": "Hợp đồng {name} đang ở trạng thái {state}, không gắn thêm thiết bị được.",
+        "action_hint": "Chỉ gắn thiết bị vào hợp đồng đang soạn hoặc còn hiệu lực.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM03_PEA_ACTION_INVALID: {
+        "title": "Thao tác không hợp lệ",
+        "template": "Không thực hiện được \"{action}\" khi hợp đồng đang ở trạng thái {state}.",
+        "action_hint": "Tải lại trang để xem các thao tác được phép.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM03_PEA_OPEN_ASSETS: {
+        "title": "Còn thiết bị đang sử dụng",
+        "template": "Hợp đồng {name} còn {count} thiết bị đang sử dụng. Chỉ chấm dứt hoặc đóng hợp đồng khi mọi thiết bị đã trả hoặc đã chuyển giao.",
+        "action_hint": "Lập phiếu trả lại (Asset Transfer loại Return) cho các thiết bị còn lại.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM03_PEA_TERMINATION_REASON_REQUIRED: {
+        "title": "Thiếu lý do chấm dứt",
+        "template": "Chấm dứt hợp đồng trước hạn cần ghi lý do.",
+        "action_hint": "Nhập lý do chấm dứt rồi thực hiện lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM03_PEA_HANDOVER_REQUIRED: {
+        "title": "Thiếu thông tin chuyển giao",
+        "template": "Chuyển giao thiết bị cho bệnh viện cần ngày biên bản, tệp biên bản và giá trị của từng thiết bị. Còn thiếu: {missing}.",
+        "action_hint": "Bổ sung thông tin biên bản chuyển giao.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM03_PEA_ACCOUNTANT_CONFIRM_REQUIRED: {
+        "title": "Cần kế toán xác nhận",
+        "template": "Chuyển giao cho bệnh viện làm tăng tài sản nên cần người giữ vai trò kế toán tài sản xác nhận.",
+        "action_hint": "Nhờ kế toán tài sản xác nhận chuyển giao.",
+        "severity": "warning",
+        "http_status": 403,
+    },
+    MSG.IMM03_PEA_PERIOD_INVALID: {
+        "title": "Kỳ khối lượng không hợp lệ",
+        "template": "Kỳ \"{period}\" không đúng dạng năm-tháng (YYYY-MM).",
+        "action_hint": "Nhập kỳ theo dạng 2027-01.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM03_PEA_VOLUME_INVALID: {
+        "title": "Khối lượng không hợp lệ",
+        "template": "Khối lượng đã dùng phải lớn hơn hoặc bằng 0.",
+        "action_hint": "Nhập lại khối lượng đã dùng.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM03_PEA_COMMISSIONING_AGREEMENT_REQUIRED: {
+        "title": "Thiếu hợp đồng đặt, mượn",
+        "template": "Thiết bị của bên thứ ba phải gắn với một hợp đồng đặt, mượn khi nghiệm thu.",
+        "action_hint": "Chọn hợp đồng đặt, mượn ở mục Chủ sở hữu thiết bị.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM14_THIRD_PARTY_NO_DISPOSAL: {
+        "title": "Không thanh lý thiết bị của bên thứ ba",
+        "template": "Thiết bị thuộc sở hữu bên thứ ba theo hợp đồng {contract_no}: chỉ được trả lại (Asset Transfer loại Return), không thanh lý.",
+        "action_hint": "Lập phiếu trả lại thiết bị cho chủ sở hữu.",
         "severity": "warning",
         "http_status": 422,
     },

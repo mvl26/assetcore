@@ -127,13 +127,13 @@ class TestNormEvaluation(NormFixture):
         self.assertEqual(svc.count_current(t), 1)
 
     def test_tc04_ownership_rules(self) -> None:
-        """TC-IMM01-E5-04: máy đặt không tính, máy tài trợ vẫn tính (cần AC Asset.ownership)."""
-        if not frappe.get_meta("AC Asset").has_field("ownership"):
-            self.skipTest("AC Asset.ownership chưa có (E6b) — chờ E1/E6b")
+        """TC-IMM01-E5-04: máy đặt không tính, máy tài trợ vẫn tính (AC Asset.ownership — E6b)."""
+        from assetcore.services.imm03_placed import OWNERSHIP_THIRD_PARTY
+
         dept, t = self.dept(), self.etype()
         cat = self.category(t)
         base = svc.count_current(t, dept)
-        self.assets(cat, dept, 2, ownership="Thiết bị đặt")
+        self.assets(cat, dept, 2, ownership=OWNERSHIP_THIRD_PARTY)
         self.assets(cat, dept, 1, ownership=svc.OWNERSHIP_HOSPITAL, acquisition_type="Tài trợ")
         self.assertEqual(svc.count_current(t, dept), base + 1)
 

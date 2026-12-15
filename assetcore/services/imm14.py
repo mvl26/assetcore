@@ -76,6 +76,11 @@ def assert_decommission_gate(asset: str, *, root_record: str | None = None) -> N
     """
     if _has_approved_decommission(asset):
         return
+    # P1-E6b (OQ-E6b-03): thiết bị bên thứ ba kết thúc bằng phiếu Return đã nhận —
+    # "Trả chủ sở hữu", không cần Asset Decommission.
+    from assetcore.services.imm03_placed import is_owner_return
+    if is_owner_return(asset, root_record):
+        return
     # Record đang submit ngay lúc này: doc đã set docstatus=1 in-memory nhưng
     # transition chạy trong cùng on_submit (chưa commit). Chấp nhận nếu record
     # trỏ đúng asset và đang ở docstatus=1.
@@ -132,6 +137,9 @@ def _assert_asset_creatable(asset: str) -> None:
         nthrow(MSG.IMM14_ASSET_NOT_FOUND, asset=asset)
     if status == AssetStatus.DECOMMISSIONED:
         nthrow(MSG.IMM14_ALREADY_DECOMMISSIONED, asset=asset)
+    # P1-E6b BR-03-17: thiết bị bên thứ ba chỉ được trả lại, không thanh lý.
+    from assetcore.services.imm03_placed import assert_disposable
+    assert_disposable(asset)
     # BR-14-W2-07: đã có record docstatus ∈ {0,1} cho asset → chặn tạo mới.
     existing = frappe.db.get_value(
         _DOCTYPE_DECOM, {"asset": asset, "docstatus": ["<", 2]}, "name"

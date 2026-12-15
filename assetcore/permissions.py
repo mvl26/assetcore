@@ -330,3 +330,30 @@ def imm_asset_inspection_has_permission(doc, ptype: str = "read", user: str | No
         return True
     dept = doc.get("department") if hasattr(doc, "get") else getattr(doc, "department", None)
     return bool(dept and dept in depts)
+
+
+# ─── P1-E6b — IMM Placed Equipment Agreement: Vendor Engineer chỉ đọc hợp đồng NCC mình ───
+
+def placed_agreement_query(user: str | None = None) -> str:
+    """permission_query_conditions cho ``IMM Placed Equipment Agreement`` (BR-03-25)."""
+    from assetcore.services.imm03_placed import vendor_supplier_scope  # noqa: PLC0415
+
+    suppliers = vendor_supplier_scope(user)
+    if suppliers is None:
+        return ""
+    if not suppliers:
+        return "1=0"
+    vals = ", ".join(f"'{_esc(s)}'" for s in suppliers)
+    return f"(`tabIMM Placed Equipment Agreement`.supplier in ({vals}))"
+
+
+def placed_agreement_has_permission(doc, ptype: str = "read", user: str | None = None,
+                                    **_kw) -> bool:
+    """has_permission (IDOR gate) — cùng phạm vi NCC với ``placed_agreement_query``."""
+    from assetcore.services.imm03_placed import vendor_supplier_scope  # noqa: PLC0415
+
+    suppliers = vendor_supplier_scope(user)
+    if suppliers is None:
+        return True
+    supplier = doc.get("supplier") if hasattr(doc, "get") else getattr(doc, "supplier", None)
+    return bool(supplier and supplier in suppliers)

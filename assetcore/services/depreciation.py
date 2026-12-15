@@ -307,6 +307,12 @@ def generate_schedule(asset_name: str, *, force: bool = False) -> dict:
     """
     asset = frappe.get_doc(_DT_ASSET, asset_name)
 
+    # P1-E6b BR-03-15: thiết bị bên thứ ba không có lịch hao mòn.
+    from assetcore.services.imm03_placed import is_third_party
+    if is_third_party(asset):
+        return {"asset": asset_name, "periods": 0, "skipped": True,
+                "reason": "Thiết bị bên thứ ba — không tính hao mòn (BR-03-15)"}
+
     if not force and asset.get("depreciation_schedule"):
         return {"asset": asset_name, "periods": 0, "skipped": True,
                 "reason": "Schedule đã tồn tại, dùng force=True để regen"}
@@ -413,6 +419,9 @@ def generate_schedule_on_insert(asset_doc, method: str | None = None) -> None:
     """
     if not is_configured_for_depreciation(asset_doc.as_dict()):
         return
+    from assetcore.services.imm03_placed import is_third_party  # P1-E6b BR-03-15
+    if is_third_party(asset_doc):
+        return
     try:
         generate_schedule(asset_doc.name, force=False)
     except Exception:
@@ -451,6 +460,11 @@ def run_due_depreciation(as_of: str | None = None, asset: str | None = None) -> 
     # window OoS (KHÔNG hủy kỳ). Khi khôi phục Active←OoS, mọi kỳ Pending được DỜI
     # scheduled_date += oos_days (services.imm00._reschedule_pending_depreciation_on_restore)
     # → KHÔNG back-dated catch-up: executor KHÔNG trích bù toàn bộ kỳ idle 1 lần.
+    # P1-E6b BR-03-15: loại tài sản bên thứ ba (ownership) — lớp phòng vệ thứ hai sau
+    # việc huỷ kỳ Pending khi gắn hợp đồng (imm03_placed._bind_asset).
+    ownership_clause = ""
+    if frappe.get_meta(_DT_ASSET).has_field("ownership"):
+        ownership_clause = "AND IFNULL(a.ownership, 'Sở hữu của bệnh viện') = 'Sở hữu của bệnh viện'"
     rows = frappe.db.sql(f"""
         SELECT d.name, d.parent AS asset, d.depreciation_amount, d.period_number
         FROM `tabAC Asset Depreciation Schedule` d
@@ -459,6 +473,7 @@ def run_due_depreciation(as_of: str | None = None, asset: str | None = None) -> 
           AND d.scheduled_date <= %(cutoff)s
           AND a.docstatus != 2
           AND a.lifecycle_status NOT IN ('Decommissioned', 'Out of Service')
+          {ownership_clause}
           {asset_clause}
         ORDER BY d.parent, d.period_number ASC
     """, params, as_dict=True)

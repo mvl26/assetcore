@@ -93,7 +93,11 @@
   "column_break_inspection",
   "last_inspection_date",
   "next_inspection_due",
-  "inspection_legal_deadline"
+  "inspection_legal_deadline",
+  "section_ownership_e6b",
+  "ownership",
+  "column_break_ownership_e6b",
+  "placed_agreement"
  ],
  "fields": [
   {
@@ -653,6 +657,34 @@
    "label": "Mốc lộ trình kiểm định",
    "no_copy": 1,
    "read_only": 1
+  },
+  {
+   "fieldname": "section_ownership_e6b",
+   "fieldtype": "Section Break",
+   "label": "Chủ sở hữu thiết bị",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "ownership",
+   "fieldtype": "Select",
+   "label": "Chủ sở hữu",
+   "options": "Sở hữu của bệnh viện\nĐặt, mượn, thuê của bên thứ ba",
+   "default": "Sở hữu của bệnh viện",
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "description": "Chỉ đổi qua hợp đồng đặt, mượn (P1-E6b, BR-03-14)."
+  },
+  {
+   "fieldname": "column_break_ownership_e6b",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "placed_agreement",
+   "fieldtype": "Link",
+   "label": "Hợp đồng đặt, mượn",
+   "options": "IMM Placed Equipment Agreement",
+   "read_only": 1,
+   "no_copy": 1
   }
  ],
  "is_submittable": 1,

@@ -1,0 +1,88 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Placed Agreement Asset",
+ "owner": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1,
+ "description": "Thiết bị thuộc hợp đồng đặt, mượn (P1-E6b).",
+ "field_order": [
+  "asset",
+  "asset_name",
+  "serial_snapshot",
+  "received_date",
+  "line_status",
+  "return_transfer",
+  "handover_value"
+ ],
+ "fields": [
+  {
+   "fieldname": "asset",
+   "fieldtype": "Link",
+   "label": "Thiết bị",
+   "options": "AC Asset",
+   "reqd": 1,
+   "in_list_view": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "asset_name",
+   "fieldtype": "Data",
+   "label": "Tên thiết bị",
+   "fetch_from": "asset.asset_name",
+   "read_only": 1,
+   "in_list_view": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "serial_snapshot",
+   "fieldtype": "Data",
+   "label": "Số serial",
+   "read_only": 1,
+   "in_list_view": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "received_date",
+   "fieldtype": "Date",
+   "label": "Ngày tiếp nhận",
+   "in_list_view": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "line_status",
+   "fieldtype": "Select",
+   "label": "Trạng thái",
+   "options": "Đang sử dụng\nĐã trả\nĐã chuyển giao",
+   "default": "Đang sử dụng",
+   "read_only": 1,
+   "in_list_view": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "return_transfer",
+   "fieldtype": "Link",
+   "label": "Phiếu trả",
+   "options": "Asset Transfer",
+   "read_only": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "handover_value",
+   "fieldtype": "Currency",
+   "label": "Giá trị chuyển giao",
+   "read_only": 1,
+   "allow_on_submit": 1
+  }
+ ],
+ "permissions": []
+}

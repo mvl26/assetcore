@@ -288,3 +288,13 @@ def invalidate_capabilities(user: str | None = None) -> None:
         frappe.cache().delete_value(_cache_key(user))
     else:
         frappe.cache().delete_keys("ac_caps::*")
+
+
+# ── P1-E6b (ADR-IMM03-E6b-02) — hợp đồng đặt, mượn thuộc miền Procurement ─────────────
+# Chỉ map DocType → miền (audit/scope). KHÔNG đổi `_DOMAIN_PRIMARY` ⇒ CAPABILITY_MAP và
+# CAP_SET_VERSION giữ nguyên (cap `procurement.*` sẵn có). Khối CHỈ THÊM để gộp nhánh dễ.
+for _e6b_dt in ("IMM Placed Equipment Agreement", "IMM Placed Agreement Asset",
+                "IMM Placed Agreement Consumable", "IMM Placed Agreement Volume Log"):
+    if _e6b_dt not in _DOMAIN_DOCTYPES["Procurement"]:
+        _DOMAIN_DOCTYPES["Procurement"].append(_e6b_dt)
+    DOCTYPE_DOMAIN[_e6b_dt] = "Procurement"

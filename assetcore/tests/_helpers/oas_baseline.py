@@ -186,21 +186,28 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   total=526 get=248 post=278 guest=7 typed=526 json_param=68.
 2026-12-15 MERGE P1 E1+E2+E5 (cộng dồn 10+12+11): total=548 get=260 post=288 guest=7
   typed=548 json_param=77.
+2026-12-15 P1-E6b-PLACED  548→557 / get 260→263 / post 288→294 / json_param 77→81 / typed 548→557:
+  +9 imm03 (thiết bị đặt, mượn, thuê — docs/imm-03/05 §P1-E6b P-01…P-08): GET list_placed_agreements,
+  get_placed_agreement, get_placed_equipment_report (+3); POST create_placed_agreement,
+  update_placed_agreement, transition_placed_agreement, attach_asset_to_agreement,
+  record_agreement_volume, transfer_agreement_to_hospital (+6). parse_json: list_placed_agreements.filters ·
+  create_placed_agreement.payload · update_placed_agreement.payload · transfer_agreement_to_hospital.values
+  (+4). Không guest; authed ⇒ typed==total GIỮ. Dùng lại tag IMM-03 ⇒ D9-TAGS GIỮ.
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 548
+BASELINE_TOTAL: int = 557
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
-BASELINE_GET: int = 260
+BASELINE_GET: int = 263
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
-BASELINE_POST: int = 288
+BASELINE_POST: int = 294
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.
 BASELINE_GUEST: int = 7
 # json_param operation-param dùng parse_json (JSON-string query param).
-BASELINE_JSON_PARAM: int = 77
+BASELINE_JSON_PARAM: int = 81
 # error_responses_typed_count == total: mọi op authed có ≥1 status 4xx (401/403)
 # + guest op có 403 → typed == total (bất biến "mọi op có error contract điển hình").
 BASELINE_TYPED: int = BASELINE_TOTAL

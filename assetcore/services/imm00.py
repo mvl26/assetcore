@@ -2966,6 +2966,9 @@ def confirm_receipt(name: str, handover_notes: str = "",
         root_doctype=_DT_TRANSFER, root_record=name,
         notes=f"Tiếp nhận hoàn tất bởi {frappe.session.user}",
     )
+    # P1-E6b BR-03-18: phiếu Return của thiết bị bên thứ ba ⇒ "Trả chủ sở hữu".
+    from assetcore.services.imm03_placed import on_return_received
+    on_return_received(frappe.get_doc(_DT_TRANSFER, name))
     frappe.db.commit()
     payload = {"name": name, "status": _TRANSFER_STATUS_RECEIVED,
                "received_by": frappe.session.user}

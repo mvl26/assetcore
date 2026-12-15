@@ -959,3 +959,74 @@ def _dashboard_kpis():
                   AND DATEDIFF(valid_to, CURDATE()) BETWEEN 0 AND 30"""
         )[0][0],
     }
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# P1-E6b — Thiết bị đặt, mượn, thuê (docs/imm-03/05 §P1-E6b, P-01…P-08)
+# Gate capability nằm ở service ``imm03_placed`` (procurement.* — ADR-IMM03-E6b-02);
+# Vendor Engineer chỉ thấy hợp đồng NCC mình qua permission hook (BR-03-25).
+# ═════════════════════════════════════════════════════════════════════════════
+from assetcore.services import imm03_placed as svc_placed  # noqa: E402
+
+
+@frappe.whitelist()
+def list_placed_agreements(filters: str = "", page: int = 1, page_size: int = 20) -> dict:
+    """P-01 — danh sách hợp đồng đặt, mượn (lọc loại/NCC/khoa/trạng thái/sắp hết hạn)."""
+    return handle(svc_placed.list_agreements, parse_json(filters, default={}),
+                  page=int(page or 1), page_size=max(1, min(int(page_size or 20), 100)))
+
+
+@frappe.whitelist()
+def get_placed_agreement(name: str) -> dict:
+    """P-02 — chi tiết + allowed_transitions + cờ can_* (int 0/1, fail-closed)."""
+    return handle(svc_placed.get_agreement, name)
+
+
+@frappe.whitelist(methods=["POST"])
+def create_placed_agreement(payload: str = "", from_procurement_decision: str = "") -> dict:
+    """P-03 — tạo hợp đồng; điền sẵn từ Decision qua ``imm02.get_placement_terms`` (BR-02-17)."""
+    return handle(svc_placed.create_agreement, parse_json(payload, default={}),
+                  from_procurement_decision=from_procurement_decision or None)
+
+
+@frappe.whitelist(methods=["POST"])
+def update_placed_agreement(name: str, payload: str = "") -> dict:
+    """P-03 — sửa hợp đồng đang soạn."""
+    return handle(svc_placed.update_agreement, name, parse_json(payload, default={}))
+
+
+@frappe.whitelist(methods=["POST"])
+def transition_placed_agreement(name: str, action: str, reason: str = "") -> dict:
+    """P-04 — chuyển trạng thái qua workflow (Gửi duyệt/Trả lại/Duyệt/Đóng/Gia hạn/Chấm dứt)."""
+    return handle(svc_placed.transition_placed_agreement, name, action, reason=reason or None)
+
+
+@frappe.whitelist(methods=["POST"])
+def attach_asset_to_agreement(agreement: str, asset: str, received_date: str = "") -> dict:
+    """P-05 — gắn thiết bị có sẵn vào hợp đồng (BR-03-14, 15)."""
+    return handle(svc_placed.attach_asset, agreement, asset, received_date or None)
+
+
+@frappe.whitelist(methods=["POST"])
+def record_agreement_volume(agreement: str, period: str, used_volume: float = 0,
+                            note: str = "") -> dict:
+    """P-06 — ghi khối lượng dịch vụ theo tháng (upsert theo kỳ, BR-03-24)."""
+    return handle(svc_placed.record_volume, agreement, period, used_volume, note or None)
+
+
+@frappe.whitelist(methods=["POST"])
+def transfer_agreement_to_hospital(agreement: str, handover_date: str = "",
+                                   handover_minutes: str = "", values: str = "",
+                                   accountant_confirmed: int = 0) -> dict:
+    """P-07 — kết thúc bằng chuyển giao thiết bị cho bệnh viện (BR-03-21)."""
+    return handle(svc_placed.transfer_to_hospital, agreement, handover_date or None,
+                  handover_minutes or None, parse_json(values, default=[]),
+                  accountant_confirmed=accountant_confirmed)
+
+
+@frappe.whitelist()
+def get_placed_equipment_report(supplier: str = "", department: str = "",
+                                status: str = "") -> dict:
+    """P-08 — báo cáo «Thiết bị đặt, mượn đang sử dụng» (COO §7.5)."""
+    return handle(svc_placed.placed_equipment_report,
+                  {"supplier": supplier, "department": department, "status": status})
