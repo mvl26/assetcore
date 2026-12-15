@@ -36,6 +36,12 @@ const form = ref({
   received_by:                '',   // User — kho vận
   dept_head_acceptance:       '',   // User — trưởng khoa
   vendor_serial_no:           '',
+  // P1-E8 (IMM-10, BR-10-17): bắt buộc trước Clinical Release khi loại C/D (server chặn).
+  lot_no:                     '',
+  manufacturing_date:         '',
+  software_version:           '',
+  udi_di:                     '',
+  udi_pi:                     '',
   vendor_engineer_name:       '',
   commissioned_by:            '',
   is_radiation_device:        0 as 0 | 1,
@@ -49,6 +55,7 @@ const RISK_COLOR: Record<string, string> = {
   A: '#059669', B: '#2563eb', C: '#d97706', D: '#dc2626',
 }
 const riskColor = computed(() => RISK_COLOR[form.value.risk_class] ?? '#64748b')
+const highRisk = computed(() => form.value.risk_class === 'C' || form.value.risk_class === 'D')
 
 // All 7 document types per spec
 const documents = ref([
@@ -375,6 +382,28 @@ stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               @blur="validateField('vendor_serial_no')"
             />
             <p v-if="fieldErrors.vendor_serial_no" class="mt-1 text-xs text-red-500">{{ fieldErrors.vendor_serial_no }}</p>
+          </div>
+
+          <!-- P1-E8 (IMM-10, BR-10-17/27): định danh sản xuất — đối chiếu thu hồi. -->
+          <div class="form-group">
+            <label for="lot_no" class="form-label">Số lô <span v-if="highRisk" class="text-amber-600">(bắt buộc với loại C/D)</span></label>
+            <input id="lot_no" v-model="form.lot_no" type="text" class="form-input font-mono" data-testid="inp-lot-no" />
+          </div>
+          <div class="form-group">
+            <label for="manufacturing_date" class="form-label">Ngày sản xuất <span v-if="highRisk" class="text-amber-600">(bắt buộc với loại C/D)</span></label>
+            <input id="manufacturing_date" v-model="form.manufacturing_date" type="date" class="form-input" />
+          </div>
+          <div class="form-group">
+            <label for="software_version" class="form-label">Phiên bản phần mềm <span v-if="highRisk" class="text-amber-600">(bắt buộc với loại C/D)</span></label>
+            <input id="software_version" v-model="form.software_version" type="text" class="form-input font-mono" />
+          </div>
+          <div class="form-group">
+            <label for="udi_di" class="form-label">UDI-DI</label>
+            <input id="udi_di" v-model="form.udi_di" type="text" class="form-input font-mono" />
+          </div>
+          <div class="form-group">
+            <label for="udi_pi" class="form-label">UDI-PI</label>
+            <input id="udi_pi" v-model="form.udi_pi" type="text" class="form-input font-mono" />
           </div>
 
           <!-- Risk Class (auto-filled, display-only) -->

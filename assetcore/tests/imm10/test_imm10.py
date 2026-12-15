@@ -129,7 +129,13 @@ class TestImm10Base(FrappeTestCase):
             "reference_no": "FSCA-2026-001",
         }
         data.update(over)
+        # P1-E8: notice chạy qua IMM-10 Recall Workflow — chỉ insert được ở
+        # Draft; dựng trạng thái "legacy" (Active/Closed) như patch v3_3/001.
+        state = data.pop("status")
         doc = frappe.get_doc(data).insert(ignore_permissions=True)
+        frappe.db.set_value(_DT_RECALL, doc.name,
+                            {"status": state, "workflow_state": state},
+                            update_modified=False)
         frappe.db.commit()
         return doc.name
 

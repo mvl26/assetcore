@@ -694,7 +694,7 @@ def transition_firmware_cr(name: str, *, action: str, reason: str = "") -> dict:
         event = _EVENT_FCR_ROLLED_BACK
         notes = r
     # target == PENDING_APPROVAL (submit): no event, no extra
-    return firmware_transition(name, target, event_type=event, extra_fields=extra, notes=notes)
+    return _after_firmware_transition(name, target, firmware_transition(name, target, event_type=event, extra_fields=extra, notes=notes))
 
 
 def is_repair_open(status: str | None) -> bool:
@@ -2864,3 +2864,12 @@ def _normalize_filters(f: dict | None) -> dict:
         else:
             out[k] = v
     return out
+
+
+# ─── P1-E8 (IMM-10) — khối CHỈ-THÊM ở cuối file (không dời dòng được trích dẫn — CITE-ROT) ───
+def _after_firmware_transition(name: str, target: str, result: dict) -> dict:
+    """P1-E8 BR-10-27: FCR triển khai (APPLIED) ⇒ ``AC Asset.software_version = version_after``."""
+    if target == FirmwareStatus.APPLIED:
+        from assetcore.services.recall import on_firmware_deployed  # noqa: PLC0415
+        on_firmware_deployed(name)
+    return result

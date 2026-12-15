@@ -1,0 +1,33 @@
+{
+ "name": "IMM Recall Affected Model",
+ "doctype": "DocType",
+ "module": "AssetCore",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "fields": [
+  {
+   "fieldname": "device_model",
+   "fieldtype": "Link",
+   "label": "Model thiết bị",
+   "options": "IMM Device Model",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "udi_di",
+   "fieldtype": "Data",
+   "label": "UDI-DI",
+   "in_list_view": 1
+  }
+ ],
+ "field_order": [
+  "device_model",
+  "udi_di"
+ ],
+ "permissions": [],
+ "creation": "2026-12-15 16:00:00",
+ "modified": "2026-12-15 16:00:00",
+ "modified_by": "Administrator",
+ "owner": "Administrator"
+}

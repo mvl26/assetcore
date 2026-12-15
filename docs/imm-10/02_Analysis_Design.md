@@ -278,7 +278,7 @@ Vấn đề: rời rạc, không có timer, dễ sót, không reproducible.
 | Mã yêu cầu | **G7-05** |
 | Đợt | **Đợt 2**, 01–02/2027 (PLAN §3). IMM-10 chuyển từ PLANNED sang LIVE cho phần thu hồi |
 | Nguồn | NĐ 98/2021 Đ33–Đ39 (theo dõi sau bán hàng, sự cố, thu hồi); WHO *Medical device inventory and maintenance* (2025) §6.4 (W-IMM25); W-CMMS §3; UDI tách DI/PI (W-Inventory 2025) — theo trích dẫn COO §9.1 |
-| Trạng thái | **Spec đã chốt nghiệp vụ, chưa code.** Điểm mở ở §P1-E8.11 đã chốt 15/12/2026 |
+| Trạng thái | **Đã code 15/12/2026** (BE + FE; xem 04/05/06 §P1-E8). Điểm mở ở §P1-E8.11 đã chốt 15/12/2026 |
 | Quan hệ với Phần I–V file này | Phần I–V (2026-05) thiết kế `IMM Compliance Case` cho cả Recall/FSCA/PMS. E8 làm thu hồi trên DocType **đã có** `IMM Recall Notice`. Cách hai thiết kế sống chung: ADR-IMM10-01 |
 
 ## P1-E8.1 Mục tiêu

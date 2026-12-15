@@ -53,28 +53,34 @@ def _date_yyyy_mm_dd(value) -> str:
 
 
 def check_asset_recall(asset_name: str) -> dict:
-    """Payload ``{asset, has_recall, recalls[]}`` cho 1 asset — Spec 47 §3b FROZEN.
+    """Payload ``{asset, has_recall, recalls[]}`` cho 1 asset — Spec 47 §3b FROZEN (shape).
 
-    Quy tắc chọn rows (§3b): CHỈ notice ``status = Active`` match ``device_model``
-    của asset · ORDER ``published_date DESC`` (tiebreak ``name DESC`` cho thứ tự
-    deterministic khi trùng ngày — refinement trong-spec, không đổi quy tắc).
+    Nguồn dữ liệu theo BR-10-28 (P1-E8, OQ-E8-07 — ``services/recall.py``):
+    (1) dòng ``IMM Recall Asset Action`` CÒN MỞ của chính tài sản thuộc thông báo đang
+    hiệu lực; (2) thông báo ``Active`` theo model của tài sản CHƯA chạy đối chiếu (giữ
+    over-warn cũ cho trường hợp này). Máy đã đối chiếu mà không khớp ⇒ không cảnh báo.
+    ORDER ``published_date DESC`` (tiebreak ``name DESC``).
 
-    - Asset KHÔNG gán device_model → ``{has_recall: False, recalls: []}``
-      (success — không lỗi; D1: match model-level, over-warn > under-warn).
     - ``has_recall`` = bool THẬT (không int-0/1 — shape không có field Check).
-    - Query qua ``frappe.get_all`` (ignore_permissions mặc định): quyền đọc đã
-      gate bằng capability ``asset.read`` ở API tier — KTV/điều dưỡng không cần
-      DocPerm riêng trên IMM Recall Notice để ĐỌC cảnh báo an toàn.
+    - Query qua ``frappe.get_all`` (ignore_permissions mặc định): quyền đọc đã gate bằng
+      capability ``asset.read`` ở API tier.
+    - ``action_required`` rỗng (thông báo mới chỉ nhập ``required_action``) ⇒ trả
+      ``required_action`` để mobile vẫn có câu hành động.
     """
-    device_model = frappe.db.get_value(_DT_ASSET, asset_name, "device_model")
-    if not device_model:
+    from assetcore.services.recall import recall_notices_for_asset  # noqa: PLC0415
+
+    names = recall_notices_for_asset(asset_name)
+    if not names:
         return {"asset": asset_name, "has_recall": False, "recalls": []}
     rows = frappe.get_all(
         _DT_RECALL,
-        filters={"status": "Active", "device_model": device_model},
-        fields=list(_RECALL_ROW_FIELDS),
+        filters={"name": ("in", names)},
+        fields=[*_RECALL_ROW_FIELDS, "required_action"],
         order_by="published_date desc, name desc",
     )
+    for r in rows:
+        if not _str_or_blank(r.get("action_required")):
+            r["action_required"] = r.get("required_action") or ""
     recalls = [
         {
             "name": r.get("name"),

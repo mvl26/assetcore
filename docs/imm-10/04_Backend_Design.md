@@ -247,7 +247,7 @@ IMM-10 KHÔNG tự định nghĩa Compliance Rule chung. Module **đăng ký** r
 
 ## P1-E8 — Backend: thu hồi đến từng thiết bị (G7-05) · bổ sung 14/12/2026
 
-> Nghiệp vụ, BR, ADR và gap: [`02_Analysis_Design.md` §P1-E8](./02_Analysis_Design.md). Phần I–VI ở trên (skeleton `IMM Compliance Case`) **không áp** cho thu hồi theo ADR-IMM10-01. Trạng thái: **thiết kế, chưa code**.
+> Nghiệp vụ, BR, ADR và gap: [`02_Analysis_Design.md` §P1-E8](./02_Analysis_Design.md). Phần I–VI ở trên (skeleton `IMM Compliance Case`) **không áp** cho thu hồi theo ADR-IMM10-01. Trạng thái: **đã code 15/12/2026** — `services/recall.py`, `repositories/recall_repo.py`, workflow `imm_10_recall_workflow.json` (6 state, 19 transition; `status` rollup qua `update_field`), patch `v3_3/001_e8_recall_setup.py`, test `tests/imm10/test_recall_e8.py` (40 TC). Shape API: 05 §P1-E8.4.
 
 ### P1-E8.1 Thay đổi DocType
 

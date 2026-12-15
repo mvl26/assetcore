@@ -1143,3 +1143,81 @@ export const PLACED_RESPONSIBILITIES = ['Nhà cung cấp', 'Bệnh viện', 'Chi
 export const PLACED_END_OF_TERM = ['Trả lại', 'Chuyển giao cho bệnh viện', 'Gia hạn'] as const
 /** Chủ sở hữu tài sản (AC Asset.ownership). */
 export const OWNERSHIP_THIRD_PARTY = 'Đặt, mượn, thuê của bên thứ ba'
+// ── P1-E8 — IMM-10 Thu hồi thiết bị (docs/imm-10 §P1-E8) ─────────────────────
+export const RECALL_STATE_LABEL: Record<string, string> = {
+  Draft: 'Nháp',
+  'Under Review': 'Chờ duyệt phạm vi',
+  Active: 'Đang hiệu lực',
+  Reporting: 'Đang lập báo cáo',
+  Closed: 'Đã đóng',
+  'Not Applicable': 'Không áp dụng',
+}
+export const RECALL_STATE_CLASS: Record<string, string> = {
+  Draft: 'bg-gray-100 text-gray-700',
+  'Under Review': 'bg-amber-100 text-amber-700',
+  Active: 'bg-red-100 text-red-700',
+  Reporting: 'bg-blue-100 text-blue-700',
+  Closed: 'bg-green-100 text-green-700',
+  'Not Applicable': 'bg-gray-100 text-gray-600',
+}
+export function recallStateLabel(v?: string | null): string {
+  if (!v) return '—'
+  return RECALL_STATE_LABEL[v] ?? v
+}
+export function recallStateClass(v?: string | null): string {
+  return (v && RECALL_STATE_CLASS[v]) || 'bg-gray-100 text-gray-600'
+}
+export const RECALL_SOURCE_LABEL: Record<string, string> = {
+  Manufacturer: 'Nhà sản xuất',
+  FDA: 'FDA (Hoa Kỳ)',
+  MOH: 'Bộ Y tế',
+  Other: 'Khác',
+  'Chủ sở hữu số lưu hành': 'Chủ sở hữu số lưu hành',
+  'Cơ quan quản lý nước ngoài': 'Cơ quan quản lý nước ngoài',
+}
+export function recallSourceLabel(v?: string | null): string {
+  if (!v) return '—'
+  return RECALL_SOURCE_LABEL[v] ?? v
+}
+export const RECALL_SEVERITY_LABEL: Record<string, string> = {
+  'Class I': 'Loại I — nguy cơ nghiêm trọng',
+  'Class II': 'Loại II — nguy cơ trung bình',
+  'Class III': 'Loại III — nguy cơ thấp',
+}
+export const RECALL_NOTICE_TYPE_OPTIONS = [
+  'Thu hồi', 'Cảnh báo an toàn (FSN)', 'Khắc phục tại chỗ', 'Tạm ngừng sử dụng',
+] as const
+export const RECALL_REQUIRED_ACTION_OPTIONS = [
+  'Ngừng sử dụng và trả lại', 'Cách ly chờ khắc phục', 'Khắc phục tại chỗ',
+  'Tiếp tục sử dụng có lưu ý', 'Kiểm tra và báo cáo',
+] as const
+/** Hai hành động tự khoá thiết bị khi kích hoạt (BR-10-12) — mirror BE `BLOCKING_ACTIONS`. */
+export const RECALL_BLOCKING_ACTIONS = ['Ngừng sử dụng và trả lại', 'Cách ly chờ khắc phục'] as const
+export const RECALL_ACTION_STATUS_OPTIONS = [
+  'Chờ xử lý', 'Đã cách ly', 'Đang khắc phục',
+  'Đã khắc phục', 'Đã trả lại', 'Không bị ảnh hưởng (đã kiểm tra)',
+] as const
+/** Thứ tự trạng thái dòng — chỉ tiến, không lùi (mirror BE `_STATUS_RANK`). */
+export const RECALL_ACTION_STATUS_RANK: Record<string, number> = {
+  'Chờ xử lý': 0, 'Đã cách ly': 1, 'Đang khắc phục': 2,
+  'Đã khắc phục': 3, 'Đã trả lại': 3, 'Không bị ảnh hưởng (đã kiểm tra)': 3,
+}
+/** Trạng thái đóng mở khoá thiết bị — bắt buộc bằng chứng (BR-10-13). */
+export const RECALL_CLEARING_STATUSES = ['Đã khắc phục', 'Không bị ảnh hưởng (đã kiểm tra)'] as const
+export const RECALL_ACTION_STATUS_CLASS: Record<string, string> = {
+  'Chờ xử lý': 'bg-amber-100 text-amber-700',
+  'Đã cách ly': 'bg-red-100 text-red-700',
+  'Đang khắc phục': 'bg-blue-100 text-blue-700',
+  'Đã khắc phục': 'bg-green-100 text-green-700',
+  'Đã trả lại': 'bg-gray-100 text-gray-700',
+  'Không bị ảnh hưởng (đã kiểm tra)': 'bg-green-50 text-green-700',
+}
+export function recallActionStatusClass(v?: string | null): string {
+  return (v && RECALL_ACTION_STATUS_CLASS[v]) || 'bg-gray-100 text-gray-600'
+}
+export const RECALL_DEADLINE_STATUS_CLASS: Record<string, string> = {
+  'Trong hạn': 'text-gray-600',
+  'Đúng hạn': 'text-green-700',
+  'Trễ hạn': 'text-amber-700',
+  'Quá hạn': 'text-red-700 font-semibold',
+}

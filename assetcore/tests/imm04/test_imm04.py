@@ -2754,6 +2754,10 @@ class TestGateG04Applicability(FrappeTestCase):
             "board_approver": "Administrator",
             "documents_incomplete": 1,
             "documents_incomplete_note": "Hồ sơ CO/CQ bổ sung sau — fixture AC-CR-85.",
+            # P1-E8 BR-10-17: loại C phải đủ định danh sản xuất khi phát hành lâm sàng.
+            "vendor_serial_no": f"SN-G04-12-{frappe.generate_hash(length=6)}",
+            "lot_no": "LOT-G04-12", "manufacturing_date": "2026-01-01",
+            "software_version": "1.0",
             "baseline_tests": [
                 {"parameter": "Điện trở nối đất bảo vệ", "measured_val": "0.05",
                  "test_result": "Pass"},

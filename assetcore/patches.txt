@@ -55,5 +55,7 @@ assetcore.patches.v3_2.014_inspection_setup
 assetcore.patches.v3_3.001_e1_byt_device_class
 # ── P1-E5 (OQ-E5-03) ── norm_check_enabled mặc định theo public_asset_rules_apply
 assetcore.patches.v3_3.001_e5_norm_check_flag
+# ── P1-E8 IMM-10 Thu hồi ── DocType + chuyển thông báo cũ + udi_code/QR nội bộ + RECALL-001
+assetcore.patches.v3_3.001_e8_recall_setup
 # ── P1-E6b (OQ-E6b-08) ── AC Asset.ownership mặc định Sở hữu của bệnh viện cho tài sản cũ
 assetcore.patches.v3_3.002_e6b_ownership_default

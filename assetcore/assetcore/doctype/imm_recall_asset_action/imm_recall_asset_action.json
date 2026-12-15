@@ -1,0 +1,305 @@
+{
+ "name": "IMM Recall Asset Action",
+ "doctype": "DocType",
+ "module": "AssetCore",
+ "engine": "InnoDB",
+ "is_submittable": 0,
+ "track_changes": 1,
+ "autoname": "naming_series:",
+ "title_field": "asset",
+ "search_fields": "recall_notice,asset,action_status",
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "RAA-.YYYY.-.#####",
+   "default": "RAA-.YYYY.-.#####",
+   "hidden": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "recall_notice",
+   "fieldtype": "Link",
+   "label": "Thông báo thu hồi",
+   "options": "IMM Recall Notice",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "asset",
+   "fieldtype": "Link",
+   "label": "Thiết bị",
+   "options": "AC Asset",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "asset_name",
+   "fieldtype": "Data",
+   "label": "Tên thiết bị",
+   "fetch_from": "asset.asset_name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "match_basis",
+   "fieldtype": "Select",
+   "label": "Căn cứ khớp",
+   "options": "Serial\nLô\nKhoảng ngày sản xuất\nPhiên bản phần mềm\nModel (chưa đủ dữ liệu xác định)\nThêm tay",
+   "reqd": 1,
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_raa_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Khoa",
+   "options": "AC Department",
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "location",
+   "fieldtype": "Link",
+   "label": "Vị trí",
+   "options": "AC Location",
+   "read_only": 1
+  },
+  {
+   "fieldname": "action_status",
+   "fieldtype": "Select",
+   "label": "Trạng thái xử lý",
+   "options": "Chờ xử lý\nĐã cách ly\nĐang khắc phục\nĐã khắc phục\nĐã trả lại\nKhông bị ảnh hưởng (đã kiểm tra)",
+   "default": "Chờ xử lý",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "is_blocked",
+   "fieldtype": "Check",
+   "label": "Đang khoá sử dụng",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "section_raa_action",
+   "fieldtype": "Section Break",
+   "label": "Xử lý"
+  },
+  {
+   "fieldname": "action_taken",
+   "fieldtype": "Small Text",
+   "label": "Việc đã làm"
+  },
+  {
+   "fieldname": "performed_by",
+   "fieldtype": "Link",
+   "label": "Người thực hiện",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "performed_on",
+   "fieldtype": "Date",
+   "label": "Ngày thực hiện",
+   "read_only": 1
+  },
+  {
+   "fieldname": "evidence",
+   "fieldtype": "Attach",
+   "label": "Bằng chứng"
+  },
+  {
+   "fieldname": "column_break_raa_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "linked_repair",
+   "fieldtype": "Link",
+   "label": "Phiếu sửa chữa",
+   "options": "Asset Repair"
+  },
+  {
+   "fieldname": "linked_transfer",
+   "fieldtype": "Link",
+   "label": "Phiếu trả thiết bị",
+   "options": "Asset Transfer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "patient_impact_reported",
+   "fieldtype": "Check",
+   "label": "Có ảnh hưởng người bệnh"
+  },
+  {
+   "fieldname": "incident_report",
+   "fieldtype": "Link",
+   "label": "Báo cáo sự cố",
+   "options": "Incident Report",
+   "depends_on": "patient_impact_reported"
+  },
+  {
+   "fieldname": "section_raa_deadline",
+   "fieldtype": "Section Break",
+   "label": "Hạn"
+  },
+  {
+   "fieldname": "action_deadline",
+   "fieldtype": "Date",
+   "label": "Hạn xử lý",
+   "read_only": 1
+  },
+  {
+   "fieldname": "deadline_status",
+   "fieldtype": "Select",
+   "label": "Tình trạng hạn",
+   "options": "Trong hạn\nĐúng hạn\nTrễ hạn\nQuá hạn",
+   "default": "Trong hạn",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "closed_on",
+   "fieldtype": "Date",
+   "label": "Ngày đóng",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "AssetCore Super Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 0,
+   "cancel": 0,
+   "delete": 1,
+   "amend": 0,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 0,
+   "share": 0
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 0,
+   "cancel": 0,
+   "delete": 1,
+   "amend": 0,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 0,
+   "share": 0
+  },
+  {
+   "role": "Recall Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 0,
+   "cancel": 0,
+   "delete": 0,
+   "amend": 0,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 0,
+   "share": 0
+  },
+  {
+   "role": "Recall User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 0,
+   "cancel": 0,
+   "delete": 0,
+   "amend": 0,
+   "report": 1,
+   "export": 0,
+   "print": 1,
+   "email": 0,
+   "share": 0
+  },
+  {
+   "role": "Vendor Engineer",
+   "read": 1,
+   "write": 1,
+   "create": 0,
+   "submit": 0,
+   "cancel": 0,
+   "delete": 0,
+   "amend": 0,
+   "report": 0,
+   "export": 0,
+   "print": 0,
+   "email": 0,
+   "share": 0
+  },
+  {
+   "role": "AssetCore Auditor",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "submit": 0,
+   "cancel": 0,
+   "delete": 0,
+   "amend": 0,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 0,
+   "share": 0
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "creation": "2026-12-15 16:00:00",
+ "modified": "2026-12-15 16:00:00",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "field_order": [
+  "naming_series",
+  "recall_notice",
+  "asset",
+  "asset_name",
+  "match_basis",
+  "column_break_raa_1",
+  "department",
+  "location",
+  "action_status",
+  "is_blocked",
+  "section_raa_action",
+  "action_taken",
+  "performed_by",
+  "performed_on",
+  "evidence",
+  "column_break_raa_2",
+  "linked_repair",
+  "linked_transfer",
+  "patient_impact_reported",
+  "incident_report",
+  "section_raa_deadline",
+  "action_deadline",
+  "deadline_status",
+  "closed_on"
+ ]
+}

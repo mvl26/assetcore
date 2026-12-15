@@ -201,6 +201,18 @@ def _plans() -> dict[str, dict]:
             "workflow_state": "Planned",
         })
 
+    def mk_recall():
+        # Phạm vi chưa có thiết bị khớp (không chạy đối chiếu ⇒ 0 dòng xử lý) ⇒ đi nhánh
+        # «Không áp dụng» có minh chứng — luồng ngắn nhất không cần khoá thiết bị.
+        return _insert({
+            "doctype": "IMM Recall Notice", "title": "_WFE2E thu hồi",
+            "source": "Manufacturer", "published_date": today(), "notice_type": "Thu hồi",
+            "required_action": "Cách ly chờ khắc phục",
+            "affected_models": [{"device_model": cls.model}],
+            "match_run_on": frappe.utils.now_datetime(),
+            "not_applicable_evidence": "Đối chiếu: bệnh viện không có thiết bị thuộc phạm vi.",
+        })
+
     def insp_schedule(doc):
         doc.inspection_org = cls.insp_org
         doc.planned_date = today()
@@ -746,6 +758,13 @@ def _plans() -> dict[str, dict]:
             "before": {"Đặt lịch": insp_schedule, "Nhập kết quả": insp_result},
             "end": "Performed",
         },
+        # P1-E8: Draft → Under Review → Not Applicable (0 thiết bị khớp + minh chứng).
+        "IMM-10 Recall Workflow": {
+            "doctype": "IMM Recall Notice",
+            "make": mk_recall,
+            "path": ["Gửi duyệt", "Không áp dụng"],
+            "end": "Not Applicable",
+        },
         "AC Asset Lifecycle": {
             "doctype": "AC Asset",
             "make": mk_asset,
@@ -1032,7 +1051,7 @@ class TestWorkflowAdminE2EApprove(FrappeTestCase):
         # Scope = SoT — KHÔNG hardcode list riêng có thể drift.
         self.assertEqual(
             set(plans), bwa._assetcore_workflow_names(),
-            "Plans phải phủ ĐÚNG 24 workflow SoT (fixtures/workflow.json)")
+            "Plans phải phủ ĐÚNG 25 workflow SoT (fixtures/workflow.json)")
         failures: list[str] = []
         for wf_name, plan in plans.items():
             with self.subTest(workflow=wf_name):
@@ -1143,7 +1162,7 @@ class TestSelfApprovalLiveDB(FrappeTestCase):
 
     def test_scope_is_assetcore_only(self):
         scope = bwa._assetcore_workflow_names()
-        self.assertEqual(len(scope), 24)
+        self.assertEqual(len(scope), 25)
         for foreign in ("MVL Duyệt thanh toán", "Cong Tac Approval"):
             self.assertNotIn(foreign, scope)
 

@@ -573,18 +573,13 @@ def _non_failure_repair_names() -> set[str]:
     """OQ-E1-10 — phiếu sửa chữa KHÔNG do hỏng thật (không đếm cho tiền sử hỏng hóc).
 
     1. Phiếu sinh từ thu hồi E8 — ``linked_repair`` của ``IMM Recall Asset Action``
-       (DocType có khi E8 được cài; chưa có thì bỏ qua).
+       (nguồn: ``services/recall.linked_repair_names``).
     2. Phiếu liên quan lắp đặt — mở TRƯỚC ``commissioning_date`` của tài sản (giai đoạn
        lắp đặt/nghiệm thu; ``Asset Repair`` không có trường phân biệt riêng).
     """
-    names: set[str] = set()
-    if frappe.db.table_exists("IMM Recall Asset Action") and frappe.db.has_column(
-        "IMM Recall Asset Action", "linked_repair"
-    ):
-        names.update(r for (r,) in frappe.db.sql(
-            "SELECT linked_repair FROM `tabIMM Recall Asset Action`"
-            " WHERE IFNULL(linked_repair, '') != ''"
-        ))
+    from assetcore.services.recall import linked_repair_names  # noqa: PLC0415 — P1-E8
+
+    names: set[str] = set(linked_repair_names())
     names.update(r for (r,) in frappe.db.sql(
         "SELECT r.name FROM `tabAsset Repair` r JOIN `tabAC Asset` a ON a.name = r.asset_ref"
         " WHERE a.commissioning_date IS NOT NULL AND r.open_datetime < a.commissioning_date"

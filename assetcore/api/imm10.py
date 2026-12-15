@@ -97,3 +97,128 @@ def check_asset_recall(token: str = "", asset: str = ""):
     except Exception:
         frappe.log_error(frappe.get_traceback(), "IMM-10 check_asset_recall")
         return _err(_("Lỗi hệ thống, vui lòng thử lại sau."), ErrorCode.INTERNAL)
+
+
+# ─── P1-E8 — Thu hồi đến từng thiết bị (docs/imm-10/05 §P1-E8.1) ──────────────
+# Chỉ validate + uỷ quyền xuống services/recall.py (không chạm DB). Envelope chuẩn
+# qua shared ``handle``; lỗi nghiệp vụ raise ``nthrow(MSG.IMM10_RECALL_*)``.
+from assetcore.services import recall as recall_svc  # noqa: E402 — khối E8 thêm sau
+from assetcore.utils.api_handler import handle, parse_json  # noqa: E402
+
+
+def _json_or_err(raw: str, field: str):
+    """parse_json ở ranh giới API; lỗi ⇒ envelope (không raise)."""
+    try:
+        return parse_json(raw, default={}, field_name=field), None
+    except ServiceError as e:
+        return None, _err(e.message, e.code, http_status=e.http_status)
+
+
+@frappe.whitelist()
+def list_recall_notices(filters: str = "", page: int = 1, page_size: int = 20) -> dict:
+    """GET — danh sách thông báo thu hồi (lọc workflow_state/notice_type/source/model)."""
+    rbac.require("recall.read")
+    f, err = _json_or_err(filters, "filters")
+    if err:
+        return err
+    return handle(recall_svc.list_notices, f, page=int(page or 1), page_size=int(page_size or 20))
+
+
+@frappe.whitelist()
+def get_recall_notice(name: str) -> dict:
+    """GET — chi tiết + số đếm + allowed_actions + dòng xử lý người dùng được xem."""
+    rbac.require("recall.read")
+    return handle(recall_svc.get_notice, name)
+
+
+@frappe.whitelist(methods=["POST"])
+def create_recall_notice(data: str = "") -> dict:
+    """POST — tạo thông báo (Draft); nhận ``affected_models[]``, ``serial_list``."""
+    rbac.require("recall.create")
+    d, err = _json_or_err(data, "data")
+    if err:
+        return err
+    return handle(recall_svc.create_notice, d)
+
+
+@frappe.whitelist(methods=["POST"])
+def update_recall_notice(name: str, data: str = "") -> dict:
+    """POST — sửa thông báo (phạm vi chỉ sửa ở Draft/Under Review)."""
+    rbac.require("recall.write")
+    d, err = _json_or_err(data, "data")
+    if err:
+        return err
+    return handle(recall_svc.update_notice, name, d)
+
+
+@frappe.whitelist(methods=["POST"])
+def import_recall_serials(name: str, file_url: str) -> dict:
+    """POST — nạp CSV serial (cột đầu) từ tệp đã tải lên vào ``serial_list``."""
+    rbac.require("recall.write")
+    return handle(recall_svc.import_serials, name, str(file_url or ""))
+
+
+@frappe.whitelist(methods=["POST"])
+def run_recall_match(name: str) -> dict:
+    """POST — "Đối chiếu thiết bị" (BR-10-09/10/11); trả ``{matched, created, skipped}``."""
+    rbac.require("recall.write")
+    return handle(recall_svc.run_match, name)
+
+
+@frappe.whitelist(methods=["POST"])
+def transition_recall_notice(name: str, action: str, data: str = "") -> dict:
+    """POST — action ∈ {submit, return, activate, not_applicable, start_reporting, close}."""
+    rbac.require("recall.read")
+    d, err = _json_or_err(data, "data")
+    if err:
+        return err
+    return handle(recall_svc.transition_notice, name, str(action or ""), d)
+
+
+@frappe.whitelist()
+def list_recall_actions(filters: str = "", page: int = 1, page_size: int = 50) -> dict:
+    """GET — dòng xử lý (trưởng khoa: khoa mình; Vendor: tài sản được giao)."""
+    rbac.require("recall.read")
+    f, err = _json_or_err(filters, "filters")
+    if err:
+        return err
+    return handle(recall_svc.list_actions, f, page=int(page or 1),
+                  page_size=int(page_size or 50))
+
+
+@frappe.whitelist(methods=["POST"])
+def add_recall_action(recall_notice: str, asset: str) -> dict:
+    """POST — thêm tay 1 thiết bị (``match_basis = Thêm tay``)."""
+    rbac.require("recall.create")
+    return handle(recall_svc.add_action, recall_notice, asset)
+
+
+@frappe.whitelist(methods=["POST"])
+def update_recall_action(name: str, data: str = "") -> dict:
+    """POST — đổi ``action_status``; ghi việc đã làm, bằng chứng, phiếu sửa, sự cố."""
+    rbac.require("recall.write")
+    d, err = _json_or_err(data, "data")
+    if err:
+        return err
+    return handle(recall_svc.update_action, name, d)
+
+
+@frappe.whitelist(methods=["POST"])
+def block_recall_action(name: str, reason: str = "") -> dict:
+    """POST — Recall Manager khoá tay 1 dòng khi hành động không tự khoá (BR-10-24)."""
+    rbac.require("recall.write")
+    return handle(recall_svc.block_action, name, str(reason or ""))
+
+
+@frappe.whitelist()
+def get_recall_result_report(name: str) -> dict:
+    """GET — "Báo cáo kết quả thực hiện thu hồi" (+ serial không tìm thấy, BR-10-26)."""
+    rbac.require("recall.read")
+    return handle(recall_svc.get_result_report, name)
+
+
+@frappe.whitelist()
+def get_open_recalls_widget() -> dict:
+    """GET — widget "Thông báo thu hồi đang mở" (dashboard Trưởng phòng VT-TTBYT)."""
+    rbac.require("recall.read")
+    return handle(recall_svc.get_open_recalls_widget)

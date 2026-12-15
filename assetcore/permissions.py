@@ -357,3 +357,37 @@ def placed_agreement_has_permission(doc, ptype: str = "read", user: str | None =
         return True
     supplier = doc.get("supplier") if hasattr(doc, "get") else getattr(doc, "supplier", None)
     return bool(supplier and supplier in suppliers)
+
+
+# ─── P1-E8 — IMM Recall Asset Action: trưởng khoa theo khoa, vendor theo tài sản được giao ───
+
+def imm_recall_asset_action_query(user: str | None = None) -> str:
+    """permission_query_conditions cho ``IMM Recall Asset Action`` (OQ-E8-03, 04 §P1-E8.1).
+
+    Recall Manager, Auditor, quản trị, kỹ sư (Recall User không làm trưởng khoa) ⇒ toàn bộ.
+    Trưởng khoa (``AC Department.dept_head``) ⇒ chỉ dòng của khoa mình. Vendor Engineer ⇒
+    chỉ dòng của tài sản được giao qua phiếu PM/CM (cô lập nhà cung cấp).
+    """
+    from assetcore.services.recall import action_scope  # noqa: PLC0415
+
+    scope = action_scope(user)
+    if scope is None:
+        return ""
+    field, values = scope
+    if not values:
+        return "1=0"
+    vals = ", ".join(f"'{_esc(v)}'" for v in values)
+    return f"(`tabIMM Recall Asset Action`.`{field}` in ({vals}))"
+
+
+def imm_recall_asset_action_has_permission(doc, ptype: str = "read", user: str | None = None,
+                                           **_kw) -> bool:
+    """has_permission (IDOR gate) — cùng phạm vi với ``imm_recall_asset_action_query``."""
+    from assetcore.services.recall import action_scope  # noqa: PLC0415
+
+    scope = action_scope(user)
+    if scope is None:
+        return True
+    field, values = scope
+    val = doc.get(field) if hasattr(doc, "get") else getattr(doc, field, None)
+    return bool(val and val in values)

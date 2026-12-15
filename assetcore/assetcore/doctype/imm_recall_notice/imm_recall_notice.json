@@ -14,10 +14,20 @@
    "in_list_view": 1
   },
   {
+   "fieldname": "workflow_state",
+   "fieldtype": "Link",
+   "label": "Trạng thái quy trình",
+   "options": "Workflow State",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "in_standard_filter": 1
+  },
+  {
    "fieldname": "source",
    "fieldtype": "Select",
    "label": "Nguồn",
-   "options": "Manufacturer\nFDA\nMOH\nOther",
+   "options": "Manufacturer\nFDA\nMOH\nOther\nChủ sở hữu số lưu hành\nCơ quan quản lý nước ngoài",
    "reqd": 1,
    "in_list_view": 1
   },
@@ -26,17 +36,20 @@
    "fieldtype": "Select",
    "label": "Mức độ",
    "options": "Class I\nClass II\nClass III",
-   "reqd": 1,
+   "reqd": 0,
    "in_list_view": 1
   },
   {
    "fieldname": "status",
    "fieldtype": "Select",
    "label": "Trạng thái",
-   "options": "Active\nClosed",
-   "default": "Active",
-   "reqd": 1,
-   "in_list_view": 1
+   "options": "Draft\nActive\nClosed",
+   "default": "Draft",
+   "reqd": 0,
+   "in_list_view": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Trạng thái tổng hợp cho API mobile — suy từ workflow_state (ADR-IMM10-03)"
   },
   {
    "fieldname": "col_break_1",
@@ -47,9 +60,11 @@
    "fieldtype": "Link",
    "label": "Model thiết bị",
    "options": "IMM Device Model",
-   "reqd": 1,
+   "reqd": 0,
    "in_list_view": 1,
-   "search_index": 1
+   "search_index": 1,
+   "read_only": 0,
+   "description": "Model đầu tiên của danh sách model bị ảnh hưởng (giữ cho API mobile cũ)"
   },
   {
    "fieldname": "published_date",
@@ -70,13 +85,165 @@
   {
    "fieldname": "action_required",
    "fieldtype": "Text",
-   "label": "Hành động cần làm",
-   "reqd": 1
+   "label": "Mô tả chi tiết hành động",
+   "reqd": 0
   },
   {
    "fieldname": "scope_note",
    "fieldtype": "Small Text",
    "label": "Phạm vi ảnh hưởng"
+  },
+  {
+   "fieldname": "section_recall_e8",
+   "fieldtype": "Section Break",
+   "label": "Thu hồi đến từng thiết bị (P1-E8)"
+  },
+  {
+   "fieldname": "notice_type",
+   "fieldtype": "Select",
+   "label": "Loại thông báo",
+   "options": "\nThu hồi\nCảnh báo an toàn (FSN)\nKhắc phục tại chỗ\nTạm ngừng sử dụng",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "recall_level",
+   "fieldtype": "Data",
+   "label": "Mức độ theo văn bản thu hồi"
+  },
+  {
+   "fieldname": "required_action",
+   "fieldtype": "Select",
+   "label": "Hành động yêu cầu",
+   "options": "\nNgừng sử dụng và trả lại\nCách ly chờ khắc phục\nKhắc phục tại chỗ\nTiếp tục sử dụng có lưu ý\nKiểm tra và báo cáo"
+  },
+  {
+   "fieldname": "action_deadline",
+   "fieldtype": "Date",
+   "label": "Hạn xử lý"
+  },
+  {
+   "fieldname": "column_break_recall_e8",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "byt_decision_no",
+   "fieldtype": "Data",
+   "label": "Số quyết định Bộ Y tế"
+  },
+  {
+   "fieldname": "byt_decision_file",
+   "fieldtype": "Attach",
+   "label": "Văn bản Bộ Y tế"
+  },
+  {
+   "fieldname": "report_due_date",
+   "fieldtype": "Date",
+   "label": "Hạn báo cáo kết quả"
+  },
+  {
+   "fieldname": "report_file",
+   "fieldtype": "Attach",
+   "label": "Báo cáo kết quả (tệp)"
+  },
+  {
+   "fieldname": "section_recall_scope",
+   "fieldtype": "Section Break",
+   "label": "Phạm vi bị ảnh hưởng"
+  },
+  {
+   "fieldname": "affected_models",
+   "fieldtype": "Table",
+   "label": "Model bị ảnh hưởng",
+   "options": "IMM Recall Affected Model"
+  },
+  {
+   "fieldname": "serial_list",
+   "fieldtype": "Long Text",
+   "label": "Danh sách serial",
+   "description": "Mỗi dòng một serial"
+  },
+  {
+   "fieldname": "lot_list",
+   "fieldtype": "Small Text",
+   "label": "Danh sách lô",
+   "description": "Mỗi dòng một lô"
+  },
+  {
+   "fieldname": "column_break_recall_scope",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "mfg_date_from",
+   "fieldtype": "Date",
+   "label": "Ngày sản xuất từ"
+  },
+  {
+   "fieldname": "mfg_date_to",
+   "fieldtype": "Date",
+   "label": "Ngày sản xuất đến"
+  },
+  {
+   "fieldname": "software_versions",
+   "fieldtype": "Small Text",
+   "label": "Phiên bản phần mềm",
+   "description": "Mỗi dòng một phiên bản"
+  },
+  {
+   "fieldname": "section_recall_result",
+   "fieldtype": "Section Break",
+   "label": "Kết quả đối chiếu"
+  },
+  {
+   "fieldname": "match_run_on",
+   "fieldtype": "Datetime",
+   "label": "Lần đối chiếu gần nhất",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "match_run_by",
+   "fieldtype": "Link",
+   "label": "Người đối chiếu",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "matched_count",
+   "fieldtype": "Int",
+   "label": "Số thiết bị bị ảnh hưởng",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "closed_count",
+   "fieldtype": "Int",
+   "label": "Số thiết bị đã xử lý xong",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_recall_result",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "unmatched_serials",
+   "fieldtype": "Small Text",
+   "label": "Serial không tìm thấy trong sổ",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "not_applicable_evidence",
+   "fieldtype": "Small Text",
+   "label": "Bằng chứng không áp dụng"
+  },
+  {
+   "fieldname": "not_applicable_file",
+   "fieldtype": "Attach",
+   "label": "Tệp bằng chứng không áp dụng"
   }
  ],
  "permissions": [
@@ -85,10 +252,10 @@
    "read": 1,
    "write": 1,
    "create": 1,
-   "submit": 1,
-   "cancel": 1,
+   "submit": 0,
+   "cancel": 0,
    "delete": 1,
-   "amend": 1,
+   "amend": 0,
    "report": 1,
    "export": 1,
    "print": 1,
@@ -96,14 +263,14 @@
    "share": 1
   },
   {
-   "role": "Document Manager",
+   "role": "System Manager",
    "read": 1,
    "write": 1,
    "create": 1,
-   "submit": 1,
-   "cancel": 1,
+   "submit": 0,
+   "cancel": 0,
    "delete": 1,
-   "amend": 1,
+   "amend": 0,
    "report": 1,
    "export": 1,
    "print": 1,
@@ -111,7 +278,22 @@
    "share": 1
   },
   {
-   "role": "Document User",
+   "role": "Recall Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 0,
+   "cancel": 0,
+   "delete": 1,
+   "amend": 0,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Recall User",
    "read": 1,
    "write": 1,
    "create": 1,
@@ -123,7 +305,7 @@
    "export": 0,
    "print": 1,
    "email": 1,
-   "share": 1
+   "share": 0
   },
   {
    "role": "AssetCore Auditor",
@@ -144,8 +326,51 @@
  "sort_field": "published_date",
  "sort_order": "DESC",
  "creation": "2026-07-16 00:00:00",
- "modified": "2026-07-16 00:00:00",
+ "modified": "2026-12-15 16:00:00",
  "modified_by": "Administrator",
  "owner": "Administrator",
- "doctype": "DocType"
+ "doctype": "DocType",
+ "field_order": [
+  "title",
+  "workflow_state",
+  "source",
+  "severity",
+  "status",
+  "col_break_1",
+  "device_model",
+  "published_date",
+  "reference_no",
+  "section_detail",
+  "action_required",
+  "scope_note",
+  "section_recall_e8",
+  "notice_type",
+  "recall_level",
+  "required_action",
+  "action_deadline",
+  "column_break_recall_e8",
+  "byt_decision_no",
+  "byt_decision_file",
+  "report_due_date",
+  "report_file",
+  "section_recall_scope",
+  "affected_models",
+  "serial_list",
+  "lot_list",
+  "column_break_recall_scope",
+  "mfg_date_from",
+  "mfg_date_to",
+  "software_versions",
+  "section_recall_result",
+  "match_run_on",
+  "match_run_by",
+  "matched_count",
+  "closed_count",
+  "column_break_recall_result",
+  "unmatched_serials",
+  "not_applicable_evidence",
+  "not_applicable_file"
+ ],
+ "title_field": "title",
+ "search_fields": "title,reference_no,workflow_state"
 }

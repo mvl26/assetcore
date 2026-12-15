@@ -196,21 +196,34 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   +1 imm03 (P1 security hardening — BR-03-21 bốn mắt): POST confirm_agreement_handover (kế toán
   xác nhận giá trị chuyển giao ở bước riêng, thay cờ accountant_confirmed client tự khai).
   parse_json: confirm_agreement_handover.values (+1); không guest; tag IMM-03 GIỮ.
+2026-12-15 P1-E8-RECALL 548→561 / get 260→265 / post 288→296 / json_param 77→83 / typed 548→561:
+  +13 endpoint IMM-10 Thu hồi (docs/imm-10/05 §P1-E8): GET list_recall_notices · get_recall_notice ·
+  list_recall_actions · get_recall_result_report · get_open_recalls_widget (+5) · POST
+  create_recall_notice · update_recall_notice · import_recall_serials · run_recall_match ·
+  transition_recall_notice · add_recall_action · update_recall_action · block_recall_action (+8).
+  parse_json: list_recall_notices.filters · create/update/transition_recall_notice.data ·
+  list_recall_actions.filters · update_recall_action.data (+6). Không guest; authed cap-gate
+  `rbac.require("recall.*")` ⇒ typed==total GIỮ. Tag IMM-10 đã có (check_asset_recall).
+  BE api/imm10.py → services/recall.py · tests/imm10/test_recall_e8.py.
+  RE-VERIFY @source 2026-12-15 (generate_spec() LIVE trên site assetcore-s3.localhost, cap-set
+  v123.be1bb65c2f16): total=561 get=265 post=296 guest=7 typed=561 json_param=83.
+  GỘP E6b + bảo mật (558/263/295/82) với E8 (+13: get +5, post +8, json_param +6)
+  ⇒ 571 / get 268 / post 303 / json_param 88 / typed 571.
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 558
+BASELINE_TOTAL: int = 571
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
-BASELINE_GET: int = 263
+BASELINE_GET: int = 268
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
-BASELINE_POST: int = 295
+BASELINE_POST: int = 303
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.
 BASELINE_GUEST: int = 7
 # json_param operation-param dùng parse_json (JSON-string query param).
-BASELINE_JSON_PARAM: int = 82
+BASELINE_JSON_PARAM: int = 88
 # error_responses_typed_count == total: mọi op authed có ≥1 status 4xx (401/403)
 # + guest op có 403 → typed == total (bất biến "mọi op có error contract điển hình").
 BASELINE_TYPED: int = BASELINE_TOTAL
