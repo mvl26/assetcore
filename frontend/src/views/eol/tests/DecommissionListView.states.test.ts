@@ -77,8 +77,8 @@ describe('/decommissions — 4 trạng thái loại trừ + thử lại (TC-UX3-
     expect(w.find('[data-testid="ui-error"]').exists()).toBe(true)
     expect(w.findAll('[data-testid="list-content"]')).toHaveLength(0)
     expect(w.find('[data-testid="ui-empty"]').exists()).toBe(false)
-    expect(w.text()).not.toContain('Chưa có biên bản giải nhiệm nào')
-    expect(w.text()).not.toContain('Không có biên bản giải nhiệm nào phù hợp')
+    expect(w.text()).not.toContain('Chưa có hồ sơ xử lý tài sản nào')
+    expect(w.text()).not.toContain('Không có hồ sơ xử lý tài sản nào phù hợp')
     expect(retryControls(w)).toHaveLength(1)
   })
 
@@ -87,9 +87,9 @@ describe('/decommissions — 4 trạng thái loại trừ + thử lại (TC-UX3-
     const w = await mountView()
     expect(state(w)).toBe('empty')
     expect(w.findAll('[data-testid="ui-empty"]')).toHaveLength(1)
-    expect(w.find('[data-testid="ui-empty-title"]').text()).toBe('Chưa có biên bản giải nhiệm nào')
+    expect(w.find('[data-testid="ui-empty-title"]').text()).toBe('Chưa có hồ sơ xử lý tài sản nào')
     expect(w.find('[data-testid="ui-empty-description"]').text()).toBe(
-      'Biên bản giải nhiệm được lập từ hồ sơ thiết bị (nút «Giải nhiệm»).',
+      'Hồ sơ xử lý được lập từ hồ sơ thiết bị (nút «Giải nhiệm»).',
     )
     expect(
       w.findAll('button').some((b) => b.text().trim() === 'Đến danh sách thiết bị'),

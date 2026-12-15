@@ -17,11 +17,13 @@ import { useRoute, useRouter } from 'vue-router'
 import { useApi } from '@/composables/useApi'
 import {
   listDecommissions,
+  listDisposalCandidates,
+  type DisposalCandidate,
   type DecommissionRow,
   type DecommissionListFilters,
   type DecommissionPagination,
 } from '@/api/imm14'
-import type { DisposalMethod, DecommissionState } from '@/api/imm14'
+import type { DisposalType, DecommissionState } from '@/api/imm14'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SkeletonLoader from '@/components/common/SkeletonLoader.vue'
 import ListPageShell from '@/components/ui/ListPageShell.vue'
@@ -30,6 +32,9 @@ import {
   disposalMethodLabel,
   decommissionStateLabel,
   decommissionStateClass,
+  disposalOverdueLabel,
+  DECOMMISSION_STATE_ORDER,
+  DISPOSAL_TYPE_OPTIONS,
 } from '@/constants/labels'
 
 const router = useRouter()
@@ -39,21 +44,16 @@ const api = useApi()
 const PAGE_SIZE = 20
 const page = ref(1)
 
-// Bộ lọc — value = enum kỹ thuật khớp EXACT BE; label = tiếng Việt qua SSoT
-// decommissionStateLabel (Chờ duyệt/Đã giải nhiệm/Đã hủy — domain-specific).
-const STATE_OPTIONS: { value: DecommissionState; label: string }[] = [
-  { value: 'Draft', label: decommissionStateLabel('Draft') },
-  { value: 'Approved', label: decommissionStateLabel('Approved') },
-  { value: 'Cancelled', label: decommissionStateLabel('Cancelled') },
-]
-// disposal_method: value = enum kỹ thuật DocType (GIỮ NGUYÊN, gửi BE); label VI
-// qua SSoT disposalMethodLabel (dịch phần EN Donation/Trade-in — LL-FE-53).
-const DISPOSAL_OPTIONS: DisposalMethod[] = [
-  'Huỷ', 'Điều chuyển/Donation', 'Bán/Trade-in', 'Lưu trữ',
-]
+// Bộ lọc — value = workflow_state kỹ thuật (khớp EXACT BE DecomState); nhãn VI qua SSoT.
+const STATE_OPTIONS = DECOMMISSION_STATE_ORDER.map((v) => ({
+  value: v as DecommissionState, label: decommissionStateLabel(v),
+}))
+// disposal_type: giá trị Select đã tiếng Việt ⇒ nhãn = value.
+const TYPE_OPTIONS: readonly DisposalType[] = DISPOSAL_TYPE_OPTIONS
 
 const stateFilter = ref<DecommissionState | ''>('')
-const methodFilter = ref<DisposalMethod | ''>('')
+const typeFilter = ref<DisposalType | ''>('')
+const overdueOnly = ref(false)
 // AC-CR-95 — deep-link «Xem tất cả» từ tab «Bản ghi liên quan» của một thiết bị:
 // `/decommissions?asset=<mã>`. `asset` là khoá màn ĐÍCH đọc (khớp
 // `DOCTYPE_LIST_TARGET['Asset Decommission'].queryKey`) và đã nằm trong whitelist BE
@@ -69,7 +69,8 @@ const errorMsg = ref<string | null>(null)
 
 const total = computed(() => pagination.value.total)
 const activeFilterCount = computed(
-  () => (stateFilter.value ? 1 : 0) + (methodFilter.value ? 1 : 0) + (assetFilter.value ? 1 : 0),
+  () => (stateFilter.value ? 1 : 0) + (typeFilter.value ? 1 : 0) + (overdueOnly.value ? 1 : 0)
+    + (assetFilter.value ? 1 : 0),
 )
 // Nhãn chip thiết bị: tên snapshot đọc được của dòng khớp mã, lùi về MÃ khi chưa có dòng
 // nào. KHÔNG in fieldname ra giao diện (LL-FE-53).
@@ -83,7 +84,8 @@ async function load() {
   errorMsg.value = null
   const filters: DecommissionListFilters = {}
   if (stateFilter.value) filters.workflow_state = stateFilter.value
-  if (methodFilter.value) filters.disposal_method = methodFilter.value
+  if (typeFilter.value) filters.disposal_type = typeFilter.value
+  if (overdueOnly.value) filters.overdue = 1
   if (assetFilter.value) filters.asset = assetFilter.value
   const res = await api.run(
     () => listDecommissions(filters, page.value, PAGE_SIZE),
@@ -95,7 +97,7 @@ async function load() {
   } else {
     // useApi nuốt toast (silentError) — tự surface banner + retry (tri-branch).
     errorMsg.value = api.lastError.value?.message
-      ?? 'Không tải được danh sách biên bản giải nhiệm.'
+      ?? 'Không tải được danh sách hồ sơ xử lý tài sản.'
   }
 }
 
@@ -119,11 +121,12 @@ function clearAssetFilter() {
 
 function resetFilters() {
   stateFilter.value = ''
-  methodFilter.value = ''
+  typeFilter.value = ''
+  overdueOnly.value = false
   clearAssetFilter()
 }
 
-watch([stateFilter, methodFilter, assetFilter], () => {
+watch([stateFilter, typeFilter, overdueOnly, assetFilter], () => {
   page.value = 1
   load()
 })
@@ -150,13 +153,28 @@ function goAsset(row: DecommissionRow) {
   router.push(`/assets/${row.asset}`)
 }
 
+function typeLabel(r: DecommissionRow): string {
+  return r.disposal_type || disposalMethodLabel(r.disposal_method)
+}
+
+// ── Gợi ý thiết bị nên xem xét xử lý (BR-14-38) — tải khi mở panel ─────────────
+const candidatesOpen = ref(false)
+const candidates = ref<DisposalCandidate[] | null>(null)
+async function toggleCandidates() {
+  candidatesOpen.value = !candidatesOpen.value
+  if (candidatesOpen.value && candidates.value === null) {
+    const res = await api.run(() => listDisposalCandidates(), { silentSuccess: true })
+    candidates.value = res ?? []
+  }
+}
+
 // Chữ trạng thái rỗng — SSoT là bảng copy 02 §14.4 (LL-FE-53: 100% tiếng Việt).
 const emptyTitle = computed(() =>
   activeFilterCount.value > 0
-    ? 'Không có biên bản giải nhiệm nào phù hợp'
-    : 'Chưa có biên bản giải nhiệm nào',
+    ? 'Không có hồ sơ xử lý tài sản nào phù hợp'
+    : 'Chưa có hồ sơ xử lý tài sản nào',
 )
-const emptyHint = 'Biên bản giải nhiệm được lập từ hồ sơ thiết bị (nút «Giải nhiệm»).'
+const emptyHint = 'Hồ sơ xử lý được lập từ hồ sơ thiết bị (nút «Giải nhiệm»).'
 
 onMounted(load)
 </script>
@@ -172,9 +190,9 @@ onMounted(load)
       @retry="load">
       <template #header>
     <PageHeader
-      title="Biên bản giải nhiệm"
-      :subtitle="`IMM-14 · Giải nhiệm thiết bị — Tổng ${total} biên bản`"
-      :breadcrumb="[{ label: 'IMM-14 · Giải nhiệm thiết bị' }, { label: 'Biên bản giải nhiệm' }]"
+      title="Hồ sơ xử lý tài sản"
+      :subtitle="`IMM-14 · Thanh lý, tiêu hủy, bán, điều chuyển — Tổng ${total} hồ sơ`"
+      :breadcrumb="[{ label: 'IMM-14 · Xử lý tài sản' }, { label: 'Hồ sơ xử lý tài sản' }]"
     />
       </template>
 
@@ -207,12 +225,17 @@ onMounted(load)
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label" for="decom-method-filter">Phương thức xử lý</label>
-          <select id="decom-method-filter" v-model="methodFilter" class="form-select text-sm">
+          <label class="form-label" for="decom-type-filter">Hình thức xử lý</label>
+          <select id="decom-type-filter" v-model="typeFilter" class="form-select text-sm">
             <option value="">Tất cả</option>
-            <option v-for="m in DISPOSAL_OPTIONS" :key="m" :value="m">{{ disposalMethodLabel(m) }}</option>
+            <option v-for="m in TYPE_OPTIONS" :key="m" :value="m">{{ m }}</option>
           </select>
         </div>
+        <label class="inline-flex items-center gap-2 text-sm text-slate-600 pb-2">
+          <input v-model="overdueOnly" type="checkbox" data-testid="decom-overdue-filter"
+                 class="rounded border-slate-300 focus-visible:ring-2 focus-visible:ring-emerald-500" />
+          Chỉ hồ sơ quá hạn
+        </label>
         <button
           v-if="activeFilterCount > 0"
           class="btn-secondary text-sm focus-visible:ring-2 focus-visible:ring-emerald-500"
@@ -220,7 +243,29 @@ onMounted(load)
         >
           Xóa bộ lọc
         </button>
+        <button
+          class="btn-secondary text-sm ml-auto focus-visible:ring-2 focus-visible:ring-emerald-500"
+          data-testid="decom-candidates-toggle"
+          :aria-expanded="candidatesOpen"
+          @click="toggleCandidates"
+        >Thiết bị nên xem xét xử lý</button>
       </div>
+    </div>
+    <div v-if="candidatesOpen" class="card p-4 mb-4" data-testid="decom-candidates">
+      <p v-if="candidates === null" class="text-sm text-slate-500">Đang tải…</p>
+      <p v-else-if="!candidates.length" class="text-sm text-slate-500">
+        Không có thiết bị nào hết thời gian sử dụng hoặc ngừng dùng lâu mà chưa có hồ sơ.
+      </p>
+      <ul v-else class="divide-y divide-slate-100 text-sm">
+        <li v-for="c in candidates" :key="c.asset" class="py-2 flex items-center justify-between gap-3">
+          <span class="text-slate-700">{{ c.asset_name || c.asset }}</span>
+          <button
+            class="text-xs text-brand-600 hover:text-brand-700 underline focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
+            :aria-label="`Mở hồ sơ thiết bị ${c.asset_name || c.asset} để lập đề nghị`"
+            @click="router.push(`/assets/${c.asset}`)"
+          >Lập đề nghị</button>
+        </li>
+      </ul>
     </div>
       </template>
 
@@ -251,9 +296,9 @@ onMounted(load)
             <tr>
               <th class="table-header">Số hồ sơ</th>
               <th class="table-header">Thiết bị</th>
-              <th class="table-header hidden md:table-cell">Phương thức xử lý</th>
+              <th class="table-header hidden md:table-cell">Hình thức xử lý</th>
               <th class="table-header text-center">Trạng thái</th>
-              <th class="table-header hidden lg:table-cell">Ngày giải nhiệm</th>
+              <th class="table-header hidden lg:table-cell">Hạn kế tiếp</th>
               <th class="table-header hidden md:table-cell">Người chịu trách nhiệm</th>
               <th class="table-header text-center">Thiết bị</th>
             </tr>
@@ -272,14 +317,19 @@ onMounted(load)
                 >{{ r.name }}</button>
               </td>
               <td class="px-4 py-3 text-slate-700">{{ r.asset_name_snapshot || r.asset }}</td>
-              <td class="px-4 py-3 text-slate-600 hidden md:table-cell">{{ disposalMethodLabel(r.disposal_method) }}</td>
+              <td class="px-4 py-3 text-slate-600 hidden md:table-cell">{{ typeLabel(r) }}</td>
               <td class="px-4 py-3 text-center">
                 <span
                   class="inline-flex items-center font-medium rounded-full px-2.5 py-0.5 text-[11px] leading-none whitespace-nowrap"
                   :class="decommissionStateClass(r.workflow_state)"
                 >{{ decommissionStateLabel(r.workflow_state) }}</span>
+                <span
+                  v-for="o in r.overdue || []" :key="o"
+                  class="block mt-1 text-[11px] text-red-700"
+                  data-testid="decom-row-overdue"
+                >{{ disposalOverdueLabel(o) }}</span>
               </td>
-              <td class="px-4 py-3 text-xs text-slate-500 hidden lg:table-cell">{{ formatDate(r.decommissioned_on) }}</td>
+              <td class="px-4 py-3 text-xs text-slate-500 hidden lg:table-cell">{{ formatDate(r.next_due_date || r.decommissioned_on) }}</td>
               <td class="px-4 py-3 text-slate-600 hidden md:table-cell">{{ r.responsible_name || '—' }}</td>
               <td class="px-4 py-3 text-center">
                 <button

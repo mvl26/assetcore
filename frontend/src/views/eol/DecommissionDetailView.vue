@@ -1,35 +1,36 @@
 <script setup lang="ts">
 // Copyright (c) 2026, AssetCore Team
-// IMM-14 · Giải nhiệm thiết bị (End-of-Life) — Chi tiết & DUYỆT biên bản giải nhiệm.
+// IMM-14 · Xử lý tài sản (P1-E4, NĐ 186/2025 + thiết bị bức xạ) — chi tiết hồ sơ.
 //
-// Bề mặt thu hồi hồ sơ draft mồ côi: hồ sơ Asset Decommission docstatus=0 (tạo
-// thành công nhưng chưa duyệt, vd approve 403 create-only) reachable qua route này
-// và duyệt được bởi approver — tách CREATE ≠ APPROVE (GATE-8/LL-FE-51).
+// Nút thao tác 100% SERVER-DRIVEN từ `allowed_actions` (get_decommission): mỗi action
+// mở hộp thoại nhập trường của bước (meta từ `field_meta`), gửi `transition_decommission`.
+// KHÔNG suy nút từ workflow_state/docstatus ở FE (GATE-8/LL-FE-51). Action có
+// `blocked_reason` ⇒ nút vô hiệu + lý do hiển thị (no dead-control, LL-FE-47).
 //
-// CTA "Duyệt giải nhiệm" 100% SERVER-DRIVEN: chỉ render khi `record.can_approve===1`
-// (BE dẫn xuất từ CÙNG SoT mà approve_decommission enforce) — TUYỆT ĐỐI KHÔNG
-// hardcode docstatus/workflow_state===. can_approve=0/undefined → KHÔNG render nút,
-// hiện hint `approve_blocked_reason` (no dead-control, LL-FE-47).
-//
-// 4-layer: view → useApi → api/imm14 → frappeGet/frappePost. Nhãn 100% tiếng Việt
-// qua SSoT (StatusBadge domain-specific + disposalMethodLabel + riskClassificationLabel);
-// KHÔNG rò asset-id thô / User-email thô (LL-FE-53 / user_source policy).
+// 4-layer: view → useApi → api/imm14. Nhãn VI qua SSoT constants/labels.ts.
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useApi } from '@/composables/useApi'
 import { useNotify } from '@/composables/useNotify'
 import { MSG } from '@/locales/messages'
-import { getDecommission, approveDecommission, type DecommissionRecord } from '@/api/imm14'
+import {
+  getDecommission, transitionDecommission, cancelDecommission, getDossierPrint,
+  type DecommissionAction, type DecommissionRecord, type DossierTemplate,
+} from '@/api/imm14'
 import PageHeader from '@/components/common/PageHeader.vue'
 import DetailPageShell from '@/components/common/DetailPageShell.vue'
+import BaseModal from '@/components/common/BaseModal.vue'
+import FileUploadField from '@/components/common/FileUploadField.vue'
+import DecommissionActionDialog from '@/components/eol/DecommissionActionDialog.vue'
 import { useDetailAccess } from '@/composables/useDetailAccess'
 import {
   disposalMethodLabel,
   decommissionStateLabel,
   decommissionStateClass,
+  disposalOverdueLabel,
   riskClassificationLabel,
 } from '@/constants/labels'
-import { formatDate } from '@/utils/formatters'
+import { formatDate, formatCurrency } from '@/utils/formatters'
 
 const props = defineProps<{ id: string }>()
 
@@ -38,14 +39,12 @@ const api = useApi()
 const notify = useNotify()
 
 const record = ref<DecommissionRecord | null>(null)
-const loading = ref(true)                        // INV-UX4-8 — chống nháy 404 một nhịp
-// Lỗi của LƯỢT NẠP — giữ NGUYÊN đối tượng `ApiError` để `useDetailAccess` phân loại kind
-// (mạng / 403-in-envelope / 404), thay bản `loadErrorKind` cục bộ (AC-UX-053).
+const loading = ref(true)
 const loadError = ref<unknown>(null)
 const { kind: loadKind, message: loadMsg } = useDetailAccess(() => loadError.value)
 
 async function load() {
-  loadError.value = null                         // INV-UX4-7 — xoá lỗi ở DÒNG ĐẦU
+  loadError.value = null
   loading.value = true
   try {
     const res = await api.run(() => getDecommission(props.id), {
@@ -55,32 +54,116 @@ async function load() {
     if (res) {
       record.value = res
     } else {
-      // `api.run` NUỐT lỗi (silentError) ⇒ chỉ `api.lastError` mới nói được đây là lỗi THẬT.
-      // Không có lỗi mà vẫn rỗng = bản ghi không tồn tại ⇒ để shell rẽ nhánh `notfound`,
-      // KHÔNG bịa một lỗi `unknown` (sẽ mời «Thử lại» cho một mã vĩnh viễn không có).
       loadError.value = api.lastError.value ?? null
-      record.value = null                        // dọn ảnh chụp cũ
+      record.value = null
     }
   } finally {
     loading.value = false
   }
 }
 
-// ── Cổng duyệt server-driven (GATE-8/LL-FE-51) ──────────────────────────────────
-// CTA chỉ theo cờ BE `can_approve===1`; KHÔNG suy từ docstatus/workflow_state thô.
-const canApprove = computed(() => record.value?.can_approve === 1)
-const approveBlockedReason = computed(() => record.value?.approve_blocked_reason ?? '')
-// Hint chỉ hiện khi KHÔNG có CTA và BE nêu lý do (rỗng ⇒ không phô hint thừa).
+// ── Thao tác workflow (server-driven) ───────────────────────────────────────────
+const actions = computed<DecommissionAction[]>(() => record.value?.allowed_actions ?? [])
+const blockedHints = computed(() =>
+  actions.value.filter((a) => a.blocked_reason).map((a) => `${a.label}: ${a.blocked_reason}`),
+)
+const fallbackHint = computed(() => record.value?.approve_blocked_reason ?? '')
 const showNoActionsHint = computed(
-  () => !canApprove.value && approveBlockedReason.value.trim().length > 0,
+  () => !actions.value.length && !canCancel.value && fallbackHint.value.trim().length > 0,
 )
 
-// ── Hiển thị (nhãn VI qua SSoT) ─────────────────────────────────────────────────
+const activeAction = ref<DecommissionAction | null>(null)
+const actionError = ref<string | null>(null)
+const busy = ref(false)
+
+function openAction(a: DecommissionAction) {
+  if (a.blocked_reason) return
+  actionError.value = null
+  activeAction.value = a
+}
+
+async function submitAction(values: Record<string, unknown>) {
+  const rec = record.value
+  const a = activeAction.value
+  if (!rec || !a) return
+  busy.value = true
+  actionError.value = null
+  const res = await api.run(() => transitionDecommission(rec.name, a.action, values), {
+    silentSuccess: true,
+    silentError: true,
+  })
+  busy.value = false
+  if (res) {
+    activeAction.value = null
+    notify.show({
+      code: MSG.UI_SAVE_SUCCESS,
+      ctx: { entity: `hồ sơ ${rec.name} — ${decommissionStateLabel(res.workflow_state)}` },
+    })
+    await load()
+  } else {
+    // Lỗi chặn (thiếu trường, căn cứ pháp lý…) hiện TRONG hộp thoại, không đóng.
+    actionError.value = api.lastError.value?.message ?? 'Không thực hiện được thao tác.'
+  }
+}
+
+// ── Huỷ hồ sơ sau quyết định (cần văn bản thu hồi) ─────────────────────────────
+const canCancel = computed(() => record.value?.can_cancel === 1)
+const cancelOpen = ref(false)
+const cancelReason = ref('')
+const cancelFile = ref('')
+const cancelError = ref<string | null>(null)
+const needsRevocation = computed(() => record.value?.decision_outcome === 'Chấp thuận')
+
+function openCancel() {
+  cancelReason.value = ''
+  cancelFile.value = ''
+  cancelError.value = null
+  cancelOpen.value = true
+}
+
+async function submitCancel() {
+  const rec = record.value
+  if (!rec) return
+  busy.value = true
+  const res = await api.run(
+    () => cancelDecommission(rec.name, cancelReason.value, cancelFile.value),
+    { silentSuccess: true, silentError: true },
+  )
+  busy.value = false
+  if (res) {
+    cancelOpen.value = false
+    notify.show({ code: MSG.UI_SAVE_SUCCESS, ctx: { entity: `huỷ hồ sơ ${rec.name}` } })
+    await load()
+  } else {
+    cancelError.value = api.lastError.value?.message ?? 'Không huỷ được hồ sơ.'
+  }
+}
+
+// ── In mẫu (HTML từ BE, in bằng trình duyệt) ────────────────────────────────────
+async function printTemplate(template: DossierTemplate) {
+  const rec = record.value
+  if (!rec) return
+  const opts = template === '01/TSC-XLTS'
+    ? { dossier_no: rec.dossier_no || '' }
+    : { name: rec.name }
+  const res = await api.run(() => getDossierPrint(template, opts), { silentSuccess: true })
+  if (!res) return
+  const w = window.open('', '_blank')
+  if (w) {
+    w.document.write(res.html)
+    w.document.close()
+    w.focus()
+  }
+}
+
+// ── Hiển thị ────────────────────────────────────────────────────────────────────
 const assetDisplayName = computed(
-  () => record.value?.asset_name || record.value?.asset_name_snapshot || '—',
+  () => record.value?.asset_name as string || record.value?.asset_name_snapshot || '—',
 )
 const responsibleDisplay = computed(() => record.value?.responsible_name || '—')
-const disposalLabel = computed(() => disposalMethodLabel(record.value?.disposal_method))
+const typeLabel = computed(() =>
+  record.value?.disposal_type || disposalMethodLabel(record.value?.disposal_method),
+)
 const stateLabel = computed(() => decommissionStateLabel(record.value?.workflow_state))
 const stateClass = computed(() => decommissionStateClass(record.value?.workflow_state))
 const patientDataDone = computed(() => !!record.value?.patient_data_sanitized)
@@ -89,31 +172,9 @@ const riskLabel = computed(() =>
     ? riskClassificationLabel(record.value.risk_classification_snapshot)
     : '—',
 )
-
-async function approve() {
-  const rec = record.value
-  if (!rec || !canApprove.value) return
-  const ok = await notify.confirm({
-    title: 'Duyệt giải nhiệm thiết bị',
-    body:
-      `Xác nhận duyệt hồ sơ giải nhiệm ${rec.name}? Thiết bị "${assetDisplayName.value}" `
-      + 'sẽ chuyển sang trạng thái Đã thanh lý và không thể hoàn tác.',
-    confirmText: 'Duyệt giải nhiệm',
-    cancelText: 'Huỷ',
-  })
-  if (!ok) return
-  const res = await api.run(() => approveDecommission(rec.name), {
-    silentSuccess: true,
-    silentError: true,
-  })
-  if (res) {
-    notify.show({ code: MSG.IMM14_APPROVE_SUCCESS, ctx: { asset: res.asset, name: res.name } })
-    // Refetch → can_approve về 0, CTA tự ẩn, badge đổi "Đã giải nhiệm".
-    await load()
-  } else {
-    notify.fromError(api.lastError.value)
-  }
-}
+const overdue = computed(() => record.value?.deadlines?.overdue ?? [])
+const holds = computed(() => record.value?.asset_holds ?? [])
+const money = (v?: number | null) => (v || v === 0 ? formatCurrency(v) : '—')
 
 function goAsset() {
   if (record.value?.asset) router.push(`/assets/${record.value.asset}`)
@@ -128,26 +189,25 @@ onMounted(load)
     :error-kind="loadKind"
     :error-message="loadMsg"
     :doc="record"
-    entity-label="hồ sơ giải nhiệm"
+    entity-label="hồ sơ xử lý tài sản"
     :record-id="props.id"
-    back-label="Về danh sách giải nhiệm"
+    back-label="Về danh sách hồ sơ xử lý"
     @retry="load()"
     @back="router.push('/decommissions')">
     <template #title>
       <PageHeader
         back-to="/decommissions"
-        back-label="← Biên bản giải nhiệm"
-        title="Hồ sơ giải nhiệm"
+        back-label="← Hồ sơ xử lý tài sản"
+        title="Hồ sơ xử lý tài sản"
         :subtitle="record ? `Số hồ sơ: ${record.name}` : ''"
         :breadcrumb="[
-          { label: 'IMM-14 · Giải nhiệm thiết bị' },
-          { label: 'Biên bản giải nhiệm', to: '/decommissions' },
+          { label: 'IMM-14 · Xử lý tài sản' },
+          { label: 'Hồ sơ xử lý tài sản', to: '/decommissions' },
           { label: record?.name || id },
         ]"
       />
     </template>
 
-    <!-- CTA duyệt (server-driven `can_approve`) — CHỈ tồn tại ở trạng thái content. -->
     <template #actions>
       <button
         class="text-sm text-brand-600 hover:text-brand-700 font-medium underline focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
@@ -156,62 +216,154 @@ onMounted(load)
         @click="goAsset"
       >Xem hồ sơ thiết bị →</button>
 
-      <div class="ml-auto flex items-center gap-3">
-        <div v-if="canApprove" class="flex flex-col items-end gap-1">
-          <button
-            class="btn-primary text-sm focus-visible:ring-2 focus-visible:ring-emerald-500"
-            data-testid="cta-approve"
-            aria-describedby="cta-approve-desc"
-            :disabled="api.loading.value"
-            @click="approve"
-          >Duyệt giải nhiệm</button>
-          <p id="cta-approve-desc" class="text-xs text-slate-400">
-            Duyệt sẽ chuyển thiết bị sang trạng thái Đã thanh lý (không thể hoàn tác).
-          </p>
-        </div>
-        <!-- Không đủ điều kiện duyệt → hint lý do (no dead-control). -->
+      <div class="ml-auto flex flex-wrap items-center justify-end gap-2" data-testid="decom-actions">
+        <button
+          v-for="a in actions"
+          :key="`${a.action}-${a.to_state}`"
+          class="btn-primary text-sm focus-visible:ring-2 focus-visible:ring-emerald-500"
+          :class="{ 'btn-secondary': a.action === 'withdraw' }"
+          :data-testid="`cta-action-${a.action}`"
+          :disabled="!!a.blocked_reason || busy"
+          :title="a.blocked_reason || ''"
+          @click="openAction(a)"
+        >{{ a.label }}</button>
+        <button
+          v-if="canCancel"
+          class="btn-secondary text-sm text-red-700 focus-visible:ring-2 focus-visible:ring-emerald-500"
+          data-testid="cta-cancel"
+          @click="openCancel"
+        >Huỷ hồ sơ</button>
         <p
-          v-else-if="showNoActionsHint"
+          v-if="showNoActionsHint"
           class="text-sm text-slate-500 italic max-w-md text-right"
           data-testid="no-actions-hint"
           role="note"
-        >{{ approveBlockedReason }}</p>
+        >{{ fallbackHint }}</p>
       </div>
+      <ul v-if="blockedHints.length" class="w-full text-xs text-amber-700 text-right" role="note"
+          data-testid="blocked-hints">
+        <li v-for="h in blockedHints" :key="h">{{ h }}</li>
+      </ul>
     </template>
 
     <template v-if="record">
-      <!-- Header hồ sơ + badge trạng thái -->
       <div class="card p-5 mb-5">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p class="text-xs text-slate-400">Thiết bị</p>
             <h2 class="text-lg font-semibold text-slate-800">{{ assetDisplayName }}</h2>
+            <p class="text-xs text-slate-500 mt-1">{{ record.procedure_type || '' }}</p>
           </div>
-          <span
-            class="inline-flex items-center font-medium rounded-full px-3 py-1 text-xs leading-none whitespace-nowrap"
-            :class="stateClass"
-            data-testid="decom-state-badge"
-          >{{ stateLabel }}</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span
+              v-for="o in overdue"
+              :key="o"
+              class="inline-flex items-center rounded-full px-3 py-1 text-xs bg-red-100 text-red-700"
+              data-testid="decom-overdue"
+            >{{ disposalOverdueLabel(o) }}</span>
+            <span
+              class="inline-flex items-center font-medium rounded-full px-3 py-1 text-xs leading-none whitespace-nowrap"
+              :class="stateClass"
+              data-testid="decom-state-badge"
+            >{{ stateLabel }}</span>
+          </div>
         </div>
       </div>
 
-      <!-- Chi tiết biên bản -->
+      <div v-if="holds.length" class="card p-4 mb-5 border-amber-200 bg-amber-50" data-testid="decom-holds">
+        <p class="text-sm font-medium text-amber-800 mb-1">Thiết bị đang bị khoá sử dụng bởi:</p>
+        <ul class="text-sm text-amber-800 list-disc pl-5">
+          <li v-for="h in holds" :key="h.name">{{ h.label }}<span v-if="h.reason"> — {{ h.reason }}</span></li>
+        </ul>
+      </div>
+
       <div class="card p-5 mb-5">
-        <dl class="grid gap-x-6 gap-y-4 sm:grid-cols-2 text-sm">
+        <h3 class="text-sm font-semibold text-slate-700 mb-3">Đề nghị và đánh giá</h3>
+        <dl class="grid gap-x-6 gap-y-4 sm:grid-cols-3 text-sm">
           <div>
-            <dt class="text-slate-400 mb-0.5">Phương thức xử lý</dt>
-            <dd class="text-slate-700" data-testid="decom-disposal">{{ disposalLabel }}</dd>
+            <dt class="text-slate-400 mb-0.5">Hình thức xử lý</dt>
+            <dd class="text-slate-700" data-testid="decom-disposal">{{ typeLabel || '—' }}</dd>
+          </div>
+          <div>
+            <dt class="text-slate-400 mb-0.5">Số hồ sơ đề nghị</dt>
+            <dd class="text-slate-700">{{ record.dossier_no || '—' }}</dd>
           </div>
           <div>
             <dt class="text-slate-400 mb-0.5">Người chịu trách nhiệm</dt>
             <dd class="text-slate-700" data-testid="decom-responsible">{{ responsibleDisplay }}</dd>
           </div>
           <div>
+            <dt class="text-slate-400 mb-0.5">Hình thức thanh lý</dt>
+            <dd class="text-slate-700">{{ record.liquidation_form || '—' }}</dd>
+          </div>
+          <div>
+            <dt class="text-slate-400 mb-0.5">Căn cứ</dt>
+            <dd class="text-slate-700">{{ record.liquidation_ground || '—' }}</dd>
+          </div>
+          <div>
             <dt class="text-slate-400 mb-0.5">Phân loại rủi ro</dt>
             <dd class="text-slate-700">{{ riskLabel }}</dd>
           </div>
           <div>
-            <dt class="text-slate-400 mb-0.5">Ngày giải nhiệm</dt>
+            <dt class="text-slate-400 mb-0.5">Nguyên giá</dt>
+            <dd class="text-slate-700">{{ money(record.original_cost) }}</dd>
+          </div>
+          <div>
+            <dt class="text-slate-400 mb-0.5">Giá trị còn lại</dt>
+            <dd class="text-slate-700">{{ money(record.net_book_value) }}</dd>
+          </div>
+          <div>
+            <dt class="text-slate-400 mb-0.5">Tỷ lệ chi phí sửa chữa</dt>
+            <dd class="text-slate-700">{{ record.repair_cost_ratio ? `${record.repair_cost_ratio}%` : '—' }}</dd>
+          </div>
+          <div>
+            <dt class="text-slate-400 mb-0.5">Giá trị đánh giá lại</dt>
+            <dd class="text-slate-700">{{ money(record.revalued_amount) }}</dd>
+          </div>
+          <div>
+            <dt class="text-slate-400 mb-0.5">Phương thức bán</dt>
+            <dd class="text-slate-700">{{ record.sale_method || '—' }}</dd>
+          </div>
+          <div>
+            <dt class="text-slate-400 mb-0.5">Thẩm quyền quyết định</dt>
+            <dd class="text-slate-700">{{ record.authority_level || '—' }}</dd>
+          </div>
+          <div class="sm:col-span-3">
+            <dt class="text-slate-400 mb-0.5">Lý do đề nghị</dt>
+            <dd class="text-slate-700 whitespace-pre-line">{{ record.decommission_reason || '—' }}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="card p-5 mb-5">
+        <h3 class="text-sm font-semibold text-slate-700 mb-3">Quyết định và thực hiện</h3>
+        <dl class="grid gap-x-6 gap-y-4 sm:grid-cols-3 text-sm">
+          <div>
+            <dt class="text-slate-400 mb-0.5">Số quyết định</dt>
+            <dd class="text-slate-700">{{ record.decision_no || '—' }}</dd>
+          </div>
+          <div>
+            <dt class="text-slate-400 mb-0.5">Ngày quyết định</dt>
+            <dd class="text-slate-700">{{ formatDate(record.decision_date) || '—' }}</dd>
+          </div>
+          <div>
+            <dt class="text-slate-400 mb-0.5">Kết quả</dt>
+            <dd class="text-slate-700">{{ record.decision_outcome || '—' }}</dd>
+          </div>
+          <div>
+            <dt class="text-slate-400 mb-0.5">Hạn quyết định</dt>
+            <dd class="text-slate-700">{{ formatDate(record.deadlines?.decision_due_date) || '—' }}</dd>
+          </div>
+          <div>
+            <dt class="text-slate-400 mb-0.5">Hạn thực hiện</dt>
+            <dd class="text-slate-700">{{ formatDate(record.deadlines?.execution_due_date) || '—' }}</dd>
+          </div>
+          <div>
+            <dt class="text-slate-400 mb-0.5">Hạn ghi giảm</dt>
+            <dd class="text-slate-700">{{ formatDate(record.deadlines?.writeoff_due_date) || '—' }}</dd>
+          </div>
+          <div>
+            <dt class="text-slate-400 mb-0.5">Ngày hoàn tất</dt>
             <dd class="text-slate-700">{{ formatDate(record.decommissioned_on) || '—' }}</dd>
           </div>
           <div class="sm:col-span-2">
@@ -225,12 +377,83 @@ onMounted(load)
               </span>
             </dd>
           </div>
-          <div class="sm:col-span-2">
-            <dt class="text-slate-400 mb-0.5">Lý do giải nhiệm</dt>
-            <dd class="text-slate-700 whitespace-pre-line">{{ record.decommission_reason || '—' }}</dd>
+          <template v-if="record.is_radiation_device">
+            <div>
+              <dt class="text-slate-400 mb-0.5">Thiết bị bức xạ</dt>
+              <dd class="text-orange-700">Có — cần xác nhận an toàn bức xạ</dd>
+            </div>
+            <div>
+              <dt class="text-slate-400 mb-0.5">Người xác nhận an toàn bức xạ</dt>
+              <dd class="text-slate-700">{{ record.radiation_officer_name || '—' }}</dd>
+            </div>
+            <div>
+              <dt class="text-slate-400 mb-0.5">Ngày xác nhận</dt>
+              <dd class="text-slate-700">{{ formatDate(record.radiation_cleared_on) || '—' }}</dd>
+            </div>
+          </template>
+          <div v-if="record.cancel_reason" class="sm:col-span-3">
+            <dt class="text-slate-400 mb-0.5">Lý do rút/huỷ</dt>
+            <dd class="text-slate-700">{{ record.cancel_reason }}</dd>
           </div>
         </dl>
       </div>
+
+      <div class="card p-4 mb-5 flex flex-wrap gap-2" data-testid="decom-prints">
+        <span class="text-sm text-slate-500 mr-2 self-center">In mẫu:</span>
+        <button
+          v-if="record.dossier_no"
+          class="btn-secondary text-sm"
+          @click="printTemplate('01/TSC-XLTS')"
+        >Đề nghị xử lý (01/TSC-XLTS)</button>
+        <button class="btn-secondary text-sm" @click="printTemplate('02/TSC-BBGN')">
+          Biên bản bàn giao (02/TSC-BBGN)
+        </button>
+        <button class="btn-secondary text-sm" @click="printTemplate('W-DECOM')">
+          Báo cáo ngừng sử dụng
+        </button>
+      </div>
+      <DecommissionActionDialog
+        v-if="activeAction"
+        :action="activeAction"
+        :field-meta="record.field_meta ?? {}"
+        :docname="record.name"
+        :current="record"
+        :busy="busy"
+        :error="actionError"
+        @close="activeAction = null"
+        @submit="submitAction"
+      />
+
+      <BaseModal v-if="cancelOpen" title="Huỷ hồ sơ xử lý" danger :error="cancelError" @close="cancelOpen = false">
+        <div class="space-y-4">
+          <div class="flex flex-col gap-1">
+            <label for="decom-cancel-reason" class="text-sm text-slate-600">Lý do huỷ</label>
+            <textarea id="decom-cancel-reason" v-model="cancelReason" rows="3" class="form-input w-full" />
+          </div>
+          <FileUploadField
+            v-if="needsRevocation"
+            v-model="cancelFile"
+            doctype="Asset Decommission"
+            fieldname="revocation_file"
+            :docname="record?.name"
+            label="Văn bản thu hồi quyết định"
+          />
+          <p class="text-xs text-slate-500">
+            Sau khi huỷ, thiết bị được trả về trạng thái hoạt động nếu không còn khoá nào khác.
+          </p>
+        </div>
+        <template #footer>
+          <button type="button" class="btn-secondary text-sm" @click="cancelOpen = false">Đóng</button>
+          <button
+            type="button"
+            class="btn-primary text-sm bg-red-600 hover:bg-red-700"
+            data-testid="decom-cancel-submit"
+            :disabled="busy"
+            @click="submitCancel"
+          >Huỷ hồ sơ</button>
+        </template>
+      </BaseModal>
     </template>
   </DetailPageShell>
+
 </template>

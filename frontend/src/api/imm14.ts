@@ -26,12 +26,83 @@ export type DisposalMethod =
  * field `workflow_state` Select: Draft / Approved / Cancelled). Render qua
  * StatusBadge (translateStatus) — KHÔNG render raw EN ra UI.
  */
-export type DecommissionState = 'Draft' | 'Approved' | 'Cancelled'
+export type DecommissionState =
+  | 'Draft' | 'Technical Assessment' | 'Committee Review' | 'Proposal Submitted'
+  | 'Awaiting Superior Decision' | 'Decided' | 'Approved' | 'Executing'
+  | 'Radiation Clearance' | 'Executed' | 'Written Off' | 'Completed'
+  | 'Rejected' | 'Withdrawn' | 'Cancelled'
+
+/** P1-E4 — hình thức xử lý (Select `disposal_type`, giá trị đã tiếng Việt). */
+export type DisposalType =
+  | 'Thanh lý' | 'Tiêu hủy' | 'Bán' | 'Điều chuyển' | 'Chuyển giao nguồn bức xạ'
+
+/** 1 action workflow người gọi làm được — server-driven (services/imm14_disposal.get_transition_actions). */
+export interface DecommissionAction {
+  /** Mã ổn định gửi lại BE (send_assessment, record_decision…). */
+  action: string
+  /** Nhãn tiếng Việt từ workflow — hiển thị trực tiếp. */
+  label: string
+  to_state: DecommissionState
+  /** Trường của bước — hộp thoại nhập, BE vẫn là nơi kiểm tra cuối. */
+  required_fields: string[]
+  /** Lý do bị chặn không phụ thuộc dữ liệu nhập (thẩm quyền, thu hồi…). */
+  blocked_reason: string | null
+}
+
+/** Meta hiển thị trường bước (get_decommission.field_meta) — FE không chép schema DocType. */
+export interface DecommissionFieldMeta {
+  label: string
+  fieldtype: string
+  /** Select ⇒ danh sách giá trị; Link ⇒ tên DocType. */
+  options: string[] | string
+}
+
+export interface DecommissionDeadlines {
+  decision_due_date: string | null
+  execution_due_date: string | null
+  writeoff_due_date: string | null
+  /** 'decision' | 'execution' | 'writeoff' */
+  overdue: string[]
+}
+
+export interface DecommissionHold {
+  name: string
+  source_doctype: string
+  source_name: string
+  reason: string | null
+  label: string
+}
 
 export interface DecommissionRecord {
   name: string
   asset: string
-  disposal_method: DisposalMethod
+  /** Trường cũ (ẩn) — giữ để đọc hồ sơ trước P1-E4. */
+  disposal_method?: DisposalMethod | null
+  disposal_type?: DisposalType | null
+  procedure_type?: string | null
+  dossier_no?: string | null
+  liquidation_form?: string | null
+  liquidation_ground?: string | null
+  original_cost?: number | null
+  net_book_value?: number | null
+  repair_cost_ratio?: number | null
+  revalued_amount?: number | null
+  sale_method?: string | null
+  authority_level?: string | null
+  decision_no?: string | null
+  decision_date?: string | null
+  decision_outcome?: string | null
+  is_radiation_device?: number
+  radiation_officer_name?: string | null
+  radiation_cleared_on?: string | null
+  cancel_reason?: string | null
+  allowed_actions?: DecommissionAction[]
+  field_meta?: Record<string, DecommissionFieldMeta>
+  deadlines?: DecommissionDeadlines
+  asset_holds?: DecommissionHold[]
+  can_cancel?: number
+  can_edit?: number
+  [key: string]: unknown
   decommission_reason: string
   // BE lưu int (0/1); render qua truthiness, KHÔNG so === true.
   patient_data_sanitized: boolean | number
@@ -65,7 +136,10 @@ export interface DecommissionRecord {
 /** Payload tạo hồ sơ giải nhiệm — mirror body BE create_decommission. */
 export interface CreateDecommissionPayload {
   asset: string
-  disposal_method: DisposalMethod
+  /** P1-E4 — ưu tiên; thiếu thì BE quy đổi từ disposal_method cũ. */
+  disposal_type?: DisposalType
+  disposal_method?: DisposalMethod
+  dossier_no?: string
   decommission_reason: string
   patient_data_sanitized: boolean
   responsible: string
@@ -105,7 +179,9 @@ export function createDecommission(
   // BE nhận patient_data_sanitized: int (0/1) — gửi int rõ ràng thay vì boolean.
   return frappePost(`${BASE}.create_decommission`, {
     asset: payload.asset,
-    disposal_method: payload.disposal_method,
+    disposal_type: payload.disposal_type ?? '',
+    disposal_method: payload.disposal_method ?? '',
+    dossier_no: payload.dossier_no ?? '',
     decommission_reason: payload.decommission_reason,
     patient_data_sanitized: payload.patient_data_sanitized ? 1 : 0,
     responsible: payload.responsible,
@@ -142,7 +218,13 @@ export interface DecommissionRow {
   asset_name_snapshot: string
   risk_classification_snapshot: string
   workflow_state: DecommissionState
-  disposal_method: DisposalMethod
+  disposal_method?: DisposalMethod | null
+  disposal_type?: DisposalType | null
+  procedure_type?: string | null
+  dossier_no?: string | null
+  /** Mốc quá hạn ('decision' | 'execution' | 'writeoff') — BE tính. */
+  overdue?: string[]
+  next_due_date?: string | null
   decommissioned_on: string | null
   responsible: string
   responsible_name: string | null
@@ -152,6 +234,10 @@ export interface DecommissionRow {
 export interface DecommissionListFilters {
   workflow_state?: DecommissionState | ''
   disposal_method?: DisposalMethod | ''
+  disposal_type?: DisposalType | ''
+  dossier_no?: string
+  /** 1 ⇒ chỉ hồ sơ quá hạn. */
+  overdue?: 0 | 1
   asset?: string
 }
 
@@ -186,5 +272,72 @@ export function listDecommissions(
     filters: JSON.stringify(filters),
     page,
     page_size: pageSize,
+  })
+}
+
+// ─── P1-E4 — workflow xử lý tài sản (docs/imm-14/05 §P1-E4) ───────────────────
+
+/** Kết quả chuyển bước — bản ghi sau khi BE áp action. */
+export interface DecommissionTransitionResult {
+  name: string
+  workflow_state: DecommissionState
+  docstatus: number
+  [key: string]: unknown
+}
+
+/** POST transition_decommission — áp action + giá trị bước (nguyên khối). */
+export function transitionDecommission(
+  name: string, action: string, values: Record<string, unknown> = {},
+): Promise<DecommissionTransitionResult> {
+  return frappePost(`${BASE}.transition_decommission`, {
+    name, action, values: JSON.stringify(values),
+  })
+}
+
+/** POST update_decommission — lưu giá trị (không đổi trạng thái). */
+export function updateDecommission(
+  name: string, values: Record<string, unknown>,
+): Promise<DecommissionTransitionResult> {
+  return frappePost(`${BASE}.update_decommission`, { name, values: JSON.stringify(values) })
+}
+
+/** POST cancel_decommission — trước quyết định = rút; sau quyết định cần file thu hồi. */
+export function cancelDecommission(
+  name: string, reason: string, revocationFile = '',
+): Promise<DecommissionTransitionResult> {
+  return frappePost(`${BASE}.cancel_decommission`, {
+    name, reason, revocation_file: revocationFile,
+  })
+}
+
+/** Thiết bị nên xem xét lập hồ sơ (BR-14-38). */
+export interface DisposalCandidate {
+  asset: string
+  asset_name: string
+  department: string | null
+  lifecycle_status: string
+  [key: string]: unknown
+}
+
+/** GET list_disposal_candidates. */
+export function listDisposalCandidates(): Promise<DisposalCandidate[]> {
+  return frappeGet(`${BASE}.list_disposal_candidates`, {})
+}
+
+/** Mẫu in: 01/TSC-XLTS (theo dossier_no), 02/TSC-BBGN · W-DECOM (theo name). */
+export type DossierTemplate = '01/TSC-XLTS' | '02/TSC-BBGN' | 'W-DECOM'
+
+export interface DossierPrint {
+  template: DossierTemplate
+  html: string
+  count: number
+}
+
+/** GET get_dossier_print — HTML để in từ trình duyệt. */
+export function getDossierPrint(
+  template: DossierTemplate, opts: { dossier_no?: string; name?: string },
+): Promise<DossierPrint> {
+  return frappeGet(`${BASE}.get_dossier_print`, {
+    template, dossier_no: opts.dossier_no ?? '', name: opts.name ?? '',
   })
 }

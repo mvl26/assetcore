@@ -28,7 +28,9 @@ vi.mock('@/composables/useApi', () => ({
 const getDecommission = vi.fn()
 vi.mock('@/api/imm14', () => ({
   getDecommission: () => getDecommission(),
-  approveDecommission: vi.fn(),
+  transitionDecommission: vi.fn(),
+  cancelDecommission: vi.fn(),
+  getDossierPrint: vi.fn(),
 }))
 
 import DecommissionDetailView from '@/views/eol/DecommissionDetailView.vue'
@@ -54,7 +56,7 @@ describe('DecommissionDetailView — hồ sơ giải nhiệm không tồn tại 
       global: { stubs },
     })
     await flushPromises()
-    expect(wrapper.text()).toContain('Không tìm thấy hồ sơ giải nhiệm')
+    expect(wrapper.text()).toContain('Không tìm thấy hồ sơ xử lý tài sản')
     expect(wrapper.text()).toContain('DECOM-2026-9999')
 
     const back = wrapper.findAll('button').find(b => /danh sách/i.test(b.text()))!

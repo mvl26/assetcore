@@ -74,8 +74,8 @@ describe('DecommissionListView render', () => {
   it('workflow_state render tiếng Việt domain-specific SSoT, KHÔNG leak raw EN', async () => {
     const w = await mountList()
     const txt = w.text()
-    expect(txt).toContain('Đã giải nhiệm')  // Approved (hồ sơ duyệt = thiết bị đã giải nhiệm)
-    expect(txt).toContain('Chờ duyệt')       // Draft (hồ sơ chờ duyệt)
+    expect(txt).toContain('Đã duyệt nội bộ')  // Approved (P1-E4: nhánh rút gọn đã duyệt)
+    expect(txt).toContain('Nháp đề nghị')     // Draft
     expect(txt).not.toContain('Approved')
     // 'Draft' không được lộ như 1 từ độc lập trong nội dung hiển thị
     expect(txt).not.toMatch(/\bDraft\b/)
@@ -102,7 +102,7 @@ describe('DecommissionListView render', () => {
     const w = await mountList()
     // AC-UX-047 lô 3 (2026-08-04): màn đã áp `ui/ListPageShell` ⇒ chữ rỗng lấy theo bảng copy
     // SSoT `docs/ui-ux/02 §14.4` và render qua `ui/EmptyState` (một nguồn cho cả 40 màn).
-    expect(w.find('[data-testid="ui-empty-title"]').text()).toBe('Chưa có biên bản giải nhiệm nào')
+    expect(w.find('[data-testid="ui-empty-title"]').text()).toBe('Chưa có hồ sơ xử lý tài sản nào')
     expect(w.find('[data-testid="ui-error"]').exists()).toBe(false)
   })
 
@@ -115,13 +115,29 @@ describe('DecommissionListView render', () => {
     expect(listDecommissionsSpy).toHaveBeenCalledWith({ workflow_state: 'Approved' }, 1, 20)
   })
 
-  it('filter reload — đổi dropdown Phương thức xử lý → filter disposal_method đúng', async () => {
+  it('filter reload — đổi dropdown Hình thức xử lý → filter disposal_type đúng', async () => {
     const w = await mountList()
     listDecommissionsSpy.mockClear()
-    const select = w.find('#decom-method-filter')
-    await select.setValue('Huỷ')
+    const select = w.find('#decom-type-filter')
+    await select.setValue('Tiêu hủy')
     await flushPromises()
-    expect(listDecommissionsSpy).toHaveBeenCalledWith({ disposal_method: 'Huỷ' }, 1, 20)
+    expect(listDecommissionsSpy).toHaveBeenCalledWith({ disposal_type: 'Tiêu hủy' }, 1, 20)
+  })
+
+  it('filter quá hạn → overdue=1; dòng quá hạn hiện nhãn VI', async () => {
+    listDecommissionsSpy.mockResolvedValue({
+      data: [{ name: 'DECOM-2026-0099', asset: 'A', asset_name_snapshot: 'Máy X',
+               risk_classification_snapshot: 'Low', workflow_state: 'Proposal Submitted',
+               disposal_type: 'Thanh lý', overdue: ['decision'], next_due_date: '2027-01-01',
+               decommissioned_on: null, responsible: 'x', responsible_name: 'Tên X' }],
+      pagination: { total: 1, page: 1, page_size: 20, total_pages: 1 },
+    })
+    const w = await mountList()
+    expect(w.find('[data-testid="decom-row-overdue"]').text()).toBe('Quá hạn quyết định')
+    listDecommissionsSpy.mockClear()
+    await w.find('[data-testid="decom-overdue-filter"]').setValue(true)
+    await flushPromises()
+    expect(listDecommissionsSpy).toHaveBeenCalledWith({ overdue: 1 }, 1, 20)
   })
 
   it('row click → router.push tới /decommissions/:name (biên bản, KHÔNG /assets/:asset)', async () => {

@@ -972,19 +972,60 @@ export function disposalMethodLabel(v?: string | null): string {
   return DISPOSAL_METHOD_LABEL[v] ?? v
 }
 
-// Trạng thái hồ sơ giải nhiệm — nhãn domain-specific (KHÁC translateStatus toàn
-// cục: Draft = "Chờ duyệt" chứ không "Bản nháp"; Approved = "Đã giải nhiệm" vì hồ
-// sơ duyệt xong nghĩa là thiết bị đã giải nhiệm). Value giữ Draft/Approved/Cancelled.
+// Trạng thái hồ sơ xử lý tài sản (P1-E4, 15 trạng thái — khớp DecomState BE byte-by-byte).
+// Value giữ nguyên tiếng Anh (workflow_state); chỉ đổi lớp hiển thị.
 export const DECOMMISSION_STATE_LABEL: Record<string, string> = {
-  Draft: 'Chờ duyệt',
-  Approved: 'Đã giải nhiệm',
+  Draft: 'Nháp đề nghị',
+  'Technical Assessment': 'Đánh giá kỹ thuật',
+  'Committee Review': 'Hội đồng xem xét',
+  'Proposal Submitted': 'Đã gửi hồ sơ đề nghị',
+  'Awaiting Superior Decision': 'Chờ cấp trên quyết định',
+  Decided: 'Đã có quyết định',
+  Approved: 'Đã duyệt nội bộ',
+  Executing: 'Đang thực hiện',
+  'Radiation Clearance': 'Chờ xác nhận an toàn bức xạ',
+  Executed: 'Đã thực hiện',
+  'Written Off': 'Đã ghi giảm',
+  Completed: 'Hoàn tất',
+  Rejected: 'Không chấp thuận',
+  Withdrawn: 'Đã rút',
   Cancelled: 'Đã hủy',
 }
 export const DECOMMISSION_STATE_CLASS: Record<string, string> = {
-  Draft: 'bg-amber-100 text-amber-700',
-  Approved: 'bg-gray-200 text-gray-600',
+  Draft: 'bg-slate-100 text-slate-700',
+  'Technical Assessment': 'bg-amber-100 text-amber-700',
+  'Committee Review': 'bg-amber-100 text-amber-700',
+  'Proposal Submitted': 'bg-sky-100 text-sky-700',
+  'Awaiting Superior Decision': 'bg-sky-100 text-sky-700',
+  Decided: 'bg-emerald-100 text-emerald-700',
+  Approved: 'bg-emerald-100 text-emerald-700',
+  Executing: 'bg-blue-100 text-blue-700',
+  'Radiation Clearance': 'bg-orange-100 text-orange-700',
+  Executed: 'bg-blue-100 text-blue-700',
+  'Written Off': 'bg-indigo-100 text-indigo-700',
+  Completed: 'bg-gray-200 text-gray-700',
+  Rejected: 'bg-red-100 text-red-700',
+  Withdrawn: 'bg-gray-100 text-gray-500',
   Cancelled: 'bg-red-100 text-red-700',
 }
+/** Thứ tự hiển thị bộ lọc trạng thái (theo tiến trình hồ sơ). */
+export const DECOMMISSION_STATE_ORDER = Object.keys(DECOMMISSION_STATE_LABEL)
+
+/** Mốc quá hạn BE trả trong `overdue[]` (BR-14-37). */
+export const DISPOSAL_OVERDUE_LABEL: Record<string, string> = {
+  decision: 'Quá hạn quyết định',
+  execution: 'Quá hạn thực hiện',
+  writeoff: 'Quá hạn ghi giảm',
+}
+export function disposalOverdueLabel(v: string): string {
+  return DISPOSAL_OVERDUE_LABEL[v] ?? v
+}
+
+/** Hình thức xử lý (disposal_type) — value đã tiếng Việt ⇒ nhãn = value. */
+export const DISPOSAL_TYPE_OPTIONS = [
+  'Thanh lý', 'Tiêu hủy', 'Bán', 'Điều chuyển', 'Chuyển giao nguồn bức xạ',
+] as const
+
 export function decommissionStateLabel(v?: string | null): string {
   if (!v) return '—'
   return DECOMMISSION_STATE_LABEL[v] ?? v

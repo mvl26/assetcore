@@ -1,13 +1,9 @@
-// TDD (FE regression guard) — GATE-8 / LL-FE-51 + LL-FE-47: server-driven CTA cho
-// IMM-14 biên bản giải nhiệm.
+// TDD (FE) — P1-E4 IMM-14: nút thao tác 100% server-driven từ `allowed_actions`
+// (GATE-8 / LL-FE-51) + hộp thoại dựng từ `field_meta` + nhãn 15 trạng thái VI.
 //
-// DecommissionDetailView gate nút "Duyệt giải nhiệm" 100% theo cờ BE
-// `record.can_approve === 1` (BE dẫn xuất từ CÙNG SoT mà approve_decommission
-// enforce) — KHÔNG hardcode docstatus/workflow_state==='X'. can_approve=0/undefined
-// → KHÔNG render nút; hiện no-actions-hint với approve_blocked_reason (no dead-control).
-//
-// Cũng khoá: render tên (asset_name/responsible_name) KHÔNG rò asset-id/User-email;
-// nhãn disposal_method + badge trạng thái qua SSoT tiếng Việt.
+// Khoá: KHÔNG suy nút từ workflow_state/docstatus; action có `blocked_reason` ⇒ nút
+// vô hiệu + lý do hiển thị (LL-FE-47); gửi đúng mã action + giá trị bước lên BE;
+// tên thiết bị/người KHÔNG rò mã/email.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { ref } from 'vue'
@@ -15,15 +11,12 @@ import { ref } from 'vue'
 vi.mock('vue-router', async () => (await import('@/test/vueRouterMock')).vueRouterMockFactory())
 
 const notifyShow = vi.fn()
-const notifyFromError = vi.fn()
-const notifyConfirm = vi.fn().mockResolvedValue(true)
 vi.mock('@/composables/useNotify', () => ({
   useNotify: () => ({
-    show: notifyShow, fromError: notifyFromError, fromOk: vi.fn(), confirm: notifyConfirm,
+    show: notifyShow, fromError: vi.fn(), fromOk: vi.fn(), confirm: vi.fn().mockResolvedValue(true),
   }),
 }))
 
-// useApi.run = passthrough (chạy fn thật → verify param phát đi == UI-selection).
 const runSpy = vi.fn(async (fn: () => Promise<unknown>) => await fn())
 vi.mock('@/composables/useApi', () => ({
   useApi: () => ({ run: runSpy, loading: ref(false), lastError: ref(null) }),
@@ -32,30 +25,39 @@ vi.mock('@/composables/useApi', () => ({
 type Rec = Record<string, unknown>
 const currentRecord = ref<Rec | null>(null)
 const getDecommission = vi.fn(async () => currentRecord.value)
-const approveDecommission = vi.fn().mockResolvedValue({
-  name: 'DECOM-2026-0007', asset: 'AC-ASSET-2026-00407',
-  workflow_state: 'Approved', docstatus: 1,
-  lifecycle_status: 'Decommissioned', decommissioned_on: '2026-07-10 10:00:00',
+const transitionDecommission = vi.fn().mockResolvedValue({
+  name: 'DECOM-2026-0007', workflow_state: 'Technical Assessment', docstatus: 0,
 })
 vi.mock('@/api/imm14', () => ({
   getDecommission: () => getDecommission(),
-  approveDecommission: (...args: unknown[]) => approveDecommission(...args),
+  transitionDecommission: (...a: unknown[]) => transitionDecommission(...a),
+  cancelDecommission: vi.fn(),
+  getDossierPrint: vi.fn(),
 }))
 
 import DecommissionDetailView from '@/views/eol/DecommissionDetailView.vue'
+
+const SEND = {
+  action: 'send_assessment', label: 'Gửi đánh giá kỹ thuật', to_state: 'Technical Assessment',
+  required_fields: ['disposal_type', 'decommission_reason'], blocked_reason: null,
+}
 
 function makeRecord(over: Rec = {}): Rec {
   return {
     name: 'DECOM-2026-0007', asset: 'AC-ASSET-2026-00407',
     asset_name: 'Máy thở Hamilton C6', asset_name_snapshot: 'Máy thở Hamilton C6',
     responsible: 'nva@benhvien.test', responsible_name: 'Nguyễn Văn A',
-    disposal_method: 'Bán/Trade-in',
-    decommission_reason: 'Thiết bị hết khấu hao, sửa chữa không kinh tế, đã có QĐ thanh lý.',
-    patient_data_sanitized: 1, sanitization_note: 'Đã xoá ổ cứng theo NIST 800-88.',
-    risk_classification_snapshot: 'Critical',
-    workflow_state: 'Draft', docstatus: 0, lifecycle_status: 'Active',
-    decommissioned_on: null,
-    can_approve: 1, approve_blocked_reason: '',
+    disposal_type: 'Thanh lý', procedure_type: 'Tài sản công (NĐ 186/2025)',
+    decommission_reason: 'Thiết bị hư hỏng nặng, chi phí sửa vượt ngưỡng.',
+    patient_data_sanitized: 0, risk_classification_snapshot: 'Critical',
+    workflow_state: 'Draft', docstatus: 0,
+    allowed_actions: [SEND],
+    field_meta: {
+      disposal_type: { label: 'Hình thức xử lý', fieldtype: 'Select', options: ['Thanh lý', 'Bán'] },
+      decommission_reason: { label: 'Lý do đề nghị', fieldtype: 'Small Text', options: '' },
+    },
+    deadlines: { decision_due_date: null, execution_due_date: null, writeoff_due_date: null, overdue: [] },
+    asset_holds: [], can_cancel: 0,
     ...over,
   }
 }
@@ -63,7 +65,12 @@ function makeRecord(over: Rec = {}): Rec {
 async function mountDetail() {
   const w = mount(DecommissionDetailView, {
     props: { id: 'DECOM-2026-0007' },
-    global: { stubs: { PageHeader: true, SkeletonLoader: true, RouterLink: true, Transition: false } },
+    global: {
+      stubs: {
+        PageHeader: true, SkeletonLoader: true, RouterLink: true, Transition: false,
+        teleport: true, FileUploadField: true, DateInput: true, ApproverSelect: true,
+      },
+    },
   })
   await flushPromises()
   return w
@@ -72,115 +79,98 @@ async function mountDetail() {
 beforeEach(() => {
   currentRecord.value = null
   getDecommission.mockClear()
-  approveDecommission.mockClear()
+  transitionDecommission.mockClear()
   notifyShow.mockClear()
-  notifyFromError.mockClear()
-  notifyConfirm.mockClear()
-  runSpy.mockClear()
 })
 
-describe('DecommissionDetail CTA — server-driven can_approve (GATE-8/LL-FE-51)', () => {
-  it('can_approve=1 → nút "Duyệt giải nhiệm" HIỂN THỊ', async () => {
-    currentRecord.value = makeRecord({ can_approve: 1 })
-    const w = await mountDetail()
-    expect(w.find('[data-testid="cta-approve"]').exists()).toBe(true)
-    expect(w.find('[data-testid="no-actions-hint"]').exists()).toBe(false)
-  })
-
-  it('can_approve=0 + approve_blocked_reason → nút ẨN + hiện hint lý do (no dead-control)', async () => {
-    currentRecord.value = makeRecord({
-      can_approve: 0,
-      approve_blocked_reason: 'Bạn không đủ quyền duyệt hồ sơ giải nhiệm.',
-      // docstatus vẫn 0 để chứng minh CTA KHÔNG suy từ docstatus thô.
-      docstatus: 0, workflow_state: 'Draft',
-    })
-    const w = await mountDetail()
-    expect(w.find('[data-testid="cta-approve"]').exists()).toBe(false)
-    const hint = w.find('[data-testid="no-actions-hint"]')
-    expect(hint.exists()).toBe(true)
-    expect(hint.text()).toContain('Bạn không đủ quyền duyệt hồ sơ giải nhiệm.')
-  })
-
-  it('KHÔNG suy nút từ docstatus thô: docstatus=0/Draft nhưng can_approve=0 → nút ẨN', async () => {
-    currentRecord.value = makeRecord({
-      docstatus: 0, workflow_state: 'Draft', can_approve: 0,
-      approve_blocked_reason: 'Đã có hồ sơ khác giải nhiệm thiết bị này.',
-    })
-    const w = await mountDetail()
-    expect(w.find('[data-testid="cta-approve"]').exists()).toBe(false)
-  })
-
-  it('can_approve=undefined (BE chưa emit) → nút ẨN + KHÔNG hint thừa (degrade an toàn)', async () => {
-    currentRecord.value = makeRecord({ can_approve: undefined, approve_blocked_reason: undefined })
-    const w = await mountDetail()
-    expect(w.find('[data-testid="cta-approve"]').exists()).toBe(false)
-    expect(w.find('[data-testid="no-actions-hint"]').exists()).toBe(false)
-  })
-})
-
-describe('DecommissionDetail CTA — anti-dead-control: click phát đúng approveDecommission', () => {
-  it('bấm Duyệt → approveDecommission(name) gọi ĐÚNG 1 lần + refetch', async () => {
-    currentRecord.value = makeRecord({ can_approve: 1 })
-    const w = await mountDetail()
-    expect(getDecommission).toHaveBeenCalledTimes(1)
-    await w.find('[data-testid="cta-approve"]').trigger('click')
-    await flushPromises()
-    expect(notifyConfirm).toHaveBeenCalledTimes(1)        // BaseModal confirm, KHÔNG window.confirm
-    expect(approveDecommission).toHaveBeenCalledTimes(1)
-    expect(approveDecommission).toHaveBeenCalledWith('DECOM-2026-0007')
-    expect(notifyShow).toHaveBeenCalled()                 // success qua useNotify (registry MSG)
-    expect(getDecommission).toHaveBeenCalledTimes(2)      // refetch sau duyệt
-  })
-
-  it('user huỷ hộp thoại xác nhận → KHÔNG gọi approveDecommission', async () => {
-    notifyConfirm.mockResolvedValueOnce(false)
-    currentRecord.value = makeRecord({ can_approve: 1 })
-    const w = await mountDetail()
-    await w.find('[data-testid="cta-approve"]').trigger('click')
-    await flushPromises()
-    expect(approveDecommission).not.toHaveBeenCalled()
-  })
-})
-
-describe('DecommissionDetail render — nhãn VI + KHÔNG rò id/email', () => {
-  it('hiển thị asset_name + responsible_name, KHÔNG rò asset-id/User-email thô', async () => {
+describe('DecommissionDetail — action server-driven (allowed_actions)', () => {
+  it('render 1 nút/action với nhãn tiếng Việt của BE', async () => {
     currentRecord.value = makeRecord()
     const w = await mountDetail()
-    const txt = w.text()
-    expect(txt).toContain('Máy thở Hamilton C6')      // asset_name
-    expect(txt).toContain('Nguyễn Văn A')             // responsible_name
-    expect(txt).not.toContain('nva@benhvien.test')    // KHÔNG email
-    expect(txt).not.toContain('@')
-    expect(txt).not.toContain('AC-ASSET-2026-00407')  // KHÔNG asset-id thô
+    const btn = w.find('[data-testid="cta-action-send_assessment"]')
+    expect(btn.exists()).toBe(true)
+    expect(btn.text()).toBe('Gửi đánh giá kỹ thuật')
   })
 
-  it('disposal_method render nhãn VI qua SSoT (dịch phần EN Trade-in), KHÔNG leak EN', async () => {
-    currentRecord.value = makeRecord({ disposal_method: 'Bán/Trade-in' })
+  it('allowed_actions rỗng ⇒ KHÔNG nút; có approve_blocked_reason ⇒ hint (no dead-control)', async () => {
+    currentRecord.value = makeRecord({
+      allowed_actions: [], approve_blocked_reason: 'Bạn không có quyền ghi quyết định.',
+    })
     const w = await mountDetail()
-    const disposal = w.find('[data-testid="decom-disposal"]')
-    expect(disposal.text()).toBe('Bán/Thu cũ đổi mới')
-    expect(w.text()).not.toContain('Trade-in')
-    expect(w.text()).not.toContain('Donation')
+    expect(w.findAll('[data-testid^="cta-action-"]')).toHaveLength(0)
+    expect(w.find('[data-testid="no-actions-hint"]').text()).toContain('không có quyền')
   })
 
-  it('badge trạng thái: Draft → "Chờ duyệt" (KHÔNG "Bản nháp"/"Draft")', async () => {
-    currentRecord.value = makeRecord({ workflow_state: 'Draft' })
+  it('KHÔNG suy nút từ workflow_state: Draft nhưng allowed_actions rỗng ⇒ không nút', async () => {
+    currentRecord.value = makeRecord({ workflow_state: 'Draft', allowed_actions: [] })
     const w = await mountDetail()
-    const badge = w.find('[data-testid="decom-state-badge"]')
-    expect(badge.text()).toBe('Chờ duyệt')
-    expect(w.text()).not.toMatch(/\bDraft\b/)
+    expect(w.findAll('[data-testid^="cta-action-"]')).toHaveLength(0)
   })
 
-  it('badge trạng thái: Approved → "Đã giải nhiệm"', async () => {
-    currentRecord.value = makeRecord({ workflow_state: 'Approved', can_approve: 0, docstatus: 1 })
+  it('blocked_reason ⇒ nút vô hiệu + lý do hiển thị', async () => {
+    currentRecord.value = makeRecord({
+      allowed_actions: [{ ...SEND, blocked_reason: 'Thiết bị còn hành động thu hồi mở.' }],
+    })
     const w = await mountDetail()
-    expect(w.find('[data-testid="decom-state-badge"]').text()).toBe('Đã giải nhiệm')
-    expect(w.text()).not.toContain('Approved')
+    expect(w.find('[data-testid="cta-action-send_assessment"]').attributes('disabled')).toBeDefined()
+    expect(w.find('[data-testid="blocked-hints"]').text()).toContain('thu hồi mở')
   })
 
-  it('a11y: nút Duyệt có aria-describedby (mô tả hậu quả không hoàn tác)', async () => {
-    currentRecord.value = makeRecord({ can_approve: 1 })
+  it('bấm action ⇒ hộp thoại dựng từ field_meta; xác nhận gửi mã action + giá trị', async () => {
+    currentRecord.value = makeRecord()
     const w = await mountDetail()
-    expect(w.find('[data-testid="cta-approve"]').attributes('aria-describedby')).toBeTruthy()
+    await w.find('[data-testid="cta-action-send_assessment"]').trigger('click')
+    await flushPromises()
+    expect(w.text()).toContain('Hình thức xử lý')
+    expect(w.text()).toContain('Lý do đề nghị')
+    await w.find('#decom-f-disposal_type').setValue('Bán')
+    await w.find('[data-testid="decom-action-submit"]').trigger('click')
+    await flushPromises()
+    expect(transitionDecommission).toHaveBeenCalledWith('DECOM-2026-0007', 'send_assessment', {
+      disposal_type: 'Bán',
+      decommission_reason: 'Thiết bị hư hỏng nặng, chi phí sửa vượt ngưỡng.',
+    })
+    expect(notifyShow).toHaveBeenCalled()
+    expect(getDecommission).toHaveBeenCalledTimes(2)
+  }, 20_000)
+})
+
+describe('DecommissionDetail — hiển thị', () => {
+  it('badge trạng thái 15 state tiếng Việt (Draft, Decided, Radiation Clearance)', async () => {
+    for (const [state, label] of [
+      ['Draft', 'Nháp đề nghị'], ['Decided', 'Đã có quyết định'],
+      ['Radiation Clearance', 'Chờ xác nhận an toàn bức xạ'],
+    ]) {
+      currentRecord.value = makeRecord({ workflow_state: state })
+      const w = await mountDetail()
+      expect(w.find('[data-testid="decom-state-badge"]').text()).toBe(label)
+      w.unmount()
+    }
+  })
+
+  it('quá hạn + khoá thiết bị hiển thị nhãn VI', async () => {
+    currentRecord.value = makeRecord({
+      deadlines: { decision_due_date: '2027-01-01', execution_due_date: null,
+                   writeoff_due_date: null, overdue: ['decision'] },
+      asset_holds: [{ name: 'H1', source_doctype: 'Asset Decommission', source_name: 'X',
+                      reason: null, label: 'Chờ xử lý tài sản (IMM-14)' }],
+    })
+    const w = await mountDetail()
+    expect(w.find('[data-testid="decom-overdue"]').text()).toBe('Quá hạn quyết định')
+    expect(w.find('[data-testid="decom-holds"]').text()).toContain('Chờ xử lý tài sản (IMM-14)')
+  })
+
+  it('tên thiết bị + người phụ trách, KHÔNG rò mã/email', async () => {
+    currentRecord.value = makeRecord()
+    const w = await mountDetail()
+    expect(w.text()).toContain('Máy thở Hamilton C6')
+    expect(w.find('[data-testid="decom-responsible"]').text()).toBe('Nguyễn Văn A')
+    expect(w.text()).not.toContain('nva@benhvien.test')
+  })
+
+  it('can_cancel=1 ⇒ nút Huỷ hồ sơ', async () => {
+    currentRecord.value = makeRecord({ can_cancel: 1, allowed_actions: [] })
+    const w = await mountDetail()
+    expect(w.find('[data-testid="cta-cancel"]').exists()).toBe(true)
   })
 })
