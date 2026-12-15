@@ -172,7 +172,7 @@ describe('TC-CONNTAB-09 — IMM-00: tab «Bản ghi liên quan» ở màn chi ti
     expect(w.findAll('[data-testid="related-records"]')).toHaveLength(0)
   })
 
-  it('nhãn 6 tab 100% tiếng Việt (LL-FE-53)', async () => {
+  it('nhãn 7 tab 100% tiếng Việt (LL-FE-53)', async () => {
     expectVietnameseTabs(await mountDetail())
   })
 })
@@ -211,9 +211,9 @@ describe('TC-FE-OPH-01/02 (AC-CR-102) — khối «Dữ liệu vận hành» tro
     expect(getAssetIncidentHistory).toHaveBeenCalledTimes(0)
   })
 
-  it('KHÔNG thêm tab mới: thanh tab vẫn ĐÚNG 6 tab và vẫn 100% tiếng Việt', async () => {
+  it('KHÔNG thêm tab mới: thanh tab ĐÚNG 7 tab (P1-E5 +«Chi phí vòng đời») và vẫn 100% tiếng Việt', async () => {
     const w = await mountDetail()
-    expect(w.findAll('[role="tab"]')).toHaveLength(6)
+    expect(w.findAll('[role="tab"]')).toHaveLength(7)
     expectVietnameseTabs(w)
   })
 })
@@ -266,10 +266,10 @@ describe('TC-FE-OPH-19/20 (AC-CR-115) — thứ tự DOM 2 khối + 2 tiêu đ�
     }
   })
 
-  it('TC-CONNTAB-11 — vào tab ⇒ 6 tab VI ∧ 0 dòng ∧ 0 dải cắt ∧ 3 API 0 lần gọi', async () => {
+  it('TC-CONNTAB-11 — vào tab ⇒ 7 tab VI ∧ 0 dòng ∧ 0 dải cắt ∧ 3 API 0 lần gọi', async () => {
     const w = await openRelated()
 
-    expect(w.findAll('[role="tab"]')).toHaveLength(6)
+    expect(w.findAll('[role="tab"]')).toHaveLength(7)
     expectVietnameseTabs(w)
     expect(w.findAll('[data-testid="op-history-row"]')).toHaveLength(0)
     expect(w.findAll('[data-testid="op-history-truncation"]')).toHaveLength(0)

@@ -105,12 +105,12 @@ describe('TC-RWD-07 — AssetDetailView đã uỷ quyền thanh tab cho SSoT', (
     expect(SRC).not.toContain('role="tablist"')
   })
 
-  it('6 khoá tab + 6 nhãn tiếng Việt còn nguyên trong nguồn (không mất tab khi đổi khuôn)', () => {
-    for (const key of ['info', 'depreciation', 'timeline', 'kpi', 'audit', 'related']) {
+  it('7 khoá tab + 7 nhãn tiếng Việt còn nguyên trong nguồn (không mất tab khi đổi khuôn)', () => {
+    for (const key of ['info', 'depreciation', 'cost', 'timeline', 'kpi', 'audit', 'related']) {
       expect(SRC, `mất khoá tab '${key}'`).toContain(`'${key}'`)
     }
     for (const label of [
-      'Thông tin', 'Khấu hao', 'Lịch sử', 'Chỉ số hiệu suất', 'Nhật ký truy vết', 'Bản ghi liên quan',
+      'Thông tin', 'Khấu hao', 'Chi phí vòng đời', 'Lịch sử', 'Chỉ số hiệu suất', 'Nhật ký truy vết', 'Bản ghi liên quan',
     ]) {
       expect(SRC, `mất nhãn «${label}»`).toContain(label)
     }
@@ -128,7 +128,7 @@ describe('TC-RWD-07 — hợp đồng cuộn ngang chấm bằng RENDER THẬT t
   it('mỗi tab shrink-0 ∧ whitespace-nowrap để không bị co / xuống dòng', async () => {
     const w = await mountDetail()
     const tabs = w.findAll('[role="tab"]')
-    expect(tabs).toHaveLength(6)
+    expect(tabs).toHaveLength(7)
     for (const t of tabs) {
       const cls = t.classes().join(' ')
       expect(cls).toContain('shrink-0')

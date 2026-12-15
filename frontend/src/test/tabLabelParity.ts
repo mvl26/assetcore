@@ -13,6 +13,7 @@ export const ALLOWED_TAB_LABELS = new Set<string>([
   'Bản ghi liên quan',
   'Thông tin',
   'Khấu hao',
+  'Chi phí vòng đời',
   'Lịch sử',
   // AC-UX-068: nhãn tab «KPI» của màn thiết bị viết hoa đầu câu như 6 nhãn còn lại
   // (trước đây là 'chỉ số hiệu suất' — chữ thường giữa dải tab, lệch hẳn với các nhãn

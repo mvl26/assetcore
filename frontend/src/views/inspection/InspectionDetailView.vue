@@ -15,6 +15,7 @@ import {
 } from '@/constants/labels'
 import PageHeader from '@/components/common/PageHeader.vue'
 import DetailPageShell from '@/components/common/DetailPageShell.vue'
+import SourceCostPanel from '@/components/finance/SourceCostPanel.vue'
 import { useDetailAccess } from '@/composables/useDetailAccess'
 import FileUploadField from '@/components/common/FileUploadField.vue'
 import SmartSelect from '@/components/common/SmartSelect.vue'
@@ -339,6 +340,8 @@ onMounted(load)
         <p v-if="!doc.linked_repair && !doc.suggested_repair && !doc.rejection_reason && !doc.cancel_reason"
           class="text-gray-400">Không có.</p>
       </div>
+      <!-- P1-E5 (BR-00-68/69): chi phí kiểm định → sổ chi phí vòng đời khi hoàn thành -->
+      <SourceCostPanel v-if="doc" doctype="IMM Asset Inspection" :name="doc.name" class="mt-4" />
     </template>
   </DetailPageShell>
 </template>
