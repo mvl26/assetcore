@@ -31,7 +31,7 @@ from assetcore.services.shared.permissions import (assert_can_read_doc,
                                                    rowscoped)
 from assetcore.services.shared.truncation import truncation_meta
 from assetcore.repositories.asset_repo import (
-    AssetRepo, DeviceModelRepo, CapaRepo, LifecycleEventRepo,
+    AssetRepo, DeviceModelRepo, CapaRepo,
 )
 from assetcore.repositories.calibration_repo import CalibrationRepo, CalibrationScheduleRepo
 from assetcore.utils.notify import nthrow, MSG
@@ -537,10 +537,15 @@ def _nonempty_cache_asset_ids() -> set[str]:
 #
 # `Out of Service` là lifecycle_status DÙNG CHUNG nhiều module (cal-fail IMM-11,
 # incident IMM-12, repair IMM-09, PM-finding IMM-08). Recalibration Pass CHỈ được
-# khôi phục OoS → Active khi (1) chính chuỗi hiệu chuẩn đặt hold (ALE mới nhất vào
-# OoS có root_doctype='IMM Asset Calibration') VÀ (2) KHÔNG còn governance hold
-# khác mở. Mọi nhánh ép-Active-từ-OoS PHẢI đi qua `_can_restore_from_oos` (grep-
-# guard SoT). Pure read-only; KHÔNG raise → on_submit Pass luôn đóng được.
+# khôi phục OoS → Active khi (1) chuỗi hiệu chuẩn ĐANG giữ khoá ngừng hoạt động VÀ
+# (2) KHÔNG còn khoá/governance hold nào khác. Mọi nhánh ép-Active-từ-OoS PHẢI đi
+# qua `_can_restore_from_oos` (grep-guard SoT). Pure read-only; KHÔNG raise →
+# on_submit Pass luôn đóng được.
+#
+# BR-00-59 (S1 Đợt 0): nguồn khoá KHÔNG còn suy từ lifecycle event gần nhất (nguồn
+# đến sau đè nguồn trước) mà đọc từ bảng khoá nhiều nguồn `AC Asset Service Hold`
+# (services/asset_hold.py). Recal Pass gỡ khoá của CHUỖI hiệu chuẩn (mọi phiếu
+# hiệu chuẩn của thiết bị — phiếu hỏng và phiếu đạt là hai bản ghi khác nhau).
 
 _DT_INCIDENT = "Incident Report"
 _DT_REPAIR = "Asset Repair"
@@ -548,36 +553,23 @@ _DT_PM_WO = "PM Work Order"
 # PM WO "đang mở" (OoS-finding chưa xử lý) = status NOT IN terminal.
 _PM_WO_TERMINAL = ("Completed", "Cancelled")
 
-# Map root_doctype hold → nhãn VI cho hold-note (de-conflict liên-module).
-_HOLD_SOURCE_LABELS = {
-    _DT_INCIDENT: "Sự cố (IMM-12)",
-    _DT_REPAIR: "Sửa chữa (IMM-09)",
-    _DT_PM_WO: "Bảo trì (IMM-08)",
-    _DT_CAL: "hiệu chuẩn (còn hold khác)",
-}
 
-
-def _oos_hold_source(asset_name: str) -> Optional[str]:
-    """SoT — root_doctype của ALE mới nhất đưa asset VÀO 'Out of Service'.
-
-    = "ai đang giữ hold Ngừng hoạt động". Order by timestamp desc → lấy hold hiện
-    hành (gần nhất). None nếu chưa từng có ALE vào OoS (an toàn: coi như không xác
-    định nguồn → không restore). Read-only.
-    """
-    # find_one không nhận order_by → dùng list(page_size=1, order_by) cho "mới nhất".
-    rows, _ = LifecycleEventRepo.list(
-        filters={"asset": asset_name, "to_status": AssetStatus.OUT_OF_SERVICE},
-        fields=["root_doctype"],
-        order_by="timestamp desc, creation desc",
-        page_size=1,
-    )
-    return (rows[0].get("root_doctype") if rows else None)
+def _non_calibration_holds(asset_name: str) -> list[dict]:
+    """Khoá đang hiệu lực KHÔNG thuộc chuỗi hiệu chuẩn (đã trừ khoá vận hành đã đóng)."""
+    from assetcore.services import asset_hold  # noqa: PLC0415
+    return [h for h in asset_hold.blocking_holds(asset_name)
+            if h["source_doctype"] != _DT_CAL]
 
 
 def _hold_source_label(asset_name: str) -> str:
-    """Nhãn VI nguồn hold OoS cho hold-note (BR-11-12)."""
-    src = _oos_hold_source(asset_name)
-    return _HOLD_SOURCE_LABELS.get(src, "hạng mục khác")
+    """Nhãn VI các nguồn khoá CÒN LẠI (ngoài hiệu chuẩn) cho hold-note (BR-11-12)."""
+    from assetcore.services import asset_hold  # noqa: PLC0415
+    labels: list[str] = []
+    for h in _non_calibration_holds(asset_name):
+        label = asset_hold.source_label(h["source_doctype"])
+        if label not in labels:
+            labels.append(label)
+    return ", ".join(labels) or "hạng mục khác"
 
 
 def _oos_hold_note(asset_name: str, source_label: str) -> str:
@@ -585,41 +577,62 @@ def _oos_hold_note(asset_name: str, source_label: str) -> str:
     return f"Recalibration Pass — giữ Ngừng hoạt động do hạng mục khác ({source_label})"
 
 
+def _open_governance_sources(asset_name: str) -> list[tuple[str, str]]:
+    """(doctype, name) của Incident IMM-12 / Repair IMM-09 / PM-finding IMM-08 còn mở.
+    Lazy-import open-filter của module khác để tránh circular import (Pattern B)."""
+    from assetcore.services.imm12 import open_incident_filter  # noqa: PLC0415
+    from assetcore.services.imm09 import open_repair_filter  # noqa: PLC0415
+    sources: list[tuple[str, str]] = []
+    for dt, flt in (
+        (_DT_INCIDENT, open_incident_filter({"asset": asset_name})),
+        (_DT_REPAIR, open_repair_filter({"asset_ref": asset_name})),
+        (_DT_PM_WO, {"asset_ref": asset_name, "status": ("not in", list(_PM_WO_TERMINAL))}),
+    ):
+        sources.extend((dt, n) for n in frappe.get_all(dt, filters=flt, pluck="name"))
+    return sources
+
+
 def _has_other_governance_hold(asset_name: str) -> bool:
     """True nếu CÒN ≥1 governance hold khác mở (Incident IMM-12 / Repair IMM-09 /
-    PM-finding IMM-08). Mỗi loại đúng 1 db.count (không query thừa). Lazy-import
-    open-filter của module khác để tránh circular import (Pattern B)."""
-    # IMM-12 — Incident mở (SoT open_incident_filter)
-    from assetcore.services.imm12 import open_incident_filter  # noqa: PLC0415
-    if frappe.db.count(_DT_INCIDENT, open_incident_filter({"asset": asset_name})):
-        return True
-    # IMM-09 — Repair WO mở (SoT open_repair_filter)
-    from assetcore.services.imm09 import open_repair_filter  # noqa: PLC0415
-    if frappe.db.count(_DT_REPAIR, open_repair_filter({"asset_ref": asset_name})):
-        return True
-    # IMM-08 — PM WO OoS-finding mở (status NOT IN terminal).
-    if frappe.db.count(_DT_PM_WO, {
-        "asset_ref": asset_name,
-        "status": ("not in", list(_PM_WO_TERMINAL)),
-    }):
-        return True
-    return False
+    PM-finding IMM-08) — kể cả phiếu chưa từng đặt khoá (dữ liệu trước BR-00-59)."""
+    return bool(_open_governance_sources(asset_name))
 
 
 def _can_restore_from_oos(asset_name: str, cal_doc) -> bool:
     """BR-11-12 — True ⟺ recal Pass được phép đưa asset Out of Service → Active.
 
     Điều kiện AND:
-      1. Chủ-hold OoS == chuỗi hiệu chuẩn: ALE mới nhất đưa asset VÀO
-         'Out of Service' có root_doctype == 'IMM Asset Calibration'.
-      2. KHÔNG còn governance hold khác mở (Incident / Repair / PM-finding).
+      1. Chuỗi hiệu chuẩn đang giữ khoá ngừng hoạt động (``AC Asset Service Hold``
+         nguồn 'IMM Asset Calibration' còn hiệu lực).
+      2. KHÔNG còn khoá nguồn khác (BR-00-59) và KHÔNG còn governance hold mở.
     Pure read-only; KHÔNG raise. Bất kỳ điều kiện fail → False (giữ OoS).
     MỌI nhánh ép Active-từ-OoS trong handle_calibration_pass PHẢI đi qua đây
     (grep-guard SoT, AC-11-18).
     """
-    if _oos_hold_source(asset_name) != _DT_CAL:
+    from assetcore.services import asset_hold  # noqa: PLC0415
+    if not asset_hold.has_active_hold(asset_name, _DT_CAL):
+        return False
+    if _non_calibration_holds(asset_name):
         return False
     return not _has_other_governance_hold(asset_name)
+
+
+def _release_calibration_hold(asset_name: str, cal_doc, *, keep_oos: bool) -> None:
+    """Recal Pass gỡ khoá của CHUỖI hiệu chuẩn (BR-00-59) + ghi audit (trong asset_hold).
+
+    ``keep_oos=True`` (nhánh C): trước khi gỡ, "nhận" mọi governance hold còn mở thành
+    khoá có cấu trúc — thiết bị vẫn Ngừng hoạt động thì luôn phải còn ≥1 khoá ghi rõ lý
+    do, và khi phiếu đó đóng thì đường trở lại hoạt động gỡ đúng khoá của nó.
+    """
+    from assetcore.services import asset_hold  # noqa: PLC0415
+    if keep_oos:
+        for dt, name in _open_governance_sources(asset_name):
+            asset_hold.place_hold(asset_name, dt, name,
+                                  reason="Còn mở khi hiệu chuẩn lại đạt")
+    asset_hold.release_holds(
+        asset_name, _DT_CAL, actor=frappe.session.user,
+        note=f"Hiệu chuẩn lại đạt — {cal_doc.name}",
+    )
 
 
 # ─── Submit handlers (gọi từ Controller on_submit) ────────────────────────────
@@ -750,11 +763,15 @@ def handle_calibration_pass(cal_doc) -> None:
         # Nhánh B — restore CÓ ĐIỀU KIỆN. _transition_asset OoS→Active là transition
         # hợp lệ (state machine) → không raise; idempotent prev==to no-op (imm00:105).
         if _can_restore_from_oos(cal_doc.asset, cal_doc):
+            _release_calibration_hold(cal_doc.asset, cal_doc, keep_oos=False)
             _transition_asset(
                 cal_doc.asset, AssetStatus.ACTIVE, cal_doc.name,
                 reason=f"Recalibration Pass — hold hiệu chuẩn giải toả, "
                        f"không hold khác — {cal_doc.name}")
-        # else: nhánh C — đã ghi hold-note vào ALE trên; GIỮ OoS (no transition).
+        else:
+            # Nhánh C — đã ghi hold-note vào ALE trên; GIỮ OoS (no transition) nhưng
+            # vẫn gỡ khoá hiệu chuẩn: nguồn hiệu chuẩn đã xử lý xong (BR-00-59).
+            _release_calibration_hold(cal_doc.asset, cal_doc, keep_oos=True)
     # else: terminal (Decommissioned)/khác → KHÔNG ép Active (no-raise, AC-11-18).
 
 

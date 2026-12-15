@@ -511,6 +511,21 @@ today = nowdate()
 
 ---
 
+
+### 5.2b. Ngày đưa vào sử dụng của AC Asset = ngày nghiệm thu trên biên bản (BR-04-11b, S1 Đợt 0)
+
+**Lỗi:** `create_ac_asset` (mint AC Asset khi phiếu vào Clinical Release) gán `in_service_date`,
+`commissioning_date`, `depreciation_start_date` = `nowdate()` — ngày hệ thống chạy lệnh mint, không phải ngày ghi
+trên biên bản. Phiếu nhập lùi ngày ⇒ mọi hạn neo vào ngày nghiệm thu (PM, hiệu chuẩn, kiểm định, khấu hao — Q2 tài
+liệu COO) bị lệch.
+
+**Sửa:** `in_service = getdate(doc.commissioning_date or nowdate())` và dùng cho cả 3 field. `commissioning_date`
+của phiếu đã được `_stamp_commissioning_date` (§5.2) ghi TRƯỚC khi mint ở cả 3 write-path, nên giá trị luôn có;
+fallback hôm nay chỉ cho phiếu cũ chưa stamp. Fallback ghi trạng thái khi `apply_workflow("Commission")` lỗi ghi
+cả `lifecycle_status` lẫn `status` rollup (T17, docs/imm-00/04 §II.1.5a).
+
+**Test:** `tests/imm04/test_imm04_in_service_date.py` — biên bản lùi 45 ngày ⇒ 3 field = ngày biên bản; phiếu chưa
+stamp ⇒ hôm nay; `next_pm_date` = ngày nghiệm thu + chu kỳ.
 ### 5.3. Baseline verdict — chặn Pass-giả + UPSERT-by-parameter (BR-04-04 · silent-completion lens)
 
 > ⚠️ **SUPERSEDED một phần bởi §5.5 (2026-07-24).** Vế **`BR-04-04c`** dưới đây ("bất kỳ `test_result=='Fail'` → raise `VALIDATION`, KHÔNG set Pass") là **lỗi thiết kế gốc** — nó chặn persist ⇒ phép đo KHÔNG ĐẠT không lưu được và phiếu không vào nổi `Re Inspection`. Thay bằng **BR-04-04e** ở §5.5 (verdict dẫn xuất `Pass|Fail`, luôn persist). Các vế **a / b / d GIỮ NGUYÊN** và vẫn là spec chuẩn.

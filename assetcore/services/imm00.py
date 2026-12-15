@@ -20,6 +20,7 @@ from assetcore.services.shared import AssetStatus
 from assetcore.services.shared import ServiceError, ErrorCode
 from assetcore.services.shared import rbac
 from assetcore.services.shared.truncation import truncation_meta
+from assetcore.services.shared.state import rollup_status
 
 
 _DOCTYPE_ASSET = "AC Asset"
@@ -1590,11 +1591,30 @@ def transition_asset_status(
     reason: str = "",
     root_doctype: str | None = None,
     root_record: str | None = None,
-) -> None:
+) -> str:
     """Chuyển lifecycle_status của AC Asset theo state machine (BR-00-02).
 
     Ghi lifecycle event + audit trail + mở/đóng downtime log tự động.
     Raises InvalidAssetTransition nếu transition không hợp lệ.
+
+    Returns: lifecycle_status THỰC SỰ sau lời gọi (có thể khác ``to_status`` — xem
+    BR-00-59 bên dưới).
+
+    T17 (ADR-CORE-01): ``status`` là rollup chỉ đọc của ``lifecycle_status`` ⇒ ghi cả hai
+    trong CÙNG một lệnh để không bao giờ lệch.
+
+    BR-00-59 — khoá ngừng hoạt động nhiều nguồn (``services/asset_hold.py``):
+      * Vào ``Out of Service`` ⇒ đặt 1 khoá cho nguồn gọi (``root_doctype/root_record``,
+        thiếu thì là khoá thủ công trên chính tài sản). Đang OoS mà nguồn KHÁC khoá thêm
+        ⇒ vẫn ghi khoá (trước đây return sớm ⇒ nguồn thứ hai bị mất).
+      * Về ``Active`` ⇒ gỡ khoá của chính nguồn gọi + đối soát khoá của nguồn vận hành đã
+        đóng. Còn khoá ⇒ KHÔNG về Active:
+          - lời gọi thủ công (không có ``root_doctype``) ⇒ raise InvalidAssetTransition
+            liệt kê khoá còn lại (người dùng thấy rõ vì sao);
+          - lời gọi từ nghiệp vụ (WO/sự cố/hiệu chuẩn) ⇒ KHÔNG raise (không làm vỡ
+            on_submit của phiếu nguồn): đang OoS thì giữ nguyên + ghi audit; đang ở trạng
+            thái khác (vd Under Repair) thì chuyển về ``Out of Service``.
+      * Vào ``Decommissioned`` ⇒ gỡ mọi khoá (thiết bị rời vận hành).
 
     PERM-FREE — CỐ Ý (ADR-IMM00-LIFECYCLE-AUTHZ / CR-WF-00-TRANSITION-AUTHZ):
     service này KHÔNG gọi ``rbac.require``/``assert_vendor_can_access``. Authorization
@@ -1607,9 +1627,44 @@ def transition_asset_status(
     (3-tier: gate ở API, business logic ở service). Mọi lời gọi TỪ HTTP phải đi
     qua endpoint đã gate.
     """
+    from assetcore.services import asset_hold  # noqa: PLC0415 — tránh vòng import lúc boot
+
+    actor = actor or frappe.session.user
     prev_status = frappe.db.get_value(_DOCTYPE_ASSET, asset_name, "lifecycle_status") or ""
+    hold_source = (root_doctype or _DOCTYPE_ASSET, root_record or asset_name)
+
+    # BR-00-59: mỗi lần vào OoS là một nguồn khoá — kể cả khi thiết bị ĐANG OoS.
+    if to_status == _STATUS_OUT_OF_SERVICE and prev_status in ("", _STATUS_OUT_OF_SERVICE):
+        asset_hold.place_hold(asset_name, *hold_source, reason=reason, actor=actor)
+
     if prev_status == to_status:
-        return
+        return prev_status
+
+    held_back = False  # True ⇒ rơi về OoS vì còn khoá, KHÔNG phải nguồn mới khoá
+    if (to_status == _STATUS_ACTIVE and prev_status
+            and to_status in _VALID_ASSET_TRANSITIONS.get(prev_status, set())):
+        # Chỉ xét khoá khi bản thân bước chuyển hợp lệ — bước sai bị guard state
+        # machine bên dưới chặn TRƯỚC khi có bất kỳ khoá nào bị gỡ.
+        blocked = _remaining_holds_for_activation(
+            asset_name, hold_source, actor=actor, manual=not root_doctype,
+        )
+        if blocked:
+            note = _("Còn khoá ngừng hoạt động: {0}").format(blocked)
+            if prev_status == _STATUS_OUT_OF_SERVICE:
+                log_audit_event(
+                    asset=asset_name, event_type="State Change", actor=actor,
+                    ref_doctype=root_doctype or _DOCTYPE_ASSET,
+                    ref_name=root_record or asset_name,
+                    change_summary=(
+                        f"Giữ {_STATUS_OUT_OF_SERVICE} — yêu cầu trở lại hoạt động bị từ chối. "
+                        f"{note}. {reason}"
+                    ).strip(),
+                    from_status=prev_status, to_status=prev_status,
+                )
+                return prev_status
+            to_status = _STATUS_OUT_OF_SERVICE
+            held_back = True
+            reason = f"{reason} — {note}".strip(" —")
 
     # State machine guard — chỉ cho phép transition đã định nghĩa.
     # Nếu prev_status rỗng (asset mới insert), không validate (asset chưa đi vào lifecycle).
@@ -1644,7 +1699,17 @@ def transition_asset_status(
         from assetcore.services.imm14 import assert_decommission_gate
         assert_decommission_gate(asset_name, root_record=root_record)
 
-    frappe.db.set_value(_DOCTYPE_ASSET, asset_name, "lifecycle_status", to_status)
+    # Vào OoS từ trạng thái đang hoạt động ⇒ đặt khoá (nhánh "đã OoS" xử lý ở đầu hàm).
+    # Rơi về OoS do còn khoá (nhánh trên) thì KHÔNG đặt khoá mới cho nguồn gọi: nguồn
+    # gọi đã xong việc, thứ giữ thiết bị là các khoá còn lại.
+    if to_status == _STATUS_OUT_OF_SERVICE and not held_back:
+        asset_hold.place_hold(asset_name, *hold_source, reason=reason, actor=actor)
+
+    # T17: status = rollup(lifecycle_status) — ghi cùng lệnh, không bao giờ lệch.
+    frappe.db.set_value(_DOCTYPE_ASSET, asset_name, {
+        "lifecycle_status": to_status,
+        "status": rollup_status(_DOCTYPE_ASSET, to_status),
+    })
 
     create_lifecycle_event(
         asset=asset_name,
@@ -1673,6 +1738,9 @@ def transition_asset_status(
     )
 
     if to_status == _STATUS_DECOMMISSIONED:
+        asset_hold.release_all_holds(
+            asset_name, actor=actor, note=_("Thiết bị đã thanh lý"),
+        )
         _suspend_all_schedules(asset_name)
         cancelled = _cancel_pending_depreciation(asset_name)
         if cancelled >= 1:
@@ -1691,6 +1759,37 @@ def transition_asset_status(
     # (prev == to → return) chặn Active→Active no-op ⇒ không dời kép.
     elif to_status == _STATUS_ACTIVE and prev_status == _STATUS_OUT_OF_SERVICE:
         _reschedule_pending_depreciation_on_restore(asset_name, actor=actor)
+
+    return to_status
+
+
+def _remaining_holds_for_activation(
+    asset_name: str, source: tuple[str, str], *, actor: str, manual: bool,
+) -> str:
+    """BR-00-59 — mô tả các khoá CÒN giữ thiết bị ("" = được trở lại hoạt động).
+
+    Thứ tự: KIỂM TRA trước (chỉ đọc), GHI sau. Lời gọi thủ công còn khoá ⇒ raise mà
+    không gỡ gì — tránh gỡ dở dang rồi được commit ở cuối request HTTP.
+    Không còn khoá chặn ⇒ gỡ khoá của nguồn gọi + đối soát nguồn vận hành đã đóng.
+    """
+    from assetcore.services import asset_hold  # noqa: PLC0415
+
+    blocking = asset_hold.blocking_holds(asset_name, except_source=source)
+    if blocking:
+        text = asset_hold.format_reason(blocking).replace("\n", "; ")
+        if manual:
+            raise InvalidAssetTransition(
+                f"Không thể đưa '{asset_name}' trở lại hoạt động: còn khoá ngừng hoạt "
+                f"động chưa gỡ — {text}. Cần xử lý xong các nguồn khoá trước (BR-00-59)."
+            )
+    asset_hold.release_holds(
+        asset_name, source[0], source[1], actor=actor,
+        note=_("Gỡ khoá thủ công") if manual else _("Nguồn khoá đã xử lý xong"),
+    )
+    asset_hold.reconcile_holds(asset_name, actor=actor)
+    if blocking:
+        return asset_hold.format_reason(blocking).replace("\n", "; ")
+    return ""
 
 
 def _sync_downtime_log(*, asset: str, prev: str, nxt: str,

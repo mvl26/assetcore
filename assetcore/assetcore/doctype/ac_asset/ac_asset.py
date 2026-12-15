@@ -164,11 +164,22 @@ class ACAsset(Document):
         self._validate_unique_asset_code()
         self._validate_unique_manufacturer_sn()
         self._validate_lifecycle_status_guard()
+        self._sync_status_rollup()
         self._validate_purchase_amount()
         self._validate_dates()
         self._validate_insurance_dates()
         self._compute_next_pm_date()
         self._compute_next_calibration_date()
+
+    def _sync_status_rollup(self) -> None:
+        """T17 (ADR-CORE-01): ``status`` là rollup CHỈ ĐỌC của ``lifecycle_status``.
+
+        Workflow "AC Asset Lifecycle" ghi ``lifecycle_status`` (SSoT); ``status`` (enum
+        registry cũ) luôn được tính lại tại đây ⇒ mọi giá trị gán tay đều bị ghi đè.
+        Đường ghi thẳng DB (``imm00.transition_asset_status``) tự ghi cả hai field.
+        """
+        from assetcore.services.shared.state import rollup_status
+        self.status = rollup_status(_DOCTYPE, self.lifecycle_status or "Draft")
 
     def _validate_purchase_amount(self) -> None:
         """VR-00-06 (L-02): nguyên giá mua (gross_purchase_amount) không được âm.
@@ -193,6 +204,17 @@ class ACAsset(Document):
         prev = self.flags.get("ac_asset_prev_status") or ""
         cur = self.lifecycle_status
         actor = frappe.session.user
+        from assetcore.services import asset_hold
+        if cur == "Out of Service":
+            # BR-00-59: khoá do bấm nút trên Desk = khoá thủ công trên chính tài sản.
+            asset_hold.place_hold(self.name, _DOCTYPE, self.name,
+                                  reason="Workflow action", actor=actor)
+        elif cur == "Active":
+            asset_hold.release_holds(self.name, _DOCTYPE, self.name, actor=actor,
+                                     note="Workflow action")
+            asset_hold.reconcile_holds(self.name, actor=actor)
+        elif cur == "Decommissioned":
+            asset_hold.release_all_holds(self.name, actor=actor, note="Workflow action")
         create_lifecycle_event(
             asset=self.name, event_type=_lifecycle_event_for(cur, prev),
             actor=actor, from_status=prev, to_status=cur,
@@ -276,6 +298,7 @@ class ACAsset(Document):
                     f"Workflow transition không hợp lệ: {db_status} → {self.lifecycle_status}. "
                     f"Cho phép: {allowed_str}"
                 )
+            self._validate_no_open_service_hold()
             self.flags.ac_asset_workflow_transition = True
             self.flags.ac_asset_prev_status = db_status
             return
@@ -283,6 +306,22 @@ class ACAsset(Document):
             _("lifecycle_status chỉ được thay đổi qua chức năng Chuyển Trạng Thái (BR-00-02). "
               "Trạng thái hiện tại: {0}.").format(db_status)
         )
+
+    def _validate_no_open_service_hold(self) -> None:
+        """BR-00-59: nút workflow trên Desk không được đưa thiết bị về Active khi còn khoá.
+
+        Khoá thủ công (nguồn = chính tài sản) do người bấm nút gỡ được; khoá của nguồn
+        khác (sự cố, hiệu chuẩn, …) phải được xử lý tại nguồn.
+        """
+        if self.lifecycle_status != "Active":
+            return
+        from assetcore.services import asset_hold
+        blocking = asset_hold.blocking_holds(self.name, except_source=(_DOCTYPE, self.name))
+        if blocking:
+            frappe.throw(_(
+                "Không thể đưa thiết bị trở lại hoạt động: còn khoá ngừng hoạt động chưa "
+                "gỡ — {0} (BR-00-59)."
+            ).format(asset_hold.format_reason(blocking).replace("\n", "; ")))
 
     def _validate_dates(self) -> None:
         """VR-00-04/05: purchase_date không được ở tương lai; warranty phải sau purchase."""

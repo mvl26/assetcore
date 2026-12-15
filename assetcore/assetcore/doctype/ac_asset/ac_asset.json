@@ -54,6 +54,7 @@
   "byt_reg_expiry",
   "section_lifecycle",
   "lifecycle_status",
+  "out_of_service_reason",
   "commissioning_date",
   "column_break_lifecycle",
   "commissioning_ref",
@@ -365,6 +366,15 @@
    "read_only": 1,
    "reqd": 1,
    "search_index": 1
+  },
+  {
+   "fieldname": "out_of_service_reason",
+   "fieldtype": "Small Text",
+   "label": "Lý do ngừng hoạt động",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Tổng hợp các khoá ngừng hoạt động đang hiệu lực (AC Asset Service Hold, BR-00-40). Chỉ hệ thống ghi.",
+   "depends_on": "eval:doc.out_of_service_reason"
   },
   {
    "fieldname": "commissioning_date",

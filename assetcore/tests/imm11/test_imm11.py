@@ -79,6 +79,7 @@ def _purge_asset_with_deps(asset_name: str) -> None:
         ("IMM Audit Trail",       "asset"),
         ("Asset Lifecycle Event", "asset"),
         ("AC Asset Downtime Log", "asset"),
+        ("AC Asset Service Hold", "asset"),
         ("Asset Document",        "asset_ref"),
     ):
         if not frappe.db.table_exists(dt):
@@ -1834,6 +1835,62 @@ class TestCalibrationRestoreGuard(FrappeTestCase):
         self.assertEqual(
             offending, [],
             "AC-6: ép Active-từ-OoS phải nằm sau _can_restore_from_oos (0 bypass)")
+
+    # ── TC-CAL-RESTORE-09 (BR-00-59): hai nguồn khoá — cal Pass chỉ gỡ khoá của nó ──
+    def _incident_oos(self, asset_name: str) -> str:
+        from assetcore.services.imm00 import transition_asset_status
+        ir = frappe.get_doc({
+            "doctype": "Incident Report", "asset": asset_name,
+            "reported_by": "Administrator", "reported_at": frappe.utils.now(),
+            "incident_type": "Malfunction", "severity": "High",
+            "status": "Open", "description": "hold multi-source",
+        }).insert(ignore_permissions=True)
+        transition_asset_status(
+            asset_name=asset_name, to_status="Out of Service",
+            root_doctype="Incident Report", root_record=ir.name, reason="incident hold")
+        frappe.db.commit()
+        return ir.name
+
+    def test_cal_restore_09_pass_releases_only_calibration_hold(self):
+        from assetcore.services import asset_hold
+        from assetcore.services.imm00 import transition_asset_status
+        a = self._new_asset("-restore09")
+        self._set_oos_via_calibration(a.name)   # khoá 1: hiệu chuẩn
+        ir = self._incident_oos(a.name)          # khoá 2: sự cố (đang OoS vẫn ghi)
+        self.assertEqual(
+            sorted(h["source_doctype"] for h in asset_hold.active_holds(a.name)),
+            ["IMM Asset Calibration", "Incident Report"])
+
+        _make_recal_pass_doc(a.name)
+
+        self.assertEqual(
+            frappe.db.get_value("AC Asset", a.name, "lifecycle_status"), "Out of Service",
+            "còn khoá sự cố ⇒ recal Pass KHÔNG đưa về Active")
+        self.assertEqual(
+            [h["source_doctype"] for h in asset_hold.active_holds(a.name)],
+            ["Incident Report"], "recal Pass gỡ khoá hiệu chuẩn, giữ khoá sự cố")
+
+        # Sự cố xử lý xong (nguồn cuối) ⇒ trở lại hoạt động.
+        transition_asset_status(a.name, "Active", root_doctype="Incident Report",
+                                root_record=ir, reason="sự cố đóng")
+        self.assertEqual(
+            frappe.db.get_value("AC Asset", a.name, "lifecycle_status"), "Active")
+
+    # ── TC-CAL-RESTORE-10 (BR-00-59): sự cố đóng KHÔNG mở khoá hiệu chuẩn hỏng ──
+    def test_cal_restore_10_incident_close_keeps_calibration_hold(self):
+        from assetcore.services.imm00 import transition_asset_status
+        a = self._new_asset("-restore10")
+        ir = self._incident_oos(a.name)
+        self._set_oos_via_calibration(a.name)   # cal hỏng khi đang OoS do sự cố
+
+        final = transition_asset_status(a.name, "Active", root_doctype="Incident Report",
+                                        root_record=ir, reason="sự cố đóng")
+        self.assertEqual(final, "Out of Service")
+        self.assertEqual(
+            frappe.db.get_value("AC Asset", a.name, "lifecycle_status"), "Out of Service",
+            "hiệu chuẩn hỏng chưa gỡ ⇒ thiết bị KHÔNG được trở lại hoạt động")
+        reason = frappe.db.get_value("AC Asset", a.name, "out_of_service_reason") or ""
+        self.assertIn("Hiệu chuẩn", reason)
 
 
 # ─── BR-11-08b: FAIL hiệu chuẩn ⇒ active Schedule due-now ─────────────────────
