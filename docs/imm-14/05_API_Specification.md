@@ -434,3 +434,11 @@ Quy ước `action` (khớp tên action trong Workflow, FE không tự dịch): 
 | `MSG.IMM14_RADIATION_CLEARANCE_REQUESTED` | Hồ sơ vào Radiation Clearance | Radiation Safety Officer |
 | `MSG.IMM14_WRITEOFF_REQUESTED` | Hồ sơ vào Executed | Asset Accountant |
 | `MSG.IMM14_MONTHLY_CANDIDATES` | Ngày 1 hằng tháng, có ≥ 1 gợi ý | Disposal Manager |
+
+### P1-E4.4 Trạng thái cài đặt (15/12/2026)
+
+- 9 endpoint mới đã cài trong `api/imm14.py`: GET `preview_disposal_rules`, `list_disposal_candidates`, `get_dossier_print`, `get_disposal_proceeds_register`, `get_disposal_deadline_widget`; POST `update_decommission`, `transition_decommission`, `bulk_transition_decommissions`, `cancel_decommission`. OAS baseline 548 → 557.
+- `approve_decommission(name, values="")` giữ một bản phát hành: chạy action dẫn tới Decided/Approved; ngoài bước đó trả `IMM14_INVALID_ACTION` (409).
+- `get_decommission` trả thêm `allowed_actions[] {action, label, to_state, required_fields, blocked_reason}`, `field_meta {fieldname: {label, fieldtype, options}}` (FE dựng hộp thoại từ đây), `deadlines`, `asset_holds`, `can_cancel`, `can_edit`.
+- Capability: endpoint cũ giữ `decommission.read/create/approve` (One-Version); endpoint mới dùng `disposal.write/submit` (+ `decommission.read` cho đọc). Cả hai họ cùng ánh xạ DocPerm `Asset Decommission`.
+- `get_dossier_print` trả `{template, html, count}` — HTML, chưa PDF.

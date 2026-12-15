@@ -509,3 +509,25 @@ Messages mới trong `utils/messages.py` (mỗi câu nêu văn bản, điều kh
 | Completed | do `transition_asset_status` ghi | `decommissioned` |
 | Cancel / Withdrawn | `State Change` + lý do + trạng thái tài sản trước/sau | — |
 | Sửa trường allow_on_submit (tiền thu, file) | `Field Change` (track_changes) | — |
+
+### P1-E4.6 Trạng thái cài đặt (nhánh `feat/p1-e4-disposal`, 15/12/2026)
+
+| Hạng mục | File | Ghi chú |
+|---|---|---|
+| Service workflow | `services/imm14_disposal.py` (tách file vì `imm14.py` > 800 dòng nếu gộp) | `assert_can_enter` = SSoT luật vào từng trạng thái; `imm14.py` giữ cổng BR-14-28, tạo hồ sơ, danh sách, chi tiết |
+| Workflow | `assetcore/workflow/imm_14_decommission_workflow.json` + `fixtures/workflow.json` | Tên thật `IMM-14 Asset Decommission Workflow`; 15 state, 51 transition (gồm hàng QTV) |
+| DocType con | `IMM Disposal Authority Rule`, `IMM Disposal Recovered Part` | Bảng phân cấp nằm trong `IMM Hospital Profile` (`disposal_authority_rules`) |
+| Patch | `patches/v3_3/001_e4_decommission_workflow.py` | Map `disposal_method` cũ → `disposal_type`; Approved + tài sản Decommissioned → Completed |
+| Quyền | `rbac.py`: miền `Disposal` ra khỏi PLANNED | +6 cap `disposal.*` ⇒ `CAP_SET_VERSION` v117 → v123 |
+| Scheduler | `hooks.py` | daily `notify_disposal_deadlines`, monthly `suggest_disposal_candidates` |
+
+**Lệch so với thiết kế (cần quyết định sau):**
+
+1. `Rejected` có `doc_status = 1` (thiết kế ghi 0/1). Từ Committee Review → Rejected vì thế sẽ submit hồ sơ; ảnh hưởng: hồ sơ bị bác không sửa lại được (đúng ý nghiệp vụ: phải lập hồ sơ mới).
+2. `contract_ref` là `Data`, chưa phải Dynamic Link sang hợp đồng mua bán.
+3. Mẫu 01/TSC-XLTS, 02/TSC-BBGN, báo cáo ngừng sử dụng trả **HTML** để in từ trình duyệt, chưa xuất PDF.
+4. Chưa sinh phiếu nhập kho vật tư thu hồi (BR-14-16) và bút toán ghi giảm (BR-14-34): chưa có adapter kho/kế toán; `stock_entry_ref` để trống.
+5. Chưa có `permission_query_conditions` theo khoa cho `Asset Decommission` (Disposal User khoa A vẫn thấy hồ sơ khoa B nếu có DocPerm read).
+6. Hook đi qua controller `asset_decommission.py` (delegate 100% sang service), không khai `doc_events`.
+7. Kiểm tra hành động thu hồi mở (E8) chạy phòng thủ: DocType E8 chưa có trên nhánh ⇒ bỏ qua.
+8. Bước Asset Accountant (Ghi giảm) và RSO (Xác nhận an toàn bức xạ) là gate duy nhất có chủ đích (tách nhiệm) — ghi ngoại lệ trong `test_workflow_role_profile_coverage.SOLE_GATE_BY_DESIGN`.
