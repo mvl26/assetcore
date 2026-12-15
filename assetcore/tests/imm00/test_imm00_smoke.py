@@ -120,7 +120,7 @@ class TestS04_DeviceModelClassMappingRisk(FrappeTestCase):
             "doctype": "IMM Device Model",
             "model_name": f"_TestSmoke Mindray DC-70 {_UID}",
             "manufacturer": "Mindray (smoke)",
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "asset_category": self._cat.name,
             "is_radiation_device": 0,
         }).insert(ignore_permissions=True)
@@ -151,7 +151,7 @@ class TestS05_DeviceModelFetchPayload(FrappeTestCase):
             "doctype": "IMM Device Model",
             "model_name": f"_TestSmoke Dräger Evita V500 {_UID}",
             "manufacturer": "Dräger (smoke)",
-            "medical_device_class": "Class III",
+            "byt_device_class": "C", "classification_basis": "_test", "classification_doc": "/files/_test_ket_qua_phan_loai.pdf",
             "asset_category": cls._cat.name,
             "is_pm_required": 1,
             "pm_interval_days": 180,
@@ -168,7 +168,7 @@ class TestS05_DeviceModelFetchPayload(FrappeTestCase):
         self.assertTrue(resp.get("success"), f"Endpoint failed: {resp}")
         data = resp["data"]
         # Critical fields the FE copies into the Asset form.
-        self.assertEqual(data["medical_device_class"], "Class III")
+        self.assertEqual(data["byt_device_class"], "C")
         self.assertIn(data["risk_classification"], {"High", "Critical"})
         self.assertEqual(data["pm_interval_days"], 180)
 
@@ -211,7 +211,7 @@ class TestAssetLifecycleSmoke(FrappeTestCase):
             "asset_name": f"_TestSmoke EPIQ7 {tag}-{_UID}",
             "asset_category": self._cat.name,
             "manufacturer_sn": f"_TestSmokeSN-{tag}-{_UID}",
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "risk_classification": "High",
             "purchase_date": "2024-03-15",
             "gross_purchase_amount": 950_000_000,
@@ -304,7 +304,7 @@ class TestCAPASmoke(FrappeTestCase):
             "asset_name": f"_TestSmoke Mindray T9 CAPA-{_UID}",
             "asset_category": cls._cat.name,
             "manufacturer_sn": f"_TestSmokeSN-CAPA-{_UID}",
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "risk_classification": "High",
             "purchase_date": "2024-01-15",
             "gross_purchase_amount": 300_000_000,
@@ -410,7 +410,7 @@ class TestS10_CriticalIncidentNotBlocked(FrappeTestCase):
             "asset_name": f"_TestSmoke Canon CXDI S10-{_UID}",
             "asset_category": cls._cat.name,
             "manufacturer_sn": f"_TestSmokeSN-S10-{_UID}",
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "risk_classification": "High",
             "purchase_date": "2023-05-12",
             "gross_purchase_amount": 980_000_000,
@@ -498,7 +498,7 @@ class TestS13_TechnicianScopeFilter(FrappeTestCase):
             "asset_name": f"_TestSmoke Asset S13-{_UID}",
             "asset_category": cls._cat.name,
             "manufacturer_sn": f"_TestSmokeSN-S13-{_UID}",
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "risk_classification": "Medium",
             "purchase_date": "2024-02-10",
             "gross_purchase_amount": 250_000_000,

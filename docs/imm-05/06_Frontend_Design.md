@@ -636,7 +636,7 @@ Print trigger: nút [In] ở header. Dùng `@media print` CSS — ẩn filter, s
 
 ## §P1-E1 — Frontend: phân loại A/B/C/D (NT-05) · bổ sung 14/12/2026
 
-> BR ở [`02_Analysis_Design.md` §P1-E1](./02_Analysis_Design.md). Trạng thái: **thiết kế, chưa code**. Màn hình thiết bị và model thuộc nhóm route `/assets`, `/device-models` (IMM-00/05).
+> BR ở [`02_Analysis_Design.md` §P1-E1](./02_Analysis_Design.md). Trạng thái: **LIVE 15/12/2026** (nhánh `claude/p1-e1-classification-em-ca5339`) — xem §P1-E1.4. Màn hình thiết bị và model thuộc nhóm route `/assets`, `/device-models` (IMM-00/05).
 
 ### §P1-E1.1 Màn hình chạm tới
 
@@ -665,3 +665,12 @@ Mức rủi ro theo NĐ 98/2021 Đ4 `[UNVERIFIED — BA đối chiếu nguyên v
 ### §P1-E1.3 Guard
 
 Thêm guard test FE: không file `.vue` nào trong `views/` render chuỗi `Class I` / `Class II` / `Class III` ngoài khối "Phân loại quốc tế (tham khảo)" (BR-05-31).
+
+### §P1-E1.4 Hiện trạng LIVE (15/12/2026)
+
+- Nhãn SSoT: `constants/labels.ts` — `BYT_DEVICE_CLASS_LABEL` (khớp nguyên văn `utils/import_helpers.py`), `BYT_DEVICE_CLASS_OPTIONS`, `BYT_DEVICE_CLASS_COLOR`, `bytDeviceClassLabel()` (rỗng ⇒ "Chưa phân loại"), `bytClassNeedsDoc()`.
+- `DeviceModelFormView.vue`: ô bắt buộc "Loại TTBYT (NĐ98)" không mặc định, "Mức rủi ro (suy ra)" chỉ đọc, "Căn cứ phân loại", tải "Kết quả phân loại" (bắt buộc C/D), số lưu hành + hạn, IVD, lưu dữ liệu người bệnh, chu kỳ bảo trì NSX; "Phân loại quốc tế (tham khảo)" tách riêng.
+- `DeviceModelListView.vue`: cột + bộ lọc "Loại TTBYT". `AssetCreateView`/`AssetEditView`: nhãn chỉ đọc lấy từ model. `AssetDetailView`: dòng "Loại TTBYT (NĐ98)" + "Điểm EM".
+- Nghiệm thu: `CommissioningCreateView` lấy `risk_class` từ model; `CommissioningForm` hiển thị chỉ đọc, bỏ lựa chọn `Radiation`; `stores/imm04.ts::isHighRisk` = C/D hoặc cờ bức xạ.
+- Guard TC-IMM05-E1-10: `frontend/src/guards/bytDeviceClassLabels.guard.test.ts` (không SFC nào còn `medical_device_class` hay nhãn "Loại I/II/III — Rủi ro").
+- **Chưa làm**: báo cáo FE "Danh mục thiết bị theo loại A/B/C/D" (BE đã có `get_device_class_register`); lọc theo loại trên `AssetListView`.

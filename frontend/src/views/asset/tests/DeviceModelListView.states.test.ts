@@ -27,8 +27,8 @@ import DeviceModelListView from '@/views/asset/DeviceModelListView.vue'
 import ListFilterBar from '@/components/common/ListFilterBar.vue'
 
 const ROWS = [
-  { name: 'DM-0001', model_name: 'Ventilator V60', manufacturer: 'Philips', medical_device_class: 'Class II', gmdn_code: '12345' },
-  { name: 'DM-0002', model_name: 'Monitor MX450', manufacturer: 'Philips', medical_device_class: 'Class I', gmdn_code: '67890' },
+  { name: 'DM-0001', model_name: 'Ventilator V60', manufacturer: 'Philips', byt_device_class: 'B', gmdn_code: '12345' },
+  { name: 'DM-0002', model_name: 'Monitor MX450', manufacturer: 'Philips', byt_device_class: 'A', gmdn_code: '67890' },
 ]
 
 const stubs = { PageHeader: true, FilterToggleButton: true, ImportWizardModal: true }

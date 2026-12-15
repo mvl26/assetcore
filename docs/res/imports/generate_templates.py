@@ -386,11 +386,18 @@ def make_imm00():
         {"name": "asset_category", "label": "Danh mục tài sản", "required": True, "width": 28,
          "desc": f"Tên danh mục, khớp sheet 'Danh mục tài sản'. {NAME_NOT_CODE}",
          "example": "Máy chẩn đoán hình ảnh"},
-        {"name": "medical_device_class", "label": "Phân loại thiết bị", "required": True, "width": 22,
-         "desc": "Loại I — Rủi ro thấp / Loại II — Rủi ro trung bình / "
-                 "Loại III — Rủi ro cao (theo QCVN/WHO).",
-         "example": "Loại II — Rủi ro trung bình",
-         "dv": '"Loại I — Rủi ro thấp,Loại II — Rủi ro trung bình,Loại III — Rủi ro cao"'},
+        {"name": "byt_device_class", "label": "Loại TTBYT (NĐ98)", "required": True, "width": 30,
+         "desc": "Loại A/B/C/D theo NĐ 98/2021/NĐ-CP Đ4–Đ7 — lấy từ kết quả phân loại "
+                 "trong hồ sơ số lưu hành. KHÔNG quy đổi từ Class I–III.",
+         "example": "Loại C — Rủi ro trung bình cao",
+         "dv": '"Loại A — Rủi ro thấp,Loại B — Rủi ro trung bình thấp,'
+               'Loại C — Rủi ro trung bình cao,Loại D — Rủi ro cao"'},
+        {"name": "classification_basis", "label": "Căn cứ phân loại", "required": True, "width": 36,
+         "desc": "Quy tắc phân loại áp dụng / số văn bản kết quả phân loại.",
+         "example": "Quy tắc 10 — thiết bị chẩn đoán hình ảnh"},
+        {"name": "classification_doc", "label": "Tệp kết quả phân loại", "required": False, "width": 30,
+         "desc": "Đường dẫn tệp đã tải lên (/files/...). BẮT BUỘC với loại C, D.",
+         "example": "/files/ket_qua_phan_loai_logiq_e10.pdf"},
         {"name": "model_version", "label": "Phiên bản", "required": False, "width": 16,
          "desc": "Số phiên bản / generation. VD: Rev.3, Gen2.", "example": "S8"},
         {"name": "country_of_origin", "label": "Xuất xứ", "required": False, "width": 16,

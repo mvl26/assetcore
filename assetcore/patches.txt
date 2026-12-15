@@ -49,3 +49,5 @@ assetcore.patches.v3_2.011_backfill_workflow_state
 assetcore.patches.v3_2.012_ac_asset_status_rollup
 # ── BR-00-59 ── Khoá ngừng hoạt động nhiều nguồn: dựng khoá cho thiết bị đang OoS
 assetcore.patches.v3_2.013_backfill_asset_service_hold
+# ── P1-E1 ── phân loại TBYT A–D (NĐ98): xoá risk_class Radiation/Class I–III đã suy, đếm model thiếu loại
+assetcore.patches.v3_3.001_e1_byt_device_class

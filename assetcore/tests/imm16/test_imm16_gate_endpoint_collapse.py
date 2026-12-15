@@ -53,7 +53,7 @@ def _insert_asset(cat_name: str, suffix: str):
             "asset_name": f"_TestGateCollapse Asset {_UID}-{suffix}",
             "asset_category": cat_name,
             "manufacturer_sn": f"_TestGateCollapse-SN-{_UID}-{suffix}",
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "risk_classification": "High",
             "purchase_date": "2023-05-12",
             "gross_purchase_amount": 100_000_000,

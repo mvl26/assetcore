@@ -353,7 +353,7 @@ class TestSearchSparePartsRoleGate(FrappeTestCase):
             "model_name": f"_Test Model GATE {_SPARE_TOKEN}",
             "manufacturer": "_TestMfr GATE",
             "asset_category": cls.cat,
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "spare_parts_list": [{
                 "part_name": f"_Test Part {_SPARE_TOKEN}",
                 "manufacturer_part_no": f"MPN-{_SPARE_TOKEN}",

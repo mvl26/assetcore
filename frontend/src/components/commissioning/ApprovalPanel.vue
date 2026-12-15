@@ -91,7 +91,7 @@ function formatDt(s: string): string {
 
 const showQaOfficer = computed(() =>
   props.doc.is_radiation_device === 1 ||
-  ['C', 'D', 'Radiation'].includes(props.doc.risk_class ?? '')
+  ['C', 'D'].includes(props.doc.risk_class ?? '')
 )
 
 // ─── Gate helper ─────────────────────────────────────────────────────────────

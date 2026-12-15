@@ -751,7 +751,7 @@ class TestWorkflowAdminE2EApprove(FrappeTestCase):
             "model_name": f"_WFE2E Model {_RUN}",
             "manufacturer": "_WFE2E MFG",
             "asset_category": cls.category,
-            "medical_device_class": "Class I",
+            "byt_device_class": "A", "classification_basis": "_test",
             "is_pm_required": 0,
             "is_calibration_required": 0,
         })

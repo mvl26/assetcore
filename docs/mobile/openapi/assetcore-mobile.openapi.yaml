@@ -267,8 +267,8 @@ components:
         filters PHẢI là ĐỐI TƯỢNG JSON — dạng mảng filter canonical của Frappe
         (vd '[["status","=","Open"]]') hay số/chuỗi trần KHÔNG được hỗ trợ và cũng trả
         400 IN-ENVELOPE (code=INVALID_PARAMS, KHÔNG kèm message_code), KHÔNG HTTP-500.
-        SSoT khoá: services/imm08.py:798-808 _ALLOWED_FILTER_KEYS —
-        điểm cắm validate: services/imm08.py:941-957 list_work_orders.
+        SSoT khoá: services/imm08.py:803-813 _ALLOWED_FILTER_KEYS —
+        điểm cắm validate: services/imm08.py:946-957 list_work_orders.
       schema:
         type: string
         default: '{}'
@@ -290,14 +290,14 @@ components:
         filters PHẢI là ĐỐI TƯỢNG JSON — dạng mảng filter canonical của Frappe
         (vd '[["status","=","Open"]]') hay số/chuỗi trần KHÔNG được hỗ trợ và cũng trả
         400 IN-ENVELOPE (code=INVALID_PARAMS, KHÔNG kèm message_code), KHÔNG HTTP-500.
-        SSoT khoá: services/imm09.py:1416-1426 _ALLOWED_FILTER_KEYS —
-        điểm cắm validate: services/imm09.py:1512-1530 list_work_orders.
+        SSoT khoá: services/imm09.py:1433-1443 _ALLOWED_FILTER_KEYS —
+        điểm cắm validate: services/imm09.py:1529-1547 list_work_orders.
       schema:
         type: string
         default: '{}'
         example: '{"status":"Open"}'
     # CR-25a MỞ-NHÁNH-IMM04-F6 — CommissioningFilters (JSON-blob mirror WorkOrderFilters) cho listCommissioning.
-    #   imm04.list_commissioning:24 nhận filters str. CHỈ 12 key ∈ _ALLOWED_FILTER_KEYS (services/imm04.py:126)
+    #   imm04.list_commissioning:24 nhận filters str. CHỈ 12 key ∈ _ALLOWED_FILTER_KEYS (services/imm04.py:123)
     #   được honor — key ngoài BỎ QUA (KHÔNG discrete param). is_radiation_device/doa_incident = Check filter-key
     #   (∈ _ALLOWED_FILTER_KEYS) NHƯNG ∉ list-item CommissioningListItem (né int-vs-bool CR-01 ở row).
     CommissioningFilters:
@@ -307,7 +307,7 @@ components:
       description: >
         Bộ lọc dạng JSON-string (vd '{"workflow_state":"Initial Inspection"}'). parse_json
         (api_handler.py) — malformed JSON → _err Error trên HTTP-200. default '{}'. imm04.py:24. CHỈ 12 key
-        ∈ _ALLOWED_FILTER_KEYS được honor (services/imm04.py:126 — key ngoài BỎ QUA): workflow_state,
+        ∈ _ALLOWED_FILTER_KEYS được honor (services/imm04.py:123 — key ngoài BỎ QUA): workflow_state,
         po_reference, master_item, vendor, clinical_dept, docstatus, is_radiation_device, doa_incident,
         vendor_serial_no, internal_tag_qr, expected_installation_date, final_asset. (is_radiation_device/
         doa_incident = Check filter-key, KHÔNG ∈ list-item CommissioningListItem.)
@@ -1645,7 +1645,7 @@ components:
     # ─── FLOW-2 DEVICE-PROFILE — getAssetRepairHistory envelope + element (R42 IMM-09) ─────────────
     #   ĐÓNG tab "Lịch sử sửa chữa" màn hồ-sơ-thiết-bị (flow-2): KTV quét QR → "máy này từng sửa gì,
     #   MTTR bao lâu, có vi phạm SLA?". BE sẵn imm09.get_asset_repair_history:127 → svc.get_asset_history
-    #   (services/imm09.py:1444-1452) đọc Asset Repair (docstatus=1) → return {asset_ref, history}. MIRROR
+    #   (services/imm09.py:1461-1469) đọc Asset Repair (docstatus=1) → return {asset_ref, history}. MIRROR
     #   getAssetIncidentHistory NHƯNG: (1) rows-key `history` (KHÔNG items) + asset-key `asset_ref`
     #   (KHÔNG asset); (2) 200 = SINGLE-shape (handler handle(svc.get_asset_history), svc 0 raise
     #   ServiceError ⇒ handle LUÔN _ok — mirror listTransfers, KHÁC incident oneOf [Env,Error]).
@@ -1656,7 +1656,7 @@ components:
       additionalProperties: false
       description: >
         Success envelope lịch-sử SỬA-CHỮA (CM) của 1 asset (màn hồ-sơ-thiết-bị flow-2) — rows dưới key
-        `data.history[]`. Verified @source services/imm09.py:1444-1452 (get_asset_history → RepairRepo.list
+        `data.history[]`. Verified @source services/imm09.py:1461-1469 (get_asset_history → RepairRepo.list
         filters{asset_ref, docstatus:1} fields[9] order_by open_datetime desc page_size=limit →
         {"asset_ref":asset_ref, "history":rows}) → handle()/_ok (utils/api_handler.py:49). ⚠️ SINGLE-shape:
         handler @api/imm09.py:127 = handle(svc.get_asset_history) — svc 0 raise ServiceError ⇒ handle
@@ -1673,11 +1673,11 @@ components:
           description: >
             payload lịch-sử sửa-chữa — `asset_ref` echo lại mã thiết bị query (imm09.py:1220 return
             {"asset_ref":asset_ref}), `history[]` mảng AssetRepairHistoryItem (mới→cũ, order_by
-            open_datetime desc @services/imm09.py:1449).
+            open_datetime desc @services/imm09.py:1466).
           properties:
             asset_ref:
               type: string
-              description: Mã thiết bị (Link AC Asset) echo lại từ query param. services/imm09.py:1452.
+              description: Mã thiết bị (Link AC Asset) echo lại từ query param. services/imm09.py:1469.
               example: AST-2026-00042
             history:
               type: array
@@ -1692,7 +1692,7 @@ components:
                 [CR-69 — hợp đồng TRUNG THỰC khi cắt] Tổng THẬT số phiếu sửa-chữa đã submit của
                 thiết bị khớp ĐÚNG filter-set `{asset_ref, docstatus:1}` @`Asset Repair` TRƯỚC khi
                 cắt `limit` — COUNT DB cùng predicate VÀ cùng engine với rows
-                (`RepairRepo.list(scope="system")` @services/imm09.py:2332-2356 đã trả
+                (`RepairRepo.list(scope="system")` @services/imm09.py:2349-2373 đã trả
                 `pagination.total`, INV-ROWSCOPE ⇒ tái dùng, KHÔNG phát query COUNT thứ hai).
                 int ≥ 0. KHI truncated==0 thì total == len(history). ADDITIVE (optional — required
                 GIỮ [asset_ref, history] cho backward-compat).
@@ -1708,7 +1708,7 @@ components:
       required: [success, data]
     AssetRepairHistoryItem:
       type: object
-      # EXACT 9 prop = RepairRepo.list fields @services/imm09.py:1447-1448. additionalProperties:false ⇒
+      # EXACT 9 prop = RepairRepo.list fields @services/imm09.py:1464-1465. additionalProperties:false ⇒
       #   element ĐÓNG. ⚠️ 1 Check field sla_breached → type:integer (Frappe Check wire 0/1, KHÔNG boolean
       #   — né int-vs-bool trap Open#1; KHÁC AssetIncidentHistoryItem 0 Check). mttr_hours = Float → number.
       #   open/completion_datetime = Datetime nhưng wire string KHÔNG format:date-time (Frappe naive
@@ -1716,7 +1716,7 @@ components:
       additionalProperties: false
       description: >
         Phần tử của AssetRepairHistoryEnvelope.data.history[] — 1 dòng lịch-sử sửa-chữa (Asset Repair)
-        của asset. EXACT 9 field GROUNDED @source RepairRepo.list(fields=[...]) services/imm09.py:1447-1448
+        của asset. EXACT 9 field GROUNDED @source RepairRepo.list(fields=[...]) services/imm09.py:1464-1465
         (docstatus=1 — chỉ phiếu đã submit). Chỉ `name` REQUIRED (PK); còn lại optional.
       properties:
         name:
@@ -1733,7 +1733,7 @@ components:
           type: string
           description: >
             Thời điểm mở phiếu (Datetime, wire 'yyyy-MM-dd HH:mm:ss'). KHÔNG format:date-time
-            (Frappe naive datetime). order_by open_datetime desc @services/imm09.py:1449.
+            (Frappe naive datetime). order_by open_datetime desc @services/imm09.py:1466.
         completion_datetime:
           type: string
           nullable: true
@@ -1980,13 +1980,13 @@ components:
     # ─── REPAIR SPARE-PARTS sub-flow (R34) — searchSpareParts (read) + requestSpareParts (action) ──
     #   Đóng action-set màn repair-detail (getRepairWorkOrder): KTV đang sửa (a) TRA phụ-tùng theo
     #   tên/MPN (autocomplete) rồi (b) YÊU CẦU cấp phụ-tùng cho WO. BE sẵn imm09.search_spare_parts:200
-    #   (query/limit, bare @whitelist GET-ok) → svc.search_spare_parts (services/imm09.py:2734-2516,
+    #   (query/limit, bare @whitelist GET-ok) → svc.search_spare_parts (services/imm09.py:2751-2533,
     #   list[dict] 13-field, RAW list KHÔNG pagination, capped by limit) + imm09.request_spare_parts:78
     #   (@frappe.whitelist(methods=['POST']) — POST-only) → svc.request_spare_parts
-    #   (services/imm09.py:1895-1960, dict {name,status,updated,allocation}). 0 đụng .py.
+    #   (services/imm09.py:1912-1977, dict {name,status,updated,allocation}). 0 đụng .py.
     SearchSparePartItem:
       type: object
-      # EXACT 13 prop = svc.search_spare_parts row literal @services/imm09.py:2759-2778 (GROUNDED,
+      # EXACT 13 prop = svc.search_spare_parts row literal @services/imm09.py:2776-2795 (GROUNDED,
       #   CR-73a 2026-07-25: 10 → 13, cite cũ :1238-1245 đã ROT). additionalProperties:false ⇒
       #   element ĐÓNG. 0 boolean/Check field (qty/idx=integer, unit_cost/total_cost=number,
       #   rest=string) ⇒ né int-vs-bool trap (Open#1). MỌI row svc emit ĐỦ 13 key (dict literal
@@ -1995,7 +1995,7 @@ components:
       additionalProperties: false
       description: >
         Phần tử của SearchSparePartsEnvelope.data[] — 1 gợi-ý phụ-tùng khớp query. EXACT 13 field
-        GROUNDED @source svc.search_spare_parts row-dict services/imm09.py:2759-2778 (đọc child
+        GROUNDED @source svc.search_spare_parts row-dict services/imm09.py:2776-2795 (đọc child
         'IMM Device Spare Part' parent/part_name/manufacturer_part_no/estimated_cost). CR-73a: khoá
         nhận-dạng của 1 gợi-ý là CẶP (device_model, phụ-tùng) — 2 model cùng khai 'Van PEEP' ra 2
         dòng PHÂN BIỆT (trước đó SELECT DISTINCT gộp 1 dòng ⇒ cấp sai vật-tư cho thiết-bị y-tế).
@@ -2004,45 +2004,45 @@ components:
       properties:
         item_code:
           type: string
-          description: 'Mã phụ-tùng = manufacturer_part_no || part_name || "" (services/imm09.py:2762).'
+          description: 'Mã phụ-tùng = manufacturer_part_no || part_name || "" (services/imm09.py:2779).'
         item_name:
           type: string
-          description: 'Tên phụ-tùng = part_name (services/imm09.py:2763).'
+          description: 'Tên phụ-tùng = part_name (services/imm09.py:2780).'
         manufacturer_part_no:
           type: string
-          description: 'Mã NSX (services/imm09.py:2764). "" nếu không có.'
+          description: 'Mã NSX (services/imm09.py:2781). "" nếu không có.'
         qty:
           type: integer
-          description: 'SL gợi-ý mặc định = 1 (services/imm09.py:2765).'
+          description: 'SL gợi-ý mặc định = 1 (services/imm09.py:2782).'
         uom:
           type: string
-          description: 'Đơn vị tính mặc định = "Cái" (services/imm09.py:2765).'
+          description: 'Đơn vị tính mặc định = "Cái" (services/imm09.py:2782).'
         unit_cost:
           type: number
-          description: 'Đơn giá ước-tính = estimated_cost (services/imm09.py:2766).'
+          description: 'Đơn giá ước-tính = estimated_cost (services/imm09.py:2783).'
         total_cost:
           type: number
-          description: 'Thành tiền ước-tính = estimated_cost (services/imm09.py:2767).'
+          description: 'Thành tiền ước-tính = estimated_cost (services/imm09.py:2784).'
         stock_entry_ref:
           type: string
-          description: 'Tham chiếu phiếu kho — "" lúc gợi-ý (services/imm09.py:2768).'
+          description: 'Tham chiếu phiếu kho — "" lúc gợi-ý (services/imm09.py:2785).'
         notes:
           type: string
-          description: 'Ghi chú — "" lúc gợi-ý (services/imm09.py:2768).'
+          description: 'Ghi chú — "" lúc gợi-ý (services/imm09.py:2785).'
         idx:
           type: integer
-          description: 'Thứ tự dòng = 0 lúc gợi-ý (services/imm09.py:2768).'
+          description: 'Thứ tự dòng = 0 lúc gợi-ý (services/imm09.py:2785).'
         device_model:
           type: string
           description: >
             CR-73a — KHOÁ MÁY của model thiết-bị khai phụ-tùng này = IMM Device Model.name (SQL
-            `sp.parent`, services/imm09.py:2773). Dùng để de-dup dòng gợi-ý ở client + truy-vết
+            `sp.parent`, services/imm09.py:2790). Dùng để de-dup dòng gợi-ý ở client + truy-vết
             gợi-ý → model → phiếu. "" chỉ khi dữ-liệu mồ-côi (KHÔNG null).
         device_model_name:
           type: string
           description: >
             CR-73a — NHÃN NGƯỜI ĐỌC của model = IMM Device Model.model_name, batch-enrich 1 truy-vấn
-            /trang (services/imm09.py:2641-2653). Fallback = chính device_model (ID) khi model_name
+            /trang (services/imm09.py:2658-2670). Fallback = chính device_model (ID) khi model_name
             rỗng/không đọc được — KHÔNG BAO GIỜ "" khi device_model non-empty (dòng mất nhãn = quay
             lại đúng trạng-thái nhập-nhằng mà CR-73a xoá). Client PHẢI hiển thị field này cạnh
             item_name, nếu không 2 dòng trùng tên là không phân biệt nổi.
@@ -2051,7 +2051,7 @@ components:
           description: >
             CR-73a — AC Spare Part.name (khoá chính opaque) resolve DETERMINISTIC: khớp
             manufacturer_part_no (ưu-tiên) → fallback part_name, lọc is_active=1, nhiều khớp ⇒
-            order_by name asc lấy đầu tiên, 0 khớp ⇒ "" (services/imm09.py:2656-2704).
+            order_by name asc lấy đầu tiên, 0 khớp ⇒ "" (services/imm09.py:2673-2721).
             Là khoá client PHẢI gửi lại ở requestSpareParts.parts[].spare_part để Gate-2 IMM-09→
             IMM-15 tra được kho; gửi mã NSX (hành-vi cũ) ⇒ allocation LUÔN null trong khi API vẫn
             báo success (allocation câm). Resolve chạy system-scope và CHỈ phát khoá chính —
@@ -2067,11 +2067,11 @@ components:
       description: >
         Success envelope tra-cứu phụ-tùng (autocomplete màn repair-detail) — `data` = MẢNG TRỰC TIẾP
         SearchSparePartItem (KHÔNG bọc {items}/{pagination}). Verified @source svc.search_spare_parts
-        return list[dict] (services/imm09.py:2759-2778) → handle()/_ok(list) (utils/api_handler.py).
-        data RỖNG [] hợp lệ nếu query<2 ký-tự HOẶC 0 khớp (services/imm09.py:2735-2736). Capped by
+        return list[dict] (services/imm09.py:2776-2795) → handle()/_ok(list) (utils/api_handler.py).
+        data RỖNG [] hợp lệ nếu query<2 ký-tự HOẶC 0 khớp (services/imm09.py:2752-2753). Capped by
         limit (default 10 @imm09.py:200). Element = SearchSparePartItem (13 field GROUNDED, CR-73a).
         Thiếu DocPerm read 'IMM Device Model' ⇒ KHÔNG phải envelope này mà là Error FORBIDDEN/403
-        trên HTTP-200 (@rowscoped, services/imm09.py:2734) — KHÔNG BAO GIỜ data:[] câm.
+        trên HTTP-200 (@rowscoped, services/imm09.py:2751) — KHÔNG BAO GIỜ data:[] câm.
       properties:
         success:
           type: boolean
@@ -2082,32 +2082,32 @@ components:
             $ref: '#/components/schemas/SearchSparePartItem'
           description: >
             Mảng gợi-ý phụ-tùng (≤limit). RAW list — KHÔNG pagination (svc chỉ LIMIT cap SQL
-            @services/imm09.py:2749). RỖNG [] nếu query<2 hoặc 0 khớp. CR-73a: `limit` nay cap
+            @services/imm09.py:2766). RỖNG [] nếu query<2 hoặc 0 khớp. CR-73a: `limit` nay cap
             số CẶP (model, phụ-tùng), KHÔNG còn là số TÊN phụ-tùng khác nhau (bỏ SELECT DISTINCT).
       required: [success, data]
     RequestSparePartsData:
       type: object
       # C8-ACTION — payload `data` của success envelope request_spare_parts. SOURCE-CHARACTERIZED
-      #   @services/imm09.py:1219-1220 return {name, status, updated, allocation}. additionalProperties:false
+      #   @services/imm09.py:1236-1237 return {name, status, updated, allocation}. additionalProperties:false
       #   ⇒ 4-key đóng. status enum = RepairStatus-canonical 9-state (1:1 asset_repair.json). updated =
       #   số dòng spare_parts_used set stock_entry_ref (integer). allocation = name AC Spare Part
-      #   Allocation (string) HOẶC null nếu KHÔNG tạo được (services/imm09.py:1193,1013-1016 nullable).
+      #   Allocation (string) HOẶC null nếu KHÔNG tạo được (services/imm09.py:1210,1013-1016 nullable).
       additionalProperties: false
       description: >
         Payload `data` của success envelope POST-action request_spare_parts (yêu-cầu cấp phụ-tùng cho
-        WO sửa chữa). SOURCE-CHARACTERIZED @services/imm09.py:1219-1220 (return {name,status,updated,
+        WO sửa chữa). SOURCE-CHARACTERIZED @services/imm09.py:1236-1237 (return {name,status,updated,
         allocation}). MỌI response có đủ 4 key ⇒ required = đủ 4. `allocation` nullable (string name AC
-        Spare Part Allocation HOẶC null khi không tạo được — services/imm09.py:1193,1013-1016).
+        Spare Part Allocation HOẶC null khi không tạo được — services/imm09.py:1210,1013-1016).
       properties:
         name:
           type: string
-          description: 'Mã Asset Repair (echo input). services/imm09.py:1219.'
+          description: 'Mã Asset Repair (echo input). services/imm09.py:1236.'
           example: CM-2026-00001
         status:
           type: string
           description: >
             Trạng thái Asset Repair SAU request — RepairStatus-canonical 1:1 @asset_repair.json. Nếu
-            đang Pending Parts + đã nhận linh-kiện → "In Repair" (services/imm09.py:1184-1188); else giữ
+            đang Pending Parts + đã nhận linh-kiện → "In Repair" (services/imm09.py:1201-1205); else giữ
             nguyên. enum = đủ 9 state để codegen sinh đúng máy-trạng-thái.
           enum:
             - Open
@@ -2122,13 +2122,13 @@ components:
           example: In Repair
         updated:
           type: integer
-          description: 'Số dòng spare_parts_used được set stock_entry_ref (services/imm09.py:1178-1183).'
+          description: 'Số dòng spare_parts_used được set stock_entry_ref (services/imm09.py:1195-1200).'
         allocation:
           type: string
           nullable: true
           description: >
             Mã AC Spare Part Allocation (Gate IMM-09→IMM-15) HOẶC null nếu không tạo được allocation
-            (thiếu warehouse / 0 item hợp lệ — services/imm09.py:1193,1013-1016).
+            (thiếu warehouse / 0 item hợp lệ — services/imm09.py:1210,1013-1016).
       required: [name, status, updated, allocation]
     RequestSparePartsEnvelope:
       type: object
@@ -2138,7 +2138,7 @@ components:
       additionalProperties: false
       description: >
         200 success envelope cho POST-action request_spare_parts. `data` = RequestSparePartsData
-        {name,status,updated,allocation} (services/imm09.py:1219). success.enum:[true] + closed-schema
+        {name,status,updated,allocation} (services/imm09.py:1236). success.enum:[true] + closed-schema
         phân biệt MÁY-ĐỌC với nhánh Error (success.enum:[false]) trong 200-oneOf. Route-by-VALUE
         body.success — KHÔNG discriminator.
       properties:
@@ -2404,7 +2404,7 @@ components:
           description: Tên đầy đủ KTV phụ trách (enrich User.full_name). imm00 _enrich @:449.
       required: [name]
     # ── CR-25a MỞ-NHÁNH-IMM04-F6 — 3 schema listCommissioning (màn "Tiếp nhận & Nghiệm thu hiện trường") ──
-    #   Grounded @source: services/imm04.py:118-125 (_LIST_FIELDS 13) + 906-912 (7 enrich loop) +
+    #   Grounded @source: services/imm04.py:115-122 (_LIST_FIELDS 13) + 906-912 (7 enrich loop) +
     #   914 (return {"items":records,"pagination":pg}). 0 bịa — mở file, đọc _LIST_FIELDS + enrich-key.
     CommissioningListItem:
       type: object
@@ -2494,7 +2494,7 @@ components:
       description: >
         Khối `data` của CommissioningListEnvelope — {items[], pagination}. rows-key data.items[]
         Asset-style (mirror IncidentList/AssetList; KHÁC PM/calib data.data[]). REUSE component
-        Pagination @752 (KHÔNG tạo mới). Verified @source services/imm04.py:1176 return
+        Pagination @752 (KHÔNG tạo mới). Verified @source services/imm04.py:1164 return
         {"items":records, "pagination":pg}.
       properties:
         items:
@@ -2511,7 +2511,7 @@ components:
       description: >
         Success envelope list Asset Commissioning (màn "Tiếp nhận & Nghiệm thu hiện trường") — nhánh
         success BỌC CommissioningListPage dưới key `data` (rows-key data.items[]). Verified @source
-        services/imm04.py:1176 (list_commissioning → {"items":records,"pagination":pg}) → _handle/_ok.
+        services/imm04.py:1164 (list_commissioning → {"items":records,"pagination":pg}) → _handle/_ok.
         200 = oneOf [CommissioningListEnvelope | Error] (Decision-B route-by-VALUE body.success; service
         raise ServiceError(FORBIDDEN) @:890 → _handle Error trên HTTP-200).
       properties:
@@ -2522,7 +2522,7 @@ components:
           $ref: '#/components/schemas/CommissioningListPage'
       required: [success, data]
     # ── CR-25 MỞ-NHÁNH-IMM04-F6-DETAIL — 5 schema getCommissioning (phiếu nghiệm thu hiện trường CHI TIẾT) ──
-    #   Sibling DETAIL của listCommissioning (R35 list-entry). Grounded @source services/imm04.py:785-864
+    #   Sibling DETAIL của listCommissioning (R35 list-entry). Grounded @source services/imm04.py:773-852
     #   _serialize_commissioning = dict CURATED 44 field header @:799-846 (KHÔNG doc.as_dict — chỉ khoá liệt
     #   kê) + 3 child serializer (_serialize_baseline_tests @:737 → Commissioning Checklist; _serialize_comm_
     #   documents @:753 → Commissioning Document Record; _serialize_lifecycle_events @:768) + allowed_transitions
@@ -2535,27 +2535,27 @@ components:
     #   type:integer enum[0,1] (CR-01 family — wire emit raw int 0|1, KHÔNG boolean → né strict Dart/Kotlin
     #   codegen deser CRASH). Select leading-blank (risk_class NĐ98 / test_result / doc_type…) = type:string
     #   KHÔNG hard-enum (ADR-MOBILE-051 §2.c.1 — "" persist hợp-lệ). CONTRACT-ONLY BE LIVE @api/imm04.py:19 +
-    #   services/imm04.py:853 → 0 .py runtime change.
+    #   services/imm04.py:841 → 0 .py runtime change.
     BaselineTestItem:
       type: object
       additionalProperties: true
       description: >
         1 dòng bảng kiểm nghiệm thu (child table Commissioning Checklist — baseline_tests[]). 11 field
-        nghiệp-vụ ground VERBATIM _serialize_baseline_tests @services/imm04.py:738-750; meta child (name/
+        nghiệp-vụ ground VERBATIM _serialize_baseline_tests @services/imm04.py:732-744; meta child (name/
         parent/parentfield/parenttype) đến qua additionalProperties:true (OPEN). ⚠️ is_critical/na_applicable
         Check → integer enum[0,1] (raw int 0|1, KHÔNG boolean). test_result/measurement_type Select leading-
         blank = type:string KHÔNG hard-enum (ADR-MOBILE-051 §2.c.1).
       properties:
         idx:
           type: integer
-          description: Thứ tự dòng trong bảng kiểm (row.idx). services/imm04.py:741.
+          description: Thứ tự dòng trong bảng kiểm (row.idx). services/imm04.py:735.
         parameter:
           type: string
           description: Thông số kiểm tra (Data). commissioning_checklist.json.
         measured_val:
           type: number
           nullable: true
-          description: Giá trị đo được (Float) hoặc null. services/imm04.py:742.
+          description: Giá trị đo được (Float) hoặc null. services/imm04.py:736.
         unit:
           type: string
           nullable: true
@@ -2572,104 +2572,104 @@ components:
         is_critical:
           type: integer
           enum: [0, 1]
-          description: Cờ mục kiểm tra tới hạn (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:744.
+          description: Cờ mục kiểm tra tới hạn (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:738.
         measurement_type:
           type: string
           description: >
             Kiểu đo (Select options ⇒ value ∈ {Numeric, Pass, Fail, Visual, ""}). ⚠️ type:string KHÔNG
-            hard-enum (ADR-MOBILE-051 §2.c.1). services/imm04.py:745.
+            hard-enum (ADR-MOBILE-051 §2.c.1). services/imm04.py:739.
         expected_min:
           type: number
           nullable: true
-          description: Ngưỡng dưới kỳ vọng (Float) hoặc null. services/imm04.py:746.
+          description: Ngưỡng dưới kỳ vọng (Float) hoặc null. services/imm04.py:740.
         expected_max:
           type: number
           nullable: true
-          description: Ngưỡng trên kỳ vọng (Float) hoặc null. services/imm04.py:747.
+          description: Ngưỡng trên kỳ vọng (Float) hoặc null. services/imm04.py:741.
         na_applicable:
           type: integer
           enum: [0, 1]
-          description: Cờ Không áp dụng (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:748.
+          description: Cờ Không áp dụng (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:742.
     CommissioningDocumentItem:
       type: object
       additionalProperties: true
       description: >
         1 dòng hồ sơ nghiệm thu (child table Commissioning Document Record — commissioning_documents[]). 9
-        field nghiệp-vụ ground VERBATIM _serialize_comm_documents @services/imm04.py:754-765; meta child đến
+        field nghiệp-vụ ground VERBATIM _serialize_comm_documents @services/imm04.py:746-752; meta child đến
         qua additionalProperties:true (OPEN). ⚠️ is_mandatory Check → integer enum[0,1] (KHÔNG boolean).
         doc_type/status Select = type:string KHÔNG hard-enum (ADR-MOBILE-051 §2.c.1).
       properties:
         idx:
           type: integer
-          description: Thứ tự dòng (row.idx). services/imm04.py:757.
+          description: Thứ tự dòng (row.idx). services/imm04.py:746.
         doc_type:
           type: string
           description: >
             Loại hồ sơ (Select options ⇒ value ∈ {CO - Chứng nhận Xuất xứ, CQ - Chứng nhận Chất lượng,
             Packing List, Manual / HDSD, Warranty Card, Training Certificate, Other}). ⚠️ type:string
-            KHÔNG hard-enum (ADR-MOBILE-051 §2.c.1). services/imm04.py:757.
+            KHÔNG hard-enum (ADR-MOBILE-051 §2.c.1). services/imm04.py:746.
         status:
           type: string
           description: >
             Trạng thái hồ sơ (Select options ⇒ value ∈ {Pending, Received, Missing, Rejected, Waived}).
-            ⚠️ type:string KHÔNG hard-enum. services/imm04.py:757.
+            ⚠️ type:string KHÔNG hard-enum. services/imm04.py:746.
         received_date:
           type: string
-          description: Ngày nhận (Date, str-coerced ⇒ "" hoặc YYYY-MM-DD). services/imm04.py:758.
+          description: Ngày nhận (Date, str-coerced ⇒ "" hoặc YYYY-MM-DD). services/imm04.py:746.
         remarks:
           type: string
-          description: Ghi chú (Small Text, str-coerced ⇒ "" khi trống). services/imm04.py:759.
+          description: Ghi chú (Small Text, str-coerced ⇒ "" khi trống). services/imm04.py:746.
         is_mandatory:
           type: integer
           enum: [0, 1]
-          description: Cờ hồ sơ bắt buộc (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:760.
+          description: Cờ hồ sơ bắt buộc (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:747.
         file_url:
           type: string
-          description: Đường dẫn tệp đính kèm (Attach, str-coerced ⇒ ""). services/imm04.py:761.
+          description: Đường dẫn tệp đính kèm (Attach, str-coerced ⇒ ""). services/imm04.py:748.
         doc_number:
           type: string
-          description: Số hồ sơ (Data, str-coerced ⇒ ""). services/imm04.py:762.
+          description: Số hồ sơ (Data, str-coerced ⇒ ""). services/imm04.py:749.
         expiry_date:
           type: string
-          description: Ngày hết hạn (Date, str-coerced ⇒ "" hoặc YYYY-MM-DD). services/imm04.py:763.
+          description: Ngày hết hạn (Date, str-coerced ⇒ "" hoặc YYYY-MM-DD). services/imm04.py:750.
     CommissioningLifecycleEventItem:
       type: object
       additionalProperties: true
       description: >
         1 dòng sự kiện vòng đời trong phiếu nghiệm thu (child lifecycle_events[]). 8 field nghiệp-vụ ground
-        VERBATIM _serialize_lifecycle_events @services/imm04.py:769-781 (mọi field .get() str-coerced ⇒ ""
+        VERBATIM _serialize_lifecycle_events @services/imm04.py:756-769 (mọi field .get() str-coerced ⇒ ""
         khi trống); meta child đến qua additionalProperties:true (OPEN).
       properties:
         idx:
           type: integer
-          description: Thứ tự dòng (row.idx). services/imm04.py:772.
+          description: Thứ tự dòng (row.idx). services/imm04.py:759.
         event_type:
           type: string
-          description: Loại sự kiện vòng đời (str-coerced ⇒ ""). services/imm04.py:773.
+          description: Loại sự kiện vòng đời (str-coerced ⇒ ""). services/imm04.py:760.
         from_status:
           type: string
-          description: Trạng thái trước (str-coerced ⇒ ""). services/imm04.py:774.
+          description: Trạng thái trước (str-coerced ⇒ ""). services/imm04.py:761.
         to_status:
           type: string
-          description: Trạng thái sau (str-coerced ⇒ ""). services/imm04.py:775.
+          description: Trạng thái sau (str-coerced ⇒ ""). services/imm04.py:762.
         actor:
           type: string
-          description: Người thực hiện (Link User, str-coerced ⇒ ""). services/imm04.py:776.
+          description: Người thực hiện (Link User, str-coerced ⇒ ""). services/imm04.py:763.
         event_timestamp:
           type: string
-          description: Thời điểm sự kiện (Datetime, str-coerced ⇒ ""). services/imm04.py:777.
+          description: Thời điểm sự kiện (Datetime, str-coerced ⇒ ""). services/imm04.py:764.
         ip_address:
           type: string
-          description: Địa chỉ IP (str-coerced ⇒ ""). services/imm04.py:778.
+          description: Địa chỉ IP (str-coerced ⇒ ""). services/imm04.py:765.
         remarks:
           type: string
-          description: Ghi chú (str-coerced ⇒ ""). services/imm04.py:779.
+          description: Ghi chú (str-coerced ⇒ ""). services/imm04.py:766.
     CommissioningDetail:
       type: object
       additionalProperties: true
       description: >
         Phiếu nghiệm thu hiện trường CHI TIẾT (header 44-field + 3 child + CTA server-driven). Ground @source
-        _serialize_commissioning @services/imm04.py:800-847 (44 field CURATED) + baseline_tests[] $ref
+        _serialize_commissioning @services/imm04.py:788-835 (44 field CURATED) + baseline_tests[] $ref
         BaselineTestItem + commissioning_documents[] $ref CommissioningDocumentItem + lifecycle_events[] $ref
         CommissioningLifecycleEventItem + allowed_transitions[] @:863 (CTA — FE gate nút theo includes, KHÔNG
         hardcode status===). OPEN (additionalProperties:true — parity 8 *Detail hiện có; ADR-MOBILE-053 mở rộng
@@ -2679,181 +2679,181 @@ components:
       properties:
         name:
           type: string
-          description: PK phiếu (naming-series Asset Commissioning). services/imm04.py:1019 get_form_context(name).
+          description: PK phiếu (naming-series Asset Commissioning). services/imm04.py:1018 get_form_context(name).
         workflow_state:
           type: string
-          description: Trạng thái workflow (Link Workflow State — vd Initial Inspection). services/imm04.py:802.
+          description: Trạng thái workflow (Link Workflow State — vd Initial Inspection). services/imm04.py:790.
         docstatus:
           type: integer
-          description: docstatus Frappe (0 Draft/1 Submitted/2 Cancelled). services/imm04.py:803.
+          description: docstatus Frappe (0 Draft/1 Submitted/2 Cancelled). services/imm04.py:791.
         po_reference:
           type: string
           nullable: true
-          description: Đơn mua hàng gốc (Link AC Purchase) hoặc null. services/imm04.py:804.
+          description: Đơn mua hàng gốc (Link AC Purchase) hoặc null. services/imm04.py:792.
         master_item:
           type: string
           nullable: true
-          description: Model thiết bị (Link IMM Device Model) hoặc null. services/imm04.py:805.
+          description: Model thiết bị (Link IMM Device Model) hoặc null. services/imm04.py:793.
         master_item_name:
           type: string
-          description: Tên model thiết bị (enrich IMM Device Model.model_name, fallback master_item). services/imm04.py:806.
+          description: Tên model thiết bị (enrich IMM Device Model.model_name, fallback master_item). services/imm04.py:794.
         vendor:
           type: string
           nullable: true
-          description: Nhà cung cấp (Link AC Supplier) hoặc null. services/imm04.py:807.
+          description: Nhà cung cấp (Link AC Supplier) hoặc null. services/imm04.py:795.
         vendor_name:
           type: string
-          description: Tên nhà cung cấp (enrich AC Supplier.supplier_name, fallback vendor). services/imm04.py:808.
+          description: Tên nhà cung cấp (enrich AC Supplier.supplier_name, fallback vendor). services/imm04.py:796.
         clinical_dept:
           type: string
           nullable: true
-          description: Khoa/phòng lâm sàng (Link AC Department) hoặc null. services/imm04.py:809.
+          description: Khoa/phòng lâm sàng (Link AC Department) hoặc null. services/imm04.py:797.
         clinical_dept_name:
           type: string
-          description: Tên khoa/phòng (enrich AC Department.department_name, fallback clinical_dept). services/imm04.py:810.
+          description: Tên khoa/phòng (enrich AC Department.department_name, fallback clinical_dept). services/imm04.py:798.
         expected_installation_date:
           type: string
-          description: Ngày lắp đặt dự kiến (Date, str-coerced ⇒ "" hoặc YYYY-MM-DD). services/imm04.py:811.
+          description: Ngày lắp đặt dự kiến (Date, str-coerced ⇒ "" hoặc YYYY-MM-DD). services/imm04.py:799.
         installation_date:
           type: string
-          description: Ngày lắp đặt thực tế (Datetime, str-coerced ⇒ ""). services/imm04.py:812.
+          description: Ngày lắp đặt thực tế (Datetime, str-coerced ⇒ ""). services/imm04.py:800.
         reception_date:
           type: string
-          description: Ngày tiếp nhận (Date, str-coerced ⇒ ""). services/imm04.py:813.
+          description: Ngày tiếp nhận (Date, str-coerced ⇒ ""). services/imm04.py:801.
         risk_class:
           type: string
           description: >
             Phân loại rủi ro NĐ98 (Select — vd A/B/C/D). ⚠️ type:string KHÔNG hard-enum (leading-blank ⇒ ""
-            hợp-lệ; ADR-MOBILE-051 §2.c.1). KHÁC risk_classification (Low/Med/High/Critical). services/imm04.py:814.
+            hợp-lệ; ADR-MOBILE-051 §2.c.1). KHÁC risk_classification (Low/Med/High/Critical). services/imm04.py:802.
         board_approver:
           type: string
-          description: Người duyệt hội đồng (Link User, str-coerced ⇒ ""). services/imm04.py:815.
+          description: Người duyệt hội đồng (Link User, str-coerced ⇒ ""). services/imm04.py:803.
         pending_approver:
           type: string
-          description: Người đang chờ duyệt (Link User, str-coerced ⇒ ""). services/imm04.py:816.
+          description: Người đang chờ duyệt (Link User, str-coerced ⇒ ""). services/imm04.py:804.
         approval_stage:
           type: string
-          description: Giai đoạn duyệt (str-coerced ⇒ ""). services/imm04.py:817.
+          description: Giai đoạn duyệt (str-coerced ⇒ ""). services/imm04.py:805.
         approval_submitted_at:
           type: string
-          description: Thời điểm gửi duyệt (Datetime, str-coerced ⇒ ""). services/imm04.py:818.
+          description: Thời điểm gửi duyệt (Datetime, str-coerced ⇒ ""). services/imm04.py:806.
         approval_remarks:
           type: string
-          description: Ghi chú duyệt (str-coerced ⇒ ""). services/imm04.py:819.
+          description: Ghi chú duyệt (str-coerced ⇒ ""). services/imm04.py:807.
         clinical_head:
           type: string
-          description: Trưởng khoa lâm sàng (Link User, str-coerced ⇒ ""). services/imm04.py:820.
+          description: Trưởng khoa lâm sàng (Link User, str-coerced ⇒ ""). services/imm04.py:808.
         qa_officer:
           type: string
-          description: Cán bộ QA (Link User, str-coerced ⇒ ""). services/imm04.py:821.
+          description: Cán bộ QA (Link User, str-coerced ⇒ ""). services/imm04.py:809.
         facility_checklist_pass:
           type: integer
           enum: [0, 1]
-          description: Cờ đạt kiểm tra hạ tầng (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:822.
+          description: Cờ đạt kiểm tra hạ tầng (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:810.
         overall_inspection_result:
           type: string
           description: >
             Kết quả kiểm tra tổng thể (Select). ⚠️ type:string KHÔNG hard-enum (leading-blank; ADR-MOBILE-051 §2.c.1).
-            services/imm04.py:823.
+            services/imm04.py:811.
         handover_doc:
           type: string
-          description: Biên bản bàn giao (Attach, str-coerced ⇒ ""). services/imm04.py:824.
+          description: Biên bản bàn giao (Attach, str-coerced ⇒ ""). services/imm04.py:812.
         commissioned_by:
           type: string
-          description: Người nghiệm thu (Link User, str-coerced ⇒ ""). services/imm04.py:825.
+          description: Người nghiệm thu (Link User, str-coerced ⇒ ""). services/imm04.py:813.
         commissioning_date:
           type: string
-          description: Ngày nghiệm thu (Datetime, str-coerced ⇒ ""). services/imm04.py:826.
+          description: Ngày nghiệm thu (Datetime, str-coerced ⇒ ""). services/imm04.py:814.
         vendor_engineer_name:
           type: string
           nullable: true
-          description: Kỹ sư NCC (Data) hoặc null. services/imm04.py:827.
+          description: Kỹ sư NCC (Data) hoặc null. services/imm04.py:815.
         is_radiation_device:
           type: integer
           enum: [0, 1]
-          description: Cờ thiết bị bức xạ (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:828.
+          description: Cờ thiết bị bức xạ (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:816.
         doa_incident:
           type: integer
           enum: [0, 1]
-          description: Cờ sự cố DOA hư khi nhận (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:829.
+          description: Cờ sự cố DOA hư khi nhận (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:817.
         documents_incomplete:
           type: integer
           enum: [0, 1]
-          description: Cờ hồ sơ chưa đầy đủ (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:830.
+          description: Cờ hồ sơ chưa đầy đủ (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:818.
         documents_incomplete_note:
           type: string
-          description: Ghi chú hồ sơ thiếu (str-coerced ⇒ ""). services/imm04.py:831.
+          description: Ghi chú hồ sơ thiếu (str-coerced ⇒ ""). services/imm04.py:819.
         vendor_serial_no:
           type: string
           nullable: true
-          description: Số serial NCC (Data) hoặc null. services/imm04.py:832.
+          description: Số serial NCC (Data) hoặc null. services/imm04.py:820.
         internal_tag_qr:
           type: string
           nullable: true
-          description: Mã QR/tem nội bộ (Data) hoặc null. services/imm04.py:833.
+          description: Mã QR/tem nội bộ (Data) hoặc null. services/imm04.py:821.
         custom_moh_code:
           type: string
           nullable: true
-          description: Mã BYT tùy biến (Data) hoặc null. services/imm04.py:834.
+          description: Mã BYT tùy biến (Data) hoặc null. services/imm04.py:822.
         site_photo:
           type: string
           nullable: true
-          description: Ảnh hiện trường (Attach) hoặc null. services/imm04.py:835.
+          description: Ảnh hiện trường (Attach) hoặc null. services/imm04.py:823.
         installation_evidence:
           type: string
           nullable: true
-          description: Bằng chứng lắp đặt (Attach) hoặc null. services/imm04.py:836.
+          description: Bằng chứng lắp đặt (Attach) hoặc null. services/imm04.py:824.
         qa_license_doc:
           type: string
           nullable: true
-          description: Giấy phép QA (Attach) hoặc null. services/imm04.py:837.
+          description: Giấy phép QA (Attach) hoặc null. services/imm04.py:825.
         final_asset:
           type: string
           nullable: true
-          description: Thiết bị AC Asset sinh sau nghiệm thu (Link AC Asset) hoặc null. services/imm04.py:838.
+          description: Thiết bị AC Asset sinh sau nghiệm thu (Link AC Asset) hoặc null. services/imm04.py:826.
         amend_reason:
           type: string
           nullable: true
-          description: Lý do sửa đổi (Text) hoặc null. services/imm04.py:839.
+          description: Lý do sửa đổi (Text) hoặc null. services/imm04.py:827.
         amended_from:
           type: string
           nullable: true
-          description: Bản gốc trước sửa đổi (Link Asset Commissioning) hoặc null. services/imm04.py:840.
+          description: Bản gốc trước sửa đổi (Link Asset Commissioning) hoặc null. services/imm04.py:828.
         modified:
           type: string
-          description: Thời điểm sửa gần nhất (Datetime, str-coerced). services/imm04.py:841.
+          description: Thời điểm sửa gần nhất (Datetime, str-coerced). services/imm04.py:829.
         owner:
           type: string
-          description: Người tạo phiếu (Link User). services/imm04.py:842.
+          description: Người tạo phiếu (Link User). services/imm04.py:830.
         is_locked:
           type: boolean
-          description: Cờ đã khóa (Python bool = doc.docstatus==1 — GENUINE boolean, KHÔNG Check int). services/imm04.py:843.
+          description: Cờ đã khóa (Python bool = doc.docstatus==1 — GENUINE boolean, KHÔNG Check int). services/imm04.py:831.
         current_user_roles:
           type: array
           items:
             type: string
-          description: Danh sách role của user hiện tại (frappe.get_roles → list[str]). services/imm04.py:844.
+          description: Danh sách role của user hiện tại (frappe.get_roles → list[str]). services/imm04.py:832.
         baseline_tests:
           type: array
           items:
             $ref: '#/components/schemas/BaselineTestItem'
-          description: Bảng kiểm nghiệm thu (child _serialize_baseline_tests @services/imm04.py:738/:788).
+          description: Bảng kiểm nghiệm thu (child _serialize_baseline_tests @services/imm04.py:732/:788).
         commissioning_documents:
           type: array
           items:
             $ref: '#/components/schemas/CommissioningDocumentItem'
-          description: Hồ sơ nghiệm thu (child _serialize_comm_documents @services/imm04.py:754/:789).
+          description: Hồ sơ nghiệm thu (child _serialize_comm_documents @services/imm04.py:746/:789).
         lifecycle_events:
           type: array
           items:
             $ref: '#/components/schemas/CommissioningLifecycleEventItem'
-          description: Sự kiện vòng đời (child _serialize_lifecycle_events @services/imm04.py:769/:790).
+          description: Sự kiện vòng đời (child _serialize_lifecycle_events @services/imm04.py:756/:790).
         allowed_transitions:
           type: array
           items:
             $ref: '#/components/schemas/CommissioningTransitionItem'
           description: >
-            Danh sách transition workflow hợp lệ ở trạng thái hiện tại (server-driven CTA @services/imm04.py:864
+            Danh sách transition workflow hợp lệ ở trạng thái hiện tại (server-driven CTA @services/imm04.py:852
             → _get_workflow_transitions @:723-734 return list[dict] {action, next_state, allowed_role} từ
             Workflow.transitions). ⚠️ IMM-04 KHÁC 4 sibling *Detail (Incident imm12:778 / PM imm08 / Repair
             imm09 / Calibration imm11 = array[string] mã trạng thái từ _*_VALID_TRANSITIONS map): imm04 emit
@@ -2869,7 +2869,7 @@ components:
         Success envelope getCommissioning — BỌC CommissioningDetail dưới key `data`. Grounded _ok(result)
         @utils/response.py:92 ({success:True, data}) qua _handle @api/imm04.py:19. 200 = oneOf
         [CommissioningDetailEnvelope | Error] Decision-B (service nthrow(MSG.IMM04_NOT_FOUND)
-        @services/imm04.py:858 → _handle→_err LỖI trên HTTP-200 KHÔNG status-line 404 — parity getAllocation R42).
+        @services/imm04.py:846 → _handle→_err LỖI trên HTTP-200 KHÔNG status-line 404 — parity getAllocation R42).
       properties:
         success:
           type: boolean
@@ -2882,7 +2882,7 @@ components:
       additionalProperties: false
       description: >
         1 phần tử của CommissioningDetail.allowed_transitions[] — 1 transition workflow hợp lệ ở trạng thái
-        hiện tại. Grounded 1:1 return của _get_workflow_transitions @services/imm04.py:724-735 (list[dict]
+        hiện tại. Grounded 1:1 return của _get_workflow_transitions @services/imm04.py:718-729 (list[dict]
         {action, next_state, allowed_role} sinh từ Workflow.transitions builder). CLOSED-SCHEMA
         (additionalProperties:false) — builder emit ĐÚNG 3 key, KHÔNG kèm meta Frappe (KHÁC child doc.as_dict
         OPEN). ⚠️ IMM-04 KHÁC 4 sibling *Detail (array[string] mã trạng thái): sibling emit str từ
@@ -2890,13 +2890,13 @@ components:
       properties:
         action:
           type: string
-          description: Nhãn hành động workflow (Workflow Transition.action). services/imm04.py:733.
+          description: Nhãn hành động workflow (Workflow Transition.action). services/imm04.py:727.
         next_state:
           type: string
-          description: Trạng thái đích sau khi thực thi transition (Workflow Transition.next_state). services/imm04.py:733.
+          description: Trạng thái đích sau khi thực thi transition (Workflow Transition.next_state). services/imm04.py:727.
         allowed_role:
           type: string
-          description: Role được phép thực thi transition (Workflow Transition.allowed). services/imm04.py:733.
+          description: Role được phép thực thi transition (Workflow Transition.allowed). services/imm04.py:727.
       required: [action, next_state, allowed_role]
     # ── CR-28a MỞ-NHÁNH-F8 "Nhắc việc" — 3 schema getDueCalibrations (màn "Nhắc việc" hiệu chuẩn sắp/quá hạn) ──
     #   Grounded @source: services/imm11.py:1393-1421 get_due_calibrations. AssetRepo.list fields
@@ -5357,7 +5357,7 @@ components:
 
     # ---------------------------------------------------------------------
     # C-REQBODY-CREATEREPAIR — body THẬT response 200 cho createRepairWorkOrder (rời Stub).
-    #   SOURCE-CHARACTERIZED @services/imm09.py:987 `return {"name": doc.name,
+    #   SOURCE-CHARACTERIZED @services/imm09.py:1004 `return {"name": doc.name,
     #   "status": RepairStatus.OPEN, "sla_target_hours": sla_hours}` → handle()/_ok →
     #   {"success":true,"data":{"name":…,"status":…,"sla_target_hours":…}}.
     #   ⚠️ SELF-CORRECTION vs đề mục: service trả `sla_target_hours` (KHÔNG `priority`).
@@ -5372,7 +5372,7 @@ components:
       type: object
       description: >
         Payload `data` của success envelope khi tạo phiếu sửa chữa thành công
-        (imm09.create_repair_work_order). SOURCE-CHARACTERIZED @services/imm09.py:987
+        (imm09.create_repair_work_order). SOURCE-CHARACTERIZED @services/imm09.py:1004
         (return {name, status, sla_target_hours}). `status` enum = Select-canonical
         @asset_repair.json (create-time = "Open"). `sla_target_hours` = giờ SLA (_SLA_MATRIX).
         KHÁC CreateRepairWorkOrderRequest (request) — đây là RESPONSE data.
@@ -5565,7 +5565,7 @@ components:
           type: string
           description: >
             Mã Asset Repair cần bắt đầu sửa (naming-series, vd CM-2026-00001). Positional bắt buộc
-            @api/imm09.py:72. Service BR-09-10 EXIT hold nếu rời Pending Parts (services/imm09.py:1043).
+            @api/imm09.py:72. Service BR-09-10 EXIT hold nếu rời Pending Parts (services/imm09.py:1060).
           example: CM-2026-00001
       required: [name]
 
@@ -6026,12 +6026,12 @@ components:
     #   THỨ BA của mirror — ĐỐI XỨNG AttachPmChecklistPhoto* (CR-14) response 3-prop + request 3-part NHƯNG
     #   KHÁC-BIỆT CỐT-LÕI: (1) module imm09 / doctype Asset Repair (KHÁC imm08 / PM Work Order); (2)
     #   discriminator = Frappe child `idx` 1-based (repair_checklist KHÔNG có field STT domain riêng — service
-    #   _find_repair_checklist_row so int(row.idx)==idx @services/imm09.py:1406-1414, KHÁC PM checklist_item_idx
+    #   _find_repair_checklist_row so int(row.idx)==idx @services/imm09.py:1423-1431, KHÁC PM checklist_item_idx
     #   là field domain của pm_checklist_result); (3) permission = KTV assignee (assigned_to) HOẶC repair.write
-    #   (_assert_can_attach_repair_photo @services/imm09.py:1366-1377, KHÁC PM pm.write).
+    #   (_assert_can_attach_repair_photo @services/imm09.py:1383-1394, KHÁC PM pm.write).
     #   SOURCE-CHARACTERIZED @api/imm09.py:58 (handle(svc.attach_repair_checklist_photo, work_order_name, idx,
     #   filedata/filename/content_type), đọc frappe.request.files["file"] @74-83, parse int(idx) @85 sentinel -1) +
-    #   @services/imm09.py:1385 (return {file_url,file_name,checklist_item_idx} @1256-1260 — EXACT 3-key).
+    #   @services/imm09.py:1402 (return {file_url,file_name,checklist_item_idx} @1256-1260 — EXACT 3-key).
     #   3 schema RIÊNG (cả 3 additionalProperties:false), naming guard ∩ AttachPmChecklistPhoto* == ∅ ∧
     #   ∩ AttachIncidentPhoto* == ∅:
     #   • AttachRepairChecklistPhotoRequest = body multipart CLOSED {work_order_name(req str), checklist_item_idx
@@ -6051,7 +6051,7 @@ components:
         `work_order_name` BẮT BUỘC = name Asset Repair (CM Work Order) ĐANG MỞ (naming-series, KHÔNG phải asset;
         @api/imm09.py:58). `checklist_item_idx` BẮT BUỘC = Frappe child `idx` 1-based của hàng repair_checklist
         (integer; parse int ở boundary @api/imm09.py:85 sentinel -1). repair_checklist KHÔNG có field STT domain
-        riêng — service khớp int(row.idx)==idx (@services/imm09.py:1406-1414), KHÁC PM checklist_item_idx là field
+        riêng — service khớp int(row.idx)==idx (@services/imm09.py:1423-1431), KHÁC PM checklist_item_idx là field
         domain. `file` BẮT BUỘC = ảnh JPG/PNG ≤10 MB (server đọc frappe.request.files["file"].stream.read()
         @api/imm09.py:79). `client_request_id` OPTIONAL = idempotency key per-ảnh (CR-24 §4 photo-level
         closure). additionalProperties:false ⇒ body đóng (4 field: 3 required + 1 optional). requestBody =
@@ -6064,7 +6064,7 @@ components:
           example: AR-2026-00001
         checklist_item_idx:
           type: integer
-          description: 'Frappe child `idx` 1-based của hàng repair_checklist (repair_checklist KHÔNG có field STT domain riêng — service so int(row.idx)==idx @services/imm09.py:1406-1414). Parse int ở boundary @api/imm09.py:85 sentinel -1 (giá trị lỗi/không-tồn-tại → service VALIDATION reject TRƯỚC File.insert).'
+          description: 'Frappe child `idx` 1-based của hàng repair_checklist (repair_checklist KHÔNG có field STT domain riêng — service so int(row.idx)==idx @services/imm09.py:1423-1431). Parse int ở boundary @api/imm09.py:85 sentinel -1 (giá trị lỗi/không-tồn-tại → service VALIDATION reject TRƯỚC File.insert).'
           example: 1
         file:
           type: string
@@ -6073,7 +6073,7 @@ components:
             Ảnh bằng chứng cho mục checklist sửa chữa (JPG/PNG, ≤10 MB). Server đọc bytes qua
             frappe.request.files["file"].stream.read() @api/imm09.py:79. Ràng buộc content-type
             (image/jpeg|jpg|png) + size (≤10 MB) + max-1-ảnh/mục (MAX_REPAIR_CHECKLIST_PHOTOS=1) THỰC-THI ở
-            service @services/imm09.py:1433-1442 (→ Error 422 route-by-VALUE fields.file), KHÔNG khai
+            service @services/imm09.py:1450-1459 (→ Error 422 route-by-VALUE fields.file), KHÔNG khai
             enum/maxLength trong schema wire.
         client_request_id:
           type: string
@@ -6092,22 +6092,22 @@ components:
       additionalProperties: false
       description: >
         Payload `data` của success envelope khi đính ảnh mục checklist sửa chữa thành công
-        (imm09.attach_repair_checklist_photo). SOURCE-CHARACTERIZED @services/imm09.py:1488-1492
+        (imm09.attach_repair_checklist_photo). SOURCE-CHARACTERIZED @services/imm09.py:1505-1509
         (return {"file_url", "file_name", "checklist_item_idx"}) — EXACT 3-key. ĐỐI XỨNG
         AttachPmChecklistPhotoResponse (3-prop) NHƯNG schema RIÊNG; KHÁC AttachIncidentPhotoResponse (2-prop):
         có `checklist_item_idx` (integer) làm discriminator per-mục. CLOSED (additionalProperties:false).
       properties:
         file_url:
           type: string
-          description: 'URL File private (`/private/files/…` — File is_private=1 NĐ98). file_doc.file_url @services/imm09.py:1489.'
+          description: 'URL File private (`/private/files/…` — File is_private=1 NĐ98). file_doc.file_url @services/imm09.py:1506.'
           example: /private/files/bang-chung-muc-sua-chua.jpg
         file_name:
           type: string
-          description: 'Tên tệp gốc client gửi. file_doc.file_name @services/imm09.py:1490.'
+          description: 'Tên tệp gốc client gửi. file_doc.file_name @services/imm09.py:1507.'
           example: bang-chung-muc-sua-chua.jpg
         checklist_item_idx:
           type: integer
-          description: 'Frappe child `idx` mục checklist đã đính ảnh (echo lại int(checklist_item_idx) @services/imm09.py:1491). Discriminator per-mục — FE refresh đúng mục checklist. KHÁC AttachIncidentPhotoResponse (KHÔNG có field này).'
+          description: 'Frappe child `idx` mục checklist đã đính ảnh (echo lại int(checklist_item_idx) @services/imm09.py:1508). Discriminator per-mục — FE refresh đúng mục checklist. KHÁC AttachIncidentPhotoResponse (KHÔNG có field này).'
           example: 1
       required: [file_url, file_name, checklist_item_idx]
 
@@ -6120,7 +6120,7 @@ components:
       description: >
         200 success envelope cho POST-action đính ảnh mục checklist SỬA CHỮA (imm09.attach_repair_checklist_photo).
         `data` = AttachRepairChecklistPhotoResponse {file_url,file_name,checklist_item_idx}
-        (services/imm09.py:1488-1492). success.enum:[true] + closed-schema phân biệt MÁY-ĐỌC với nhánh Error
+        (services/imm09.py:1505-1509). success.enum:[true] + closed-schema phân biệt MÁY-ĐỌC với nhánh Error
         (success.enum:[false]) trong 200-oneOf. Route-by-VALUE body.success (C6/C7) — KHÔNG discriminator.
       properties:
         success:
@@ -6133,7 +6133,7 @@ components:
 
     RepairActionResponse:
       type: object
-      # C8-ACTION (start_repair) — closed 2-key {name,status} SOURCE-CHARACTERIZED @services/imm09.py:1048
+      # C8-ACTION (start_repair) — closed 2-key {name,status} SOURCE-CHARACTERIZED @services/imm09.py:1065
       #   (return {'name':name,'status':RepairStatus.IN_REPAIR}). KHÔNG cross-domain IncidentActionResponse
       #   (field-disjoint C3-split discipline: repair-status enum ≠ incident-status enum). status enum =
       #   đủ 9 state Asset Repair (RepairStatus @services/imm09.py:30-39) để codegen sinh đúng máy-trạng-thái.
@@ -6141,14 +6141,14 @@ components:
       description: >
         Payload `data` của success envelope cho POST-action repair (start_repair — và tái dùng cho
         assign_technician/submit_diagnosis/request_spare_parts... khi bồi sau). SOURCE-CHARACTERIZED
-        @services/imm09.py:1048 (return {name, status}). `status` = RepairStatus-canonical
+        @services/imm09.py:1065 (return {name, status}). `status` = RepairStatus-canonical
         @services/imm09.py:30-39 (1:1 Select asset_repair.json); SAU start_repair = "In Repair"
         (RepairStatus.IN_REPAIR services/imm09.py:36,847). CLOSED 2-key — KHÔNG cross-domain
         IncidentActionResponse (C3-split: field-disjoint, repair-enum ≠ incident-enum).
       properties:
         name:
           type: string
-          description: Mã Asset Repair (echo input). services/imm09.py:1048.
+          description: Mã Asset Repair (echo input). services/imm09.py:1065.
           example: CM-2026-00001
         status:
           type: string
@@ -6177,7 +6177,7 @@ components:
       description: >
         200 success envelope cho POST-action repair (start_repair — Assigned/Diagnosing/Pending Parts
         → In Repair; tái dùng cho assign_technician/submit_diagnosis... khi bồi sau). `data` =
-        RepairActionResponse {name,status} (services/imm09.py:1048). success.enum:[true] + closed-schema
+        RepairActionResponse {name,status} (services/imm09.py:1065). success.enum:[true] + closed-schema
         phân biệt MÁY-ĐỌC với nhánh Error (success.enum:[false]) trong 200-oneOf. Route-by-VALUE
         body.success (C6/C7) — KHÔNG discriminator.
       properties:
@@ -6200,7 +6200,7 @@ components:
     #   • needs_parts     = cờ cần vật tư — default 0 ⇒ optional. INTEGER enum[0,1] (KHÔNG boolean —
     #                       handler ép int(needs_parts) @api/imm09.py:68; service nhánh
     #                       `RepairStatus.PENDING_PARTS if int(needs_parts) else RepairStatus.IN_REPAIR`
-    #                       @services/imm09.py:1139). INT-vs-BOOL discipline (Open#4/R-INT) áp cho REQUEST
+    #                       @services/imm09.py:1156). INT-vs-BOOL discipline (Open#4/R-INT) áp cho REQUEST
     #                       body field — KHÔNG boolean để codegen Dart/Kotlin deser KHÔNG crash với "1"/"0".
     #   2-required body (KHÁC StartRepairRequest 1-required {name}: diagnosis_notes cũng no-default).
     #   additionalProperties:false — body đóng (3 field). content application/json (Frappe RPC form_dict;
@@ -6214,9 +6214,9 @@ components:
         Body nộp chẩn đoán Asset Repair (imm09.submit_diagnosis — Assigned/Diagnosing → In Repair |
         Pending Parts). `name` + `diagnosis_notes` BẮT BUỘC (positional, KHÔNG default @api/imm09.py:64).
         `needs_parts` optional (default 0 @signature) — INTEGER enum[0,1] (KHÔNG boolean: handler ép
-        int(needs_parts) @api/imm09.py:68; service rẽ nhánh @services/imm09.py:1139). `needs_parts=1` ⇒
+        int(needs_parts) @api/imm09.py:68; service rẽ nhánh @services/imm09.py:1156). `needs_parts=1` ⇒
         Pending Parts (+ enter_parts_hold stamp parts_hold_started + ALE, SLA tạm dừng BR-09-10
-        @services/imm09.py:1142-1143); else ⇒ In Repair. additionalProperties:false ⇒ body đóng (3 field).
+        @services/imm09.py:1159-1160); else ⇒ In Repair. additionalProperties:false ⇒ body đóng (3 field).
       properties:
         name:
           type: string
@@ -6224,7 +6224,7 @@ components:
           example: CM-2026-00001
         diagnosis_notes:
           type: string
-          description: 'Mô tả kỹ thuật chẩn đoán (nguyên nhân gốc + nhu cầu vật tư). Positional bắt buộc @api/imm09.py:64 (set doc.diagnosis_notes @services/imm09.py:1138).'
+          description: 'Mô tả kỹ thuật chẩn đoán (nguyên nhân gốc + nhu cầu vật tư). Positional bắt buộc @api/imm09.py:64 (set doc.diagnosis_notes @services/imm09.py:1155).'
           example: 'Tụ điện C12 trên board nguồn bị phồng và cháy. Thay tương đương CAP-100UF-25V.'
         needs_parts:
           type: integer
@@ -6233,8 +6233,8 @@ components:
           description: >
             Cờ cần vật tư — INTEGER enum[0,1] (KHÔNG boolean: handler ép int(needs_parts) @api/imm09.py:68).
             `1` ⇒ status='Pending Parts' (+ enter_parts_hold stamp parts_hold_started + ALE, SLA tạm dừng
-            BR-09-10 @services/imm09.py:1142-1143); `0` (hoặc trống) ⇒ status='In Repair'
-            (@services/imm09.py:1139). Default 0 (signature @api/imm09.py:64).
+            BR-09-10 @services/imm09.py:1159-1160); `0` (hoặc trống) ⇒ status='In Repair'
+            (@services/imm09.py:1156). Default 0 (signature @api/imm09.py:64).
           example: 1
       required: [name, diagnosis_notes]
 
@@ -7126,22 +7126,22 @@ components:
 
     # ─── CR-25c MỞ-NHÁNH-IMM04-F6-WRITE — submitBaselineChecklist schemas (nộp bảng-kiểm cơ-sở) ───
     #   4 schema CLOSED (additionalProperties:false). Mirror action-envelope precedent PmSubmitResultEnvelope.
-    #   Grounded @services/imm04.py:1760-1826 submit_baseline_checklist + check_auto_clinical_hold @:616.
+    #   Grounded @services/imm04.py:1759-1814 submit_baseline_checklist + check_auto_clinical_hold @:616.
     BaselineChecklistResultInput:
       type: object
       additionalProperties: false
       description: >
         Phần-tử 1 dòng kết-quả bảng-kiểm cơ-sở (nested trong SubmitBaselineChecklistRequest.results[]).
-        SOURCE-CHARACTERIZED @services/imm04.py:1542-1548: result_map khoá bằng `parameter`; ghi
+        SOURCE-CHARACTERIZED @services/imm04.py:1530-1536: result_map khoá bằng `parameter`; ghi
         measured_val/test_result/fail_note vào baseline_tests[] row khớp parameter. 4 prop string thô.
       properties:
         parameter:
           type: string
-          description: 'Tên thông-số bảng-kiểm (khoá match result_map @services/imm04.py:1542).'
+          description: 'Tên thông-số bảng-kiểm (khoá match result_map @services/imm04.py:1530).'
           example: 'Điện trở tiếp đất'
         measured_val:
           type: string
-          description: 'Giá-trị đo thô (string) — ghi row.measured_val @services/imm04.py:1546.'
+          description: 'Giá-trị đo thô (string) — ghi row.measured_val @services/imm04.py:1534.'
           example: '0.1 Ω'
         test_result:
           type: string
@@ -7152,7 +7152,7 @@ components:
           example: Fail
         fail_note:
           type: string
-          description: 'Ghi-chú khi không đạt — ghi row.fail_note @services/imm04.py:1548.'
+          description: 'Ghi-chú khi không đạt — ghi row.fail_note @services/imm04.py:1536.'
           example: ''
     SubmitBaselineChecklistRequest:
       type: object
@@ -7174,7 +7174,7 @@ components:
           items:
             $ref: '#/components/schemas/BaselineChecklistResultInput'
           description: 'Mảng kết-quả từng dòng bảng-kiểm (default []). BE parse_json string @api/imm04.py:159
-            → list[dict] → result_map @services/imm04.py:1542. Dòng KHÔNG khớp parameter bị bỏ qua.'
+            → list[dict] → result_map @services/imm04.py:1530. Dòng KHÔNG khớp parameter bị bỏ qua.'
       required: [name]
     SubmitBaselineChecklistResponse:
       type: object
@@ -7224,7 +7224,7 @@ components:
       additionalProperties: false
       description: >
         200 success envelope cho POST-action submit_baseline_checklist. `data` =
-        SubmitBaselineChecklistResponse {name, overall_result, clinical_hold_required} (services/imm04.py:1555).
+        SubmitBaselineChecklistResponse {name, overall_result, clinical_hold_required} (services/imm04.py:1543).
         success.enum:[true] + closed-schema phân-biệt MÁY-ĐỌC với nhánh Error (success.enum:[false]) trong
         200-oneOf. Route-by-VALUE body.success (Decision-B) — KHÔNG discriminator. Mirror PmSubmitResultEnvelope.
       properties:
@@ -7238,7 +7238,7 @@ components:
 
     # ---------------------------------------------------------------------
     # C8-ACTION (close_work_order) — phần tử nested của CloseWorkOrderRequest.checklist_results[].
-    #   GROUNDED _apply_checklist @services/imm09.py:1220-1241: append/match row theo `idx`; đọc
+    #   GROUNDED _apply_checklist @services/imm09.py:1237-1258: append/match row theo `idx`; đọc
     #   r.get("test_description")/r.get("result")/r.get("measured_value")/r.get("notes",""). CLOSED.
     #   ⚠️ KHÔNG reuse PmChecklistResultInput — field-name KHÁC: Repair dùng `test_description`
     #   (asset_repair repair_checklist child), PM dùng `description`. _apply_checklist normalize
@@ -7250,32 +7250,32 @@ components:
       additionalProperties: false
       description: >
         Phần tử 1 dòng checklist nghiệm thu sửa chữa (nested trong CloseWorkOrderRequest.checklist_results[]).
-        SOURCE-CHARACTERIZED @services/imm09.py:1220-1241 (_apply_checklist): match/append row
+        SOURCE-CHARACTERIZED @services/imm09.py:1237-1258 (_apply_checklist): match/append row
         repair_checklist theo `idx`; ghi test_description/result/measured_value/notes. RIÊNG — KHÔNG reuse
         PmChecklistResultInput (Repair child-field = `test_description`, KHÁC PM `description`).
         `measured_value` nullable (string thô — null khi dòng định-tính). additionalProperties:false ⇒ codegen DTO khít.
       properties:
         idx:
           type: integer
-          description: 'Số thứ tự dòng checklist trong Repair WO (khoá match row @services/imm09.py:1237).'
+          description: 'Số thứ tự dòng checklist trong Repair WO (khoá match row @services/imm09.py:1254).'
           example: 1
         test_description:
           type: string
-          description: 'Mô tả bước kiểm tra/nghiệm thu (ghi row.test_description @services/imm09.py:1229). KHÁC PM `description`.'
+          description: 'Mô tả bước kiểm tra/nghiệm thu (ghi row.test_description @services/imm09.py:1246). KHÁC PM `description`.'
           example: 'Kiểm tra đầu ra điện áp sau sửa'
         result:
           type: string
-          description: 'Kết quả dòng (vd Pass/Fail/N-A — ghi row.result @services/imm09.py:1230,1037). BE ghi thô string, KHÔNG enum cứng.'
+          description: 'Kết quả dòng (vd Pass/Fail/N-A — ghi row.result @services/imm09.py:1247,1037). BE ghi thô string, KHÔNG enum cứng.'
           example: Pass
         measured_value:
           type: string
           nullable: true
-          description: 'Giá trị đo thô (string) — ghi row.measured_value @services/imm09.py:1231,1038. NULL khi dòng định-tính không số đo.'
+          description: 'Giá trị đo thô (string) — ghi row.measured_value @services/imm09.py:1248,1038. NULL khi dòng định-tính không số đo.'
           example: '220'
         notes:
           type: string
           default: ''
-          description: 'Ghi chú dòng — ghi row.notes (default '''') @services/imm09.py:1232,1039.'
+          description: 'Ghi chú dòng — ghi row.notes (default '''') @services/imm09.py:1249,1039.'
           example: ''
       required: [idx]
 
@@ -7286,12 +7286,12 @@ components:
     #   firmware_change_request='', cannot_repair=0, cannot_repair_reason=''):
     #   • name/repair_summary/root_cause_category = positional KHÔNG default ⇒ schema-required (3).
     #   • dept_head_name = 4th positional KHÔNG default ở signature @api/imm09.py:86 NHƯNG contract KHÔNG
-    #     ép schema-required: conditional-required ở SERVICE (CM-013 services/imm09.py:1130 — bắt buộc khi
+    #     ép schema-required: conditional-required ở SERVICE (CM-013 services/imm09.py:1147 — bắt buộc khi
     #     cannot_repair=0; cannot_repair=1 KHÔNG cần). Documented divergence (no-default-set source=4 ⊋
     #     contract.required=3, chênh={dept_head_name}) — guarded test closewo_i (KHÔNG drift ngầm).
     #     6 optional còn lại có default @api/imm09.py:86-89.
     #   • checklist_results[] = array<CloseWorkOrderChecklistInput>; spare_parts[] = loose object
-    #     (passthrough _apply_spare_parts services/imm09.py:1243 — append y nguyên dict).
+    #     (passthrough _apply_spare_parts services/imm09.py:1260 — append y nguyên dict).
     #   • firmware_updated/cannot_repair = integer enum[0,1] (int()-coerce api/imm09.py:87,88 — KHÔNG boolean).
     # ---------------------------------------------------------------------
     CloseWorkOrderRequest:
@@ -7301,7 +7301,7 @@ components:
         Body đóng phiếu sửa chữa (imm09.close_work_order — In Repair → Pending Inspection | Cannot Repair).
         `name`/`repair_summary`/`root_cause_category` BẮT BUỘC (positional KHÔNG default @api/imm09.py:85).
         `dept_head_name` = 4th positional KHÔNG default ở signature @api/imm09.py:86 NHƯNG contract KHÔNG ép
-        schema-required: CONDITIONAL-required ở service (CM-013 services/imm09.py:1130 .strip() rỗng →
+        schema-required: CONDITIONAL-required ở service (CM-013 services/imm09.py:1147 .strip() rỗng →
         IMM09_DEPT_HEAD_REQUIRED khi cannot_repair=0; cannot_repair=1 KHÔNG cần người nghiệm thu). Documented
         divergence (no-default-set source=4 ⊋ contract.required=3, chênh={dept_head_name}) — guarded test
         closewo_i (KHÔNG drift ngầm). 7 optional có default khớp signature @api/imm09.py:86-89 (gồm
@@ -7309,15 +7309,15 @@ components:
       properties:
         name:
           type: string
-          description: 'Mã Asset Repair WO cần đóng (naming-series, vd CM-2026-00001). Positional bắt buộc @api/imm09.py:85. WO∄ ⇒ Error IMM09_NOT_FOUND (services/imm09.py:1116).'
+          description: 'Mã Asset Repair WO cần đóng (naming-series, vd CM-2026-00001). Positional bắt buộc @api/imm09.py:85. WO∄ ⇒ Error IMM09_NOT_FOUND (services/imm09.py:1133).'
           example: CM-2026-00001
         repair_summary:
           type: string
-          description: 'Tóm tắt nội dung sửa chữa. Positional bắt buộc @api/imm09.py:85 → ghi doc.repair_summary (services/imm09.py:1133).'
+          description: 'Tóm tắt nội dung sửa chữa. Positional bắt buộc @api/imm09.py:85 → ghi doc.repair_summary (services/imm09.py:1150).'
           example: 'Thay board nguồn, kiểm tra lại toàn bộ kênh đo.'
         root_cause_category:
           type: string
-          description: 'Phân loại nguyên nhân gốc. Positional bắt buộc @api/imm09.py:85 → ghi doc.root_cause_category (services/imm09.py:1134; keyword chronic → flag IMM-12 ở confirm_inspection).'
+          description: 'Phân loại nguyên nhân gốc. Positional bắt buộc @api/imm09.py:85 → ghi doc.root_cause_category (services/imm09.py:1151; keyword chronic → flag IMM-12 ở confirm_inspection).'
           example: 'Component failure'
         dept_head_name:
           type: string
@@ -7325,7 +7325,7 @@ components:
           description: >
             Người nghiệm thu cấp khoa (CM-013). 4th positional KHÔNG default ở signature @api/imm09.py:86,
             NHƯNG contract KHÔNG ép schema-required: CONDITIONAL-required ở SERVICE — bắt buộc non-empty
-            .strip() khi cannot_repair=0 (services/imm09.py:1130 → IMM09_DEPT_HEAD_REQUIRED); khi cannot_repair=1
+            .strip() khi cannot_repair=0 (services/imm09.py:1147 → IMM09_DEPT_HEAD_REQUIRED); khi cannot_repair=1
             (_mark_cannot_repair) KHÔNG cần. Documented divergence (no-default-set source=4 ⊋ contract.required=3,
             chênh = {dept_head_name}) — guarded test closewo_i (KHÔNG drift ngầm). Client gửi tên khi đóng
             bình thường, gửi "" khi không-thể-sửa.
@@ -7335,24 +7335,24 @@ components:
           default: []
           items:
             $ref: '#/components/schemas/CloseWorkOrderChecklistInput'
-          description: 'Mảng kết quả checklist nghiệm thu (default []). BE parse_json string @api/imm09.py:91 → _apply_checklist services/imm09.py:1220. Phần tử = CloseWorkOrderChecklistInput (test_description, KHÁC PM).'
+          description: 'Mảng kết quả checklist nghiệm thu (default []). BE parse_json string @api/imm09.py:91 → _apply_checklist services/imm09.py:1237. Phần tử = CloseWorkOrderChecklistInput (test_description, KHÁC PM).'
         spare_parts:
           type: array
           default: []
           items:
             type: object
             additionalProperties: true
-          description: 'Mảng phụ tùng đã dùng (default []). BE parse_json string @api/imm09.py:92 → _apply_spare_parts services/imm09.py:1243 (append y nguyên dict vào spare_parts_used child). LOOSE passthrough ⇒ items object additionalProperties:true.'
+          description: 'Mảng phụ tùng đã dùng (default []). BE parse_json string @api/imm09.py:92 → _apply_spare_parts services/imm09.py:1260 (append y nguyên dict vào spare_parts_used child). LOOSE passthrough ⇒ items object additionalProperties:true.'
         firmware_updated:
           type: integer
           enum: [0, 1]
           default: 0
-          description: 'Đã cập nhật firmware chưa (Check 0|1; int() coerce @api/imm09.py:87 → doc.firmware_updated services/imm09.py:1136). KHÔNG boolean (chống strict-codegen deser crash).'
+          description: 'Đã cập nhật firmware chưa (Check 0|1; int() coerce @api/imm09.py:87 → doc.firmware_updated services/imm09.py:1153). KHÔNG boolean (chống strict-codegen deser crash).'
           example: 0
         firmware_change_request:
           type: string
           default: ''
-          description: 'Mã Firmware Change Request liên quan (optional default ''''; nếu có → doc.firmware_change_request services/imm09.py:1137-1138).'
+          description: 'Mã Firmware Change Request liên quan (optional default ''''; nếu có → doc.firmware_change_request services/imm09.py:1154-1155).'
           example: ''
         cannot_repair:
           type: integer
@@ -7360,13 +7360,13 @@ components:
           default: 0
           description: >
             Cờ "không thể sửa" (Check 0|1; int() coerce @api/imm09.py:88). =1 ⇒ nhánh _mark_cannot_repair
-            (services/imm09.py:1118-1123): WO → "Cannot Repair", Asset → Out of Service, BỎ QUA CM-013
+            (services/imm09.py:1135-1140): WO → "Cannot Repair", Asset → Out of Service, BỎ QUA CM-013
             dept_head_name. =0 ⇒ đóng bình thường → "Pending Inspection". KHÔNG boolean.
           example: 0
         cannot_repair_reason:
           type: string
           default: ''
-          description: 'Lý do không thể sửa (optional default ''''; ghi doc.cannot_repair_reason khi cannot_repair=1 services/imm09.py:1207). Bỏ qua khi cannot_repair=0.'
+          description: 'Lý do không thể sửa (optional default ''''; ghi doc.cannot_repair_reason khi cannot_repair=1 services/imm09.py:1224). Bỏ qua khi cannot_repair=0.'
           example: ''
         client_request_id:
           type: string
@@ -7455,7 +7455,7 @@ components:
       additionalProperties: false
       description: >
         200 success envelope cho POST-action close_work_order (In Repair → Pending Inspection | Cannot Repair).
-        `data` = CloseWorkOrderResponse {name,status,mttr_hours,sla_breached} (services/imm09.py:1157-1161 happy /
+        `data` = CloseWorkOrderResponse {name,status,mttr_hours,sla_breached} (services/imm09.py:1174-1178 happy /
         :1015 cannot_repair). success.enum:[true] + closed-schema phân biệt MÁY-ĐỌC với nhánh Error
         (success.enum:[false]) trong 200-oneOf. Route-by-VALUE body.success (C6/C7) — KHÔNG discriminator.
         RIÊNG (KHÔNG reuse RepairActionEnvelope — data 4-key ≠ 2-key).
@@ -7580,7 +7580,7 @@ components:
     #     • name       = Asset Repair WO cần giao — POSITIONAL bắt buộc (KHÔNG default) ⇒ required.
     #     • technician = email KTV được gán — POSITIONAL bắt buộc (KHÔNG default) ⇒ required. ĐÍCH tiêu
     #                    thụ của listUsers (R23 technician-picker).
-    #     • priority   = override priority WO (default '' ⇒ chỉ set khi truthy @services/imm09.py:1047) —
+    #     • priority   = override priority WO (default '' ⇒ chỉ set khi truthy @services/imm09.py:1064) —
     #                    default '' ⇒ optional. KHÔNG required (signature có default).
     #   2-required body (KHÁC StartRepairRequest 1-required {name}: + technician no-default). 3-field body.
     #   additionalProperties:false — body đóng. content application/json (Frappe RPC form_dict; client
@@ -7594,7 +7594,7 @@ components:
         Body giao việc sửa chữa cho KTV (imm09.assign_technician — Open → Assigned). `name` BẮT BUỘC
         (positional thứ nhất, KHÔNG default @api/imm09.py:58). `technician` BẮT BUỘC (positional thứ hai,
         KHÔNG default @api/imm09.py:58 — email KTV; đích của listUsers picker R23). `priority` optional
-        (default '' @signature — chỉ override khi truthy @services/imm09.py:1047; codegen sinh nullable/
+        (default '' @signature — chỉ override khi truthy @services/imm09.py:1064; codegen sinh nullable/
         default, KHÔNG ép gửi). additionalProperties:false ⇒ body đóng (3 field).
       properties:
         name:
@@ -7603,19 +7603,19 @@ components:
           example: CM-2026-00001
         technician:
           type: string
-          description: 'Email KTV được gán (assigned_to @services/imm09.py:1044). Positional bắt buộc @api/imm09.py:58. Đích của listUsers (R23 technician-picker).'
+          description: 'Email KTV được gán (assigned_to @services/imm09.py:1061). Positional bắt buộc @api/imm09.py:58. Đích của listUsers (R23 technician-picker).'
           example: ktv.anha@hospital.vn
         priority:
           type: string
           default: ''
-          description: 'Override priority WO — chỉ set khi truthy (services/imm09.py:1047). Optional (default "" @signature).'
+          description: 'Override priority WO — chỉ set khi truthy (services/imm09.py:1064). Optional (default "" @signature).'
           example: Urgent
       required: [name, technician]
 
     AssignTechnicianResponse:
       type: object
       # C8-ACTION (assign_technician) — closed 3-key {name,status,assigned_to} SOURCE-CHARACTERIZED
-      #   @services/imm09.py:1049 (return {'name':name, 'status':RepairStatus.ASSIGNED, 'assigned_to':technician}).
+      #   @services/imm09.py:1066 (return {'name':name, 'status':RepairStatus.ASSIGNED, 'assigned_to':technician}).
       #   RIÊNG — KHÔNG reuse RepairActionResponse {name,status} (start_repair 2-key): service trả thêm
       #   `assigned_to` (echo technician đã gán) ⇒ data 3-key ≠ 2-key (precedent CloseWorkOrderResponse 4-key,
       #   ResolveIncidentResponse 3-key — C3-split field-disjoint). status enum = RepairStatus-canonical 9-state
@@ -7624,19 +7624,19 @@ components:
       description: >
         Payload `data` của success envelope cho POST-action assign_technician. CLOSED 3-key — RIÊNG, KHÔNG
         reuse RepairActionResponse {name,status} (assign trả thêm assigned_to). SOURCE-CHARACTERIZED
-        @services/imm09.py:1049 (return {name, status=RepairStatus.ASSIGNED, assigned_to=technician}). `status`
+        @services/imm09.py:1066 (return {name, status=RepairStatus.ASSIGNED, assigned_to=technician}). `status`
         = RepairStatus-canonical 1:1 @asset_repair.json; SAU assign_technician = "Assigned"
         (RepairStatus.ASSIGNED). enum = đủ 9 state để codegen sinh đúng máy-trạng-thái.
       properties:
         name:
           type: string
-          description: 'Mã Asset Repair WO (echo input). services/imm09.py:1049.'
+          description: 'Mã Asset Repair WO (echo input). services/imm09.py:1066.'
           example: CM-2026-00001
         status:
           type: string
           description: >
             Trạng thái Asset Repair SAU transition — RepairStatus-canonical 1:1 @asset_repair.json.
-            Sau assign_technician = "Assigned" (RepairStatus.ASSIGNED services/imm09.py:1049). enum =
+            Sau assign_technician = "Assigned" (RepairStatus.ASSIGNED services/imm09.py:1066). enum =
             đủ 9 state để codegen sinh đúng máy-trạng-thái.
           enum:
             - Open
@@ -7651,7 +7651,7 @@ components:
           example: Assigned
         assigned_to:
           type: string
-          description: 'Email KTV được gán (echo technician input, doc.assigned_to). services/imm09.py:1044,848.'
+          description: 'Email KTV được gán (echo technician input, doc.assigned_to). services/imm09.py:1061,848.'
           example: ktv.anha@hospital.vn
       required: [name, status, assigned_to]
 
@@ -7663,7 +7663,7 @@ components:
       additionalProperties: false
       description: >
         200 success envelope cho POST-action assign_technician (Open → Assigned). `data` =
-        AssignTechnicianResponse {name,status,assigned_to} (services/imm09.py:1049). success.enum:[true] +
+        AssignTechnicianResponse {name,status,assigned_to} (services/imm09.py:1066). success.enum:[true] +
         closed-schema phân biệt MÁY-ĐỌC với nhánh Error (success.enum:[false]) trong 200-oneOf. Route-by-VALUE
         body.success (C6/C7) — KHÔNG discriminator. RIÊNG (KHÔNG reuse RepairActionEnvelope — data 3-key ≠ 2-key).
       properties:
@@ -9069,11 +9069,11 @@ components:
           $ref: '#/components/schemas/AssetVerifyChain'
       required: [success, data]
 
-    # ─── getAssetCommissioningOrigin data — GROUNDED services/imm04.py:2071-2096 (get_commissioning_origin).
+    # ─── getAssetCommissioningOrigin data — GROUNDED services/imm04.py:2059-2084 (get_commissioning_origin).
     #   CR-11d (Mobile Trục B / asset-detail sub-tab #4 "Nguồn gốc thiết bị"). Read-only: bản-ghi tiếp-nhận/
     #   lắp-đặt (Asset Commissioning) + PO gốc của asset — truy-vết provenance NĐ98. Handler
     #   get_commissioning_origin @api/imm04.py:315 (bare @whitelist → GET; guest dispatcher-403) → _handle(
-    #   svc.get_commissioning_origin, asset_name) → _ok(payload) + _err(404) khi asset∄ @services/imm04.py:2074
+    #   svc.get_commissioning_origin, asset_name) → _ok(payload) + _err(404) khi asset∄ @services/imm04.py:2062
     #   (raise ServiceError NOT_FOUND → _handle → Error envelope HTTP-200 Decision-B). Payload =
     #   {asset:string, commissioning: object|null}: key `commissioning` LUÔN present, value null khi asset
     #   chưa có commissioning_ref HOẶC commissioning-doc biến-mất (2 early-return @:2035/1989). Khi có →
@@ -9085,14 +9085,14 @@ components:
       type: object
       additionalProperties: false
       description: >
-        Nguồn-gốc thiết-bị (tab "Nguồn gốc thiết bị" màn hồ-sơ-thiết-bị sau quét QR) — services/imm04.py:2071.
+        Nguồn-gốc thiết-bị (tab "Nguồn gốc thiết bị" màn hồ-sơ-thiết-bị sau quét QR) — services/imm04.py:2059.
         Read-only, truy-vết provenance NĐ98 (bản-ghi tiếp-nhận/lắp-đặt Asset Commissioning + PO gốc). key
         `commissioning` LUÔN emit (value null khi asset chưa gắn commissioning_ref / doc biến-mất — 2
         early-return @:2035/1989); khi có = CommissioningOriginRecord.
       properties:
         asset:
           type: string
-          description: 'Mã thiết bị (Link AC Asset) — echo param asset_name. services/imm04.py:2078/1989/1997.'
+          description: 'Mã thiết bị (Link AC Asset) — echo param asset_name. services/imm04.py:2066/1989/1997.'
           example: AC-ASSET-2026-00001
         commissioning:
           type: object
@@ -9101,15 +9101,15 @@ components:
             - $ref: '#/components/schemas/CommissioningOriginRecord'
           description: >
             Bản-ghi tiếp-nhận/lắp-đặt (Asset Commissioning) của thiết-bị; null khi asset chưa có
-            commissioning_ref (services/imm04.py:2078) HOẶC doc đã biến-mất (:1989). Key LUÔN present
+            commissioning_ref (services/imm04.py:2066) HOẶC doc đã biến-mất (:1989). Key LUÔN present
             (value null). Nullable-ref idiom OpenAPI 3.0.3 = {type:object, nullable:true, allOf:[$ref]} —
             `type:object` BẮT BUỘC làm sibling của `nullable` (redocly lint nullable-type-sibling, mirror
-            AssetDowntimeMetrics.current_open). services/imm04.py:2096.
+            AssetDowntimeMetrics.current_open). services/imm04.py:2084.
       required:
         - asset
         - commissioning
 
-    # ─── CommissioningOriginRecord — 11 field get_value VERBATIM @services/imm04.py:2082-2084 (thứ-tự khớp
+    # ─── CommissioningOriginRecord — 11 field get_value VERBATIM @services/imm04.py:2070-2072 (thứ-tự khớp
     #   list literal) + transferred_doc_count @:2052. GROUNDED doctype asset_commissioning.json fieldtype:
     #   workflow_state=Link(Workflow State)→string; po_reference=Link(AC Purchase)/vendor=Link(AC Supplier)/
     #   master_item=Link(IMM Device Model)/commissioned_by=Link(User)/vendor_serial_no=Data → string nullable;
@@ -9130,67 +9130,67 @@ components:
       properties:
         name:
           type: string
-          description: 'Mã bản-ghi Asset Commissioning (docname, PK — get_value đầu list). services/imm04.py:2082.'
+          description: 'Mã bản-ghi Asset Commissioning (docname, PK — get_value đầu list). services/imm04.py:2070.'
           example: AC-COMM-2026-00001
         workflow_state:
           type: string
           description: >
             Mã canonical trạng-thái workflow tiếp-nhận/lắp-đặt (Link Workflow State; FE dịch nhãn VI qua
-            SSoT). Link default '' (KHÔNG NULL) ⇒ non-null value. services/imm04.py:2082.
+            SSoT). Link default '' (KHÔNG NULL) ⇒ non-null value. services/imm04.py:2070.
         po_reference:
           type: string
           nullable: true
-          description: 'Mã PO gốc (Link AC Purchase) — provenance mua-sắm; null khi không gắn PO. services/imm04.py:2082.'
+          description: 'Mã PO gốc (Link AC Purchase) — provenance mua-sắm; null khi không gắn PO. services/imm04.py:2070.'
         vendor:
           type: string
           nullable: true
-          description: 'Nhà cung-cấp (Link AC Supplier); null khi trống. services/imm04.py:2082.'
+          description: 'Nhà cung-cấp (Link AC Supplier); null khi trống. services/imm04.py:2070.'
         master_item:
           type: string
           nullable: true
-          description: 'Model thiết-bị (Link IMM Device Model); null khi trống. services/imm04.py:2082.'
+          description: 'Model thiết-bị (Link IMM Device Model); null khi trống. services/imm04.py:2070.'
         reception_date:
           type: string
           format: date
           nullable: true
-          description: 'Ngày tiếp-nhận (YYYY-MM-DD) hoặc null (Date có-thể-trống). services/imm04.py:2083.'
+          description: 'Ngày tiếp-nhận (YYYY-MM-DD) hoặc null (Date có-thể-trống). services/imm04.py:2071.'
         commissioning_date:
           type: string
           format: date
           nullable: true
-          description: 'Ngày nghiệm-thu/lắp-đặt (YYYY-MM-DD) hoặc null. services/imm04.py:2083.'
+          description: 'Ngày nghiệm-thu/lắp-đặt (YYYY-MM-DD) hoặc null. services/imm04.py:2071.'
         vendor_serial_no:
           type: string
           nullable: true
-          description: 'Số serial của NCC (Data); null khi trống. services/imm04.py:2083.'
+          description: 'Số serial của NCC (Data); null khi trống. services/imm04.py:2071.'
         purchase_price:
           type: number
           nullable: true
           description: >
             ⚠️ FINANCIAL — giá mua (Currency); null khi trống. Mobile client render theo persona (curate
             VERBATIM theo get_value, UI-render deferred per LL-BE-57 + total_repair_cost precedent CR-11a).
-            services/imm04.py:2084.
+            services/imm04.py:2072.
         warranty_expiry_date:
           type: string
           format: date
           nullable: true
-          description: 'Ngày hết-hạn bảo-hành (YYYY-MM-DD) hoặc null. services/imm04.py:2084.'
+          description: 'Ngày hết-hạn bảo-hành (YYYY-MM-DD) hoặc null. services/imm04.py:2072.'
         commissioned_by:
           type: string
           nullable: true
-          description: 'Người nghiệm-thu (Link User); null khi trống. services/imm04.py:2084.'
+          description: 'Người nghiệm-thu (Link User); null khi trống. services/imm04.py:2072.'
         transferred_doc_count:
           type: integer
           description: >
             Số tài-liệu đã chuyển-giao gắn với thiết-bị (frappe.db.count Asset Document filter asset_ref +
-            source_commissioning). LUÔN set @:2052 (int, non-null) ⇒ ∈ required. services/imm04.py:2091-2095.
+            source_commissioning). LUÔN set @:2052 (int, non-null) ⇒ ∈ required. services/imm04.py:2079-2083.
       required:
         - name
         - transferred_doc_count
     AssetCommissioningOriginEnvelope:
       type: object
       additionalProperties: false
-      description: '200 success envelope getAssetCommissioningOrigin — _ok(AssetCommissioningOrigin). services/imm04.py:2096.'
+      description: '200 success envelope getAssetCommissioningOrigin — _ok(AssetCommissioningOrigin). services/imm04.py:2084.'
       properties:
         success:
           type: boolean
@@ -9636,11 +9636,11 @@ components:
             Pending–Device Busy). has_cap = ĐÚNG cap endpoint ghi (start_work/report_major_failure→
             pm.write · submit_result→pm.submit · reschedule→pm.reschedule). business_gate: start_work
             = có assigned_to; submit_result = bảng kiểm ≥1 mục (BR-08-19, CÙNG predicate validator
-            IMM08-CHECKLIST-EMPTY services/imm08.py:213 _pm_checklist_has_items). Trạng thái
+            IMM08-CHECKLIST-EMPTY services/imm08.py:218 _pm_checklist_has_items). Trạng thái
             'Cancelled' KHÔNG BAO GIỜ là action (có trong bảng transition nhưng KHÔNG có endpoint).
             route="" (CTA nằm TRONG màn, KHÔNG deep-link). enabled=false ⟹ reason VI != "";
             enabled=true ⟹ reason "". READ-ONLY (KHÔNG audit/lifecycle/modify). SSoT
-            services/imm08.py:232 _build_pm_available_actions (gọi trong get_work_order). OPTIONAL
+            services/imm08.py:237 _build_pm_available_actions (gọi trong get_work_order). OPTIONAL
             (∉ required; additive trên schema MỞ additionalProperties:true — client cũ/mobile KHÔNG
             bắt buộc gen lại).
           items:
@@ -9709,14 +9709,14 @@ components:
           $ref: '#/components/schemas/PmWorkOrderDetail'
       required: [success, data]
 
-    # (b) getRepairWorkOrder.data — GROUNDED services/imm09.py:1393-1464 (get_work_order = doc.as_dict()
+    # (b) getRepairWorkOrder.data — GROUNDED services/imm09.py:1410-1481 (get_work_order = doc.as_dict()
     #   + asset_info nested + flatten *_name). Asset Repair DocType (asset_repair.json) field-set.
     #   Check fields (sla_breached/is_repeat_failure/firmware_updated/is_warranty_claim) → integer enum[0,1].
     RepairWorkOrderDetail:
       type: object
       additionalProperties: true
       description: >
-        Hồ sơ phiếu sửa chữa (CM) đầy đủ — services/imm09.py:1577-1682 get_work_order. = Asset Repair
+        Hồ sơ phiếu sửa chữa (CM) đầy đủ — services/imm09.py:1594-1699 get_work_order. = Asset Repair
         doc.as_dict()
         + asset_info{} nested + flatten asset_name/department_name/location_name/
         requested_by_name/assigned_to_name + allowed_transitions[] (server-driven CTA, imm09.py
@@ -9933,15 +9933,15 @@ components:
             vựng CTA. enabled = transition_allowed ∩ has_cap ∩ business_gate — ADVERTISE ĐÚNG
             BẰNG ENFORCE (hết cảnh "nút hiện cho mọi người rồi để BE từ chối").
             (1) transition_allowed = status ∈ tập-nguồn mà CHÍNH service guard dùng để chặn
-            IMM09-BAD-STATE: assign_technician chỉ Open (services/imm09.py:2053
-            assign_technician) · submit_diagnosis {Assigned, Diagnosing} (services/imm09.py:2080
+            IMM09-BAD-STATE: assign_technician chỉ Open (services/imm09.py:2070
+            assign_technician) · submit_diagnosis {Assigned, Diagnosing} (services/imm09.py:2097
             submit_diagnosis) · start_repair {Assigned, Diagnosing, Pending Parts}
-            (services/imm09.py:2105 start_repair) · request_spare_parts {Assigned, Diagnosing,
-            Pending Parts, In Repair} (services/imm09.py:2125 request_spare_parts — @source
+            (services/imm09.py:2122 start_repair) · request_spare_parts {Assigned, Diagnosing,
+            Pending Parts, In Repair} (services/imm09.py:2142 request_spare_parts — @source
             KHÔNG có state-guard; hợp đồng CỐ Ý HẸP HƠN enforcement để KHÔNG quảng cáo hành
             động trên phiếu đã submit docstatus=1, xem ADR-IMM09-CTA-02) · close_work_order
-            chỉ In Repair (services/imm09.py:2218 close_work_order) · confirm_inspection chỉ
-            Pending Inspection (services/imm09.py:2368 confirm_inspection). KHÔNG suy từ
+            chỉ In Repair (services/imm09.py:2235 close_work_order) · confirm_inspection chỉ
+            Pending Inspection (services/imm09.py:2385 confirm_inspection). KHÔNG suy từ
             allowed_transitions (bảng trạng-thái-kế là tầng emit, KHÔNG phải predicate hành động).
             (2) has_cap = HỘI (∩) của MỌI capability trên đường gọi — lớp API và lớp service có
             thể KHÁC nhau: assign_technician/submit_diagnosis/start_repair/request_spare_parts =
@@ -9954,13 +9954,13 @@ components:
             (3a) phân tách trách nhiệm (SoD, CR-41): phiếu Pending Inspection mà
             người-đóng-phiếu CHÍNH LÀ người đang đăng nhập ⇒ confirm_inspection.enabled=false +
             reason VI riêng; người-đóng KHÔNG xác định được ⇒ enabled=true (FAIL-OPEN, khớp
-            ĐÚNG enforcement services/imm09.py:2344 _resolve_wo_closer).
+            ĐÚNG enforcement services/imm09.py:2361 _resolve_wo_closer).
             (3b) [AC-CR-84] cổng ẢNH BẰNG CHỨNG NĐ98: phiếu In Repair trên thiết bị nguy cơ cao
             (`evidence_photo_required = 1`) mà `evidence_photo_missing_idxs` KHÁC RỖNG ⇒
             close_work_order.enabled=false + reason VI riêng (hằng, KHÔNG nội suy mã trạng thái/EN),
-            dùng CHÍNH predicate mà @services/imm09.py:2218 close_work_order đọc để từ chối
+            dùng CHÍNH predicate mà @services/imm09.py:2235 close_work_order đọc để từ chối
             `IMM09-EVIDENCE-PHOTO-REQUIRED` ⇒ nút tắt ĐÚNG LÚC validator chặn. Đính đủ ảnh
-            (@services/imm09.py:1760 attach_repair_checklist_photo) ⇒ enabled=true. Nhánh "không thể
+            (@services/imm09.py:1777 attach_repair_checklist_photo) ⇒ enabled=true. Nhánh "không thể
             sửa" (close_work_order với cannot_repair=1) KHÔNG bị cổng này chi phối
             (ADR-IMM09-EVIDENCE-04) — client vẫn hiển thị được lối "Không thể sửa chữa".
             route="" cho cả 6 (CTA nằm TRONG màn Chi tiết, KHÔNG deep-link). enabled=false ⟹
@@ -9973,7 +9973,7 @@ components:
             ≤1 truy vấn thêm cho SoD — CHỈ khi status = Pending Inspection; cổng ảnh (3b) đọc
             `repair_checklist` đã nạp sẵn nên tốn 0 truy vấn khi caller truyền `risk_classification`,
             và `get_work_order` LUÔN truyền ⇒ tổng chi phí GIỮ NGUYÊN ≤1). SSoT emit tại
-            services/imm09.py:1577 get_work_order; builder services/imm09.py:274
+            services/imm09.py:1594 get_work_order; builder services/imm09.py:274
             _build_repair_available_actions đọc hằng tập-trạng-thái-nguồn services/imm09.py:180
             _ASSIGN_FROM .. services/imm09.py:199 _CONFIRM_FROM — CHÍNH hằng mà 6 service guard
             dùng để chặn (1 định nghĩa, 2 nơi đọc ⇒ advertise KHÔNG THỂ lệch enforcement).
@@ -9986,13 +9986,13 @@ components:
           type: array
           description: >
             [CR-65] Checklist nghiệm thu SỬA CHỮA (child rows `Repair Checklist` — asset_repair.json:289
-            Table). Đến qua `doc.as_dict()` @services/imm09.py:1355 (as_dict nhúng child table) ⇒ MẢNG
+            Table). Đến qua `doc.as_dict()` @services/imm09.py:1372 (as_dict nhúng child table) ⇒ MẢNG
             LUÔN CÓ MẶT (rỗng [] với phiếu legacy chưa backfill — `backfill_repair_checklists`
-            @services/imm09.py:2198). Phiếu CM tạo từ CR-50 được seed 6 dòng danh mục chuẩn
+            @services/imm09.py:2215). Phiếu CM tạo từ CR-50 được seed 6 dòng danh mục chuẩn
             (`_standard_repair_checklist_rows` @services/imm09.py:81) với `result` TRỐNG — KTV điền tại
             hiện trường. ⛓️ KHÂU NỐI ĐỌC→ĐÍNH-ẢNH: `items.idx` (Frappe child idx 1-based) là khoá
             DUY NHẤT client dùng làm `AttachRepairChecklistPhotoRequest.checklist_item_idx` (service so
-            khớp `int(row.idx) == int(checklist_item_idx)` @services/imm09.py:1406-1414 — Repair
+            khớp `int(row.idx) == int(checklist_item_idx)` @services/imm09.py:1423-1431 — Repair
             Checklist KHÔNG có field STT domain riêng, KHÁC PM `checklist_item_idx`) ⇒ CÙNG KIỂU
             `integer` 2 đầu, KHÔNG string. Field optional (emit-luôn, ∉ `required`); client cũ bỏ qua
             an toàn. MIRROR PmWorkOrderDetail.checklist_results (R21) nhưng schema RIÊNG.
@@ -10009,10 +10009,10 @@ components:
             (Data, KHÔNG Link) ⇒ mobile KHÔNG được gõ tay/đoán mã khi gọi `requestSpareParts`; đọc
             `item_code` từ mảng này (vật tư đã có trên phiếu) hoặc từ `searchSpareParts` (vật tư mới).
             ⚠️ PARITY display ⇔ enforcement (INV-PARTS-1): 2 khoá derived `stock_entry_status`/
-            `stock_entry_ok` tính bằng CÙNG predicate SSoT `services/imm09.py:1036-1050
-            _spare_row_stock_status` mà validator BR-09-02 `services/imm09.py:1053-1070
+            `stock_entry_ok` tính bằng CÙNG predicate SSoT `services/imm09.py:1053-1067
+            _spare_row_stock_status` mà validator BR-09-02 `services/imm09.py:1070-1087
             validate_spare_parts_stock_entries` dùng để CHẶN submit — badge KHÔNG BAO GIỜ nói "đạt"
-            trong khi validator vẫn chặn. Batch existence 1 truy vấn `services/imm09.py:1017-1033
+            trong khi validator vẫn chặn. Batch existence 1 truy vấn `services/imm09.py:1034-1050
             _resolve_known_stock_entries` (0 truy vấn khi mảng rỗng). Field optional (emit-luôn,
             ∉ `required`); client cũ bỏ qua an toàn.
           items:
@@ -10025,7 +10025,7 @@ components:
             có `stock_entry_ok == 0` (gộp CẢ `MISSING` lẫn `NOT_FOUND`). INVARIANT INV-PARTS-1:
             "=0 ⟺ BR-09-02 không chặn submit" — nghĩa là client dùng con số này để CẢNH BÁO TRƯỚC
             khi người dùng bấm hoàn tất phiếu, thay vì để họ ăn lỗi 422 tại `on_submit`
-            (`services/imm09.py:1053-1070 validate_spare_parts_stock_entries`). Phiếu 0 dòng vật tư ⇒ 0.
+            (`services/imm09.py:1070-1087 validate_spare_parts_stock_entries`). Phiếu 0 dòng vật tư ⇒ 0.
             Field optional (emit-luôn, ∉ `required`).
           example: 0
         evidence_photo_required:
@@ -10043,10 +10043,10 @@ components:
             CHẾT trên client (LL-BE-58: enum trùng tên ≠ trùng domain).
             Chuỗi RỖNG "" (chưa phân loại) ⇒ 0 — "chưa phân loại" KHÔNG được suy thành nguy cơ cao,
             cũng KHÔNG được suy thành Class B.
-            Emit VÔ ĐIỀU KIỆN @services/imm09.py:1577 get_work_order (mọi phiếu, mọi trạng thái);
+            Emit VÔ ĐIỀU KIỆN @services/imm09.py:1594 get_work_order (mọi phiếu, mọi trạng thái);
             OPTIONAL (∉ `required` — GIỮ bất biến "4 màn Chi tiết chỉ PK là required").
             ⚠️ Vắng khoá KHÔNG có nghĩa "không có cổng": cổng an toàn nằm ở SERVER
-            (@services/imm09.py:2218 close_work_order + @services/imm09.py:2368 confirm_inspection),
+            (@services/imm09.py:2235 close_work_order + @services/imm09.py:2385 confirm_inspection),
             client chỉ HIỂN THỊ. Đây là điểm khác biệt với hiện trạng CR-51 (cổng CHỈ sống ở client).
           example: 1
         evidence_photo_missing_idxs:
@@ -10055,15 +10055,15 @@ components:
             [AC-CR-84] Tập `idx` các dòng `repair_checklist` CÒN THIẾU ảnh bằng chứng — 1-based, CÙNG
             khoá `repair_checklist[].idx` mà client dùng làm
             `AttachRepairChecklistPhotoRequest.checklist_item_idx`
-            (@services/imm09.py:1760 attach_repair_checklist_photo) ⇒ mảng này là ĐƯỜNG KHẮC PHỤC trực
+            (@services/imm09.py:1777 attach_repair_checklist_photo) ⇒ mảng này là ĐƯỜNG KHẮC PHỤC trực
             tiếp, không phải cảnh báo suông.
             🔒 INVARIANT DỮ LIỆU (INV-CMEVID-1): mảng này == ĐÚNG tập dòng mà
-            @services/imm09.py:2218 close_work_order từ chối (`context.missing_idxs` của Error envelope
+            @services/imm09.py:2235 close_work_order từ chối (`context.missing_idxs` của Error envelope
             `IMM09-EVIDENCE-PHOTO-REQUIRED`) — MỘT predicate, nhiều nơi đọc; KHÔNG phải bản diễn giải
             thứ hai. Rỗng `[]` ⟺ cổng ảnh KHÔNG chặn `close_work_order`.
             `evidence_photo_required = 0` ⇒ LUÔN `[]`.
             Dòng checklist CHƯA LƯU (client gửi kèm `checklist_results` ngay lúc đóng phiếu, được áp
-            @services/imm09.py:2470 _apply_checklist) KHÔNG nằm trong tập này vì chưa thể đính ảnh vào
+            @services/imm09.py:2487 _apply_checklist) KHÔNG nằm trong tập này vì chưa thể đính ảnh vào
             dòng chưa có định danh — lỗi không có đường khắc phục thì không được ném
             (ADR-IMM09-EVIDENCE-02).
             Thứ tự TĂNG DẦN. Emit VÔ ĐIỀU KIỆN; OPTIONAL (∉ `required`).
@@ -10081,14 +10081,14 @@ components:
             len(`evidence_photo_missing_idxs`).
             Phiếu CM tạo sau CR-50 được seed 6 dòng danh mục chuẩn ⇒ M thường = 6; phiếu legacy CHƯA
             backfill có thể = 0 (khi đó cổng ảnh KHÔNG chặn vì không có mục nào để chụp, nhưng BR-09-04
-            @services/imm09.py:1085 validate_repair_checklist_complete vẫn chặn nghiệm thu vì checklist
+            @services/imm09.py:1102 validate_repair_checklist_complete vẫn chặn nghiệm thu vì checklist
             rỗng). Emit VÔ ĐIỀU KIỆN; OPTIONAL (∉ `required`).
           example: 6
       required: [name]
     # nested checklist row CM — GROUNDED doctype repair_checklist/repair_checklist.json (istable:1,
     #   7 field domain: test_description/test_category/expected_value/measured_value/result/notes/photo)
     #   + Frappe child meta `idx`/`name`. KHÔNG dict tường minh như PM (imm08.py:583-596) mà đến
-    #   NGUYÊN VẸN qua Asset Repair doc.as_dict() @services/imm09.py:1355 ⇒ row còn mang field meta
+    #   NGUYÊN VẸN qua Asset Repair doc.as_dict() @services/imm09.py:1372 ⇒ row còn mang field meta
     #   Frappe (parent/parenttype/parentfield/doctype/owner/creation/modified/docstatus…) → BẮT BUỘC
     #   additionalProperties:true (mirror ĐÚNG precedent PmChecklistResultItem, KHÔNG đóng schema).
     RepairChecklistItem:
@@ -10096,7 +10096,7 @@ components:
       additionalProperties: true
       description: >
         1 dòng checklist nghiệm thu SỬA CHỮA (CM) — child row `Repair Checklist` denormalize qua
-        Asset Repair `doc.as_dict()` (@services/imm09.py:1355). 7 field domain đọc TỪ
+        Asset Repair `doc.as_dict()` (@services/imm09.py:1372). 7 field domain đọc TỪ
         repair_checklist.json (KHÔNG bịa field ngoài DocType) + `idx`/`name` (Frappe child meta).
         additionalProperties:true vì as_dict phát CẢ field meta Frappe (parent/parenttype/parentfield/
         doctype/creation/modified/owner/docstatus) — đóng schema sẽ làm validator reject payload THẬT.
@@ -10117,7 +10117,7 @@ components:
           description: >
             Thứ tự dòng trong bảng con (Frappe child `idx`, 1-based). ⛓️ KHOÁ JOIN sang
             `AttachRepairChecklistPhotoRequest.checklist_item_idx` (CÙNG `type: integer`) — service
-            khớp `int(row.idx) == int(checklist_item_idx)` @services/imm09.py:1406-1414 (Repair
+            khớp `int(row.idx) == int(checklist_item_idx)` @services/imm09.py:1423-1431 (Repair
             Checklist KHÔNG có field STT domain riêng). Client PHẢI gửi ĐÚNG giá trị này khi đính ảnh;
             idx không tồn tại ⇒ Error VALIDATION (HTTP-200 + Error envelope, Decision-B).
           example: 1
@@ -10170,7 +10170,7 @@ components:
           description: >
             Ảnh bằng chứng của MỘT mục checklist — `file_url` File private ('/private/files/…', NĐ98).
             ⚠️ `Attach` ĐƠN (KHÔNG array): BR-09-16 giới hạn `MAX_REPAIR_CHECKLIST_PHOTOS = 1`
-            @services/imm09.py:371, SoT liệt-kê `_repair_checklist_item_photos` @services/imm09.py:1426
+            @services/imm09.py:371, SoT liệt-kê `_repair_checklist_item_photos` @services/imm09.py:1443
             trả `[{file_url: row.photo}]` hoặc `[]` ⇒ 1 ảnh/mục. null/'' = chưa đính. Ghi bằng
             attachRepairChecklistPhoto (khớp theo `idx`); đính ảnh thứ 2 vào cùng mục ⇒ Error 422.
           example: /private/files/bang-chung-muc-sua-chua.jpg
@@ -10191,8 +10191,8 @@ components:
         parentfield/doctype/creation/modified/owner/docstatus) — đóng schema sẽ làm validator
         reject payload THẬT (mirror precedent RepairChecklistItem).
         ⚠️ 2 khoá derived (`stock_entry_status`/`stock_entry_ok`) KHÔNG có trong DocType: chúng là
-        KẾT LUẬN của predicate SSoT `services/imm09.py:1036-1050 _spare_row_stock_status` — CÙNG
-        predicate mà validator BR-09-02 `services/imm09.py:1053-1070
+        KẾT LUẬN của predicate SSoT `services/imm09.py:1053-1067 _spare_row_stock_status` — CÙNG
+        predicate mà validator BR-09-02 `services/imm09.py:1070-1087
         validate_spare_parts_stock_entries` dùng để chặn submit (INV-PARTS-1: display ⇔
         enforcement). Client TUYỆT ĐỐI KHÔNG tự suy diễn từ `stock_entry_ref`: `stock_entry_ref` là
         soft-reference (Data, KHÔNG Link ⇒ KHÔNG có toàn vẹn tham chiếu) nên một mã TREO nhìn y hệt
@@ -10264,7 +10264,7 @@ components:
           enum: [OK, MISSING, NOT_FOUND]
           description: >
             [AC-CR-78 DERIVED] Trạng thái THẬT của phiếu xuất kho gắn với dòng này, kết luận bởi
-            `services/imm09.py:1036-1050 _spare_row_stock_status`:
+            `services/imm09.py:1053-1067 _spare_row_stock_status`:
             `MISSING` = `stock_entry_ref` rỗng (chưa lĩnh vật tư) ·
             `NOT_FOUND` = có mã nhưng `AC Stock Movement` KHÔNG tồn tại (ref treo: phiếu bị xoá /
             gõ sai) · `OK` = mã trỏ tới phiếu CÓ THẬT.
@@ -11065,9 +11065,9 @@ components:
         CAPABILITY/DocPerm `frappe.has_permission(doctype, ptype, user=<u>)` — KHÔNG so tên role
         (api/user.py:1057 list_assignable_users; allowlist ngữ cảnh api/user.py:1038
         _ASSIGNABLE_CONTEXTS). Với `context=repair`, tập này BẰNG ĐÚNG tập mà validator dispatch
-        chấp nhận (services/imm09.py:2011 _is_repair_capable) ⇒ **display ⟺ enforcement parity**:
+        chấp nhận (services/imm09.py:2028 _is_repair_capable) ⇒ **display ⟺ enforcement parity**:
         mọi người hiện trong picker đều được BE nhận, KHÔNG có "chọn xong mới bị từ chối"
-        (services/imm09.py:2029 _assert_valid_technician trả VALIDATION_ERROR/422 cho người NGOÀI
+        (services/imm09.py:2046 _assert_valid_technician trả VALIDATION_ERROR/422 cho người NGOÀI
         tập này). 4 khoá = ĐÚNG 4 field BE truy vấn, LUÔN có mặt (frappe.get_all trả đủ khoá dù giá
         trị rỗng) ⇒ cả 4 ∈ required, 3 khoá text `nullable`. TUYỆT ĐỐI KHÔNG có role/quyền/mật khẩu/
         api_key — picker chỉ cần định danh hiển thị (0 leak bề mặt phân quyền).
@@ -11917,10 +11917,10 @@ components:
       required: [success, data]
     # ─── getGateStatus data (CR-76 / IMM-04 "Điều kiện bàn giao") — GROUNDED api/imm04.py:246-256
     #   get_gate_status + 5 predicate enforcement mà thẻ PHẢI mirror:
-    #     G01 services/imm04.py:474 validate_gate_g01 · G03 pre-check BR-04-13 trong
-    #     services/imm04.py:1368 transition_state (hằng SSoT _G03_PASSING @services/imm04.py:53) ·
+    #     G01 services/imm04.py:468 validate_gate_g01 · G03 pre-check BR-04-13 trong
+    #     services/imm04.py:1367 transition_state (hằng SSoT _G03_PASSING @services/imm04.py:57) ·
     #     G04 VR-07 assetcore/doctype/asset_commissioning/asset_commissioning.py:80-91 ·
-    #     G05 services/imm04.py:524 _count_open_ncs · G06 services/imm04.py:539 validate_gate_g05_g06.
+    #     G05 services/imm04.py:518 _count_open_ncs · G06 services/imm04.py:533 validate_gate_g05_g06.
     #   Đóng nửa `getGateStatus` của CR-53 (mobile đang wire RAW vì OAS có 0 op).
     #   ⚠️ 3 bẫy hợp đồng PHẢI đọc trước khi codegen:
     #     (1) NGỮ NGHĨA = BLOCKING-parity: true = "cổng KHÔNG chặn phiếu", **KHÔNG** phải "đã hoàn tất/đã
@@ -11952,14 +11952,14 @@ components:
           type: boolean
           description: >
             G01 — hồ sơ bắt buộc KHÔNG chặn: hoặc đã `Received`/`Waived` hết, HOẶC có giải trình hợp lệ
-            (xem `g01_waived`). Mirror services/imm04.py:474 validate_gate_g01. ⚠️ Phiếu KHÔNG có dòng
+            (xem `g01_waived`). Mirror services/imm04.py:468 validate_gate_g01. ⚠️ Phiếu KHÔNG có dòng
             hồ sơ bắt buộc nào ⇒ `true` (validator cho qua) — KHÔNG phải `false`.
         g01_waived:
           type: boolean
           description: >
             Cờ PHỤ TRỢ (CR-76, additive): `true` = `g01_docs` đạt NHỜ GIẢI TRÌNH — vẫn còn hồ sơ bắt buộc
             thiếu nhưng phiếu có `documents_incomplete=1` + `documents_incomplete_note` không rỗng
-            (nhánh waiver services/imm04.py:474 validate_gate_g01). UI PHẢI hiển thị nhãn riêng
+            (nhánh waiver services/imm04.py:468 validate_gate_g01). UI PHẢI hiển thị nhãn riêng
             ("Đạt — có giải trình thiếu hồ sơ") + lý do; KHÔNG hiển thị "đã đủ hồ sơ".
         g02_facility:
           type: boolean
@@ -11972,14 +11972,14 @@ components:
           description: >
             G03 — đo kiểm cơ sở KHÔNG chặn: có ≥1 dòng `baseline_tests` VÀ mọi dòng có `test_result`
             (đã strip) thuộc hằng SSoT `_G03_PASSING` (hằng module-level, services/imm04.py dòng 52). Baseline RỖNG ⇒ `false`
-            (khớp `blocking or not baseline_rows` của pre-check BR-04-13 services/imm04.py:1368 transition_state).
+            (khớp `blocking or not baseline_rows` của pre-check BR-04-13 services/imm04.py:1367 transition_state).
         g04_radiation:
           type: boolean
           description: >
             G04 (VERDICT) — cổng bức xạ KHÔNG chặn: hoặc cổng **không áp dụng** (`g04_applicable`
             = false), HOẶC đã có `qa_license_doc`. Mirror VR-07 validate_radiation_hold
             @assetcore/doctype/asset_commissioning/asset_commissioning.py:80-99 — từ AC-CR-85 VR-07
-            và khoá này đọc CÙNG predicate SSoT services/imm04.py:431-456 gate_g04_applies
+            và khoá này đọc CÙNG predicate SSoT services/imm04.py:426-450 gate_g04_applies
             ⇒ advertise == enforce trên toàn ma trận.
             ⚠️ `true` một mình **KHÔNG** có nghĩa "đã có giấy phép" — PHẢI đọc kèm `g04_applicable`
             (LUẬT ĐỌC 3 TRẠNG THÁI mô tả ở khoá đó). Client **TUYỆT ĐỐI không** N/A-hoá cổng này
@@ -11990,7 +11990,7 @@ components:
             Cờ PHỤ TRỢ (AC-CR-85, additive — cùng khuôn `g01_waived`): cổng G04 **CÓ ÁP DỤNG** cho
             phiếu này hay không. `true` ⟺ thiết bị phát bức xạ (`is_radiation_device`) **HOẶC**
             `risk_class == 'Radiation'`, tính bằng CHÍNH predicate SSoT mà VR-07 dùng để chặn
-            (services/imm04.py:431-456 gate_g04_applies — cite REFRESH khi BE land/di chuyển).
+            (services/imm04.py:426-450 gate_g04_applies — cite REFRESH khi BE land/di chuyển).
             ⚠️ **LUẬT ĐỌC 3 TRẠNG THÁI** (client PHẢI theo, KHÔNG suy từ nguồn thứ hai):
             (1) `g04_applicable=false` ⇒ hiển thị "Không áp dụng", **TUYỆT ĐỐI không hiển thị
             "Đạt"** — thiết bị không phát bức xạ thì Giấy phép Cục An toàn Bức xạ Hạt nhân KHÔNG
@@ -12005,13 +12005,13 @@ components:
           description: >
             G05 — 0 phiếu không phù hợp `resolution_status == 'Open'`. NC `Under Review`/`Resolved`/
             `Transferred`/`Closed` **KHÔNG** chặn phát hành (BR-04-13 / CR-54 §3). SSoT
-            services/imm04.py:524 _count_open_ncs — dùng chung với services/imm04.py:539
+            services/imm04.py:518 _count_open_ncs — dùng chung với services/imm04.py:533
             validate_gate_g05_g06.
         g06_approver:
           type: boolean
           description: >
-            G06 — đã chỉ định `board_approver`. Mirror services/imm04.py:539 validate_gate_g05_g06
-            (+ pre-check BR-04-12b trong services/imm04.py:1368 transition_state).
+            G06 — đã chỉ định `board_approver`. Mirror services/imm04.py:533 validate_gate_g05_g06
+            (+ pre-check BR-04-12b trong services/imm04.py:1367 transition_state).
       required: [g01_docs, g01_waived, g02_facility, g03_baseline, g04_radiation, g04_applicable, g05_nc, g06_approver]
     GateStatusEnvelope:
       type: object
@@ -12093,19 +12093,19 @@ components:
           $ref: '#/components/schemas/CalibrationKpisData'
       required: [success, data]
 
-    # ─── getRepairKpis data — GROUNDED services/imm09.py:1957-1997 (get_kpis return-dict) +
+    # ─── getRepairKpis data — GROUNDED services/imm09.py:1974-2014 (get_kpis return-dict) +
     #   api/imm09.py:167 (get_repair_kpis wrapper). CR-31c (Mobile Trục B / R1 IMM-09 Dashboard KPI)
     #   — màn "Bảng chỉ số sửa chữa (CM)". Read-only, KPI on-the-fly phạm-vi THÁNG (year/month). 1 khối
     #   kpis (5-key VERBATIM) + root_cause_breakdown[] array — HÌNH DẠNG RIÊNG: KHÁC PmDashboardStats
     #   (trend_6months[] — ADR-056) VÀ KHÁC CalibrationKpisData (single-kpis only — ADR-057). ⚠️
     #   mttr_avg_hours & sla_compliance_pct = number KHÔNG nullable (round(...) if total else 0
-    #   @services/imm09.py:1969-1971 → LUÔN number, mirror Cal pass_rate_pct, KHÁC Pm compliance_rate_pct
+    #   @services/imm09.py:1986-1988 → LUÔN number, mirror Cal pass_rate_pct, KHÁC Pm compliance_rate_pct
     #   nullable). VERBATIM curate — 0 invention. CONTRACT-ONLY BE LIVE — 0 .py/reload/migrate.
     RepairKpis:
       type: object
       additionalProperties: false
       description: >
-        5 chỉ-số sửa-chữa (CM) phạm-vi THÁNG (services/imm09.py:1985-1992). TẤT CẢ 5 key always-emit ∈
+        5 chỉ-số sửa-chữa (CM) phạm-vi THÁNG (services/imm09.py:2002-2009). TẤT CẢ 5 key always-emit ∈
         required; mttr_avg_hours & sla_compliance_pct = number KHÔNG nullable (0 fallback khi
         total_completed==0 @:1698-1700 — mirror Cal pass_rate_pct, KHÁC Pm compliance_rate_pct nullable).
       properties:
@@ -12118,12 +12118,12 @@ components:
           type: number
           description: >
             MTTR trung-bình (giờ) = Σ mttr_hours / total_completed, round 2. 0 (NON-nullable) khi
-            total_completed==0 (@services/imm09.py:1969 round-or-0 — KHÔNG None ⇒ ∈ required).
+            total_completed==0 (@services/imm09.py:1986 round-or-0 — KHÔNG None ⇒ ∈ required).
         sla_compliance_pct:
           type: number
           description: >
             % tuân-thủ SLA sửa-chữa tháng = (số phiếu KHÔNG breach) / total_completed × 100, round 1.
-            0 (NON-nullable) khi total_completed==0 (@services/imm09.py:1970-1971 round-or-0 — KHÔNG None ⇒ ∈ required).
+            0 (NON-nullable) khi total_completed==0 (@services/imm09.py:1987-1988 round-or-0 — KHÔNG None ⇒ ∈ required).
         repeat_failure_count:
           type: integer
           description: >
@@ -12144,7 +12144,7 @@ components:
       type: object
       additionalProperties: false
       description: >
-        1 dòng phân-tích nguyên-nhân-gốc (root cause) — services/imm09.py:1993-1996. Nhóm phiếu
+        1 dòng phân-tích nguyên-nhân-gốc (root cause) — services/imm09.py:2010-2013. Nhóm phiếu
         HOÀN-THÀNH theo root_cause_category (rỗng → "Unknown"), đếm & sắp giảm dần theo count.
       properties:
         category:
@@ -12172,7 +12172,7 @@ components:
           items:
             $ref: '#/components/schemas/RepairRootCauseItem'
           description: >
-            Mảng phân-tích nguyên-nhân-gốc (sắp giảm dần theo count) — services/imm09.py:1993-1996.
+            Mảng phân-tích nguyên-nhân-gốc (sắp giảm dần theo count) — services/imm09.py:2010-2013.
             RỖNG hợp-lệ khi 0 phiếu hoàn-thành trong tháng (always-emit ⇒ ∈ required).
         period:
           type: object
@@ -12198,7 +12198,7 @@ components:
     RepairKpisEnvelope:
       type: object
       additionalProperties: false
-      description: '200 success envelope getRepairKpis — _ok(RepairKpisData). services/imm09.py:1984.'
+      description: '200 success envelope getRepairKpis — _ok(RepairKpisData). services/imm09.py:2001.'
       properties:
         success:
           type: boolean
@@ -12208,20 +12208,20 @@ components:
       required: [success, data]
 
     # ─── CR-34 MỞ-NHÁNH IMM-06 (Mobile Trục B / Đào tạo & Năng lực) — getUserCompetencies ─────────
-    #   GROUNDED services/imm06.py:1527-1545 (get_user_competencies + UserCompetencyRepo.list fields) +
+    #   GROUNDED services/imm06.py:1543-1561 (get_user_competencies + UserCompetencyRepo.list fields) +
     #   DocType imm_user_competency.json (field type) + imm_06_competency_workflow.json (state enum).
     #   MODULE IMM-06 lần ĐẦU vào mirror. 200 = _ok({user, items[]}) qua _run→helpers._ok ⇒ envelope
     #   {success:true, data:{user, items}} (utils/response.py:79). ⚠️ is_expired = Frappe Check → integer
     #   enum[0,1] chiều READ (int-vs-bool trap CR-01/LL-BE-52). ⚠️ days_until_expiry = Int SIGNED
     #   (âm=quá hạn). CR-34a: device_model_name + training_program_name + user_full_name BỒI per-item[]
-    #   qua _enrich_competency_display_names @services/imm06.py:1501 (reuse SSoT; LIST→None khi Link rỗng,
+    #   qua _enrich_competency_display_names @services/imm06.py:1517 (reuse SSoT; LIST→None khi Link rỗng,
     #   mobile OMIT — chống rò Link-ID thô 'DM-...'/'TP-...'). VERBATIM curate. CONTRACT-ONLY BE LIVE @api/imm06.py:189.
     UserCompetencyListItem:
       type: object
       additionalProperties: false
       description: >
-        1 hồ-sơ năng-lực (UserCompetencyRepo.list fields @services/imm06.py:1538-1541 + BỒI display-name
-        @services/imm06.py:1501). 13 key always-emit (10 raw get_all None-khi-rỗng + device_model_name /
+        1 hồ-sơ năng-lực (UserCompetencyRepo.list fields @services/imm06.py:1554-1557 + BỒI display-name
+        @services/imm06.py:1517). 13 key always-emit (10 raw get_all None-khi-rỗng + device_model_name /
         training_program_name / user_full_name enrich, None khi Link absent/broken) ⇒ required đủ 13.
       properties:
         name:
@@ -12312,7 +12312,7 @@ components:
       type: object
       additionalProperties: false
       description: >
-        Payload hồ-sơ năng-lực nhân-viên (services/imm06.py:1545 return {user, items}). user =
+        Payload hồ-sơ năng-lực nhân-viên (services/imm06.py:1561 return {user, items}). user =
         email/tên nhân-viên (mặc-định session.user); items = mảng UserCompetencyListItem (order_by
         expiry_date asc, page_size 500 — KHÔNG paginate). CẢ 2 always-emit ⇒ required.
       properties:
@@ -13213,11 +13213,11 @@ components:
     CommissioningList:
       description: >
         200 — list Asset Commissioning (màn "Tiếp nhận & Nghiệm thu hiện trường" F6) permission-aware.
-        rows dưới `data.items[]` (services/imm04.py:1176 return {"items":records,"pagination":pg} — Asset-style
+        rows dưới `data.items[]` (services/imm04.py:1164 return {"items":records,"pagination":pg} — Asset-style
         mirror IncidentList/AssetList, KHÁC PM/calib `data.data[]`). Pagination chuẩn §6. Element =
         CommissioningListItem (20 field = 13 _LIST_FIELDS + 7 enrich; 0 Check int-0/1 ở list-item).
         200 = oneOf [CommissioningListEnvelope (success:true) | Error (success:false)] CLOSED-SCHEMA
-        route-by-VALUE body.success (Decision-B: service raise ServiceError(FORBIDDEN) @services/imm04.py:891
+        route-by-VALUE body.success (Decision-B: service raise ServiceError(FORBIDDEN) @services/imm04.py:879
         → _handle Error trên HTTP-200). Cap: commissioning.read.
       content:
         application/json:
@@ -14126,7 +14126,7 @@ paths:
   #   getAssetScanInfo trả profile + getAssetIncidentHistory trả lịch-sử SỰ-CỐ + getAssetTimeline trả
   #   vòng-đời, NHƯNG KTV cũng cần lịch-sử SỬA-CHỮA (CM) của asset: "máy này từng sửa gì, MTTR bao lâu,
   #   có vi phạm SLA?". BE sẵn imm09.get_asset_repair_history:127 → svc.get_asset_history
-  #   (services/imm09.py:1444-1452) đọc Asset Repair (docstatus=1) → return {asset_ref, history} (KHÔNG
+  #   (services/imm09.py:1461-1469) đọc Asset Repair (docstatus=1) → return {asset_ref, history} (KHÔNG
   #   pagination, chỉ limit cap default 10). MIRROR getAssetIncidentHistory NHƯNG: rows-key `history` +
   #   asset-key `asset_ref` (KHÁC items/asset) + 200 SINGLE-shape (handler 0 _err — mirror listTransfers,
   #   KHÁC incident oneOf). 0 đụng .py (CONTRACT-ONLY, BE LIVE). ADR-MOBILE-022.
@@ -14139,7 +14139,7 @@ paths:
         GET ?asset_ref=<...>&limit=<n>. Liệt-kê lịch-sử sửa-chữa (CM, Asset Repair docstatus=1) của 1
         asset (mới→cũ, ≤limit dòng, default 10) cho tab "Lịch sử sửa chữa" màn hồ-sơ-thiết-bị flow-2.
         Verified @source api/imm09.py:127 get_asset_repair_history(asset_ref, limit="10") →
-        handle(svc.get_asset_history) (services/imm09.py:1444-1452 RepairRepo.list filters{asset_ref,
+        handle(svc.get_asset_history) (services/imm09.py:1461-1469 RepairRepo.list filters{asset_ref,
         docstatus:1} fields[9] order_by open_datetime desc page_size=limit). return {asset_ref, history}
         — KHÔNG pagination (chỉ limit cap). Read-only permission-aware (handle→svc; KHÔNG audit).
         ⚠️ 200 = SINGLE schema AssetRepairHistoryEnvelope (success:true) — handler handle(svc.get_asset_history)
@@ -14163,7 +14163,7 @@ paths:
             minimum: 1
           description: >
             Số dòng tối đa (mới→cũ). Default 10 — KHỚP signature imm09.py:127 (limit="10") +
-            svc page_size=int(limit) (services/imm09.py:1450). KHÔNG pagination (KHÔNG page/page_size).
+            svc page_size=int(limit) (services/imm09.py:1467). KHÔNG pagination (KHÔNG page/page_size).
       responses:
         '200':
           description: >
@@ -14484,7 +14484,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
   # ─── FLOW-2 DEVICE-PROFILE (CR-11d IMM-04) — getAssetCommissioningOrigin — asset-detail sub-tab #4 "Nguồn gốc thiết bị" ─
   #   Sibling getAssetKpi (CR-11a) / getAssetDowntimeMetrics (CR-11b) / getAssetVerifyChain (CR-11c). BE sẵn
-  #   imm04.get_commissioning_origin:315 → services/imm04.py:2071 → bản-ghi tiếp-nhận/lắp-đặt (Asset
+  #   imm04.get_commissioning_origin:315 → services/imm04.py:2059 → bản-ghi tiếp-nhận/lắp-đặt (Asset
   #   Commissioning) + PO gốc của asset (truy-vết provenance NĐ98). bare @whitelist (GET; guest→dispatcher-403)
   #   + _handle raise ServiceError NOT_FOUND asset∄ @:2031 → Error envelope HTTP-200 (Decision-B). ⚠️ param
   #   asset_name REQUIRED (positional no-default @:2028 — KHÁC sibling year OPTIONAL). AssetCommissioningOrigin
@@ -14499,7 +14499,7 @@ paths:
       description: >
         GET ?asset_name=<...>. Trả bản-ghi tiếp-nhận/lắp-đặt (Asset Commissioning) + PO gốc của thiết-bị
         cho tab "Nguồn gốc thiết bị" màn hồ-sơ-thiết-bị (truy-vết provenance NĐ98). Verified @source
-        services/imm04.py:2349 get_commissioning_origin(asset_name) → _handle(...) @api/imm04.py:315-316 →
+        services/imm04.py:2348 get_commissioning_origin(asset_name) → _handle(...) @api/imm04.py:315-316 →
         _ok({asset, commissioning}) @:2053. `commissioning` = null khi asset chưa gắn commissioning_ref
         (:1979) HOẶC commissioning-doc biến-mất (:1989); ngược lại = CommissioningOriginRecord (11 field
         get_value @:2039-2041 + transferred_doc_count @:2052). 404 khi asset∄ (raise ServiceError NOT_FOUND
@@ -14516,7 +14516,7 @@ paths:
             type: string
           description: >
             Mã thiết bị (Link AC Asset) cần xem nguồn-gốc. ⚠️ TÊN param = `asset_name` (KHÔNG `name`) —
-            chữ-ký get_commissioning_origin(asset_name) positional no-default @services/imm04.py:2071 ⇒
+            chữ-ký get_commissioning_origin(asset_name) positional no-default @services/imm04.py:2059 ⇒
             required:true (service raise NOT_FOUND khi asset∄ @:2031, KHÁC sibling year OPTIONAL).
           example: AC-ASSET-2026-00001
       responses:
@@ -14525,7 +14525,7 @@ paths:
             200 nguồn-gốc thiết-bị. oneOf 2 nhánh phân-biệt MÁY-ĐỌC bằng CLOSED-SCHEMA + disjoint
             required-set (KHÔNG discriminator — read-path): (a) AssetCommissioningOriginEnvelope
             {success:true, data:AssetCommissioningOrigin} — {asset, commissioning:CommissioningOriginRecord|
-            null} (services/imm04.py:2096); (b) Error {success:false, code, http_status} — in-handler 404
+            null} (services/imm04.py:2084); (b) Error {success:false, code, http_status} — in-handler 404
             asset∄ (raise NOT_FOUND @:2031 → _handle) / cap-403 / 401 guest arrive HTTP-200. Route theo
             body.success/body.http_status. 2 nhánh additionalProperties:false ⇒ loại-trừ theo required-set
             (Env req[success,data] vs Error req[success,error,code,http_status]).
@@ -14611,7 +14611,7 @@ paths:
         GET ?query=<...>&limit=<n>. Tra-cứu phụ-tùng theo tên/manufacturer_part_no (autocomplete) cho
         KTV chọn lúc yêu-cầu cấp vật-tư. Verified @source api/imm09.py:124
         search_spare_parts(query='', limit='10') → handle(svc.search_spare_parts, query, limit=int(limit))
-        (services/imm09.py:1455-1480: query<2 ký-tự → [] ; else SQL LIKE part_name/manufacturer_part_no
+        (services/imm09.py:1472-1497: query<2 ký-tự → [] ; else SQL LIKE part_name/manufacturer_part_no
         trên DocType 'IMM Device Spare Part', LIMIT limit, map 10-field row). RAW list (KHÔNG pagination
         — chỉ LIMIT cap). 200 = oneOf [SearchSparePartsEnvelope (success:true, data=array
         SearchSparePartItem) | Error (success:false)] — CLOSED-SCHEMA Decision-B KHÔNG discriminator (C7
@@ -14626,7 +14626,7 @@ paths:
             type: string
           description: >
             Chuỗi tra-cứu (khớp part_name HOẶC manufacturer_part_no, LIKE %query%). <2 ký-tự → []
-            (services/imm09.py:1456). signature default '' @imm09.py:124 NHƯNG required cho UX
+            (services/imm09.py:1473). signature default '' @imm09.py:124 NHƯNG required cho UX
             autocomplete (gọi rỗng = [] vô-nghĩa).
           example: van PEEP
         - name: limit
@@ -14638,7 +14638,7 @@ paths:
             minimum: 1
           description: >
             Số gợi-ý tối đa (SQL LIMIT). Default 10 — KHỚP signature imm09.py:124 (limit='10') +
-            svc int(limit) LIMIT (services/imm09.py:1464,1234).
+            svc int(limit) LIMIT (services/imm09.py:1481,1234).
       responses:
         '200':
           description: >
@@ -14665,7 +14665,7 @@ paths:
   # ─── REPAIR SPARE-PARTS — requestSpareParts (POST-action: cấp phụ-tùng cho WO) ──────────────────
   #   POST-only @api/imm09.py:77 (@frappe.whitelist(methods=['POST']) — VERIFIED live registry methods=['POST'],
   #   KHÔNG GET). request_spare_parts(name, parts='[]') → handle(svc.request_spare_parts)
-  #   (services/imm09.py:1173-1220: set stock_entry_ref dòng khớp item_code; Pending Parts→In Repair nếu đã
+  #   (services/imm09.py:1190-1237: set stock_entry_ref dòng khớp item_code; Pending Parts→In Repair nếu đã
   #   nhận; Gate IMM-09→IMM-15 tạo AC Spare Part Allocation). rbac.require('repair.write') @api:79 + svc
   #   rbac.require('repair.create'):973.
   /api/method/assetcore.api.imm09.request_spare_parts:
@@ -14676,13 +14676,13 @@ paths:
       description: >
         POST-only (@frappe.whitelist(methods=['POST']) imm09.py:77 — KHÔNG GET; VERIFIED live registry).
         Action-on-existing: gán stock_entry_ref cho dòng spare_parts_used khớp item_code, chuyển Pending
-        Parts→In Repair nếu đã nhận linh-kiện (services/imm09.py:1184-1188), tạo AC Spare Part Allocation
-        Requested (Gate IMM-09→IMM-15 services/imm09.py:1193-1217). requestBody: name BẮT BUỘC (positional
+        Parts→In Repair nếu đã nhận linh-kiện (services/imm09.py:1201-1205), tạo AC Spare Part Allocation
+        Requested (Gate IMM-09→IMM-15 services/imm09.py:1210-1234). requestBody: name BẮT BUỘC (positional
         imm09.py:78) + parts[] mảng linh-kiện. Cap: repair.write (rbac.require @api/imm09.py:79) +
-        repair.create (services/imm09.py:1174). 200 = oneOf [RequestSparePartsEnvelope (success:true, data
-        {name,status,updated,allocation} services/imm09.py:1219) | Error (success:false)] CLOSED-SCHEMA
+        repair.create (services/imm09.py:1191). 200 = oneOf [RequestSparePartsEnvelope (success:true, data
+        {name,status,updated,allocation} services/imm09.py:1236) | Error (success:false)] CLOSED-SCHEMA
         disjoint required-set (Decision-B §5c, KHÔNG discriminator). Lỗi nghiệp vụ in-handler (404
-        MSG.IMM09_NOT_FOUND khi WO∄ services/imm09.py:1176-1177 / cap-403) ARRIVE HTTP-200 + Error body
+        MSG.IMM09_NOT_FOUND khi WO∄ services/imm09.py:1193-1194 / cap-403) ARRIVE HTTP-200 + Error body
         (route theo body.http_status). 401 = Unauthorized401. 403 = Forbidden (dispatcher-403 guest/no-token).
       requestBody:
         required: true
@@ -14706,23 +14706,23 @@ paths:
                   type: array
                   description: >
                     Mảng linh-kiện yêu-cầu. Mỗi phần tử match dòng spare_parts_used theo item_code
-                    (services/imm09.py:1179-1183) + cấp allocation theo spare_part||item_code
-                    (services/imm09.py:1197-1200).
+                    (services/imm09.py:1196-1200) + cấp allocation theo spare_part||item_code
+                    (services/imm09.py:1214-1217).
                   items:
                     type: object
                     properties:
                       item_code:
                         type: string
-                        description: 'Mã linh-kiện — match row.item_code (services/imm09.py:1181).'
+                        description: 'Mã linh-kiện — match row.item_code (services/imm09.py:1198).'
                       stock_entry_ref:
                         type: string
-                        description: 'Phiếu kho gán cho dòng khớp (services/imm09.py:1182). Optional.'
+                        description: 'Phiếu kho gán cho dòng khớp (services/imm09.py:1199). Optional.'
                       spare_part:
                         type: string
-                        description: 'Link AC Spare Part cho allocation (services/imm09.py:1197). Optional — fallback item_code.'
+                        description: 'Link AC Spare Part cho allocation (services/imm09.py:1214). Optional — fallback item_code.'
                       qty:
                         type: integer
-                        description: 'SL yêu-cầu cho allocation (services/imm09.py:1198). Optional — default 1.'
+                        description: 'SL yêu-cầu cho allocation (services/imm09.py:1215). Optional — default 1.'
                     required: [item_code]
               required: [name, parts]
           application/x-www-form-urlencoded:
@@ -14751,9 +14751,9 @@ paths:
           description: >
             200 yêu-cầu cấp phụ-tùng. oneOf 2 nhánh phân biệt MÁY-ĐỌC bằng CLOSED-SCHEMA + disjoint
             required-set (KHÔNG discriminator — §5c): (a) RequestSparePartsEnvelope {success:true,
-            data:{name,status,updated,allocation}} — thành công (services/imm09.py:1219); (b) Error
+            data:{name,status,updated,allocation}} — thành công (services/imm09.py:1236); (b) Error
             {success:false, code, http_status} — lỗi nghiệp vụ in-handler (404 WO∄ MSG.IMM09_NOT_FOUND
-            services/imm09.py:1176-1177 / cap-403) arrive HTTP-200. Route theo body.success/body.http_status.
+            services/imm09.py:1193-1194 / cap-403) arrive HTTP-200. Route theo body.success/body.http_status.
             2 nhánh additionalProperties:false ⇒ loại-trừ theo required-set.
           content:
             application/json:
@@ -14903,7 +14903,7 @@ paths:
       operationId: getPmWorkOrder
       summary: '[MVP-5] Chi tiết phiếu PM (màn detail + push deep-link)'
       description: >
-        GET ?name=<PM WO>. Hồ sơ phiếu PM đầy đủ (services/imm08.py:1000-1092 get_work_order DICT
+        GET ?name=<PM WO>. Hồ sơ phiếu PM đầy đủ (services/imm08.py:1005-1092 get_work_order DICT
         tường minh + checklist_results[] nested + available_actions[] AC-CR-77) permission-aware (vendor IDOR-guard
         assert_vendor_can_access imm08.py:40 → ServiceError caught → _service_error_to_envelope).
         Cap: pm.read. 200 = oneOf [PmWorkOrderDetailEnvelope (success:true) | Error (success:false)]
@@ -14955,7 +14955,7 @@ paths:
       operationId: getRepairWorkOrder
       summary: '[MVP-5] Chi tiết phiếu sửa chữa (màn detail + push deep-link)'
       description: >
-        GET ?name=<Asset Repair>. Hồ sơ phiếu CM đầy đủ (services/imm09.py:1577-1682 get_work_order =
+        GET ?name=<Asset Repair>. Hồ sơ phiếu CM đầy đủ (services/imm09.py:1594-1699 get_work_order =
         doc.as_dict() + asset_info{} nested + flatten *_name) permission-aware (vendor IDOR-guard
         assert_vendor_can_access @api/imm09.py::get_repair_work_order trong handle(_run)). Cap:
         repair.read. 200 = oneOf [RepairWorkOrderDetailEnvelope (success:true) | Error
@@ -15777,15 +15777,15 @@ paths:
       summary: '[MVP-3b] Bắt đầu sửa chữa — POST-action lifecycle (→ In Repair)'
       description: >
         POST-only (@frappe.whitelist(methods=['POST']) api/imm09.py:71 — KHÔNG GET). Action-on-existing:
-        chuyển Assigned/Diagnosing/Pending Parts → In Repair (svc.start_repair services/imm09.py:1032,844).
+        chuyển Assigned/Diagnosing/Pending Parts → In Repair (svc.start_repair services/imm09.py:1049,844).
         BR-09-10 EXIT hold: rời Pending Parts ⇒ chốt parts_hold_hours + ALE parts_hold_resumed
-        (services/imm09.py:1043). requestBody THẬT: CHỈ name BẮT BUỘC (positional api/imm09.py:72 —
+        (services/imm09.py:1060). requestBody THẬT: CHỈ name BẮT BUỘC (positional api/imm09.py:72 —
         start_repair(name), 0 optional param). Cap: repair.write (rbac.require api/imm09.py:73).
         Responses (route-by-VALUE body.success — pattern C6/C7, KHÔNG HTTP status-line, KHÔNG
         discriminator): 200 = oneOf [RepairActionEnvelope (success:true, data {name,status}
-        services/imm09.py:1048, status="In Repair") | Error (success:false)] CLOSED-SCHEMA disjoint
+        services/imm09.py:1065, status="In Repair") | Error (success:false)] CLOSED-SCHEMA disjoint
         required-set (Decision-B §5c). Lỗi nghiệp vụ (BR-09 invalid-transition IMM09_BAD_STATE
-        services/imm09.py:1037 / NOT_FOUND services/imm09.py:1036 / IDOR / cap-403 in-handler
+        services/imm09.py:1054 / NOT_FOUND services/imm09.py:1053 / IDOR / cap-403 in-handler
         rbac.require api/imm09.py:73) ARRIVE HTTP-200 + Error body (route theo body.http_status) — gom
         vào nhánh Error 200-oneOf, KHÔNG status-line key.
         403 = SINGLE-SHAPE Forbidden (dispatcher-403 guest/no-token trip TRƯỚC handle() → HTTP-403
@@ -15806,7 +15806,7 @@ paths:
       responses:
         # C8-ACTION (route-by-VALUE C6/C7) — 200 = oneOf [RepairActionEnvelope, Error] CLOSED-SCHEMA
         #   disjoint required-set (Decision-B §5c, KHÔNG discriminator). Lỗi nghiệp vụ in-handler
-        #   (invalid-transition IMM09_BAD_STATE services/imm09.py:1037 / NOT_FOUND / IDOR / cap-403
+        #   (invalid-transition IMM09_BAD_STATE services/imm09.py:1054 / NOT_FOUND / IDOR / cap-403
         #   api/imm09.py:73) ARRIVE HTTP-200 + Error body (quirk §5: _err + handle() return dict, no
         #   after_request status-line). ⇒ gom vào nhánh Error; client route theo body.success
         #   (Env.enum=[true] vs Error.enum=[false] closed-schema) + body.http_status.
@@ -15814,9 +15814,9 @@ paths:
           description: >
             200 bắt đầu sửa. oneOf 2 nhánh phân biệt MÁY-ĐỌC bằng CLOSED-SCHEMA + disjoint required-set
             (KHÔNG discriminator — §5c): (a) RepairActionEnvelope {success:true, data:{name,status}} —
-            thành công (services/imm09.py:1048, status="In Repair"); (b) Error envelope {success:false,
+            thành công (services/imm09.py:1065, status="In Repair"); (b) Error envelope {success:false,
             code, http_status} — lỗi nghiệp vụ in-handler (invalid-transition IMM09_BAD_STATE
-            services/imm09.py:1037 / NOT_FOUND / cap-403 api/imm09.py:73) arrive HTTP-200. Route theo
+            services/imm09.py:1054 / NOT_FOUND / cap-403 api/imm09.py:73) arrive HTTP-200. Route theo
             body.success/body.http_status, KHÔNG HTTP status-line. 2 nhánh additionalProperties:false ⇒
             loại-trừ theo required-set (Env req[success,data] vs Error req[success,error,code,http_status]).
           content:
@@ -15842,7 +15842,7 @@ paths:
   #   SOURCE-CHARACTERIZED @api/imm09.py:64 submit_diagnosis(name, diagnosis_notes, needs_parts=0).
   #   KHÁC startRepair (đơn-{name}): requestBody 2-required {name,diagnosis_notes} + optional needs_parts
   #   (integer enum[0,1]); response REUSE RepairActionEnvelope/RepairActionResponse {name,status} (service
-  #   trả EXACT {name,status} @services/imm09.py:1151 — KHÔNG sinh response-schema mới, mirror startRepair).
+  #   trả EXACT {name,status} @services/imm09.py:1168 — KHÔNG sinh response-schema mới, mirror startRepair).
   #   opId submitDiagnosis (dotted-path tail §8.1). Vào _MVP_BUSINESS_PATHS ⇒ 401/403 symmetry set tự +1.
   /api/method/assetcore.api.imm09.submit_diagnosis:
     post:
@@ -15851,21 +15851,21 @@ paths:
       summary: '[MVP-5] Nộp chẩn đoán — POST-action lifecycle MẮT-XÍCH-GIỮA (Assigned/Diagnosing → In Repair | Pending Parts)'
       description: >
         POST-only (@frappe.whitelist(methods=['POST']) api/imm09.py:63 — KHÔNG GET). Action-on-existing:
-        chuyển Assigned/Diagnosing → In Repair | Pending Parts (svc.submit_diagnosis services/imm09.py:1130,
+        chuyển Assigned/Diagnosing → In Repair | Pending Parts (svc.submit_diagnosis services/imm09.py:1147,
         rẽ nhánh @:938). LẤP dead-end CTA GIỮA assignTechnician (Open→Assigned) và startRepair/closeWorkOrder
         — KTV nộp kết quả chẩn đoán (nguyên nhân gốc + nhu cầu vật tư). requestBody THẬT: name +
         diagnosis_notes BẮT BUỘC (positional api/imm09.py:64); needs_parts optional INTEGER enum[0,1]
         (handler ép int @api/imm09.py:68). Branch-logic: needs_parts=1 ⇒ Pending Parts (+ enter_parts_hold
-        stamp parts_hold_started + ALE, SLA tạm dừng BR-09-10 services/imm09.py:1142-1143); else ⇒ In Repair
-        (services/imm09.py:1139). Cap: repair.write (rbac.require api/imm09.py:65).
+        stamp parts_hold_started + ALE, SLA tạm dừng BR-09-10 services/imm09.py:1159-1160); else ⇒ In Repair
+        (services/imm09.py:1156). Cap: repair.write (rbac.require api/imm09.py:65).
         Responses (route-by-VALUE body.success — pattern C6/C7, KHÔNG HTTP status-line, KHÔNG
         discriminator): 200 = oneOf [RepairActionEnvelope (success:true, data {name,status}
-        services/imm09.py:1151) | Error (success:false)] CLOSED-SCHEMA disjoint required-set (Decision-B §5c).
+        services/imm09.py:1168) | Error (success:false)] CLOSED-SCHEMA disjoint required-set (Decision-B §5c).
         REUSE RepairActionEnvelope/RepairActionResponse (service trả EXACT {name,status} — KHÔNG sinh
         response-schema mới, mirror startRepair). Lỗi nghiệp vụ in-handler ARRIVE HTTP-200 + Error body
         (route theo body.http_status): BR-09 invalid-transition IMM09_BAD_STATE (status ∉ Assigned/Diagnosing
-        → code CONFLICT http_status 409, MSG.IMM09_BAD_STATE services/imm09.py:1136 + messages.py:641-646) /
-        IMM09_NOT_FOUND (code NOT_FOUND http_status 404, services/imm09.py:1134 + messages.py:634-639) /
+        → code CONFLICT http_status 409, MSG.IMM09_BAD_STATE services/imm09.py:1153 + messages.py:641-646) /
+        IMM09_NOT_FOUND (code NOT_FOUND http_status 404, services/imm09.py:1151 + messages.py:634-639) /
         in-handler cap-403 (rbac.require repair.write api/imm09.py:65) — gom vào nhánh Error 200-oneOf,
         KHÔNG status-line key. http_status mọi nhánh thuộc bounded enum {400,401,403,404,409,413,422,429,500}
         (R11) — 409/404 ∈ enum, biểu-diễn-được trong Error đóng sẵn có.
@@ -15888,7 +15888,7 @@ paths:
       responses:
         # C8-ACTION (route-by-VALUE C6/C7) — 200 = oneOf [RepairActionEnvelope, Error] CLOSED-SCHEMA
         #   disjoint required-set (Decision-B §5c, KHÔNG discriminator). REUSE RepairActionEnvelope/
-        #   RepairActionResponse (service trả EXACT {name,status} @services/imm09.py:1151 — mirror startRepair,
+        #   RepairActionResponse (service trả EXACT {name,status} @services/imm09.py:1168 — mirror startRepair,
         #   KHÔNG response-schema mới). Lỗi nghiệp vụ in-handler (invalid-transition IMM09_BAD_STATE 409 /
         #   NOT_FOUND 404 / cap-403 api/imm09.py:65) ARRIVE HTTP-200 + Error body (quirk §5). ⇒ gom vào nhánh
         #   Error; client route theo body.success (Env.enum=[true] vs Error.enum=[false]) + body.http_status.
@@ -15896,9 +15896,9 @@ paths:
           description: >
             200 nộp chẩn đoán. oneOf 2 nhánh phân biệt MÁY-ĐỌC bằng CLOSED-SCHEMA + disjoint required-set
             (KHÔNG discriminator — §5c): (a) RepairActionEnvelope {success:true, data:{name,status}} —
-            thành công (services/imm09.py:1151; status='Pending Parts' nếu needs_parts=1, else 'In Repair');
+            thành công (services/imm09.py:1168; status='Pending Parts' nếu needs_parts=1, else 'In Repair');
             (b) Error envelope {success:false, code, http_status} — lỗi nghiệp vụ in-handler (invalid-transition
-            IMM09_BAD_STATE code=CONFLICT http_status=409 services/imm09.py:1136 / IMM09_NOT_FOUND code=NOT_FOUND
+            IMM09_BAD_STATE code=CONFLICT http_status=409 services/imm09.py:1153 / IMM09_NOT_FOUND code=NOT_FOUND
             http_status=404 / cap-403 api/imm09.py:65) arrive HTTP-200. Route theo body.success/body.http_status,
             KHÔNG HTTP status-line. 2 nhánh additionalProperties:false ⇒ loại-trừ theo required-set (Env
             req[success,data] vs Error req[success,error,code,http_status]).
@@ -15923,7 +15923,7 @@ paths:
   #   hiện trường. SOURCE-CHARACTERIZED @api/imm09.py:58 assign_technician(name, technician, priority='').
   #   KHÁC startRepair (đơn-{name}): requestBody 2-required {name,technician} + optional priority; response
   #   RIÊNG 3-key {name,status,assigned_to} ⇒ AssignTechnicianEnvelope RIÊNG (KHÔNG reuse RepairActionEnvelope
-  #   2-key — service trả thêm assigned_to @services/imm09.py:1049). technician = đích tiêu thụ listUsers (R23).
+  #   2-key — service trả thêm assigned_to @services/imm09.py:1066). technician = đích tiêu thụ listUsers (R23).
   #   opId assignTechnician (dotted-path tail §8.1). Vào _MVP_BUSINESS_PATHS ⇒ 401/403 symmetry set tự +1.
   /api/method/assetcore.api.imm09.assign_technician:
     post:
@@ -15933,18 +15933,18 @@ paths:
       description: >
         POST-only (@frappe.whitelist(methods=['POST']) api/imm09.py:57 — KHÔNG GET). Action-on-existing
         DISPATCH: giao Asset Repair WO cho KTV, chuyển Open → Assigned (svc.assign_technician
-        services/imm09.py:1034,848). Set assigned_to=technician, assigned_by=session.user, assigned_datetime,
-        status="Assigned"; priority override khi truthy (services/imm09.py:1044-1047). LẤP HỐ create→start:
+        services/imm09.py:1051,848). Set assigned_to=technician, assigned_by=session.user, assigned_datetime,
+        status="Assigned"; priority override khi truthy (services/imm09.py:1061-1064). LẤP HỐ create→start:
         chuỗi createRepairWorkOrder → [assignTechnician] → startRepair. requestBody THẬT: name + technician
         BẮT BUỘC (2 positional KHÔNG default @api/imm09.py:58), priority optional (default '' @signature).
         `technician` = đích tiêu thụ listUsers (R23 technician-picker). Cap: repair.write (rbac.require
         api/imm09.py:59).
         Responses (route-by-VALUE body.success — pattern C8-ACTION C6/C7, KHÔNG HTTP status-line, KHÔNG
         discriminator): 200 = oneOf [AssignTechnicianEnvelope (success:true, data {name,status,assigned_to}
-        services/imm09.py:1049, status="Assigned") | Error (success:false)] CLOSED-SCHEMA disjoint required-set
+        services/imm09.py:1066, status="Assigned") | Error (success:false)] CLOSED-SCHEMA disjoint required-set
         (Decision-B §5c). RIÊNG — KHÔNG reuse RepairActionEnvelope (2-key {name,status}) vì service trả 3-key
-        gồm assigned_to. Lỗi nghiệp vụ (BR-09 invalid-transition IMM09_BAD_STATE services/imm09.py:1043 /
-        NOT_FOUND services/imm09.py:1041 / IDOR / cap-403 in-handler rbac.require api/imm09.py:59 /
+        gồm assigned_to. Lỗi nghiệp vụ (BR-09 invalid-transition IMM09_BAD_STATE services/imm09.py:1060 /
+        NOT_FOUND services/imm09.py:1058 / IDOR / cap-403 in-handler rbac.require api/imm09.py:59 /
         R25 INVALID_TECHNICIAN dispatch-validation gate — technician không tồn tại/disabled/không có quyền
         sửa chữa ⇒ code=VALIDATION_ERROR http_status=422, xem ADR-IMM09-VALIDATE-TECH docs/imm-09/04 §3.3)
         ARRIVE HTTP-200 + Error body (route theo body.http_status) — gom vào nhánh Error 200-oneOf, KHÔNG status-line key.
@@ -15967,16 +15967,16 @@ paths:
       responses:
         # C8-ACTION (route-by-VALUE C6/C7) — 200 = oneOf [AssignTechnicianEnvelope, Error] CLOSED-SCHEMA
         #   disjoint required-set (Decision-B §5c, KHÔNG discriminator). Lỗi nghiệp vụ in-handler
-        #   (invalid-transition IMM09_BAD_STATE services/imm09.py:1043 / NOT_FOUND / IDOR / cap-403
+        #   (invalid-transition IMM09_BAD_STATE services/imm09.py:1060 / NOT_FOUND / IDOR / cap-403
         #   api/imm09.py:59) ARRIVE HTTP-200 + Error body ⇒ gom vào nhánh Error; client route theo
         #   body.success (Env.enum=[true] vs Error.enum=[false] closed-schema) + body.http_status.
         '200':
           description: >
             200 giao việc. oneOf 2 nhánh phân biệt MÁY-ĐỌC bằng CLOSED-SCHEMA + disjoint required-set
             (KHÔNG discriminator — §5c): (a) AssignTechnicianEnvelope {success:true, data:{name,status,
-            assigned_to}} — thành công (services/imm09.py:1049, status="Assigned"); (b) Error envelope
+            assigned_to}} — thành công (services/imm09.py:1066, status="Assigned"); (b) Error envelope
             {success:false, code, http_status} — lỗi nghiệp vụ in-handler (invalid-transition IMM09_BAD_STATE
-            services/imm09.py:1043 / NOT_FOUND / cap-403 api/imm09.py:59 / R25 INVALID_TECHNICIAN
+            services/imm09.py:1060 / NOT_FOUND / cap-403 api/imm09.py:59 / R25 INVALID_TECHNICIAN
             dispatch-validation gate code=VALIDATION_ERROR http_status=422 — technician không tồn tại/disabled/
             không có quyền sửa chữa, ADR-IMM09-VALIDATE-TECH) arrive HTTP-200. Route theo
             body.success/body.http_status, KHÔNG HTTP status-line. 2 nhánh additionalProperties:false ⇒
@@ -17326,18 +17326,18 @@ paths:
         MULTIPART single-step: server đọc frappe.request.files["file"] (api/imm09.py:79), parse
         int(checklist_item_idx) (api/imm09.py:85 sentinel -1), tự validate + tạo File private (is_private=1 NĐ98) +
         set repair_checklist[idx].photo + đúng 1 lifecycle repair_checklist_photo_attached
-        (services/imm09.py:1385,1245). Path multipart/form-data THỨ BA của mirror (ĐỐI XỨNG attachPmChecklistPhoto
+        (services/imm09.py:1402,1245). Path multipart/form-data THỨ BA của mirror (ĐỐI XỨNG attachPmChecklistPhoto
         CR-14). `work_order_name` = name Asset Repair / CM Work Order đang mở (KHÔNG phải asset);
         `checklist_item_idx` = Frappe child `idx` 1-based (repair_checklist KHÔNG có field STT domain riêng —
-        service so int(row.idx)==idx @services/imm09.py:1406-1414, KHÁC PM checklist_item_idx là field domain).
+        service so int(row.idx)==idx @services/imm09.py:1423-1431, KHÁC PM checklist_item_idx là field domain).
         requestBody = multipart/form-data DUY NHẤT (KHÔNG json/x-www-form: file-upload đọc request.files KHÔNG
         form_dict). Cap: KTV được giao (assigned_to) HOẶC repair.write (_assert_can_attach_repair_photo
-        services/imm09.py:1366-1377,1198 — BR-09-15 IDOR-guard, KHÁC PM pm.write).
+        services/imm09.py:1383-1394,1198 — BR-09-15 IDOR-guard, KHÁC PM pm.write).
         Responses (route-by-VALUE body.success — pattern C6/C7, KHÔNG HTTP status-line, KHÔNG discriminator):
         200 = oneOf [AttachRepairChecklistPhotoEnvelope (success:true, data {file_url,file_name,checklist_item_idx}
-        services/imm09.py:1488-1492 — 3-prop, ĐỐI XỨNG PM 3-prop KHÁC incident 2-prop) | Error (success:false)]
+        services/imm09.py:1505-1509 — 3-prop, ĐỐI XỨNG PM 3-prop KHÁC incident 2-prop) | Error (success:false)]
         CLOSED-SCHEMA disjoint required-set (Decision-B §5c). Ladder lỗi in-handler ARRIVE HTTP-200 + Error body
-        (route theo body.http_status): 404 (WO∄ NOT_FOUND services/imm09.py:1427-1429) + 403 (cap-403 FORBIDDEN
+        (route theo body.http_status): 404 (WO∄ NOT_FOUND services/imm09.py:1444-1446) + 403 (cap-403 FORBIDDEN
         _assert_can_attach_repair_photo :1198) + 422×6 VALIDATION (idx-row∄ :1199-1201 / file thiếu :1202-1203 /
         not-image :1205-1206 / too-large :1207-1208 / max-1 :1209-1210 / corrupt UnidentifiedImageError|OSError
         :1222-1233) ⇒ Error.http_status ⊇ {403,404,422}. Mọi VALIDATION → fields.file
@@ -17367,7 +17367,7 @@ paths:
           description: >
             200 đính ảnh mục checklist sửa chữa. oneOf 2 nhánh phân biệt MÁY-ĐỌC bằng CLOSED-SCHEMA + disjoint
             required-set (KHÔNG discriminator — §5c): (a) AttachRepairChecklistPhotoEnvelope {success:true, data:
-            {file_url,file_name,checklist_item_idx}} — thành công (services/imm09.py:1488-1492, 3-prop ĐỐI XỨNG PM
+            {file_url,file_name,checklist_item_idx}} — thành công (services/imm09.py:1505-1509, 3-prop ĐỐI XỨNG PM
             KHÁC incident 2-prop); (b) Error envelope {success:false, code, http_status} — lỗi nghiệp vụ in-handler
             (WO∄ 404 / cap-403 / idx-row∄|file thiếu|not-image|too-large|max-1|corrupt 422) arrive HTTP-200.
             Route theo body.success/body.http_status, KHÔNG HTTP status-line. 2 nhánh additionalProperties:false
@@ -17382,7 +17382,7 @@ paths:
                   - $ref: '#/components/schemas/Error'
         '401': { $ref: '#/components/responses/Unauthorized401' }
         # C8-ACTION — 403 SINGLE-SHAPE Forbidden (dispatcher-403 guest/no-token, FrappeRawError, trip TRƯỚC
-        #   handle() → HTTP-403 THẬT). Mirror attachPmChecklistPhoto: in-handler cap-403 (services/imm09.py:1430)
+        #   handle() → HTTP-403 THẬT). Mirror attachPmChecklistPhoto: in-handler cap-403 (services/imm09.py:1447)
         #   đã PHỦ bởi nhánh Error của 200-oneOf trên ⇒ 403-slot CHỈ giữ dispatcher-403 (KHÁC reportIncident DUAL-403).
         '403': { $ref: '#/components/responses/Forbidden' }
 
@@ -17664,9 +17664,9 @@ paths:
   #   (In Repair → Pending Inspection | Cannot Repair). ĐÓNG dead-end sau startRepair: KTV bắt đầu sửa
   #   (→ In Repair) nhưng KHÔNG có endpoint hoàn thành. KHÁC mọi action đã làm: (1) 2 child-array RIÊNG
   #   trong request — checklist_results[] (shape ≠ PM: test_description thay description) + spare_parts[]
-  #   (loose passthrough); (2) dept_head_name conditional-required (CM-013 @services/imm09.py:2218 close_work_order bắt buộc
-  #   KHI cannot_repair=0); (3) nhánh cannot_repair=1 trả status="Cannot Repair" (services/imm09.py:1206,
-  #   _mark_cannot_repair) ⇒ status enum gồm CẢ "Pending Inspection" (happy services/imm09.py:1159) VÀ
+  #   (loose passthrough); (2) dept_head_name conditional-required (CM-013 @services/imm09.py:2235 close_work_order bắt buộc
+  #   KHI cannot_repair=0); (3) nhánh cannot_repair=1 trả status="Cannot Repair" (services/imm09.py:1223,
+  #   _mark_cannot_repair) ⇒ status enum gồm CẢ "Pending Inspection" (happy services/imm09.py:1176) VÀ
   #   "Cannot Repair". POST-only (@frappe.whitelist(methods=['POST']) api/imm09.py:84). VERIFIED chữ-ký
   #   @api/imm09.py:85-89. Schema CloseWorkOrderRequest/Response/Envelope RIÊNG (KHÔNG reuse
   #   RepairActionResponse {name,status} — close trả thêm mttr_hours/sla_breached). Xem ADR-MOBILE-007.
@@ -17678,19 +17678,19 @@ paths:
       description: >
         POST-only (@frappe.whitelist(methods=['POST']) api/imm09.py:84 — KHÔNG GET, VERIFIED). Action-on-existing
         TERMINAL: KTV hoàn thành sửa chữa ⇒ chuyển "In Repair" → "Pending Inspection" (chờ nghiệm thu
-        confirm_inspection — KHÔNG nhảy thẳng Completed; services/imm09.py:1147,958). HOẶC khi
+        confirm_inspection — KHÔNG nhảy thẳng Completed; services/imm09.py:1164,958). HOẶC khi
         cannot_repair=1: "In Repair/Diagnosing/Pending Parts/Assigned" → "Cannot Repair" (TERMINAL,
-        thiết bị không cứu được → Asset Out of Service; _mark_cannot_repair services/imm09.py:1206).
+        thiết bị không cứu được → Asset Out of Service; _mark_cannot_repair services/imm09.py:1223).
         requestBody THẬT (chữ-ký VERIFIED @api/imm09.py:85-89 — close_work_order(name, repair_summary,
         root_cause_category, dept_head_name, checklist_results='[]', spare_parts='[]', firmware_updated=0,
         firmware_change_request='', cannot_repair=0, cannot_repair_reason='')): 3 positional bắt buộc
         (name, repair_summary, root_cause_category — KHÔNG default ⇒ schema-required) + dept_head_name
         (4th positional no-default ở signature NHƯNG conditional-required ở SERVICE — CM-013
-        @services/imm09.py:2218 close_work_order bắt buộc khi cannot_repair=0; cannot_repair=1 KHÔNG cần ⇒ KHÔNG ép
+        @services/imm09.py:2235 close_work_order bắt buộc khi cannot_repair=0; cannot_repair=1 KHÔNG cần ⇒ KHÔNG ép
         schema-required; documented divergence guarded closewo_i) + 6 optional default.
         2 child-array: checklist_results[] (CloseWorkOrderChecklistInput — field-name KHÁC PM:
-        test_description≠description, _apply_checklist services/imm09.py:1220-1241) + spare_parts[]
-        (loose passthrough _apply_spare_parts services/imm09.py:1243). firmware_updated/cannot_repair =
+        test_description≠description, _apply_checklist services/imm09.py:1237-1258) + spare_parts[]
+        (loose passthrough _apply_spare_parts services/imm09.py:1260). firmware_updated/cannot_repair =
         integer enum[0,1] (int()-coerce api/imm09.py:87,88 — KHÔNG boolean, chống strict-codegen crash).
         CR-50 (ADR-IMM09-SEED-CHECKLIST 04 §3.7): phiếu CM đã seed 6 dòng repair_checklist chuẩn tại
         createRepairWorkOrder ⇒ checklist_results[] KEY THEO idx (1-based) CẬP NHẬT dòng seed (KHÔNG append
@@ -17706,19 +17706,19 @@ paths:
         = câu tiếng Việt neo dưới bảng checklist. Lỗi này ĐẾN TRÊN HTTP-200 (Decision-B) — KHÔNG 417,
         KHÔNG status-line 422.
         KHÔNG GHI NỬA CHỪNG: guard chạy SAU khi áp `checklist_results`
-        (@services/imm09.py:2470 _apply_checklist) nhưng TRƯỚC mọi lệnh lưu
-        (@services/imm09.py:2218 close_work_order) ⇒ phiếu bị từ chối GIỮ NGUYÊN status "In Repair",
+        (@services/imm09.py:2487 _apply_checklist) nhưng TRƯỚC mọi lệnh lưu
+        (@services/imm09.py:2235 close_work_order) ⇒ phiếu bị từ chối GIỮ NGUYÊN status "In Repair",
         và repair_summary/root_cause_category/dept_head_name CHƯA bị ghi.
         MIỄN TRỪ CÓ CHỦ ĐÍCH: nhánh cannot_repair=1 KHÔNG bị cổng này chặn (thiết bị không sửa được ⇒
         không có bằng chứng nghiệm thu để chụp) — ADR-IMM09-EVIDENCE-04.
         Đường khắc phục: đính ảnh từng mục qua opId attachRepairChecklistPhoto
-        (@services/imm09.py:1760 attach_repair_checklist_photo), rồi gọi lại closeWorkOrder.
+        (@services/imm09.py:1777 attach_repair_checklist_photo), rồi gọi lại closeWorkOrder.
         Cap: repair.create (rbac.require @api/imm09.py:149 close_work_order) — KHÔNG repair.submit:
         đó là cap của confirmInspection (nghiệm thu = doc.submit, SoD 2-actor).
         Responses (route-by-VALUE body.success — pattern C6/C7, KHÔNG HTTP status-line, KHÔNG
         discriminator): 200 = oneOf [CloseWorkOrderEnvelope (success:true, data {name,status,mttr_hours,
         sla_breached}) | Error (success:false)] CLOSED-SCHEMA disjoint required-set (Decision-B §5c). Lỗi
-        nghiệp vụ (BR-09 invalid-transition IMM09_BAD_STATE services/imm09.py:1126 / NOT_FOUND :915 /
+        nghiệp vụ (BR-09 invalid-transition IMM09_BAD_STATE services/imm09.py:1143 / NOT_FOUND :915 /
         IMM09_DEPT_HEAD_REQUIRED :930 / IMM09-EVIDENCE-PHOTO-REQUIRED AC-CR-84 / IDOR / cap-403
         in-handler rbac.require api/imm09.py:165) ARRIVE
         HTTP-200 + Error body (route theo body.http_status) — gom vào nhánh Error 200-oneOf, KHÔNG
@@ -17745,15 +17745,15 @@ paths:
       responses:
         # C8-ACTION (route-by-VALUE C6/C7) — 200 = oneOf [CloseWorkOrderEnvelope, Error] CLOSED-SCHEMA
         #   disjoint required-set (Decision-B §5c, KHÔNG discriminator). Lỗi nghiệp vụ in-handler
-        #   (invalid-transition IMM09_BAD_STATE services/imm09.py:1126 / NOT_FOUND :915 / DEPT_HEAD_REQUIRED
+        #   (invalid-transition IMM09_BAD_STATE services/imm09.py:1143 / NOT_FOUND :915 / DEPT_HEAD_REQUIRED
         #   :930 / IDOR / cap-403 api/imm09.py:90) ARRIVE HTTP-200 + Error body (quirk §5: _err + handle()
         #   return dict). ⇒ gom vào nhánh Error; client route theo body.success + body.http_status.
         '200':
           description: >
             200 đóng phiếu. oneOf 2 nhánh phân biệt MÁY-ĐỌC bằng CLOSED-SCHEMA + disjoint required-set
             (KHÔNG discriminator — §5c): (a) CloseWorkOrderEnvelope {success:true, data:{name,status,
-            mttr_hours,sla_breached}} — thành công (status="Pending Inspection" happy @services/imm09.py:2218 close_work_order
-            HOẶC "Cannot Repair" nhánh cannot_repair @services/imm09.py:2446 _mark_cannot_repair);
+            mttr_hours,sla_breached}} — thành công (status="Pending Inspection" happy @services/imm09.py:2235 close_work_order
+            HOẶC "Cannot Repair" nhánh cannot_repair @services/imm09.py:2463 _mark_cannot_repair);
             (b) Error envelope {success:false, code, http_status} — lỗi nghiệp vụ in-handler
             (invalid-transition / NOT_FOUND / DEPT_HEAD_REQUIRED / IMM09-EVIDENCE-PHOTO-REQUIRED /
             cap-403) arrive HTTP-200. Route theo
@@ -17792,7 +17792,7 @@ paths:
       description: >
         POST-only (@frappe.whitelist(methods=['POST']) api/imm09.py:103 — VERIFIED, KHÔNG verb-divergence).
         Action-on-existing TERMINAL-THẬT: QA/trưởng-khoa NGHIỆM THU phiếu đã sửa xong ⇒ chuyển
-        "Pending Inspection" → "Completed" (docstatus 0→1; svc.confirm_inspection services/imm09.py:1337-1342).
+        "Pending Inspection" → "Completed" (docstatus 0→1; svc.confirm_inspection services/imm09.py:1354-1359).
         ĐÓNG dead-end CUỐI chuỗi repair (closeWorkOrder chỉ đưa về Pending Inspection NON-terminal;
         getRepairWorkOrder.allowed_transitions[] surface CTA 'Completed' nhưng thiếu endpoint thực thi).
         requestBody THẬT (chữ-ký VERIFIED @api/imm09.py:104 — confirm_inspection(name)): CHỈ name BẮT BUỘC
@@ -17801,11 +17801,11 @@ paths:
         form_dict, form-encoded mặc định hoặc Content-Type:application/json tường minh; 04 §4/§9).
         Cap: repair.submit (rbac.require api/imm09.py:105 — gate phê-duyệt-chất-lượng riêng, KHÁC repair.create
         KTV). response RIÊNG ConfirmInspectionResponse {name,status,mttr_hours,sla_breached}; status
-        INVARIANT="Completed" (RepairStatus.COMPLETED @services/imm09.py:1339 — single-value/terminal).
+        INVARIANT="Completed" (RepairStatus.COMPLETED @services/imm09.py:1356 — single-value/terminal).
         Schema RIÊNG (KHÔNG reuse CloseWorkOrderResponse — shape-trùng NHƯNG status enum-domain DISJOINT;
         C3-split cross-ACTION ADR-MOBILE-009, precedent ResolveIncident/CloseIncident).
         [AC-CR-84 — cổng ẢNH BẰNG CHỨNG NĐ98] PRE-CHECK cùng predicate với closeWorkOrder, chạy TRƯỚC
-        doc.submit() (@services/imm09.py:2368 confirm_inspection): thiết bị nguy cơ cao
+        doc.submit() (@services/imm09.py:2385 confirm_inspection): thiết bị nguy cơ cao
         (`risk_classification` ∈ {High, Critical}) mà `repair_checklist` còn dòng thiếu ảnh ⇒ Error
         envelope `message_code = IMM09-EVIDENCE-PHOTO-REQUIRED`, `http_status = 422`,
         `context.missing_count` + `context.missing_idxs` + `fields.repair_checklist`, ĐẾN TRÊN HTTP-200
@@ -17855,7 +17855,7 @@ paths:
             200 nghiệm thu. oneOf 2 nhánh phân biệt MÁY-ĐỌC bằng CLOSED-SCHEMA + disjoint required-set
             (KHÔNG discriminator — §5c): (a) ConfirmInspectionEnvelope {success:true, data:{name,status,
             mttr_hours,sla_breached}} — thành công (status INVARIANT="Completed", docstatus 0→1
-            services/imm09.py:1337-1342); (b) Error envelope {success:false, code, http_status} — lỗi nghiệp
+            services/imm09.py:1354-1359); (b) Error envelope {success:false, code, http_status} — lỗi nghiệp
             vụ in-handler (IMM09_BAD_STATE status≠"Pending Inspection" / IMM09_NOT_FOUND 404 / cap-403)
             arrive HTTP-200. Route theo body.success/body.http_status, KHÔNG HTTP status-line. 2 nhánh
             additionalProperties:false ⇒ loại-trừ theo required-set (Env req[success,data] vs Error
@@ -18052,7 +18052,7 @@ paths:
 
   # ─── CR-25a MỞ-NHÁNH-IMM04-F6 — listCommissioning (màn "Tiếp nhận & Nghiệm thu hiện trường" F6) ──
   #   BE sẵn imm04.list_commissioning:24 (filters JSON-string/page/page_size; parse_json-in-try/except
-  #   → _err Error-trên-HTTP-200 @imm04.py:27-29). service @services/imm04.py:888 (has_permission read
+  #   → _err Error-trên-HTTP-200 @imm04.py:27-29). service @services/imm04.py:876 (has_permission read
   #   raise ServiceError(FORBIDDEN) @:890 → _handle Error, Decision-B). rows-key data.items[] Asset-style
   #   (mirror IncidentList/AssetList, KHÁC PM/calib data.data[]). Param CommissioningFilters JSON-blob
   #   (mirror WorkOrderFilters, 12 key ∈ _ALLOWED_FILTER_KEYS) + Page + PageSize (KHÔNG mine). Element
@@ -18067,8 +18067,8 @@ paths:
       summary: '[F6] Tiếp nhận & Nghiệm thu hiện trường (list, permission-aware) — list-read'
       description: >
         imm04.py:24 list_commissioning(filters, page, page_size) — filters JSON-string, CHỈ 12 key ∈
-        _ALLOWED_FILTER_KEYS được honor (services/imm04.py:126). permission-aware (has_permission 'Asset
-        Commissioning' read @services/imm04.py:889; thiếu quyền → raise ServiceError(FORBIDDEN) @:890 →
+        _ALLOWED_FILTER_KEYS được honor (services/imm04.py:123). permission-aware (has_permission 'Asset
+        Commissioning' read @services/imm04.py:877; thiếu quyền → raise ServiceError(FORBIDDEN) @:890 →
         _handle Error trên HTTP-200 Decision-B). 200 = CommissioningListEnvelope (rows-key `data.items[]`
         — §6.2; element CommissioningListItem 20 field = 13 _LIST_FIELDS + 7 enrich, 0 Check int-0/1 ở
         list-item — is_radiation_device/doa_incident chỉ filter-key). Cap: commissioning.read.
@@ -18083,12 +18083,12 @@ paths:
 
   # ─── CR-25 MỞ-NHÁNH-IMM04-F6-DETAIL — getCommissioning (màn F6 chi tiết phiếu nghiệm thu hiện trường) ──
   #   Sibling DETAIL của listCommissioning (R35). BE sẵn imm04.get_form_context:19 (bare @whitelist nhận GET;
-  #   1 param name; service @services/imm04.py:1019 get_form_context → _serialize_commissioning @:784 (44 field
+  #   1 param name; service @services/imm04.py:1018 get_form_context → _serialize_commissioning @:784 (44 field
   #   header CURATED + baseline_tests[]/commissioning_documents[]/lifecycle_events[] child) + allowed_transitions
   #   @:863 CTA; nthrow(MSG.IMM04_NOT_FOUND) @:857 → _handle→_err LỖI trên HTTP-200 KHÔNG status-line 404). ∈
   #   _MVP_READ_ENVELOPE (inline oneOf [Env,Error] Decision-B, mirror getAllocation R42/getInternalAudit R44)
   #   — KHÔNG _MVP_LIST_ENVELOPE (detail ≠ list). tag `commissioning` (module-tag IMM-04). Guard riêng =
-  #   TestMobileGetCommissioningDetail. CONTRACT-ONLY BE LIVE @api/imm04.py:19 + services/imm04.py:853 → 0 .py
+  #   TestMobileGetCommissioningDetail. CONTRACT-ONLY BE LIVE @api/imm04.py:19 + services/imm04.py:841 → 0 .py
   #   runtime change.
   /api/method/assetcore.api.imm04.get_form_context:
     get:
@@ -18098,12 +18098,12 @@ paths:
       description: >
         GET ?name=<Asset Commissioning>. Phiếu tiếp nhận & nghiệm thu hiện trường CHI TIẾT (header 44-field +
         baseline_tests[] child + commissioning_documents[] child + lifecycle_events[] child + allowed_transitions
-        CTA server-driven) @source services/imm04.py:1019 get_form_context = _serialize_commissioning @:784
+        CTA server-driven) @source services/imm04.py:1018 get_form_context = _serialize_commissioning @:784
         (44 field CURATED @:799-846 + 3 enrich display-name @:790-797) + 3 child serializer + allowed_transitions
         @:863. permission-aware (frappe.has_permission 'Asset Commissioning' read @:859 → raise
         ServiceError(FORBIDDEN) @:861). 200 = oneOf [CommissioningDetailEnvelope (success:true) | Error
         (success:false)] Decision-B KHÔNG discriminator (route-by-VALUE body.success; mirror getAllocation R42).
-        In-handler business error ARRIVE HTTP-200 body: IMM04_NOT_FOUND (phiếu∄ @services/imm04.py:858) — KHÔNG
+        In-handler business error ARRIVE HTTP-200 body: IMM04_NOT_FOUND (phiếu∄ @services/imm04.py:846) — KHÔNG
         status-line 404. dispatcher-403 = guest/no-token. 401 = bearer hết hạn. ⚠️ CommissioningDetail + 3 child
         OPEN (additionalProperties:true — parity 8 *Detail hiện có; ADR-MOBILE-053); CHỈ envelope CLOSED. ⚠️ 4
         doc-level Check facility_checklist_pass/is_radiation_device/doa_incident/documents_incomplete + child
@@ -18122,7 +18122,7 @@ paths:
             discriminator): (a) CommissioningDetailEnvelope {success:true, data} — phiếu đầy đủ header 44-field +
             baseline_tests[] + commissioning_documents[] + lifecycle_events[] + allowed_transitions
             (imm04.py:743-807); (b) Error {success:false, code, http_status} — in-handler IMM04_NOT_FOUND (phiếu∄
-            @services/imm04.py:858) arrive HTTP-200. Route theo body.success. Envelope CLOSED
+            @services/imm04.py:846) arrive HTTP-200. Route theo body.success. Envelope CLOSED
             (additionalProperties:false); Detail + 3 child OPEN (additionalProperties:true — parity 8 *Detail;
             ADR-MOBILE-053 mở rộng ADR-MOBILE-050).
           content:
@@ -18138,7 +18138,7 @@ paths:
   # ─── CR-25c MỞ-NHÁNH-IMM04-F6-WRITE — submitBaselineChecklist (nộp kết quả bảng-kiểm cơ-sở) ──
   #   WRITE-path ĐẦU TIÊN của màn F6 sau list R35 listCommissioning + detail getCommissioning. BE LIVE
   #   @api/imm04.py:155 (@whitelist(methods=['POST']) + rbac.require('commissioning.write') @:157 TRƯỚC
-  #   _handle) + service @services/imm04.py:1760 submit_baseline_checklist(name, results). Mirror cấu-trúc
+  #   _handle) + service @services/imm04.py:1759 submit_baseline_checklist(name, results). Mirror cấu-trúc
   #   submitPmResult @yaml:~13628 (action-envelope): requestBody json $ref SubmitBaselineChecklistRequest +
   #   200 oneOf [SubmitBaselineChecklistEnvelope, Error] Decision-B. tag commissioning. Guard =
   #   TestMobileSubmitBaselineChecklist. CONTRACT-ONLY BE LIVE → 0 .py runtime change.
@@ -18879,8 +18879,8 @@ paths:
         _ANY_USER_CONTEXT) = MỌI user AssetCore, KHÔNG lọc năng lực — dành cho field chỉ MÔ TẢ người
         (giám sát, thủ kho, trưởng khoa, leo thang SLA).
         ⚠️ **DISPLAY ⟺ ENFORCEMENT PARITY** (lý do endpoint này tồn tại): với `context=repair`, tập
-        trả về BẰNG ĐÚNG tập mà validator dispatch chấp nhận (services/imm09.py:2011
-        _is_repair_capable). Người KHÔNG có trong danh sách sẽ bị services/imm09.py:2029
+        trả về BẰNG ĐÚNG tập mà validator dispatch chấp nhận (services/imm09.py:2028
+        _is_repair_capable). Người KHÔNG có trong danh sách sẽ bị services/imm09.py:2046
         _assert_valid_technician từ chối với `code=VALIDATION_ERROR`, `http_status=422`
         (`message_code=IMM09-INVALID-TECHNICIAN`) ⇒ picker là TẤM GƯƠNG của validator, không phải
         một diễn giải thứ hai. Đừng lọc lại phía client bằng `imm_roles[]` của listUsers — role-name
@@ -19682,7 +19682,7 @@ paths:
   #   Endpoint THỨ-BA & HOÀN-TẤT-TRIAD của Dashboard KPI branch (sau getPmDashboardStats CR-31a / getCalibrationKpis CR-31b).
   #   BE sẵn imm09.get_repair_kpis:167 (bare @whitelist; GET; guest→dispatcher-403) → handle(
   #   svc.get_kpis, int(year)|today.year, int(month)|today.month @api/imm09.py:168-171) → _ok({kpis 5-key +
-  #   root_cause_breakdown[]}) @services/imm09.py:1957-1997 / _err trên HTTP-200 (Decision-B). 2 param
+  #   root_cause_breakdown[]}) @services/imm09.py:1974-2014 / _err trên HTTP-200 (Decision-B). 2 param
   #   year+month typed STRING optional (signature year: str = "" @api/imm09.py:167 — KHÁC imm11 year=None→integer).
   #   ⚠️ SINGLE kpis-object 5-key + root_cause_breakdown[] (HÌNH DẠNG RIÊNG: KHÁC trend_6months Pm & KHÁC single-kpis Cal) +
   #   mttr_avg_hours/sla_compliance_pct number NON-nullable (mirror Cal). CONTRACT-ONLY: handler LIVE @source, 0 .py/reload/migrate.
@@ -19700,7 +19700,7 @@ paths:
         (phân-tích nguyên-nhân-gốc, sắp giảm dần theo count). HÌNH DẠNG RIÊNG: KHÔNG trend_6months (KHÁC
         getPmDashboardStats) + CÓ root_cause_breakdown (KHÁC getCalibrationKpis single-kpis) — điểm KHÁC CỐT-LÕI.
         Verified @source api/imm09.py:167 get_repair_kpis(year="", month="") → handle(svc.get_kpis,
-        int(year)|today.year, int(month)|today.month) → _ok({kpis, root_cause_breakdown}) @services/imm09.py:1957-1997.
+        int(year)|today.year, int(month)|today.month) → _ok({kpis, root_cause_breakdown}) @services/imm09.py:1974-2014.
         year/month bỏ trống ⇒ BE default today.year/today.month @api/imm09.py:168-171 (KHÔNG khai default YAML).
         ⚠️ mttr_avg_hours & sla_compliance_pct = number NON-nullable (0 khi total==0 @:1698-1700 — mirror Cal
         pass_rate_pct, KHÁC Pm compliance_rate_pct nullable). 200 = oneOf [RepairKpisEnvelope (success:true) |
@@ -19752,7 +19752,7 @@ paths:
   #   năng lực" — nhân-viên field-tech xem năng-lực vận-hành thiết-bị của mình (NĐ98 operator authorization).
   #   BE sẵn imm06.get_user_competencies:189 (bare @whitelist; GET; guest→dispatcher-403) →
   #   _run(svc.get_user_competencies, user or session.user) @api/imm06.py:189-191 → _ok({user, items[]})
-  #   @services/imm06.py:1527-1545 / _err trên HTTP-200 (Decision-B: _run CÓ nhánh _err @api/imm06.py:36-45).
+  #   @services/imm06.py:1543-1561 / _err trên HTTP-200 (Decision-B: _run CÓ nhánh _err @api/imm06.py:36-45).
   #   1 param user typed STRING optional (signature user: str = "" @api/imm06.py:189 — precedent CR-05;
   #   bỏ trống ⇒ BE fallback session.user). CR-34a: items[] BỒI device_model_name + training_program_name +
   #   user_full_name (reuse _enrich_competency_display_names — LIST→None khi Link rỗng, mobile OMIT).
@@ -19771,7 +19771,7 @@ paths:
         BỒI device_model_name/training_program_name/user_full_name), sắp theo expiry_date asc. user bỏ
         trống ⇒ BE fallback frappe.session.user @api/imm06.py:191.
         Verified @source api/imm06.py:189 get_user_competencies(user="") → _run(svc.get_user_competencies,
-        user or session.user) → _ok({user, items}) @services/imm06.py:1527-1545. ⚠️ is_expired = Frappe
+        user or session.user) → _ok({user, items}) @services/imm06.py:1543-1561. ⚠️ is_expired = Frappe
         Check → integer enum[0,1] chiều READ (int-vs-bool trap CR-01/LL-BE-52). ⚠️ days_until_expiry = Int
         SIGNED (âm=quá hạn). device_model = Link id RAW; device_model_name/training_program_name = tên bồi
         (IMM Device Model.model_name / IMM Training Program.program_name), None khi Link rỗng (mobile OMIT —
@@ -20180,9 +20180,9 @@ paths:
         Verified @source api/imm04.py:246-256 get_gate_status → _handle(svc.evaluate_gate_status, name).
         ⚠️ NGỮ NGHĨA = **BLOCKING-parity**: `true` nghĩa là "cổng KHÔNG chặn phiếu", **KHÔNG** phải "đã
         hoàn tất / đã ký / đã đủ". Mỗi cổng có enforcement được tính bằng CHÍNH predicate mà server dùng
-        để chặn (BR-04-15): G01 services/imm04.py:474 validate_gate_g01 · G03 pre-check BR-04-13 trong
-        services/imm04.py:1368 transition_state · G05 services/imm04.py:524 _count_open_ncs ·
-        G06 services/imm04.py:539 validate_gate_g05_g06 · G04 VR-07 validate_radiation_hold
+        để chặn (BR-04-15): G01 services/imm04.py:468 validate_gate_g01 · G03 pre-check BR-04-13 trong
+        services/imm04.py:1367 transition_state · G05 services/imm04.py:518 _count_open_ncs ·
+        G06 services/imm04.py:533 validate_gate_g05_g06 · G04 VR-07 validate_radiation_hold
         (assetcore/doctype/asset_commissioning/asset_commissioning.py) ⇒ thẻ và cổng KHÔNG BAO GIỜ lệch.
         ⚠️ **g02_facility là cổng THAM KHẢO** — hiện KHÔNG có enforcement nào chặn phiếu theo nó; dùng
         để hiển thị, TUYỆT ĐỐI không dùng để gate CTA (khoá nút bằng cờ server không kiểm = nút chết).

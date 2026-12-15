@@ -1244,12 +1244,14 @@ vừa in banner lỗi vừa in khối «Chưa có dữ liệu» và vẫn đư�
 |---|---|---|---|
 | Sổ `AC-UX` lớn nhất | `grep -rhoE "AC-UX-[0-9]{3}" docs/ \| sort -u \| tail -1` | **AC-UX-069** (69 mục) | **AC-UX-070** (70 mục) |
 | `*ListView.vue` CHƯA áp khuôn | `cd frontend/src && grep -L ListPageShell views/*/*ListView.vue \| wc -l` | **12** | **0** |
-| `*ListView.vue` ĐÃ áp khuôn | `grep -l …` | **28** / 40 | **40** / 40 |
+| `*ListView.vue` ĐÃ áp khuôn | `grep -l …` | **28** / 40 | **41** / 41 |
 | File `*ListStates.test.ts` | `ls frontend/src/views/*/*ListStates.test.ts \| wc -l` | **28** | **40** |
 | File test FE | `find frontend/src -name '*.test.ts' \| wc -l` | **363** → **364** sau bước BA (+1 guard `AC-UX-070`) | **≥ 376** |
 | `Test Files` do `npx vitest run` công bố | đọc bằng mắt cuối output | **365** sau bước BA *(364 `.test.ts` + 1 `.spec.ts` — vitest đếm cả hai, đừng so thẳng với `find`)* | **≥ 377** |
 | `Tests` do `npx vitest run` công bố | như trên | **3638** (0 ĐỎ, đo sau bước BA) | **≥ 3710** (+72) |
 | Bộ dò — ô ❌ *Lỗi+Thử lại* | `node frontend/scripts/ui-audit-inventory.mjs --summary` | **57** | **57** (KHÔNG đổi — xem §14.1) |
+
+> 2026-12-15 P1-E1: họ `*ListView` = **41** (thêm `views/pm/EmScoringListView.vue`, áp `ListPageShell` ngay khi sinh, test `views/pm/tests/EmScoringListView.states.test.ts`) ⇒ hằng `TOTAL_LIST_VIEWS = 41` trong `listShellAdoption.guard.test.ts`.
 | Token `[NO-CON=N]` (`00 §6`) | `grep -o "\[NO-CON=[0-9]*\]" docs/ui-ux/00_AUDIT_HIEN_TRANG.md` | **57** | **57** |
 | `TC-UX3-*` lớn nhất | `grep -rhoE "TC-UX3-[0-9]+" docs frontend/src \| sort -uV \| tail -1` | **TC-UX3-34** | **TC-UX3-46** |
 | `INV-UX3-*` lớn nhất | như trên | **INV-UX3-23** | **INV-UX3-29** |

@@ -148,3 +148,20 @@ def mark_exempt(asset_ref: str, doc_type_detail: str,
         asset_ref=asset_ref, doc_type_detail=doc_type_detail,
         exempt_reason=exempt_reason, exempt_proof=exempt_proof,
     )
+
+
+# ─── P1-E1 — Sổ phân loại TTBYT theo loại A–D (NĐ98, BR-05-32) ───────────────
+
+@frappe.whitelist()
+def get_device_class_register(filters: str = "") -> dict:
+    """Sổ theo dõi phân loại: nhóm loại × khoa × model, kèm số lưu hành.
+
+    Đọc qua ``frappe.get_list`` ⇒ tự áp quyền + phạm vi dòng của người gọi.
+    """
+    from assetcore.services import device_class  # noqa: PLC0415
+
+    try:
+        f = _parse_json(filters, default={}, field_name="filters")
+    except ServiceError as e:
+        return _err(e.message, e.code, http_status=e.http_status)
+    return _handle(device_class.get_device_class_register, f)

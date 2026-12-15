@@ -366,12 +366,13 @@ class TestVR07ClinicalHold(FrappeTestCase):
         SSoT `gate_g04_applies` (07 §III.4f.3 bẫy 5). Đây là **sửa test theo spec mới**
         (BR-04-17), KHÔNG phải "sửa test cho khớp code".
         """
-        doc = _make_doc(risk_class="Radiation", is_radiation_device=0)
+        # P1-E1 (BR-05-29): `risk_class` = loại A–D suy từ model, KHÔNG còn giá trị
+        # 'Radiation' — bức xạ chỉ đến từ cờ `is_radiation_device` (fetch từ model).
+        doc = _make_doc(risk_class="B", is_radiation_device=1)
         self.assertTrue(check_auto_clinical_hold(doc),
-                        "Radiation vẫn thuộc nhóm CẦN Clinical Hold (BR-04-05a)")
+                        "Thiết bị bức xạ vẫn thuộc nhóm CẦN Clinical Hold (BR-04-05a)")
         self.assertTrue(gate_g04_applies(doc),
-                        "Cổng G04 PHẢI áp dụng cho phiếu risk_class='Radiation' dù Device "
-                        "Model chưa gắn cờ — bỏ vế này là suy giảm an toàn thật.")
+                        "Cổng G04 PHẢI áp dụng cho thiết bị bức xạ dù loại BYT thấp.")
 
 
 # ─── log_lifecycle_event ─────────────────────────────────────────────────────
@@ -1816,7 +1817,7 @@ class TestTransitionBoardApprover(FrappeTestCase):
             "model_name": "_TEST BR0412 Ventilator",
             "manufacturer": "_TEST BR0412 Mfr",
             "asset_category": cls._cat.name,
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "is_pm_required": 1,
             "pm_interval_days": 180,
             "is_calibration_required": 1,
@@ -2446,11 +2447,12 @@ _G04_VR07_TOKEN = "An toàn Bức xạ"      # chuỗi message VR-07 (giữ NGUY
 # 6 giá trị `risk_class` (5 enum + RỖNG) × 2 cờ — ô `risk_class=''` là nhánh fallback mà ma
 # trận 5×2 của acceptance bỏ sót hoàn toàn (xoá nhánh đó vẫn xanh 10/10 nếu chỉ chốt 10 ô).
 _G04_HOLD_MATRIX: tuple[tuple[str, int, bool], ...] = (
-    ("A", 0, False), ("A", 1, False),
-    ("B", 0, False), ("B", 1, False),
+    # P1-E1 (BR-05-29): bỏ giá trị 'Radiation' của `risk_class`; cờ bức xạ (=1) LUÔN
+    # đưa vào Clinical Hold ở mọi loại A–D (trước đây vai trò này do 'Radiation' gánh).
+    ("A", 0, False), ("A", 1, True),
+    ("B", 0, False), ("B", 1, True),
     ("C", 0, True), ("C", 1, True),
     ("D", 0, True), ("D", 1, True),
-    ("Radiation", 0, True), ("Radiation", 1, True),
     ("", 0, False), ("", 1, True),
 )
 
@@ -2484,7 +2486,7 @@ class TestGateG04Applicability(FrappeTestCase):
             "model_name": "_TEST CR85 NonRad Analyzer",
             "manufacturer": "_TEST CR85 Mfr",
             "asset_category": cls._cat.name,
-            "medical_device_class": "Class III",   # → risk_class 'C', KHÔNG bức xạ
+            "byt_device_class": "C", "classification_basis": "_test", "classification_doc": "/files/_test_ket_qua_phan_loai.pdf",   # → risk_class 'C', KHÔNG bức xạ
             "is_radiation_device": 0,
         }).insert(ignore_permissions=True)
         frappe.db.commit()
@@ -2626,11 +2628,11 @@ class TestGateG04Applicability(FrappeTestCase):
             )
 
     def test_tc_04_g04_01_class_a_hold_unchanged(self):
-        """TC-04-G04-01: `risk_class='A'` × cờ 0/1 ⇒ `False` (nhánh enum)."""
+        """TC-04-G04-01: `risk_class='A'` × cờ 0/1 ⇒ `False`/`True` (cờ bức xạ — P1-E1)."""
         self._assert_hold_cells("A")
 
     def test_tc_04_g04_02_class_b_hold_unchanged(self):
-        """TC-04-G04-02: `risk_class='B'` × cờ 0/1 ⇒ `False`."""
+        """TC-04-G04-02: `risk_class='B'` × cờ 0/1 ⇒ `False`/`True` (cờ bức xạ — P1-E1)."""
         self._assert_hold_cells("B")
 
     def test_tc_04_g04_03_class_c_hold_unchanged(self):
@@ -2641,9 +2643,13 @@ class TestGateG04Applicability(FrappeTestCase):
         """TC-04-G04-04: `risk_class='D'` × cờ 0/1 ⇒ `True`."""
         self._assert_hold_cells("D")
 
-    def test_tc_04_g04_05_class_radiation_hold_unchanged(self):
-        """TC-04-G04-05: `risk_class='Radiation'` × cờ 0/1 ⇒ `True`."""
-        self._assert_hold_cells("Radiation")
+    def test_tc_04_g04_05_radiation_flag_always_holds(self):
+        """TC-04-G04-05 (P1-E1): cờ bức xạ = 1 ⇒ `True` ở MỌI loại; 'Radiation' không còn
+        là giá trị của `risk_class` (ma trận không còn hàng đó)."""
+        self.assertFalse([c for c in _G04_HOLD_MATRIX if c[0] == "Radiation"])
+        for rc, flag, expected in _G04_HOLD_MATRIX:
+            if flag:
+                self.assertIs(expected, True, f"risk_class={rc!r} × bức xạ ⇒ Clinical Hold")
 
     def test_tc_04_g04_06_empty_risk_class_falls_back_to_flag(self):
         """TC-04-G04-06: `risk_class=''` ⇒ theo cờ (`False`/`True`) — NHÁNH FALLBACK.
@@ -2691,7 +2697,7 @@ class TestGateG04Applicability(FrappeTestCase):
 
     def test_tc_04_g04_09_radiation_device_without_license_blocks(self):
         """TC-04-G04-09 (regression an toàn THẬT): thiết bị bức xạ, chưa có giấy phép ⇒ VR-07 CHẶN."""
-        name = self._seed_stub(risk_class="Radiation", is_radiation_device=1)
+        name = self._seed_stub(risk_class="B", is_radiation_device=1)
         m = self._measure(name)
         self.assertIs(m["applies"], True)
         self.assertIs(m["card_applicable"], True)
@@ -2703,7 +2709,7 @@ class TestGateG04Applicability(FrappeTestCase):
 
     def test_tc_04_g04_10_radiation_device_with_license_passes(self):
         """TC-04-G04-10: thiết bị bức xạ ĐÃ có giấy phép ⇒ `g04_radiation=True`, không chặn."""
-        name = self._seed_stub(risk_class="Radiation", is_radiation_device=1,
+        name = self._seed_stub(risk_class="B", is_radiation_device=1,
                                qa_license_doc=_G04_LICENSE)
         m = self._measure(name)
         self.assertIs(m["card_applicable"], True)
@@ -2712,15 +2718,16 @@ class TestGateG04Applicability(FrappeTestCase):
         self._assert_inv_g04_1(m, "radiation +license")
 
     def test_tc_04_g04_11_user_classified_radiation_still_gated(self):
-        """TC-04-G04-11 (chống suy giảm an toàn): model chưa gắn cờ NHƯNG người dùng phân
-        loại `risk_class='Radiation'` ⇒ cổng VẪN áp dụng và VẪN chặn.
+        """TC-04-G04-11 (chống suy giảm an toàn, P1-E1): thiết bị bức xạ loại A (thấp nhất)
+        ⇒ cổng VẪN áp dụng và VẪN chặn — loại BYT không bao giờ "gỡ" cổng bức xạ.
 
-        Đây chính là ô mà bỏ vế `risk_class == 'Radiation'` khỏi predicate sẽ MẤT cổng (M3).
+        P1-E1 (BR-05-29) bỏ giá trị `risk_class='Radiation'`: nguồn DUY NHẤT của cổng G04
+        là cờ `is_radiation_device` (fetch từ model).
         """
-        name = self._seed_stub(risk_class="Radiation", is_radiation_device=0)
+        name = self._seed_stub(risk_class="A", is_radiation_device=1)
         m = self._measure(name)
         self.assertIs(m["applies"], True,
-                      "phân loại Radiation là nguồn HỢP LỆ thứ hai của cổng G04")
+                      "cờ bức xạ là nguồn DUY NHẤT của cổng G04 (P1-E1)")
         self.assertIs(m["card_applicable"], True)
         self.assertIs(m["card_verdict"], False)
         self.assertIsNotNone(m["vr07"])
@@ -2755,7 +2762,7 @@ class TestGateG04Applicability(FrappeTestCase):
         frappe.db.commit()
         type(self)._real_comms.append(doc.name)
         self.assertEqual(doc.risk_class, "C",
-                         "fixture phải là Class C (map từ `medical_device_class='Class III'`)")
+                         "fixture phải là Class C (byt_device_class='C' của model)")
 
         # Đặt state bằng db_set CÓ CHỦ Ý: đối tượng đo là `validate()` ở `Clinical Release`,
         # KHÔNG phải tính hợp lệ của chuỗi transition (đã có suite riêng). `_doc_before_save`

@@ -173,8 +173,8 @@ class TestImportEnumParityWithFrontend(FrappeTestCase):
 
     _PAIRS = [
         # (file FE, tên map FE, doctype, cột BE)
-        ("constants/labels.ts", "MEDICAL_DEVICE_CLASS_LABEL",
-         "IMM Device Model", "medical_device_class"),
+        ("constants/labels.ts", "BYT_DEVICE_CLASS_LABEL",
+         "IMM Device Model", "byt_device_class"),
         ("constants/labels.ts", "CONTRACT_TYPE_LABEL",
          "Service Contract", "contract_type"),
         ("constants/labels.ts", "MEASUREMENT_TYPE_LABELS",

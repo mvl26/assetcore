@@ -1,0 +1,128 @@
+{
+ "creation": "2026-12-15 12:00:00.000000",
+ "document_type": "IMM EM Scoring",
+ "doctype": "Workflow",
+ "is_active": 1,
+ "modified": "2026-12-15 12:00:00.000000",
+ "modified_by": "Administrator",
+ "name": "IMM-08 EM Scoring Workflow",
+ "owner": "Administrator",
+ "send_email_alert": 0,
+ "workflow_name": "IMM-08 EM Scoring Workflow",
+ "workflow_state_field": "workflow_state",
+ "states": [
+  {
+   "allow_edit": "PM User",
+   "doc_status": "0",
+   "state": "Draft",
+   "type": "Default"
+  },
+  {
+   "allow_edit": "PM Manager",
+   "doc_status": "0",
+   "state": "Pending Approval",
+   "type": "Warning"
+  },
+  {
+   "allow_edit": "PM Manager",
+   "doc_status": "0",
+   "state": "Approved",
+   "type": "Success"
+  },
+  {
+   "allow_edit": "AssetCore Super Admin",
+   "doc_status": "0",
+   "state": "Superseded",
+   "type": "Default"
+  }
+ ],
+ "transitions": [
+  {
+   "action": "Gửi duyệt",
+   "allowed": "PM User",
+   "next_state": "Pending Approval",
+   "state": "Draft",
+   "allow_self_approval": 1
+  },
+  {
+   "action": "Gửi duyệt",
+   "allowed": "AssetCore Super Admin",
+   "next_state": "Pending Approval",
+   "state": "Draft",
+   "allow_self_approval": 1
+  },
+  {
+   "action": "Gửi duyệt",
+   "allowed": "System Manager",
+   "next_state": "Pending Approval",
+   "state": "Draft",
+   "allow_self_approval": 1
+  },
+  {
+   "action": "Phê duyệt",
+   "allowed": "PM Manager",
+   "next_state": "Approved",
+   "state": "Pending Approval",
+   "allow_self_approval": 1
+  },
+  {
+   "action": "Phê duyệt",
+   "allowed": "AssetCore Super Admin",
+   "next_state": "Approved",
+   "state": "Pending Approval",
+   "allow_self_approval": 1
+  },
+  {
+   "action": "Phê duyệt",
+   "allowed": "System Manager",
+   "next_state": "Approved",
+   "state": "Pending Approval",
+   "allow_self_approval": 1
+  },
+  {
+   "action": "Trả lại",
+   "allowed": "PM Manager",
+   "next_state": "Draft",
+   "state": "Pending Approval",
+   "allow_self_approval": 1
+  },
+  {
+   "action": "Trả lại",
+   "allowed": "AssetCore Super Admin",
+   "next_state": "Draft",
+   "state": "Pending Approval",
+   "allow_self_approval": 1
+  },
+  {
+   "action": "Trả lại",
+   "allowed": "System Manager",
+   "next_state": "Draft",
+   "state": "Pending Approval",
+   "allow_self_approval": 1
+  },
+  {
+   "action": "Thay thế",
+   "allowed": "PM Manager",
+   "next_state": "Superseded",
+   "state": "Approved",
+   "allow_self_approval": 1,
+   "condition": "doc.superseded_by"
+  },
+  {
+   "action": "Thay thế",
+   "allowed": "AssetCore Super Admin",
+   "next_state": "Superseded",
+   "state": "Approved",
+   "allow_self_approval": 1,
+   "condition": "doc.superseded_by"
+  },
+  {
+   "action": "Thay thế",
+   "allowed": "System Manager",
+   "next_state": "Superseded",
+   "state": "Approved",
+   "allow_self_approval": 1,
+   "condition": "doc.superseded_by"
+  }
+ ]
+}

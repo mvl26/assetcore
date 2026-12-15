@@ -304,3 +304,189 @@ export async function createAdhocPMWorkOrder(data: {
 }): Promise<{ name: string }> {
   return frappePost<{ name: string }>(`${BASE}.create_pm_work_order`, data as Record<string, unknown>)
 }
+
+// ─── P1-E1 / NT-12 — Chấm điểm EM + chương trình IPM (docs/imm-08 §P1-E1) ────
+
+export type EmState = 'Draft' | 'Pending Approval' | 'Approved' | 'Superseded'
+export type EmScoreValue = string
+
+export interface EmWarning {
+  code: string
+  title: string
+  message: string
+  severity: string
+}
+
+export interface EmScoringListItem {
+  name: string
+  device_model: string
+  model_name: string
+  byt_device_class: string
+  em_number: number
+  in_ipm_program: 0 | 1
+  suggested_ipm_months: number
+  approved_ipm_months: number
+  workflow_state: EmState
+  valid_until: string | null
+  history_source: string
+  modified: string
+}
+
+export interface EmScoringHistoryRow {
+  name: string
+  em_number: number
+  workflow_state: EmState
+  approved_on: string | null
+  valid_until: string | null
+}
+
+export interface EmScoringDetail extends EmScoringListItem {
+  function_score: EmScoreValue
+  risk_score: EmScoreValue
+  maintenance_score: EmScoreValue
+  history_factor: EmScoreValue
+  deviation_reason: string | null
+  scored_by: string | null
+  approved_by: string | null
+  /** Tên hiển thị (BE resolve từ User) — UI dùng trường này, không hiện email. */
+  scored_by_name?: string | null
+  approved_by_name?: string | null
+  approved_on: string | null
+  superseded_by: string | null
+  return_reason: string | null
+  notes: string | null
+  creation: string
+  owner: string
+  /** Hành động workflow người dùng hiện tại được làm (SSoT nút bấm). */
+  allowed_actions: { action: string; next_state: string }[]
+  /** BR-08-26 — cảnh báo không chặn (loại C/D mà EM < 12). */
+  warnings: EmWarning[]
+  asset_count: number
+  history: EmScoringHistoryRow[]
+}
+
+export interface EmScoringInput {
+  device_model?: string
+  function_score?: EmScoreValue
+  risk_score?: EmScoreValue
+  maintenance_score?: EmScoreValue
+  history_factor?: EmScoreValue
+  approved_ipm_months?: number
+  deviation_reason?: string
+  notes?: string
+}
+
+export interface EmMutationResult {
+  name: string
+  workflow_state: EmState
+  em_number: number
+  in_ipm_program: 0 | 1
+  suggested_ipm_months: number
+  approved_ipm_months: number
+}
+
+export interface EmApproveResult extends EmMutationResult {
+  warnings: EmWarning[]
+  superseded: string[]
+  assets_updated: number
+  pm_schedules_updated: number
+}
+
+export interface EmScoringListResponse {
+  items: EmScoringListItem[]
+  pagination: { page: number; page_size: number; total: number; total_pages: number }
+}
+
+export interface IpmProgramRow {
+  scoring: string
+  device_model: string
+  model_name: string
+  byt_device_class: string
+  em_number: number
+  in_ipm_program: 0 | 1
+  suggested_ipm_months: number
+  approved_ipm_months: number
+  deviation_months: number
+  deviation_reason: string | null
+  approved_on: string | null
+  valid_until: string | null
+  asset_count: number
+}
+
+export interface IpmProgramReport {
+  rows: IpmProgramRow[]
+  totals: { models: number; in_program: number; repair_only: number; with_deviation: number }
+}
+
+export interface PmIntervalPreview {
+  asset: string
+  interval_days: number | null
+  source: '' | 'em' | 'asset' | 'category' | 'manufacturer' | 'model' | 'default'
+  candidates: Record<string, number>
+  em_missing: boolean
+  warning: string
+  skip: boolean
+  em_scoring: string
+}
+
+
+export function listEmScorings(params: {
+  filters?: Record<string, unknown>; search?: string; page?: number; page_size?: number
+} = {}): Promise<EmScoringListResponse> {
+  return frappeGet(`${BASE}.list_em_scorings`, {
+    filters: params.filters ? JSON.stringify(params.filters) : '',
+    search: params.search || '',
+    page: params.page ?? 1,
+    page_size: params.page_size ?? 20,
+  })
+}
+
+export function getEmScoring(name: string): Promise<EmScoringDetail> {
+  return frappeGet(`${BASE}.get_em_scoring`, { name })
+}
+
+export function createEmScoring(data: EmScoringInput): Promise<EmMutationResult> {
+  return frappePost(`${BASE}.create_em_scoring`, { data: JSON.stringify(data) })
+}
+
+export function updateEmScoring(name: string, data: EmScoringInput): Promise<EmMutationResult> {
+  return frappePost(`${BASE}.update_em_scoring`, { name, data: JSON.stringify(data) })
+}
+
+export function submitEmScoring(name: string): Promise<EmMutationResult> {
+  return frappePost(`${BASE}.submit_em_scoring`, { name })
+}
+
+export function approveEmScoring(name: string): Promise<EmApproveResult> {
+  return frappePost(`${BASE}.approve_em_scoring`, { name })
+}
+
+export function returnEmScoring(name: string, reason: string): Promise<EmMutationResult> {
+  return frappePost(`${BASE}.return_em_scoring`, { name, reason })
+}
+
+export function getIpmProgramReport(filters: Record<string, unknown> = {}): Promise<IpmProgramReport> {
+  return frappeGet(`${BASE}.get_ipm_program_report`, { filters: JSON.stringify(filters) })
+}
+
+export function getPmIntervalPreview(asset: string): Promise<PmIntervalPreview> {
+  return frappeGet(`${BASE}.get_pm_interval_preview`, { asset })
+}
+
+/**
+ * Xem trước điểm EM phía client (BR-08-21/22/23) — CHỈ để hiển thị khi người dùng
+ * đổi lựa chọn; giá trị lưu luôn do server tính (mirror `services/em_scoring.compute_em`).
+ */
+export function previewEm(input: EmScoringInput): {
+  em_number: number; in_ipm_program: 0 | 1; suggested_ipm_months: number; complete: boolean
+} {
+  const vals = [input.function_score, input.risk_score, input.maintenance_score, input.history_factor]
+  const complete = vals.every(v => v !== undefined && v !== null && v !== '')
+  const nums = vals.map(v => Number(v || 0))
+  const em = nums.reduce((a, b) => a + b, 0)
+  if (em < 12) return { em_number: em, in_ipm_program: 0, suggested_ipm_months: 0, complete }
+  let months = nums[2] >= 4 ? 6 : 12
+  if (em >= 19) months = 4
+  else if (em >= 15) months = Math.min(months, 6)
+  return { em_number: em, in_ipm_program: 1, suggested_ipm_months: months, complete }
+}

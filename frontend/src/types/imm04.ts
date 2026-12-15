@@ -319,7 +319,8 @@ export interface DeviceModelDetails {
   name: string
   model_name: string
   manufacturer: string
-  medical_device_class: 'Class I' | 'Class II' | 'Class III' | ''
+  /** P1-E1 — loại A–D (NĐ98); `risk_class` của phiếu nghiệm thu suy từ đây. */
+  byt_device_class: 'A' | 'B' | 'C' | 'D' | ''
   risk_classification: 'Low' | 'Medium' | 'High' | 'Critical' | ''
   is_radiation_device: 0 | 1
   is_pm_required: 0 | 1
@@ -368,7 +369,8 @@ export interface FrappeUser {
 // RISK CLASS
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type RiskClass = 'A' | 'B' | 'C' | 'D' | 'Radiation' | ''
+/** P1-E1 (BR-05-29) — loại A–D suy từ model; bức xạ CHỈ qua `is_radiation_device`. */
+export type RiskClass = 'A' | 'B' | 'C' | 'D' | ''
 
 // ─────────────────────────────────────────────────────────────────────────────
 // NON CONFORMANCE

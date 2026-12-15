@@ -139,7 +139,7 @@ def _ensure_test_model() -> str:
         "doctype": "IMM Device Model",
         "model_name": "_Test Model IMM06",
         "manufacturer": "Test Manufacturer",
-        "medical_device_class": "Class II",
+        "byt_device_class": "B", "classification_basis": "_test",
     })
     doc.flags.ignore_mandatory = True
     doc.flags.ignore_links = True
@@ -544,7 +544,7 @@ class TestGetUserCompetenciesTotalTruncated(FrappeTestCase):
                 "doctype": "IMM Device Model",
                 "model_name": f"_Test Model IMM06 Totals {i}",
                 "manufacturer": "Test Manufacturer",
-                "medical_device_class": "Class II",
+                "byt_device_class": "B", "classification_basis": "_test",
             })
             m.flags.ignore_mandatory = True
             m.flags.ignore_links = True

@@ -272,7 +272,7 @@ class TestExportRendersDisplayNames(FrappeTestCase):
             "model_name": cls._MODEL,
             "manufacturer": "_TEST NSX",
             "asset_category": cls.cat.name,
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
         }).insert(ignore_permissions=True)
         frappe.db.commit()
 

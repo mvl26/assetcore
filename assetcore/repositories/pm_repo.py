@@ -18,3 +18,9 @@ class PMChecklistTemplateRepo(BaseRepository):
 
 class PMTaskLogRepo(BaseRepository):
     DOCTYPE = "PM Task Log"
+
+
+class EMScoringRepo(BaseRepository):
+    """P1-E1 — phiếu chấm điểm EM theo model (IMM-08 §P1-E1)."""
+
+    DOCTYPE = "IMM EM Scoring"

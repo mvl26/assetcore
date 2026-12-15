@@ -95,7 +95,7 @@ class TestGetAssetActionMeta(FrappeTestCase):
             "doctype": "IMM Device Model",
             "model_name": f"_TestActMeta Siemens Somatom {_UID}",
             "manufacturer": "Siemens (action-meta)",
-            "medical_device_class": "Class III",
+            "byt_device_class": "C", "classification_basis": "_test", "classification_doc": "/files/_test_ket_qua_phan_loai.pdf",
             "asset_category": cls._cat.name,
         }).insert(ignore_permissions=True)
         # Asset ĐẦY ĐỦ link (model + location) — verify enrich.
@@ -106,7 +106,7 @@ class TestGetAssetActionMeta(FrappeTestCase):
             "device_model": cls._model.name,
             "location": cls._loc.name,
             "manufacturer_sn": f"_TestActMetaSN-full-{_UID}",
-            "medical_device_class": "Class III",
+            "byt_device_class": "C", "classification_basis": "_test", "classification_doc": "/files/_test_ket_qua_phan_loai.pdf",
             "risk_classification": "High",
             "purchase_date": "2024-03-15",
             "gross_purchase_amount": 12_000_000_000,
@@ -121,7 +121,7 @@ class TestGetAssetActionMeta(FrappeTestCase):
             "asset_name": f"_TestActMeta Bare {_UID}",
             "asset_category": cls._cat.name,
             "manufacturer_sn": f"_TestActMetaSN-bare-{_UID}",
-            "medical_device_class": "Class I",
+            "byt_device_class": "A", "classification_basis": "_test",
             "risk_classification": "",
             "purchase_date": "2024-04-15",
             "gross_purchase_amount": 50_000_000,

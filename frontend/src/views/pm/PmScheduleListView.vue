@@ -36,7 +36,7 @@ const showFilters = ref(false)
 // lịch của thiết bị (kể cả Paused/Suspended); thêm lọc ẩn ⇒ ô báo 3 mà bảng ra 2.
 const filters = ref({ pm_type: '', status: '', search: '', asset: (route.query.asset as string) || '' })
 
-const PM_TYPES = ['Quarterly', 'Semi-Annual', 'Annual', 'Ad-hoc']
+const PM_TYPES = ['Quarterly', 'Tri-Annual', 'Semi-Annual', 'Annual', 'Ad-hoc']
 // Nhãn pm_type: dùng SSoT translatePmType (@/utils/formatters) — không map cục bộ.
 const STATUS_OPTIONS = ['Active', 'Paused', 'Suspended']
 
@@ -84,6 +84,7 @@ function resetFilters() {
 // Default chu kỳ (ngày) theo loại PM — gợi ý cho form, user có thể override.
 const PM_TYPE_INTERVAL: Record<string, number> = {
   Quarterly: 90,
+  'Tri-Annual': 122, // P1-E1: EM ≥ 19 ⇒ 4 tháng
   'Semi-Annual': 180,
   Annual: 365,
   'Ad-hoc': 0,
@@ -442,6 +443,7 @@ onMounted(load)
             <label class="block text-sm font-medium text-slate-700 mb-1">Loại bảo trì định kỳ *</label>
             <select v-model="form.pm_type" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
               <option value="Quarterly">{{ translatePmType('Quarterly') }} — 3 tháng</option>
+              <option value="Tri-Annual">{{ translatePmType('Tri-Annual') }}</option>
               <option value="Semi-Annual">{{ translatePmType('Semi-Annual') }} — 6 tháng</option>
               <option value="Annual">{{ translatePmType('Annual') }} — 12 tháng</option>
               <option value="Ad-hoc">{{ translatePmType('Ad-hoc') }}</option>

@@ -5551,7 +5551,7 @@ def _mk_device_model(model_name: str, parts: list[dict]) -> str:
         "model_name": model_name,
         "manufacturer": "_TestMfr CR73",
         "asset_category": _ensure_cat(),
-        "medical_device_class": "Class II",
+        "byt_device_class": "B", "classification_basis": "_test",
         "spare_parts_list": parts,
     }).insert(ignore_permissions=True)
     return doc.name

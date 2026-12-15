@@ -7,7 +7,10 @@ export type LifecycleStatus =
 
 export type RiskClass = 'Low' | 'Medium' | 'High' | 'Critical'
 export type Priority = 'P1' | 'P2' | 'P3' | 'P4'
+/** Class I–III quốc tế — trường cũ đã ẩn (P1-E1), chỉ còn để đối chiếu. */
 export type MedicalDeviceClass = 'Class I' | 'Class II' | 'Class III'
+/** Loại TTBYT theo NĐ 98/2021 Đ4–Đ7 (P1-E1, BR-05-26). */
+export type BytDeviceClass = 'A' | 'B' | 'C' | 'D'
 export type CapaSeverity = 'Minor' | 'Major' | 'Critical'
 export type CapaStatus = 'Open' | 'In Progress' | 'Pending Verification' | 'Closed' | 'Overdue'
 export type IncidentSeverity = 'Low' | 'Medium' | 'High' | 'Critical'
@@ -77,6 +80,11 @@ export interface AcAsset extends AcAssetListItem {
   current_book_value?: number
   in_service_date?: string
   medical_device_class?: MedicalDeviceClass
+  /** P1-E1 — chỉ đọc, fetch từ model (BR-05-28). */
+  byt_device_class?: BytDeviceClass | ''
+  /** P1-E1 — bản EM Approved mới nhất của model (BR-08-31); chỉ đọc. */
+  em_number?: number
+  in_ipm_program?: 0 | 1
   risk_classification?: RiskClass
   manufacturer_sn?: string
   udi_code?: string
@@ -254,7 +262,20 @@ export interface ImmDeviceModel {
   country_of_origin?: string
   power_supply?: string
   expected_lifespan_years?: number
-  medical_device_class: MedicalDeviceClass
+  /** Đã ẩn (P1-E1) — chỉ đối chiếu. */
+  medical_device_class?: MedicalDeviceClass | ''
+  /** P1-E1 — loại A–D theo NĐ98, bắt buộc (BR-05-26). */
+  byt_device_class: BytDeviceClass | ''
+  /** Căn cứ phân loại — bắt buộc mọi loại (BR-05-27). */
+  classification_basis?: string
+  /** Tệp kết quả phân loại — bắt buộc loại C/D (BR-05-27). */
+  classification_doc?: string
+  is_ivd?: 0 | 1
+  intl_class?: string
+  registration_no?: string
+  registration_expiry?: string
+  stores_patient_data?: 0 | 1
+  manufacturer_pm_interval_days?: number
   risk_classification?: RiskClass
   gmdn_code?: string
   registration_required?: 0 | 1

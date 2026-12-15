@@ -12,7 +12,9 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import FilterToggleButton from '@/components/common/FilterToggleButton.vue'
 import ListFilterBar from '@/components/common/ListFilterBar.vue'
 import ListPageShell from '@/components/ui/ListPageShell.vue'
-import { medicalDeviceClassLabel } from '@/constants/labels'
+import {
+  BYT_DEVICE_CLASS_COLOR, BYT_DEVICE_CLASS_LABEL, BYT_DEVICE_CLASS_OPTIONS, bytDeviceClassLabel,
+} from '@/constants/labels'
 
 const router = useRouter()
 const { can } = useCapabilities()
@@ -28,24 +30,17 @@ const totalCount = ref(0)
 const PAGE_SIZE = 30
 const showFilters = ref(false)
 
-const filters = ref<{ search: string; medical_device_class: string; manufacturer: string; page: number }>({
+const filters = ref<{ search: string; byt_device_class: string; manufacturer: string; page: number }>({
   search: '',
-  medical_device_class: '',
+  byt_device_class: '',
   manufacturer: '',
   page: 1,
 })
 
-const CLASS_OPTIONS = ['Class I', 'Class II', 'Class III']
-const CLASS_LABEL: Record<string, string> = {
-  'Class I': 'Loại I — Rủi ro thấp',
-  'Class II': 'Loại II — Rủi ro trung bình',
-  'Class III': 'Loại III — Rủi ro cao',
-}
-const CLASS_COLOR: Record<string, string> = {
-  'Class I': 'bg-green-100 text-green-700',
-  'Class II': 'bg-yellow-100 text-yellow-700',
-  'Class III': 'bg-red-100 text-red-700',
-}
+// P1-E1 — phân loại A–D theo NĐ98 (SSoT nhãn/màu ở constants/labels).
+const CLASS_OPTIONS = BYT_DEVICE_CLASS_OPTIONS
+const CLASS_LABEL = BYT_DEVICE_CLASS_LABEL
+const CLASS_COLOR = BYT_DEVICE_CLASS_COLOR
 
 // Lightbox preview
 const previewUrl = ref('')
@@ -58,11 +53,11 @@ function openPreview(url: string, label: string, e: Event) {
 function closePreview() { previewUrl.value = ''; previewName.value = '' }
 function onImgError(e: Event) { (e.target as HTMLImageElement).dataset.failed = '1' }
 
-interface FilterChip { key: 'search' | 'medical_device_class' | 'manufacturer'; label: string }
+interface FilterChip { key: 'search' | 'byt_device_class' | 'manufacturer'; label: string }
 const activeChips = computed<FilterChip[]>(() => {
   const chips: FilterChip[] = []
-  if (filters.value.medical_device_class) {
-    chips.push({ key: 'medical_device_class', label: CLASS_LABEL[filters.value.medical_device_class] || filters.value.medical_device_class })
+  if (filters.value.byt_device_class) {
+    chips.push({ key: 'byt_device_class', label: CLASS_LABEL[filters.value.byt_device_class] || filters.value.byt_device_class })
   }
   if (filters.value.manufacturer) chips.push({ key: 'manufacturer', label: `Hãng: ${filters.value.manufacturer}` })
   if (filters.value.search.trim()) chips.push({ key: 'search', label: `"${filters.value.search.trim()}"` })
@@ -81,8 +76,8 @@ async function load() {
     const res = await listDeviceModels(filters.value.page, PAGE_SIZE, filters.value.search) as unknown as
       { items: ImmDeviceModel[]; pagination: { total: number } }
     let items = res?.items || []
-    if (filters.value.medical_device_class) {
-      items = items.filter(m => m.medical_device_class === filters.value.medical_device_class)
+    if (filters.value.byt_device_class) {
+      items = items.filter(m => m.byt_device_class === filters.value.byt_device_class)
     }
     if (filters.value.manufacturer) {
       const q = filters.value.manufacturer.toLowerCase()
@@ -99,7 +94,7 @@ async function load() {
 }
 
 function applyFilters() { filters.value.page = 1; load() }
-function quickFilter(key: 'medical_device_class' | 'manufacturer', value: string) {
+function quickFilter(key: 'byt_device_class' | 'manufacturer', value: string) {
   if (!value || filters.value[key] === value) return
   filters.value[key] = value
   filters.value.page = 1
@@ -111,7 +106,7 @@ function clearChip(key: string) {
   applyFilters()
 }
 function resetFilters() {
-  filters.value = { search: '', medical_device_class: '', manufacturer: '', page: 1 }
+  filters.value = { search: '', byt_device_class: '', manufacturer: '', page: 1 }
   load()
 }
 function prevPage() { if (filters.value.page > 1) { filters.value.page--; load() } }
@@ -196,7 +191,7 @@ const IMPORT_NOTICE = [
       <template #fields>
         <div class="form-group">
           <label class="form-label">Phân loại</label>
-          <select v-model="filters.medical_device_class" class="form-select" @change="applyFilters">
+          <select v-model="filters.byt_device_class" class="form-select" @change="applyFilters">
             <option value="">Tất cả phân loại</option>
             <option v-for="c in CLASS_OPTIONS" :key="c" :value="c">{{ CLASS_LABEL[c] }}</option>
           </select>
@@ -244,9 +239,9 @@ const IMPORT_NOTICE = [
             <div class="flex items-center justify-between mb-2">
               <span class="font-mono text-sm font-semibold text-brand-700">{{ m.name }}</span>
               <span
-                v-if="m.medical_device_class"
-                :class="['text-xs px-2 py-0.5 rounded-full font-medium', CLASS_COLOR[m.medical_device_class] || 'bg-gray-100 text-gray-600']"
-              >{{ medicalDeviceClassLabel(m.medical_device_class) }}</span>
+                v-if="m.byt_device_class"
+                :class="['text-xs px-2 py-0.5 rounded-full font-medium', CLASS_COLOR[m.byt_device_class] || 'bg-gray-100 text-gray-600']"
+              >{{ bytDeviceClassLabel(m.byt_device_class) }}</span>
             </div>
             <p class="text-sm font-medium text-slate-900 truncate">{{ m.model_name }}</p>
             <div class="flex flex-wrap gap-x-2 gap-y-1 mt-1.5 text-xs text-slate-500">
@@ -304,11 +299,11 @@ const IMPORT_NOTICE = [
               <td class="px-4 py-3 text-slate-500">{{ m.model_version || '—' }}</td>
               <td class="px-4 py-3">
                 <button
-                  v-if="m.medical_device_class"
-                  :class="['text-xs px-2 py-1 rounded-full font-medium transition-all hover:ring-2 hover:ring-offset-1 hover:ring-current/50', CLASS_COLOR[m.medical_device_class] || 'bg-gray-100 text-gray-600']"
-                  :title="`Lọc: ${CLASS_LABEL[m.medical_device_class] || m.medical_device_class}`"
-                  @click.stop="quickFilter('medical_device_class', m.medical_device_class!)"
-                >{{ medicalDeviceClassLabel(m.medical_device_class) }}</button>
+                  v-if="m.byt_device_class"
+                  :class="['text-xs px-2 py-1 rounded-full font-medium transition-all hover:ring-2 hover:ring-offset-1 hover:ring-current/50', CLASS_COLOR[m.byt_device_class] || 'bg-gray-100 text-gray-600']"
+                  :title="`Lọc: ${CLASS_LABEL[m.byt_device_class] || m.byt_device_class}`"
+                  @click.stop="quickFilter('byt_device_class', m.byt_device_class!)"
+                >{{ bytDeviceClassLabel(m.byt_device_class) }}</button>
                 <span v-else class="text-slate-400">—</span>
               </td>
               <td class="px-4 py-3 text-slate-500 font-mono text-xs">{{ m.gmdn_code || '—' }}</td>

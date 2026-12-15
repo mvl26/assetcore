@@ -169,7 +169,7 @@ class TestIMMDeviceModel(FrappeTestCase):
             "doctype": "IMM Device Model",
             "model_name": "Máy thở Dräger Evita V500",
             "manufacturer": "Dräger Medical GmbH",
-            "medical_device_class": "Class III",
+            "byt_device_class": "C", "classification_basis": "_test", "classification_doc": "/files/_test_ket_qua_phan_loai.pdf",
             "risk_classification": "Critical",
             "asset_category": self._cat.name,
             "country_of_origin": "Germany",
@@ -284,7 +284,7 @@ class TestACAsset(FrappeTestCase):
             "in_service_date": "2023-03-20",
             "commissioning_date": "2023-03-20",
             "manufacturer_sn": f"EVT-2023-{tag}",
-            "medical_device_class": "Class III",
+            "byt_device_class": "C", "classification_basis": "_test", "classification_doc": "/files/_test_ket_qua_phan_loai.pdf",
             "risk_classification": "Critical",
             "gmdn_code": "56987",
             "byt_reg_no": "BYT-TB-2022-00891",
@@ -863,7 +863,7 @@ class TestGetAssetWarrantyParity(FrappeTestCase):
             "in_service_date": "2023-01-15",
             "commissioning_date": "2023-01-15",
             "manufacturer_sn": f"MX450-{tag}",
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "risk_classification": "High",
             "lifecycle_status": "Commissioned",
         }
@@ -2089,7 +2089,7 @@ class TestIMMCAPARecord(FrappeTestCase):
             "asset_name": "Monitor Mindray BeneView T9 — ICU",
             "asset_category": cls.cat.name,
             "manufacturer_sn": "MBT9-2024-CAPA01",
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "risk_classification": "High",
             "purchase_date": "2024-01-20",
             "gross_purchase_amount": 320_000_000,
@@ -2362,7 +2362,7 @@ class TestIMMauditTrail(FrappeTestCase):
             "asset_name": "Máy siêu âm Philips EPIQ 7 — CĐHA",
             "asset_category": cls.cat.name,
             "manufacturer_sn": "EPQ7-2022-AUDIT01",
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "risk_classification": "High",
             "purchase_date": "2022-08-10",
             "gross_purchase_amount": 1_250_000_000,
@@ -2437,7 +2437,7 @@ class TestIncidentReport(FrappeTestCase):
             "asset_name": "Máy X-quang Canon CXDI-Elite — Khoa CĐHA",
             "asset_category": cls.cat.name,
             "manufacturer_sn": "CXD-2023-IR01",
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "risk_classification": "High",
             "purchase_date": "2023-05-12",
             "gross_purchase_amount": 980_000_000,
@@ -2671,7 +2671,7 @@ class TestFKDeleteIntegrity(FrappeTestCase):
             "doctype": "IMM Device Model",
             "model_name": f"FK-Integ Model {suffix}",
             "manufacturer": "FK Integ Mfg",
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "asset_category": self.cat.name,
         }).insert(ignore_permissions=True)
 
@@ -2689,7 +2689,7 @@ class TestFKDeleteIntegrity(FrappeTestCase):
             "asset_name": f"FK-INTEG-{suffix}",
             "asset_category": self.cat.name,
             "manufacturer_sn": f"FK-INTEG-SN-{suffix}",
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "risk_classification": "Medium",
             "purchase_date": "2024-01-01",
             "gross_purchase_amount": 100_000_000,
@@ -5978,7 +5978,7 @@ class TestAssetIdentityWhitespaceStrip(FrappeTestCase):
             "doctype": "IMM Device Model",
             "model_name": f"WS46 Model {suffix}",
             "manufacturer": "WS46 Mfg",
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "asset_category": self.cat.name,
         }).insert(ignore_permissions=True)
         frappe.db.set_value("IMM Device Model", m.name,
@@ -7682,7 +7682,7 @@ class TestGetAssetActionMetaRequiresAssetReadCapability(FrappeTestCase):
             "doctype": "IMM Device Model",
             "model_name": "AMG Dräger Evita V500 (V35)",
             "manufacturer": "Dräger Medical",
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "asset_category": cls.cat.name,
         }).insert(ignore_permissions=True)
         cls.loc = frappe.get_doc({
@@ -11145,7 +11145,7 @@ class TestGetAssetNoRawQrToken(FrappeTestCase):
             "doctype": "IMM Device Model",
             "model_name": f"NRT Dräger Evita V500 {_u}",
             "manufacturer": "Dräger Medical",
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "asset_category": cls.cat.name,
         }).insert(ignore_permissions=True)
         cls.loc = frappe.get_doc({
@@ -12369,6 +12369,8 @@ class TestLabelPdfPipeline(FrappeTestCase):
             "model_name": "Model Nhãn PDF Test",
             "manufacturer": mfr,
             "asset_category": self.cat.name,
+            "byt_device_class": "B",
+            "classification_basis": "_test",
         }).insert(ignore_permissions=True)
         try:
             asset = self._make_asset("d5", device_model=model.name,
@@ -14943,7 +14945,7 @@ class TestNeg09GuardRaisesLive(FrappeTestCase):
             "in_service_date": "2023-03-20",
             "commissioning_date": "2023-03-20",
             "manufacturer_sn": f"NEG09-{sfx}",
-            "medical_device_class": "Class III",
+            "byt_device_class": "C", "classification_basis": "_test", "classification_doc": "/files/_test_ket_qua_phan_loai.pdf",
             "risk_classification": "Critical",
             "lifecycle_status": "Active",
         })

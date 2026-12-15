@@ -4,6 +4,9 @@
 from __future__ import annotations
 
 import frappe
+
+from assetcore.services.device_class import risk_for_class
+from assetcore.services.shared.constants import BytDeviceClass
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import add_days, date_diff, get_first_day, getdate, nowdate
@@ -83,21 +86,15 @@ def overdue_commissioning_filter(today: str | None = None) -> dict:
         "docstatus": ("!=", 2),
     }
 
-_CLASS_I = "Class I"
-_CLASS_II = "Class II"
-_CLASS_III = "Class III"
 
 _DOC_TYPE_CO = "CO - Chứng nhận Xuất xứ"
 _DOC_TYPE_CQ = "CQ - Chứng nhận Chất lượng"
 _DOC_TYPE_MANUAL = "Manual / HDSD"
 _DOC_TYPE_WARRANTY = "Warranty Card"
 
-_RISK_CLASS_MAP: dict[str, tuple[str, str]] = {
-    "A": (_CLASS_I, "Low"),
-    "B": (_CLASS_II, "Medium"),
-    "C": (_CLASS_III, "High"),
-    "D": (_CLASS_III, "Critical"),
-}
+# P1-E1 / ADR-IMM05-08: loại A–D → mức rủi ro lấy từ MỘT bảng duy nhất
+# (``BytDeviceClass.RISK_BY_CLASS`` qua ``device_class.risk_for_class``). Không còn quy đổi
+# sang Class I–III.
 
 _CREATE_FIELDS = (
     "po_reference", "master_item", "vendor", "clinical_dept",
@@ -172,7 +169,7 @@ _ALLOWED_SEARCH_DOCTYPES: dict[str, dict] = {
         "label_field": "model_name",
         "search_fields": ["name", "model_name", "manufacturer", "gmdn_code"],
         "filters": {},
-        "extra_fields": ["model_name", "manufacturer", "medical_device_class"],
+        "extra_fields": ["model_name", "manufacturer", "byt_device_class"],
     },
     "AC Asset": {
         "label_field": "asset_name",
@@ -254,20 +251,17 @@ def _autofill_from_device_model(doc: Document) -> None:
         return
     model = frappe.db.get_value(
         _DT_MODEL, doc.master_item,
-        ["medical_device_class", "risk_classification", "is_radiation_device",
+        ["byt_device_class", "risk_classification", "is_radiation_device",
          "is_pm_required", "pm_interval_days", "is_calibration_required", "calibration_interval_days"],
         as_dict=True,
     )
     if not model:
         return
-    if doc.is_new():
-        _class_map = {_CLASS_I: "A", _CLASS_II: "B", _CLASS_III: "C"}
-        mapped = _class_map.get(model.medical_device_class, "")
-        if mapped:
-            doc.risk_class = mapped
-    if model.is_radiation_device:
-        doc.is_radiation_device = 1
-        doc.risk_class = "Radiation"
+    # BR-05-28 (P1-E1): risk_class = loại A–D của model (chỉ đọc, cùng nguồn với
+    # fetch_from). Bức xạ KHÔNG còn ghi đè thành 'Radiation' — chỉ phản ánh ở cờ
+    # is_radiation_device (fetch từ model).
+    doc.risk_class = model.byt_device_class or ""
+    doc.is_radiation_device = 1 if model.is_radiation_device else 0
 
 
 def _populate_mandatory_documents(doc: Document) -> None:
@@ -434,7 +428,7 @@ def gate_g04_applies(doc: Document) -> bool:
 
     ``True`` ⟺ thiết bị **phát bức xạ** (``is_radiation_device`` — gương của
     ``IMM Device Model.is_radiation_device`` qua ``fetch_from``) **HOẶC** người dùng phân
-    loại phiếu là ``risk_class == 'Radiation'``. Đó là **hai nguồn hợp lệ duy nhất**, và
+    loại phiếu là ``risk_class == 'Radiation'`` (vế này đã bỏ ở P1-E1, xem dưới), và
     đây là **nơi duy nhất** trong vùng cổng G04 được đọc ``is_radiation_device``: VR-07
     (``asset_commissioning.validate_radiation_hold``), verdict :func:`gate_g04_ok` và thẻ
     :func:`evaluate_gate_status` đều gọi CHÍNH hàm này ⇒ advertise == enforce (INV-G04-1).
@@ -447,14 +441,13 @@ def gate_g04_applies(doc: Document) -> bool:
     xạ Hạt nhân» (``qa_license_doc``). Suy G04 từ Class C/D ⇒ đòi một giấy phép **không thể
     tồn tại** cho máy không phát bức xạ ⇒ deadlock + ép nộp giấy tờ SAI vào hồ sơ NĐ98.
 
-    **Vì sao GIỮ vế ``risk_class == 'Radiation'``**: trước AC-CR-85 mọi phiếu ``Radiation``
-    đều được ``check_auto_clinical_hold`` bơm cờ ``1`` nên VR-07 luôn gác. Gỡ ghi đè mà
-    không giữ vế này ⇒ phiếu do người dùng phân loại ``Radiation`` trên Device Model chưa
-    gắn cờ sẽ **mất** cổng giấy phép (suy giảm an toàn thật — 04 §5.7.1, TC-04-G04-11).
+    **P1-E1 (BR-05-28)**: ``risk_class`` chỉ còn A/B/C/D lấy từ model; giá trị
+    ``Radiation`` đã bỏ (patch ``v3_3.001`` xoá về rỗng) ⇒ nguồn duy nhất còn lại là cờ
+    ``is_radiation_device`` (fetch từ ``IMM Device Model``).
 
     Xem ``docs/imm-04/04_Backend_Design.md §5.7`` + ADR-IMM-04-08/09.
     """
-    return bool(doc.get("is_radiation_device")) or doc.get("risk_class") == "Radiation"
+    return bool(doc.get("is_radiation_device"))
 
 
 def gate_g04_ok(doc: Document) -> bool:
@@ -618,10 +611,11 @@ def evaluate_gate_status(name: str) -> dict:
 def check_auto_clinical_hold(doc: Document) -> bool:
     """BR-04-05a — phiếu có thuộc nhóm nguy cơ **CẦN Clinical Hold** không? (QUYẾT ĐỊNH, 0 side-effect)
 
-    ``True`` ⟺ ``risk_class ∈ {C, D, Radiation}``; khi ``risk_class`` rỗng thì rơi về cờ
-    ``is_radiation_device`` (nhánh fallback — GIỮ NGUYÊN từng ký tự, đó là 2 ô duy nhất mà
-    biểu thức đọc cờ). Giá trị trả về drive ``clinical_hold_required`` của
-    :func:`submit_baseline_checklist` ⇒ routing Clinical Hold bất biến 12/12 ô (04 §5.7.5).
+    ``True`` ⟺ ``risk_class ∈ {C, D}`` (loại NĐ98 của model) HOẶC ``is_radiation_device``.
+    P1-E1 (BR-05-28): bỏ giá trị ``Radiation`` khỏi ``risk_class`` ⇒ tính chất bức xạ chỉ
+    đọc từ cờ ``is_radiation_device`` — thiết bị bức xạ loại A/B vẫn vào Clinical Hold
+    (TC-IMM05-E1-06). Giá trị trả về drive ``clinical_hold_required`` của
+    :func:`submit_baseline_checklist`.
 
     ⚠️ **AC-CR-85 đã GỠ** câu lệnh ``doc.is_radiation_device = 1`` ở đây (BR-04-05b): hàm
     này quyết định **Clinical Hold**, KHÔNG phải nơi sync cờ bức xạ. ``is_radiation_device``
@@ -631,7 +625,7 @@ def check_auto_clinical_hold(doc: Document) -> bool:
     phép Cục ATBXHN **không thể tồn tại**. Cổng bức xạ nay hỏi
     :func:`gate_g04_applies`; nghĩa vụ hồ sơ NĐ98 của Class C/D do GW-2 gác.
     """
-    return doc.risk_class in ("C", "D", "Radiation") if doc.risk_class else bool(doc.is_radiation_device)
+    return (doc.get("risk_class") or "") in BytDeviceClass.HIGH or bool(doc.get("is_radiation_device"))
 
 
 def log_lifecycle_event(doc: Document, event_type: str, from_status: str, to_status: str, remarks: str = "") -> None:
@@ -714,7 +708,7 @@ def _load_model_data(master_item: str) -> dict:
         return {}
     model = frappe.db.get_value(
         _DT_MODEL, master_item,
-        ["asset_category", "medical_device_class", "risk_classification",
+        ["asset_category", "byt_device_class", "risk_classification",
          "is_pm_required", "pm_interval_days",
          "is_calibration_required", "calibration_interval_days",
          "expected_lifespan_years"],
@@ -749,13 +743,6 @@ def _load_model_data(master_item: str) -> dict:
     return model
 
 
-def _resolve_risk_class(doc: Document, model_data: dict) -> tuple[str, str]:
-    radiation_entry = (model_data.get("medical_device_class") or _CLASS_III, "High")
-    risk_map = {**_RISK_CLASS_MAP, "Radiation": radiation_entry}
-    fallback = (model_data.get("medical_device_class") or "", model_data.get("risk_classification") or "")
-    return risk_map.get(doc.risk_class, fallback)
-
-
 def create_ac_asset(doc: Document) -> str:
     """Create AC Asset on Clinical Release. Returns asset name. BR-04-01."""
     if doc.final_asset:
@@ -776,7 +763,8 @@ def create_ac_asset(doc: Document) -> str:
             )
 
     model_data = _load_model_data(doc.master_item)
-    med_class, risk_clf = _resolve_risk_class(doc, model_data)
+    # BR-05-27 (P1-E1): loại + mức rủi ro của tài sản luôn theo model (không quy đổi).
+    byt_class = model_data.get("byt_device_class") or ""
 
     # Compute residual value from Category default pct (if any)
     purchase_amount = float(doc.purchase_price or 0)
@@ -816,8 +804,8 @@ def create_ac_asset(doc: Document) -> str:
         "manufacturer_sn": doc.vendor_serial_no or "",
         "udi_code": doc.internal_tag_qr or "",
         "commissioning_ref": doc.name,
-        "medical_device_class": med_class,
-        "risk_classification": risk_clf,
+        "byt_device_class": byt_class,
+        "risk_classification": risk_for_class(byt_class),
         "commissioning_date": in_service,
         "is_pm_required": model_data.get("is_pm_required") or 0,
         "pm_interval_days": model_data.get("pm_interval_days") or 0,

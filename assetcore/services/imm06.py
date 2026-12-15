@@ -705,6 +705,22 @@ def validate_user_authorized_for_asset(user: str, asset_name: str) -> dict:
     return result
 
 
+#: G-E1-08 (OQ-E1-08): mức rủi ro cần ≥2 người vận hành — tương đương "Class III" cũ.
+#: ``AC Asset.risk_classification`` chỉ nhận Low/Medium/High/Critical (suy từ loại NĐ98
+#: A–D, ADR-IMM05-08) ⇒ so chuỗi "Class III" như trước KHÔNG BAO GIỜ khớp.
+_HIGH_RISK_OPERATOR = frozenset({"High", "Critical"})
+
+
+def is_high_risk_for_operators(risk_classification: str | None) -> bool:
+    """True nếu thiết bị thuộc nhóm rủi ro cao (High/Critical) — cần 2 người vận hành."""
+    return (risk_classification or "").strip() in _HIGH_RISK_OPERATOR
+
+
+def required_operator_min(risk_classification: str | None) -> int:
+    """Số người vận hành tối thiểu theo ``risk_classification`` (High/Critical → 2, khác → 1)."""
+    return 2 if is_high_risk_for_operators(risk_classification) else 1
+
+
 def get_asset_operator_coverage(asset: str) -> dict:
     """Docs §C.3 — Trả coverage operator cho 1 asset.
 
@@ -730,7 +746,7 @@ def get_asset_operator_coverage(asset: str) -> dict:
     department   = a.get("department") or ""
     asset_class  = a.get("risk_classification") or ""
 
-    required_min = 2 if asset_class == "Class III" else 1
+    required_min = required_operator_min(asset_class)
 
     operator_users: list[str] = []
     if device_model:
@@ -783,7 +799,7 @@ def generate_gap_report(filters: dict) -> dict:
 
     for a in assets:
         dm = a.device_model or ""
-        required_min = 2 if a.risk_classification == "Class III" else 1
+        required_min = required_operator_min(a.risk_classification)
         covered_users = comp_map.get(dm, set())
         gap_count = max(0, required_min - len(covered_users))
         if gap_count > 0:
@@ -801,7 +817,7 @@ def generate_gap_report(filters: dict) -> dict:
     doc = GapReportRepo.create({
         "report_date": nowdate(),
         "scope": scope,
-        "total_assets_class3": sum(1 for a in assets if a.risk_classification == "Class III"),
+        "total_assets_class3": sum(1 for a in assets if is_high_risk_for_operators(a.risk_classification)),
         "assets_with_gap_count": assets_with_gap,
         "gap_details": json.dumps(gap_details),
     })

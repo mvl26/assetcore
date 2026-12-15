@@ -1233,7 +1233,7 @@ FE bắt tập trung ở `composables/useApi.ts` → `useNotify.fromError`.
 
 ## §P1-E1 — API: phân loại A/B/C/D (NT-05) · bổ sung 14/12/2026
 
-> Envelope, mã lỗi giữ như §1 file này (`utils/response.py:ErrorCode`). Không thêm mã lỗi mới. Trạng thái: **thiết kế, chưa code**.
+> Envelope, mã lỗi giữ như §1 file này (`utils/response.py:ErrorCode`). Không thêm mã lỗi mới. Trạng thái: **LIVE 15/12/2026** (nhánh `claude/p1-e1-classification-em-ca5339`).
 
 ### §P1-E1.1 Endpoint sửa (đã có, thuộc `assetcore/api/imm00.py`)
 
@@ -1254,7 +1254,20 @@ Ghi `byt_device_class` vào `create_asset`/`update_asset`: **bỏ qua im lặng*
 |---|---|---|---|---|
 | `get_device_class_register` | GET | Role đọc `AC Asset` | Báo cáo "Danh mục thiết bị theo loại A/B/C/D": nhóm theo loại × khoa, số lượng, số lưu hành, hạn số lưu hành. Filter: `department`, `byt_device_class` | BR-05-34 |
 
-Nguồn số lưu hành đã chốt (OQ-E1-03): `Asset Document` loại "Giấy phép lưu hành" còn hiệu lực, dự phòng `IMM Device Model.registration_no/registration_expiry`. Mỗi dòng trả về gồm tối thiểu: `byt_device_class`, `department`, `asset_count`, `registration_no`, `registration_expiry`, `registration_source` (`Asset Document` / `Device Model` / rỗng). Shape cuối do BE chốt rồi ghi lại đây.
+Nguồn số lưu hành đã chốt (OQ-E1-03): `Asset Document` loại "Giấy phép lưu hành" còn hiệu lực, dự phòng `IMM Device Model.registration_no/registration_expiry`. Mỗi dòng trả về gồm tối thiểu: `byt_device_class`, `department`, `asset_count`, `registration_no`, `registration_expiry`, `registration_source` (`Asset Document` / `Device Model` / rỗng).
+
+**Shape LIVE** (`api/imm05.py::get_device_class_register(filters: str = "")`, `filters` JSON nhận `byt_device_class`, `department`, `device_model`):
+
+```json
+{"success": true, "data": {
+  "rows": [{"byt_device_class": "C", "department": "KHOA-ICU", "department_name": "Hồi sức",
+            "device_model": "IMM-MDL-2026-0001", "model_name": "Máy thở X", "manufacturer": "…",
+            "asset_count": 4, "registration_no": "…", "registration_expiry": "2027-06-30",
+            "registration_source": "Asset Document"}],
+  "totals": {"C": 4}, "total_assets": 4}}
+```
+
+`list_device_models` nhận thêm tham số `byt_device_class` (A–D) và trả cột `byt_device_class` thay `medical_device_class`. `upload_device_model_file` nhận `fieldname = classification_doc`. `create_asset`/`update_asset` không ghi được `byt_device_class` (trường read_only + fetch từ model).
 
 ### §P1-E1.3 TypeScript (FE)
 

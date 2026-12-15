@@ -110,6 +110,8 @@ export const MODULE_NAV: Record<string, ModuleNav> = {
       { label: 'Lịch bảo trì',      path: '/pm/calendar',    icon: 'calendar', cap: 'pm.read' },
       { label: 'Kế hoạch bảo trì',  path: '/pm/schedules',   icon: 'list',     cap: 'pm.write' },
       { label: 'Mẫu bảng kiểm',     path: '/pm/templates',   icon: 'template', cap: 'pm.write' },
+      { label: 'Chấm điểm EM',      path: '/pm/em-scorings', icon: 'chart',    cap: 'pm.read' },
+      { label: 'Chương trình IPM',  path: '/pm/ipm-program', icon: 'list',     cap: 'pm.read' },
     ],
   },
   imm09: {

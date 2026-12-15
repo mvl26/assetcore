@@ -295,6 +295,7 @@ export function translateFrequency(v?: string | null): string {
 // 'Theo yêu cầu' — domain khác, giữ nguyên khác biệt có chủ đích).
 const PM_TYPE_MAP: Record<string, string> = {
   Quarterly:     'Hàng quý',
+  'Tri-Annual':  '4 tháng/lần',
   'Semi-Annual': 'Nửa năm',
   Annual:        'Hàng năm',
   'Ad-hoc':      'Đột xuất',
