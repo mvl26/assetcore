@@ -14,13 +14,13 @@ from frappe.utils import nowdate
 
 from assetcore.services import imm14, imm14_disposal as d
 from assetcore.services.shared import AssetStatus, ServiceError
-from assetcore.tests._helpers.e4_disposal import DT, DT_ASSET, DisposalFixture
+from assetcore.tests._helpers.e4_disposal import DT, DT_ASSET, DisposalTestBase
 from assetcore.utils.messages import MSG
 
 S = d.DecomState
 
 
-class TestGate(DisposalFixture):
+class TestGate(DisposalTestBase):
     """BR-14-28: không vào Decommissioned khi chưa có hồ sơ Completed."""
 
     def test_gate_blocks_decommission_without_record(self):
@@ -44,7 +44,7 @@ class TestGate(DisposalFixture):
         self.assertEqual(ctx.exception.message_code, MSG.IMM14_ALREADY_DECOMMISSIONED)
 
 
-class TestRbac(DisposalFixture):
+class TestRbac(DisposalTestBase):
     """API gate qua capability (không KeyError → 500); DocPerm Disposal User được tạo."""
 
     def test_create_without_docperm_denied(self):
@@ -98,7 +98,7 @@ class TestRbac(DisposalFixture):
             frappe.set_user("Administrator")
 
 
-class TestList(DisposalFixture):
+class TestList(DisposalTestBase):
     """list_decommissions: envelope, lọc trạng thái/hình thức, tên người phụ trách."""
 
     def test_envelope_and_filters(self):
@@ -129,7 +129,7 @@ class TestList(DisposalFixture):
         self.assertNotIn("@", row["responsible_name"])
 
 
-class TestApproveCta(DisposalFixture):
+class TestApproveCta(DisposalTestBase):
     """can_approve (giữ một bản phát hành) = có action dẫn tới Decided/Approved."""
 
     def test_can_approve_only_at_proposal(self):

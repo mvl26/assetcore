@@ -515,7 +515,7 @@ Messages mới trong `utils/messages.py` (mỗi câu nêu văn bản, điều kh
 | Hạng mục | File | Ghi chú |
 |---|---|---|
 | Service workflow | `services/imm14_disposal.py` (tách file vì `imm14.py` > 800 dòng nếu gộp) | `assert_can_enter` = SSoT luật vào từng trạng thái; `imm14.py` giữ cổng BR-14-28, tạo hồ sơ, danh sách, chi tiết |
-| Workflow | `assetcore/workflow/imm_14_decommission_workflow.json` + `fixtures/workflow.json` | Tên thật `IMM-14 Asset Decommission Workflow`; 15 state, 51 transition (gồm hàng QTV) |
+| Workflow | `assetcore/workflow/imm_14_decommission_workflow.json` + `fixtures/workflow.json` | Tên thật `IMM-14 Asset Decommission Workflow`; 15 state, 73 transition (mỗi nhóm có thêm AssetCore Super Admin + System Manager) |
 | DocType con | `IMM Disposal Authority Rule`, `IMM Disposal Recovered Part` | Bảng phân cấp nằm trong `IMM Hospital Profile` (`disposal_authority_rules`) |
 | Patch | `patches/v3_3/001_e4_decommission_workflow.py` | Map `disposal_method` cũ → `disposal_type`; Approved + tài sản Decommissioned → Completed |
 | Quyền | `rbac.py`: miền `Disposal` ra khỏi PLANNED | +6 cap `disposal.*` ⇒ `CAP_SET_VERSION` v117 → v123 |

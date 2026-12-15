@@ -252,7 +252,8 @@ class TestSourceWorkflowFiles(unittest.TestCase):
             f"Tên Workflow file-nguồn lệch fixtures: "
             f"src-only={sorted(src_names - fx_names)}, fx-only={sorted(fx_names - src_names)}",
         )
-        self.assertEqual(len(src_names), 23)
+        # 25 = 24 (đến P1-E2) + P1-E4 IMM-14 Asset Decommission Workflow.
+        self.assertEqual(len(src_names), 25)
 
         # (b) admin-coverage per-group file-nguồn ⊇ admin-coverage fixtures (0 drift):
         #     mọi group có admin ở fixtures PHẢI có admin đó ở file nguồn.

@@ -13,8 +13,7 @@ from frappe.utils import add_days, getdate, nowdate
 
 from assetcore.services import asset_hold, imm14, imm14_disposal as d
 from assetcore.services.shared import working_days
-from assetcore.tests._helpers.e4_disposal import (
-    DT, DT_ASSET, FILE, DisposalFixture, add_authority_rule)
+from assetcore.tests._helpers.e4_disposal import DT, DT_ASSET, FILE, DisposalTestBase, add_authority_rule  # noqa: E501
 from assetcore.tests._helpers.e5_norm import set_profile
 from assetcore.utils.errors import ServiceError
 from assetcore.utils.messages import MSG
@@ -22,7 +21,7 @@ from assetcore.utils.messages import MSG
 S = d.DecomState
 
 
-class TestCreate(DisposalFixture):
+class TestCreate(DisposalTestBase):
     """BR-14-09/10/36 + ADR-IMM14-E4-04."""
 
     def test_procedure_and_values_snapshot_on_create(self):
@@ -63,7 +62,7 @@ class TestCreate(DisposalFixture):
         self.assertTrue(self.record(a))
 
 
-class TestPublicFlow(DisposalFixture):
+class TestPublicFlow(DisposalTestBase):
     """T01→T19 tài sản công, không bức xạ: khoá ở Decided, Decommissioned ở Completed."""
 
     def test_full_flow_to_completed(self):
@@ -139,7 +138,7 @@ class TestPublicFlow(DisposalFixture):
         self.assertEqual(self.state(name), S.REJECTED)
 
 
-class TestBusinessRules(DisposalFixture):
+class TestBusinessRules(DisposalTestBase):
     """BR-14-11…25 chặn đúng bước, thông báo nêu văn bản."""
 
     def test_repair_ratio_not_above_threshold_blocks(self):
@@ -286,7 +285,7 @@ class TestBusinessRules(DisposalFixture):
             frappe.set_user("Administrator")
 
 
-class TestRadiation(DisposalFixture):
+class TestRadiation(DisposalTestBase):
     """G8-06 — BR-14-21/22/23: nhánh Radiation Clearance, chỉ RSO xác nhận."""
 
     def test_radiation_flag_and_sale_blocked_until_notified(self):
@@ -350,7 +349,7 @@ class TestRadiation(DisposalFixture):
         self.assertEqual(getdate(doc.radiation_cleared_on), getdate(nowdate()))
 
 
-class TestInternalProcedure(DisposalFixture):
+class TestInternalProcedure(DisposalTestBase):
     """BR-14-35: ngoài công lập ⇒ quy trình rút gọn TA → Approved."""
 
     PUBLIC = False
@@ -390,7 +389,7 @@ class TestInternalProcedure(DisposalFixture):
         self.assertEqual(self.state(name), S.APPROVED)
 
 
-class TestCancelAndGate(DisposalFixture):
+class TestCancelAndGate(DisposalTestBase):
     """BR-14-28/30/31."""
 
     def test_gate_blocks_decommission_until_completed(self):
@@ -470,7 +469,7 @@ class TestCancelAndGate(DisposalFixture):
         self.assertEqual(self.state(name), S.WRITTEN_OFF)
 
 
-class TestReadAndBulk(DisposalFixture):
+class TestReadAndBulk(DisposalTestBase):
     """get_decommission CTA, list lọc quá hạn, bulk theo dossier_no, preview, nhắc, in."""
 
     def test_get_exposes_actions_deadlines_and_holds(self):

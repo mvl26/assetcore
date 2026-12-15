@@ -12484,6 +12484,19 @@
     "workflow_builder_id": null
    },
    {
+    "action": "Gửi đánh giá kỹ thuật",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "condition": null,
+    "next_state": "Technical Assessment",
+    "state": "Draft",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
     "action": "Rút đề nghị",
     "allow_self_approval": 1,
     "allowed": "Disposal User",
@@ -12523,6 +12536,19 @@
     "workflow_builder_id": null
    },
    {
+    "action": "Rút đề nghị",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "condition": null,
+    "next_state": "Withdrawn",
+    "state": "Draft",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
     "action": "Trình hội đồng",
     "allow_self_approval": 1,
     "allowed": "Disposal User",
@@ -12552,6 +12578,19 @@
     "action": "Trình hội đồng",
     "allow_self_approval": 1,
     "allowed": "AssetCore Super Admin",
+    "condition": "doc.procedure_type == \"Tài sản công (NĐ 186/2025)\"",
+    "next_state": "Committee Review",
+    "state": "Technical Assessment",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
+    "action": "Trình hội đồng",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
     "condition": "doc.procedure_type == \"Tài sản công (NĐ 186/2025)\"",
     "next_state": "Committee Review",
     "state": "Technical Assessment",
@@ -12588,6 +12627,19 @@
     "workflow_builder_id": null
    },
    {
+    "action": "Duyệt nội bộ",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "condition": "doc.procedure_type != \"Tài sản công (NĐ 186/2025)\"",
+    "next_state": "Approved",
+    "state": "Technical Assessment",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
     "action": "Rút đề nghị",
     "allow_self_approval": 1,
     "allowed": "Disposal Manager",
@@ -12604,6 +12656,19 @@
     "action": "Rút đề nghị",
     "allow_self_approval": 1,
     "allowed": "AssetCore Super Admin",
+    "condition": null,
+    "next_state": "Withdrawn",
+    "state": "Technical Assessment",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
+    "action": "Rút đề nghị",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
     "condition": null,
     "next_state": "Withdrawn",
     "state": "Technical Assessment",
@@ -12640,6 +12705,19 @@
     "workflow_builder_id": null
    },
    {
+    "action": "Trả lại đánh giá",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "condition": null,
+    "next_state": "Technical Assessment",
+    "state": "Committee Review",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
     "action": "Không đề xuất xử lý",
     "allow_self_approval": 1,
     "allowed": "Disposal Manager",
@@ -12656,6 +12734,19 @@
     "action": "Không đề xuất xử lý",
     "allow_self_approval": 1,
     "allowed": "AssetCore Super Admin",
+    "condition": null,
+    "next_state": "Rejected",
+    "state": "Committee Review",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
+    "action": "Không đề xuất xử lý",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
     "condition": null,
     "next_state": "Rejected",
     "state": "Committee Review",
@@ -12692,6 +12783,19 @@
     "workflow_builder_id": null
    },
    {
+    "action": "Gửi hồ sơ đề nghị",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "condition": "doc.procedure_type == \"Tài sản công (NĐ 186/2025)\"",
+    "next_state": "Proposal Submitted",
+    "state": "Committee Review",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
     "action": "Ghi quyết định",
     "allow_self_approval": 1,
     "allowed": "Disposal Manager",
@@ -12708,6 +12812,19 @@
     "action": "Ghi quyết định",
     "allow_self_approval": 1,
     "allowed": "AssetCore Super Admin",
+    "condition": "doc.authority_level == \"Thủ trưởng đơn vị\"",
+    "next_state": "Decided",
+    "state": "Proposal Submitted",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
+    "action": "Ghi quyết định",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
     "condition": "doc.authority_level == \"Thủ trưởng đơn vị\"",
     "next_state": "Decided",
     "state": "Proposal Submitted",
@@ -12744,6 +12861,19 @@
     "workflow_builder_id": null
    },
    {
+    "action": "Chuyển cấp trên quyết định",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "condition": "doc.authority_level != \"Thủ trưởng đơn vị\"",
+    "next_state": "Awaiting Superior Decision",
+    "state": "Proposal Submitted",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
     "action": "Ghi quyết định cấp trên",
     "allow_self_approval": 1,
     "allowed": "Disposal Manager",
@@ -12760,6 +12890,19 @@
     "action": "Ghi quyết định cấp trên",
     "allow_self_approval": 1,
     "allowed": "AssetCore Super Admin",
+    "condition": null,
+    "next_state": "Decided",
+    "state": "Awaiting Superior Decision",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
+    "action": "Ghi quyết định cấp trên",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
     "condition": null,
     "next_state": "Decided",
     "state": "Awaiting Superior Decision",
@@ -12798,6 +12941,19 @@
    {
     "action": "Rút hồ sơ",
     "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "condition": null,
+    "next_state": "Withdrawn",
+    "state": "Proposal Submitted",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
+    "action": "Rút hồ sơ",
+    "allow_self_approval": 1,
     "allowed": "Disposal Manager",
     "condition": null,
     "next_state": "Withdrawn",
@@ -12822,6 +12978,19 @@
     "workflow_builder_id": null
    },
    {
+    "action": "Rút hồ sơ",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "condition": null,
+    "next_state": "Withdrawn",
+    "state": "Awaiting Superior Decision",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
     "action": "Kết thúc — không chấp thuận",
     "allow_self_approval": 1,
     "allowed": "Disposal Manager",
@@ -12838,6 +13007,19 @@
     "action": "Kết thúc — không chấp thuận",
     "allow_self_approval": 1,
     "allowed": "AssetCore Super Admin",
+    "condition": "doc.decision_outcome == \"Không chấp thuận\"",
+    "next_state": "Rejected",
+    "state": "Decided",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
+    "action": "Kết thúc — không chấp thuận",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
     "condition": "doc.decision_outcome == \"Không chấp thuận\"",
     "next_state": "Rejected",
     "state": "Decided",
@@ -12874,6 +13056,19 @@
     "workflow_builder_id": null
    },
    {
+    "action": "Bắt đầu thực hiện",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "condition": "doc.decision_outcome == \"Chấp thuận\"",
+    "next_state": "Executing",
+    "state": "Decided",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
     "action": "Chờ xác nhận bức xạ",
     "allow_self_approval": 1,
     "allowed": "Disposal Manager",
@@ -12915,6 +13110,19 @@
    {
     "action": "Chờ xác nhận bức xạ",
     "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "condition": "doc.is_radiation_device",
+    "next_state": "Radiation Clearance",
+    "state": "Executing",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
+    "action": "Chờ xác nhận bức xạ",
+    "allow_self_approval": 1,
     "allowed": "Disposal Manager",
     "condition": "doc.is_radiation_device",
     "next_state": "Radiation Clearance",
@@ -12952,6 +13160,19 @@
     "workflow_builder_id": null
    },
    {
+    "action": "Chờ xác nhận bức xạ",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "condition": "doc.is_radiation_device",
+    "next_state": "Radiation Clearance",
+    "state": "Approved",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
     "action": "Xác nhận đã thực hiện",
     "allow_self_approval": 1,
     "allowed": "Disposal Manager",
@@ -12993,6 +13214,19 @@
    {
     "action": "Xác nhận đã thực hiện",
     "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "condition": "not doc.is_radiation_device",
+    "next_state": "Executed",
+    "state": "Executing",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
+    "action": "Xác nhận đã thực hiện",
+    "allow_self_approval": 1,
     "allowed": "Disposal Manager",
     "condition": "not doc.is_radiation_device",
     "next_state": "Executed",
@@ -13020,6 +13254,19 @@
     "action": "Xác nhận đã thực hiện",
     "allow_self_approval": 1,
     "allowed": "AssetCore Super Admin",
+    "condition": "not doc.is_radiation_device",
+    "next_state": "Executed",
+    "state": "Approved",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
+    "action": "Xác nhận đã thực hiện",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
     "condition": "not doc.is_radiation_device",
     "next_state": "Executed",
     "state": "Approved",
@@ -13056,6 +13303,19 @@
     "workflow_builder_id": null
    },
    {
+    "action": "Xác nhận an toàn bức xạ",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "condition": "doc.is_radiation_device",
+    "next_state": "Executed",
+    "state": "Radiation Clearance",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
     "action": "Ghi giảm tài sản",
     "allow_self_approval": 1,
     "allowed": "Asset Accountant",
@@ -13082,6 +13342,19 @@
     "workflow_builder_id": null
    },
    {
+    "action": "Ghi giảm tài sản",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "condition": null,
+    "next_state": "Written Off",
+    "state": "Executed",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
     "action": "Hoàn tất hồ sơ",
     "allow_self_approval": 1,
     "allowed": "Disposal Manager",
@@ -13098,6 +13371,19 @@
     "action": "Hoàn tất hồ sơ",
     "allow_self_approval": 1,
     "allowed": "AssetCore Super Admin",
+    "condition": null,
+    "next_state": "Completed",
+    "state": "Written Off",
+    "parent": "IMM-14 Asset Decommission Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "workflow_builder_id": null
+   },
+   {
+    "action": "Hoàn tất hồ sơ",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
     "condition": null,
     "next_state": "Completed",
     "state": "Written Off",

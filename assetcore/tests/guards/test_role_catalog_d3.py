@@ -136,8 +136,8 @@ class TestPlannedCapabilitiesD3(unittest.TestCase):
         self.assertEqual(len(caps), len(PLANNED_P1_DOMAINS) * len(rbac._PTYPES))
         self.assertIn("stocktake.read", caps)
         self.assertIn("recall.submit", caps)
-        self.assertEqual(caps["disposal.read"],
-                         (rbac.PLANNED_DOMAIN_PRIMARY["Disposal"], "read"))
+        self.assertEqual(caps["donation.read"],
+                         (rbac.PLANNED_DOMAIN_PRIMARY["Donation"], "read"))
         self.assertTrue(set(caps).isdisjoint(rbac.CAPABILITY_MAP))
 
     def test_planned_doctype_with_real_docperm_must_be_promoted(self):

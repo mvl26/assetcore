@@ -60,7 +60,7 @@ from assetcore.services.shared.rbac import (
 # IMM Asset Inspection → 105→111 (bench-verified: after_migrate in "cap-set v117.72fcf83313d3").
 # P1-E4: +6 cap disposal.* → 117→123 (tính từ rbac._compute_cap_set_version).
 _EXPECTED_CAP_SET_VERSION = "v123.1ff7ef2c6c1c"
-_EXPECTED_CAP_COUNT = 117
+_EXPECTED_CAP_COUNT = 123
 
 # ── Ma trận endpoint MVP → capability (11 §1, 6 flow) ───────────────────────────
 # Mỗi dòng: dotted-path endpoint → (capability, (DocType, ptype) kỳ vọng).

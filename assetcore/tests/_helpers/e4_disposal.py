@@ -59,7 +59,7 @@ def add_authority_rule(disposal_type: str, level: str, *, min_oc: float = 0,
     return row.name
 
 
-class DisposalFixture(FrappeTestCase):
+class DisposalTestBase(FrappeTestCase):
     """Dựng hồ sơ bệnh viện công lập + tham số + phân cấp; mỗi test trong savepoint."""
 
     PUBLIC = True
