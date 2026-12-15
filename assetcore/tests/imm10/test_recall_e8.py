@@ -352,6 +352,34 @@ class TestRecallBlocking(_Base):
 # Workflow (AC-E8-04, TC-11, 17, 18, 19, 25, 28)
 # ═══════════════════════════════════════════════════════════════════════════
 
+class TestRecallSecurity(_Base):
+    def test_sec_import_rejects_file_of_other_record(self):
+        """SEC — không nạp serial từ tệp gắn với bản ghi khác (đọc tệp riêng tư qua file_url)."""
+        n = self.notice()
+        other = self.notice()
+        f = frappe.get_doc({"doctype": "File", "file_name": f"sn-{fx.uid()}.csv", "is_private": 1,
+                            "content": "serial\nSN-X1\n", "attached_to_doctype": fx.DT_NOTICE,
+                            "attached_to_name": other}).insert(ignore_permissions=True)
+        with self.assertRaises(ServiceError) as ctx:
+            svc.import_serials(n, f.file_url)
+        self.assertEqual(ctx.exception.message_code, "IMM10-RECALL-FORBIDDEN")
+        own = frappe.get_doc({"doctype": "File", "file_name": f"sn-{fx.uid()}.csv", "is_private": 1,
+                              "content": "serial\nSN-X2\n", "attached_to_doctype": fx.DT_NOTICE,
+                              "attached_to_name": n}).insert(ignore_permissions=True)
+        svc.import_serials(n, own.file_url)
+
+    def test_sec_report_rows_scoped_for_department_head(self):
+        """SEC — trưởng khoa chỉ thấy dòng khoa mình trong báo cáo kết quả."""
+        n = self.notice()
+        self.asset()
+        self.asset(department=self.dept2)
+        svc.match_assets(n)
+        frappe.set_user(self.head)
+        rows = svc.get_result_report(n)
+        depts = {r.get("department") for r in rows.get("rows", [])}
+        self.assertTrue(depts <= {self.dept}, depts)
+
+
 class TestRecallWorkflow(_Base):
     def test_ac_e8_04_open_row_blocks_reporting_and_close(self):
         a = self.asset()

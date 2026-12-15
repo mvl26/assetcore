@@ -24,6 +24,11 @@ import SmartSelect from '@/components/common/SmartSelect.vue'
 import FileUploadField from '@/components/common/FileUploadField.vue'
 import RecallActionEditor from '@/components/compliance/RecallActionEditor.vue'
 
+/** Chỉ mở liên kết tới tệp đã tải lên hệ thống — chặn `javascript:` / URL lạ từ dữ liệu. */
+function safeFileHref(url?: string | null): string {
+  return url && /^\/(private\/)?files\//.test(url) ? url : ''
+}
+
 const props = defineProps<{ id?: string }>()
 const route = useRoute()
 const router = useRouter()
@@ -224,7 +229,7 @@ onMounted(load)
           <div>
             <dt class="inline text-gray-500">QĐ Bộ Y tế: </dt>
             <dd class="inline">{{ doc.byt_decision_no || '—' }}
-              <a v-if="doc.byt_decision_file" class="link ml-1" :href="doc.byt_decision_file" target="_blank">[tệp]</a>
+              <a v-if="safeFileHref(doc.byt_decision_file)" class="link ml-1" :href="safeFileHref(doc.byt_decision_file)" target="_blank" rel="noopener">[tệp]</a>
             </dd>
           </div>
           <div class="md:col-span-2"><dt class="inline text-gray-500">Model: </dt><dd class="inline" data-testid="models">{{ models }}</dd></div>
@@ -295,7 +300,7 @@ onMounted(load)
                   </span>
                 </td>
                 <td>
-                  <a v-if="r.evidence" class="link" :href="r.evidence" target="_blank">Xem</a>
+                  <a v-if="safeFileHref(r.evidence)" class="link" :href="safeFileHref(r.evidence)" target="_blank" rel="noopener">Xem</a>
                   <span v-else>—</span>
                 </td>
                 <td class="whitespace-nowrap">

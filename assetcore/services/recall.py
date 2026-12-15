@@ -986,6 +986,14 @@ def import_serials(name: str, file_url: str) -> dict:
     if not fname:
         nthrow(MSG.IMM10_RECALL_CSV_INVALID)
     f = frappe.get_doc("File", fname)
+    # SEC: chỉ nhận tệp CSV gắn với CHÍNH thông báo này (hoặc do chính người gọi vừa tải
+    # lên) và người gọi đọc được — chặn đọc tệp riêng tư bất kỳ qua ``file_url``.
+    own_upload = f.owner == frappe.session.user and not f.attached_to_name
+    attached_here = f.attached_to_doctype == DT_NOTICE and f.attached_to_name == doc.name
+    if not (own_upload or attached_here) or not frappe.has_permission("File", "read", doc=f):
+        nthrow(MSG.IMM10_RECALL_FORBIDDEN)
+    if not (f.file_name or f.file_url or "").lower().endswith((".csv", ".txt")):
+        nthrow(MSG.IMM10_RECALL_CSV_INVALID)
     if cint(f.file_size) > CSV_MAX_BYTES:
         nthrow(MSG.IMM10_RECALL_CSV_TOO_LARGE, limit_kb=CSV_MAX_BYTES // 1000)
     try:
@@ -1254,6 +1262,13 @@ def get_result_report(name: str) -> dict:
                                   "action_status", "action_taken", "closed_on", "creation",
                                   "deadline_status", "linked_repair", "linked_transfer"],
                           order_by="department asc, asset asc")
+    # SEC: trưởng khoa / Vendor Engineer chỉ thấy dòng trong phạm vi (cùng luật với
+    # permission_query_conditions của IMM Recall Asset Action).
+    scope = action_scope()
+    if scope is not None:
+        field, values = scope
+        allowed = set(values or [])
+        rows = [r for r in rows if r.get(field) in allowed]
     counts = {s: 0 for s in _STATUS_RANK}
     for r in rows:
         counts[r.action_status] = counts.get(r.action_status, 0) + 1
