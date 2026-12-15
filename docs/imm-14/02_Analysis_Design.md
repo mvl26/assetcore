@@ -510,3 +510,295 @@ BR-14-W2-01 (GATE) · -02 (disposal_method) · -03 (sanitization gate risk C/D) 
 ---
 
 *Hết file 02 — IMM-14 Analysis & Design. Phần I–V = thiết kế đầy đủ Đợt 3; Phần VI = write-path CHỐT vòng 2; Phần VII = read/list surface CHỐT vòng 2 (2026-07-02); Phần VIII = detail-view + server-driven approve gate CHỐT vòng 17 (2026-07-10).*
+
+
+---
+
+# Phần P1-E4 — Thanh lý, tiêu hủy theo pháp luật tài sản công và thiết bị bức xạ (G8-03, G8-06) · bổ sung 15/12/2026
+
+| Mục | Giá trị |
+|---|---|
+| Epic | **E4** — Thanh lý, tiêu hủy theo pháp luật tài sản công; thiết bị bức xạ (tài liệu COO 14/12/2026 §5, §10.3, §11.1, §11.5) |
+| Mã yêu cầu | **G8-03** (thủ tục NĐ 186/2025), **G8-06** (thiết bị bức xạ) |
+| Đợt | **Đợt 4**, 04–06/2027, song song Đợt 3 (PLAN §3). Phụ thuộc Hospital Profile (Đợt 0) và adapter kế toán / Cost Entry (E5, Đợt 3) |
+| Nguồn | NĐ 186/2025/NĐ-CP Đ13, Đ20–Đ21, Đ23–Đ33, Đ58–Đ60; TT 120/2025/TT-BTC (mẫu 01/TSC-XLTS, 02/TSC-BBGN); NĐ 98/2021 Đ64; Luật Năng lượng nguyên tử 94/2025/QH15 + NĐ 332/2025; TT 141/2025/TT-BTC Phụ lục 1; Luật BVDLCN 91/2025; WHO *Decommissioning medical devices* (2019) §3, §4 |
+| Trạng thái | **Spec đã chốt nghiệp vụ, chưa code.** Điểm mở ở §P1-E4.12 đã chốt 15/12/2026 theo đề xuất BA (user duyệt) |
+| Quan hệ với Phần I–VIII file này | Phần VI–VIII (vòng 2, vòng 17) là MVP "hồ sơ giải nhiệm" một bước duyệt (Draft → Approved). E4 **thay** workflow đó bằng workflow pháp lý nhiều bước nhưng **giữ** DocType `Asset Decommission`, cổng `assert_decommission_gate`, `transition_asset_status` và API đọc. BR-14-W2-01…16 còn hiệu lực trừ chỗ BR-14-09…40 dưới đây ghi "thay" |
+
+## P1-E4.1 Mục tiêu
+
+- **G8-03.** Hồ sơ xử lý thiết bị hết sử dụng phải đi đúng thủ tục NĐ 186/2025 khi bệnh viện là đơn vị công lập (NĐ98 Đ64): đề nghị → hội đồng → quyết định của cấp có thẩm quyền trong **20 ngày làm việc** → thực hiện trong **30 ngày** → ghi giảm sổ trong **30 ngày**. Tách rõ các hình thức khác nhau về pháp lý (thanh lý, tiêu hủy, bán, điều chuyển, chuyển giao nguồn bức xạ); bỏ các giá trị không phải hình thức xử lý (`Trade-in`, `Lưu trữ`, `Donation` chiều cho đi).
+- **G8-06.** Thiết bị có nguồn phóng xạ hoặc phát tia X không được bán hay phá dỡ như thiết bị thường: phải có khai báo cơ quan quản lý an toàn bức xạ, xử lý nguồn và xác nhận của người phụ trách an toàn bức xạ.
+- Bệnh viện ngoài công lập (`public_asset_rules_apply = 0`) dùng quy trình duyệt nội bộ rút gọn, nhưng **vẫn giữ** quy tắc bức xạ và xoá dữ liệu người bệnh (COO §11.5).
+- Huỷ hồ sơ phải **hoàn trạng thái tài sản** (hiện `on_decommission_cancel` để nguyên, `imm14.py:240`).
+
+## P1-E4.2 Tác nhân
+
+Theo D3: role theo miền, persona là Role Profile (`setup/role_profile_catalog.py`). Không tạo role mới.
+
+| Persona (COO §5.2) | Thực thi | Việc làm |
+|---|---|---|
+| Khoa sử dụng | Role Profile "Trưởng khoa lâm sàng" → `Disposal User` (chỉ tạo và đọc hồ sơ thiết bị của khoa mình) | Lập đề nghị ngừng sử dụng (Draft) |
+| Biomed Engineer | "Kỹ thuật viên" / "Trưởng xưởng kỹ thuật" → `Disposal User` | Đánh giá kỹ thuật, ước tính chi phí sửa, khử nhiễm, xoá dữ liệu, ghi phụ tùng thu hồi |
+| Hội đồng thanh lý | Không có role riêng. Thư ký hội đồng = `Disposal Manager` ("Trưởng phòng VT-TTBYT") ghi kết luận và đính kèm biên bản họp hội đồng (OQ-E4-06) | Đề xuất hình thức, xác định giá trị đánh giá lại |
+| Kế toán tài sản | `Asset Accountant` (role chuyên trách, gán trực tiếp) | Xác nhận nguyên giá, hao mòn, giá trị còn lại; ghi giảm; ghi tiền thu |
+| Giám đốc / cấp trên theo phân cấp | Quyết định ký ngoài hệ thống; `Disposal Manager` nhập số, ngày, file quyết định (OQ-E4-06) | Quyết định xử lý |
+| Người phụ trách an toàn bức xạ | `Radiation Safety Officer` (role chuyên trách) | Duy nhất được xác nhận bước Radiation Clearance |
+| Hệ thống | scheduler | Nhắc quá hạn 20 ngày làm việc / 30 ngày / 30 ngày; gợi ý lập hồ sơ |
+
+## P1-E4.3 Dữ liệu (đặc tả nghiệp vụ; schema kỹ thuật ở 04 §P1-E4.1)
+
+**a) Bảng phân cấp thẩm quyền `IMM Disposal Authority Rule`** — bảng con của `IMM Hospital Profile.disposal_authority_rules` (COO §11.1, Q1). Mỗi dòng: `disposal_type`, khoảng `min/max_original_cost`, khoảng `min/max_revalued`, `authority_level` (`Thủ trưởng đơn vị` / `Cơ quan quản lý cấp trên` / `Bộ trưởng / Chủ tịch UBND tỉnh`), `legal_reference`, `effective_from`, `effective_to`, `decision_file` (quyết định phân cấp của cơ quan chủ quản).
+
+**b) Mở rộng `Asset Decommission`** — giữ nguyên văn danh sách trường COO §5.3b, cộng các trường kỹ thuật cần cho thiết kế:
+
+| Nhóm | Trường | Nguồn |
+|---|---|---|
+| Thủ tục | `procedure_type` (`Tài sản công (NĐ 186/2025)` / `Duyệt nội bộ`) — chụp từ hồ sơ bệnh viện lúc tạo, không đổi sau đó | Thiết kế (ADR-IMM14-E4-01) |
+| Hình thức | `disposal_type` (thay `disposal_method`), `liquidation_form`, `liquidation_ground`, `destruction_ground` (Tiêu hủy), `transfer_ref` (Điều chuyển → `Asset Transfer` External) | COO §5.3b; Đ20–Đ21, Đ32–Đ33 |
+| Giá trị | `original_cost`, `accumulated_wear`, `net_book_value` (chụp từ `AC Asset`), `reference_new_price` (khi không xác định được nguyên giá), `estimated_repair_cost`, `repair_cost_ratio`, `revalued_amount`, `valuation_file`, `sale_method`, `authority_level`, `authority_rule_ref` | COO §5.3b; Đ28 |
+| Hồ sơ, hạn | `dossier_no` (gom nhiều thiết bị vào một văn bản đề nghị, ADR-IMM14-E4-03), `proposal_file` (01/TSC-XLTS), `committee_minutes_file`, `committee_conclusion`, `dossier_complete_date`, `decision_due_date`, `decision_outcome` (`Chấp thuận` / `Không chấp thuận`), `decision_no`, `decision_date`, `decision_file`, `execution_due_date`, `execution_done_date`, `writeoff_due_date`, `writeoff_date` | COO §5.3b; Đ29 |
+| Thực hiện | `proceeds_amount`, `disposal_cost`, `proceeds_handling`, `buyer`, `contract_ref` (gói thầu khi đổi cũ lấy mới), `handover_minutes` (02/TSC-BBGN), `decontaminated`, `decontamination_note`, `patient_data_sanitized`, `sanitization_note`, `recovered_parts` (bảng con) | COO §5.3b, quy tắc 9 |
+| Bức xạ | `is_radiation_device` (Read Only, suy ra), `radiation_license_no` (fetch từ `Asset Commissioning`), `radiation_source_type`, `source_serial`, `source_activity`, `radiation_action`, `receiving_org`, `receiving_org_license_no`, `regulator_notification_date`, `regulator_notification_file`, `license_amendment_file`, `radiation_officer`, `radiation_cleared_on` | COO §5.3c |
+| Huỷ | `cancel_reason`, `revocation_file` (văn bản thu hồi quyết định, khi huỷ sau quyết định chấp thuận) | COO §5.4.10 |
+
+**c) Bảng con `IMM Disposal Recovered Part`**: `spare_part` (Link `AC Spare Part`, tạo mới nếu chưa có), `qty`, `condition`, `estimated_value`, `handling` (`Nhập kho dùng tiếp` / `Bán theo Đ13`), `sale_method` (tính như BR-14-15 với ngưỡng Đ13), `stock_entry_ref`.
+
+**d) `IMM Hospital Profile`** thêm: `governing_level`, `autonomy_level`, `default_proceeds_handling` (COO §11.1, chưa có trong code), `disposal_authority_rules` (bảng a).
+
+**e) `IMM Legal Parameter`** thêm dòng (không viết cứng mốc trong code, COO §5.4.3):
+
+| `param_code` | Giá trị khởi tạo | `legal_reference` |
+|---|---|---|
+| `REPAIR_COST_RATIO_ALERT_PCT` | 30 (**dùng lại** dòng E5 đã có) | NĐ 186/2025 Đ28 |
+| `DISPOSAL_DIRECT_SALE_MAX_REVALUED` | 10.000.000 | NĐ 186/2025 Đ31 |
+| `DISPOSAL_LISTED_PRICE_MAX_REVALUED` | 50.000.000 | NĐ 186/2025 Đ31 |
+| `DISPOSAL_LISTED_PRICE_MAX_ORIGINAL` | 500.000.000 | NĐ 186/2025 Đ31 |
+| `DISPOSAL_PARTS_DIRECT_SALE_MAX` | 10.000.000 | NĐ 186/2025 Đ13 |
+| `DISPOSAL_PARTS_AUCTION_MIN` | 50.000.000 | NĐ 186/2025 Đ13 |
+| `DISPOSAL_DECISION_WORKING_DAYS` | 20 | NĐ 186/2025 Đ29 |
+| `DISPOSAL_EXECUTION_DAYS` | 30 | NĐ 186/2025 Đ29 |
+| `DISPOSAL_WRITEOFF_DAYS` | 30 | NĐ 186/2025 Đ29 |
+| `DISPOSAL_SUGGEST_OOS_DAYS` | 90 | COO §5.6 |
+
+## P1-E4.4 Quy tắc nghiệp vụ
+
+Mã tiếp nối BR-14-08. "COO §5.4.n" = quy tắc thứ n của COO §5.4.
+
+| Mã | Quy tắc | Nguồn |
+|---|---|---|
+| **BR-14-09** | Không tạo `Asset Decommission` khi hồ sơ bệnh viện chưa hoàn chỉnh (`require_complete_profile`). `procedure_type` lấy từ `public_asset_rules_apply` lúc tạo và **không đổi** suốt vòng đời hồ sơ, kể cả khi hồ sơ bệnh viện đổi sau đó. | COO §11.1, §11.5 |
+| **BR-14-10** | `disposal_type` ∈ {`Thanh lý`, `Tiêu hủy`, `Bán`, `Điều chuyển`, `Chuyển giao nguồn bức xạ`}; thay `disposal_method` (**thay** BR-14-W2-02 phần danh sách giá trị). `Donation`, `Trade-in`, `Lưu trữ` không còn là lựa chọn. | COO §5.3b, §5.4.9 |
+| **BR-14-11** | `disposal_type = Thanh lý` bắt buộc `liquidation_form` (`Phá dỡ, hủy bỏ` / `Bán`) và `liquidation_ground`. `Tiêu hủy` bắt buộc `destruction_ground`. `Điều chuyển` bắt buộc `transfer_ref` trỏ `Asset Transfer` loại External của đúng tài sản. | COO §5.1, §5.3b |
+| **BR-14-12** | `liquidation_ground = Hư hỏng, chi phí sửa > 30% nguyên giá`: bắt buộc `estimated_repair_cost`; `repair_cost_ratio = estimated_repair_cost / original_cost × 100` (nếu `original_cost` = 0 thì chia cho `reference_new_price`, thiếu cả hai thì chặn). Tỷ lệ **không lớn hơn** `REPAIR_COST_RATIO_ALERT_PCT` → chặn, thông báo nêu NĐ 186/2025 Đ28 và gợi ý tiếp tục sửa. | COO §5.4.1 |
+| **BR-14-13** | `liquidation_ground = Hết thời gian sử dụng theo chế độ`: so số năm từ `AC Asset.commissioning_date` (mốc nghiệm thu, Q2) đến ngày lập với `useful_life_years`. Chưa đủ → **cảnh báo** (không chặn), bắt buộc `ground_note` nêu lý do. | COO §5.4.2; TT 141/2025 PL1 |
+| **BR-14-14** | `original_cost`, `accumulated_wear`, `net_book_value` chụp từ `AC Asset` (`gross_purchase_amount`, `accumulated_depreciation`, `current_book_value`) lúc tạo và làm mới mỗi lần lưu cho tới khi rời `Committee Review`; sau đó khoá. `Asset Accountant` xác nhận bằng chuyển trạng thái của mình ở bước Written Off. | COO §5.3b |
+| **BR-14-15** | `sale_method` (khi `liquidation_form = Bán` hoặc `disposal_type = Bán`): `revalued_amount` < `DISPOSAL_DIRECT_SALE_MAX_REVALUED` → `Bán chỉ định`; `original_cost` < `DISPOSAL_LISTED_PRICE_MAX_ORIGINAL` **và** `revalued_amount` trong [`DIRECT_SALE_MAX`, `LISTED_PRICE_MAX_REVALUED`) → `Niêm yết giá`; còn lại → `Đấu giá`. Bắt buộc `revalued_amount` + `valuation_file` trước khi rời Committee Review. | COO §5.1, §5.4.3; Đ31 (áp cả Đ58: OQ-E4-04) |
+| **BR-14-16** | Phụ tùng thu hồi `handling = Bán theo Đ13`: `sale_method` theo ngưỡng Đ13 (≥ `DISPOSAL_PARTS_AUCTION_MIN` đấu giá; [`PARTS_DIRECT_SALE_MAX`, `PARTS_AUCTION_MIN`) niêm yết; < `PARTS_DIRECT_SALE_MAX` chỉ định). `Nhập kho dùng tiếp` → tạo phiếu nhập `AC Spare Part Stock` khi hồ sơ sang Executed. | COO §5.1, §5.3b |
+| **BR-14-17** | `authority_level` lấy từ dòng `IMM Disposal Authority Rule` còn hiệu lực tại ngày lập, khớp `disposal_type` và các khoảng giá trị. Nhiều dòng khớp → lấy cấp **cao nhất**. Không dòng nào khớp → chặn rời Committee Review, thông báo "Chưa khai báo phân cấp thẩm quyền cho hình thức X, giá trị Y" (OQ-E4-03). Chỉ áp khi `procedure_type = Tài sản công`. | COO §5.4.4, §11.5 |
+| **BR-14-18** | `authority_level ≠ Thủ trưởng đơn vị` → workflow đi qua `Awaiting Superior Decision`; quyết định chỉ nhập bằng `decision_no`, `decision_date`, `decision_file` của cấp trên. | COO §5.4.4 |
+| **BR-14-19** | Không vào `Decided` (submit, docstatus 1) khi thiếu `decision_no`, `decision_date`, `decision_file` hoặc `decision_outcome`. `decision_outcome = Không chấp thuận` → `Rejected`. | COO §5.4.5, §5.5 |
+| **BR-14-20** | Hạn: `decision_due_date = add_working_days(dossier_complete_date, DISPOSAL_DECISION_WORKING_DAYS)` theo ngày lễ trong `IMM Hospital Profile.holidays` (`services/shared/working_days.py`, không dùng Holiday List ERPNext — D1); `execution_due_date = decision_date + DISPOSAL_EXECUTION_DAYS` ngày lịch; `writeoff_due_date = execution_done_date + DISPOSAL_WRITEOFF_DAYS` ngày lịch. Chỉ tính khi `procedure_type = Tài sản công`. Bắt buộc `dossier_complete_date` khi vào `Proposal Submitted`. | COO §5.1, §10.1.5 |
+| **BR-14-21** | Thiết bị bức xạ: `is_radiation_device = 1` khi `IMM Device Model.is_radiation_device` **hoặc** `AC Asset Category.has_radiation` **hoặc** `Asset Commissioning.is_radiation_device` (của phiếu đã mint tài sản). Khi bật: bắt buộc nhóm trường bức xạ; nhánh `Radiation Clearance` bắt buộc. | COO §5.3c |
+| **BR-14-22** | Thiết bị bức xạ: chặn chọn `liquidation_form` ∈ {`Bán`, `Phá dỡ, hủy bỏ`} và `disposal_type = Bán` khi `radiation_action` chưa hoàn tất (`radiation_cleared_on` trống) **và** chưa có `regulator_notification_file`. Thông báo nêu Luật NLNT 94/2025, NĐ 332/2025. | COO §5.4.6, §5.1 G8-06 |
+| **BR-14-23** | Chỉ `Radiation Safety Officer` chuyển `Radiation Clearance → Executed`; khi chuyển ghi `radiation_officer` = người thao tác, `radiation_cleared_on` = hôm nay. Bắt buộc `regulator_notification_file`; `radiation_action` ∈ {`Trả nhà cung cấp`, `Chuyển giao cho tổ chức có giấy phép`} bắt buộc thêm `receiving_org` + `receiving_org_license_no`; có giấy phép tiến hành công việc bức xạ thì bắt buộc `license_amendment_file`. Không vào `Completed` khi thiếu xác nhận này. | COO §5.4.6 |
+| **BR-14-24** | Dữ liệu người bệnh: `IMM Device Model.stores_patient_data = 1` **hoặc** rủi ro High/Critical (giữ BR-14-W2-03) → bắt buộc `patient_data_sanitized = 1` + `sanitization_note` trước khi vào `Executed` (mọi hình thức, kể cả phá dỡ). Áp cả quy trình rút gọn. | COO §5.4.7, §11.5; Luật BVDLCN 91/2025 |
+| **BR-14-25** | Khử nhiễm: bắt buộc `decontaminated = 1` trước khi vào `Executed` (W-Decommissioning §4). | COO §5.3b |
+| **BR-14-26** | Khoá sử dụng trong lúc chờ xử lý: khi hồ sơ vào `Decided` với `Chấp thuận` (hoặc `Approved` ở quy trình rút gọn), đặt `AC Asset Service Hold` nguồn `Asset Decommission`, lý do "Chờ xử lý" → tài sản `Out of Service` (`out_of_service_reason = Chờ xử lý`). Trước bước này thiết bị giữ nguyên trạng thái (OQ-E4-05). | COO §5.4.9; §10.1.2 |
+| **BR-14-27** | `Completed`: gọi `transition_asset_status(asset, Decommissioned, root_doctype="Asset Decommission")`; gỡ mọi khoá; vô hiệu mọi lịch PM, hiệu chuẩn, kiểm định tương lai của tài sản; hao mòn không tính từ **kỳ sau** tháng của `writeoff_date`; ghi `Asset Lifecycle Event` `decommissioned`. | COO §5.4.8 |
+| **BR-14-28** | Cổng `assert_decommission_gate` (**thay** BR-14-W2-01 phần điều kiện): cho qua khi có `Asset Decommission` của tài sản ở `workflow_state = Completed` (hoặc đang chuyển sang Completed trong cùng transaction). Không còn dùng `docstatus = 1` vì docstatus 1 nay bắt đầu từ `Decided`. Giữ nhánh E6b "trả chủ sở hữu" (`is_owner_return`) và chặn tạo hồ sơ cho thiết bị bên thứ ba (`assert_disposable`). | Thiết kế; OQ-E6b-03 |
+| **BR-14-29** | Mỗi chuyển trạng thái ghi `IMM Audit Trail` (chuỗi băm). Sự kiện vòng đời: `Disposal Decided` khi vào `Decided` (Chấp thuận) hoặc `Approved` (rút gọn); `decommissioned` khi `Completed`; `State Change` khi đặt/gỡ khoá. | COO §10.1.4 |
+| **BR-14-30** | Huỷ (**thay** BR-14-W2-13 "cancel giữ nguyên trạng thái"): (a) trước `Decided`: chuyển `Withdrawn`, bắt buộc `cancel_reason`; (b) từ `Decided`/`Awaiting Superior Decision`…`Executing`: cancel (docstatus 2), bắt buộc `cancel_reason`, và bắt buộc `revocation_file` khi `decision_outcome = Chấp thuận`; (c) từ `Radiation Clearance` trở đi (thiết bị đã rời đi hoặc đã phá dỡ): **không cho huỷ**, sửa sai bằng amend. Huỷ ở (a)/(b) gỡ khoá nguồn `Asset Decommission` (`release_holds`); nếu tài sản không còn khoá nào thì gọi `transition_asset_status(→ Active)` (cổng `imm00` chỉ cho về Active khi mọi khoá đã gỡ), còn khoá khác thì giữ `Out of Service` với lý do của khoá còn lại; ghi audit nêu trạng thái trước/sau. | COO §5.4.10 |
+| **BR-14-31** | Không xoá hồ sơ đã có `decision_no` (chặn `on_trash`). Hồ sơ `Draft` chưa từng rời Draft được xoá bởi người tạo. | COO §5.4.10 |
+| **BR-14-32** | Đổi cũ lấy mới: ghi `disposal_type = Bán`, `buyer` = nhà thầu, `contract_ref` = gói thầu (`AC Purchase` / `IMM Procurement Decision`). Tặng tài sản công cho đơn vị khác: `Điều chuyển`. Chờ xử lý không lập hồ sơ: dùng khoá thủ công lý do "Chờ xử lý". | COO §5.4.9 |
+| **BR-14-33** | `proceeds_handling` mặc định = `IMM Hospital Profile.default_proceeds_handling`, sửa được theo quyết định. Bắt buộc khi `proceeds_amount > 0` trước Written Off. | COO §5.3b; Q8 |
+| **BR-14-34** | Vào `Written Off` chỉ bởi `Asset Accountant`; bắt buộc `writeoff_date`. Sinh Journal Entry Draft ghi giảm (và bút toán tiền thu nếu `proceeds_amount > 0`) qua adapter kế toán E5 (COO §11.2c); thiếu ánh xạ tài khoản → vẫn chuyển, cảnh báo kế toán (COO §11.2e). Cancel hồ sơ không xảy ra sau Written Off (BR-14-30c). | COO §5.5, §11.2 |
+| **BR-14-35** | Quy trình rút gọn (`procedure_type = Duyệt nội bộ`): không có Committee Review / Proposal Submitted / hạn 20-30-30 / phân cấp / mẫu 01-02 TSC; `Approved` bắt buộc `decision_file` nội bộ (biên bản duyệt). Vẫn áp BR-14-10…13, 21…27, 29…31, 34. | COO §11.5 |
+| **BR-14-36** | Một tài sản chỉ có một hồ sơ mở (docstatus 0 hoặc 1 chưa ở trạng thái cuối) — giữ BR-14-W2-07, mở rộng "trạng thái cuối" = `Completed`, `Rejected`, `Withdrawn`, `Cancelled`. | BR-14-W2-07 |
+| **BR-14-37** | Hằng ngày: nhắc `Disposal Manager` khi quá `decision_due_date`, `execution_due_date`; nhắc `Asset Accountant` khi quá `writeoff_due_date`; mỗi hồ sơ mỗi mốc nhắc 1 lần/ngày, tối đa đến khi qua bước. | COO §5.6 |
+| **BR-14-38** | Hằng tháng (ngày 1): danh sách gợi ý lập hồ sơ = tài sản đã đủ `useful_life_years` **hoặc** `Out of Service` liên tục quá `DISPOSAL_SUGGEST_OOS_DAYS` ngày, chưa có hồ sơ mở; gửi `Disposal Manager`. | COO §5.6 |
+| **BR-14-39** | Mọi thông báo chặn nêu tên văn bản và điều khoản (COO §10.4). | COO §10.4 |
+| **BR-14-40** | Thiết bị thuộc thông báo thu hồi đang mở (E8, `open_recall = 1`) vẫn lập hồ sơ được, nhưng không vào `Executed` khi dòng `IMM Recall Asset Action` chưa đóng (BR-10-14: trả lại theo thu hồi rồi mới xử lý tài sản công). | BR-10-14 |
+
+## P1-E4.5 Workflow `Asset Decommission` (thay workflow 3 trạng thái)
+
+Nguyên văn COO §5.5: Draft (khoa đề nghị) → Technical Assessment (Biomed) → Committee Review (Hội đồng) → Proposal Submitted (đã gửi hồ sơ, đếm 20 ngày làm việc) → Decided → Executing (đếm 30 ngày) → Executed → Written Off (kế toán ghi giảm) → Completed. Nhánh: Committee Review → Rejected; Decided (không chấp thuận) → Rejected. Nhánh bức xạ thêm trạng thái Radiation Clearance giữa Executing và Executed. Bổ sung theo COO §5.4.4 (`Awaiting Superior Decision`), §11.5 (rút gọn) và BR-14-30 (`Withdrawn`).
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draft: Khoa / Biomed lập (BR-14-09)
+    Draft --> TechnicalAssessment: Gửi đánh giá
+    Draft --> Withdrawn: Rút (BR-14-30a)
+
+    state "Tài sản công (NĐ 186)" as PUB {
+        TechnicalAssessment --> CommitteeReview: Biomed xong đánh giá (BR-14-11/12/13)
+        CommitteeReview --> TechnicalAssessment: Trả lại
+        CommitteeReview --> Rejected: Hội đồng không đề xuất xử lý
+        CommitteeReview --> ProposalSubmitted: Có giá trị đánh giá lại, sale_method, authority (BR-14-15/17)
+        ProposalSubmitted --> Decided: Thủ trưởng đơn vị — submit (BR-14-19)
+        ProposalSubmitted --> AwaitingSuperior: authority ≠ Thủ trưởng (BR-14-18)
+        AwaitingSuperior --> Decided: Nhập quyết định cấp trên — submit
+        Decided --> Rejected: decision_outcome = Không chấp thuận
+        Decided --> Executing: Chấp thuận — đặt khoá (BR-14-26)
+        Executing --> RadiationClearance: is_radiation_device
+        Executing --> Executed: Không bức xạ (BR-14-24/25)
+    }
+
+    state "Duyệt nội bộ (rút gọn)" as INT {
+        TechnicalAssessment --> Approved: Disposal Manager — submit (BR-14-35)
+        Approved --> RadiationClearance: is_radiation_device
+        Approved --> Executed: Không bức xạ
+    }
+
+    RadiationClearance --> Executed: Radiation Safety Officer (BR-14-23)
+    Executed --> WrittenOff: Asset Accountant (BR-14-34)
+    WrittenOff --> Completed: Disposal Manager — Decommissioned (BR-14-27)
+    Completed --> [*]
+    Rejected --> [*]
+    Withdrawn --> [*]
+```
+
+| Trạng thái | docstatus | Ai chuyển đi | Ghi chú |
+|---|---|---|---|
+| Draft | 0 | `Disposal User` | |
+| Technical Assessment | 0 | `Disposal User` (Biomed) → Committee Review; `Disposal Manager` → Approved (rút gọn) | |
+| Committee Review | 0 | `Disposal Manager` | Chỉ tài sản công |
+| Proposal Submitted | 0 | `Disposal Manager` | Đồng hồ 20 ngày làm việc bắt đầu từ `dossier_complete_date` |
+| Awaiting Superior Decision | 0 | `Disposal Manager` | Chỉ khi `authority_level ≠ Thủ trưởng đơn vị` |
+| Decided / Approved | 1 | `Disposal Manager` | Submit; `Disposal Decided` |
+| Executing | 1 | `Disposal Manager` / `Disposal User` | Đồng hồ 30 ngày |
+| Radiation Clearance | 1 | `Radiation Safety Officer` | Chỉ thiết bị bức xạ |
+| Executed | 1 | `Asset Accountant` | `execution_done_date` bắt buộc |
+| Written Off | 1 | `Disposal Manager` | Đồng hồ 30 ngày đã dừng ở `writeoff_date` |
+| Completed | 1 | — | Cuối; tài sản `Decommissioned` |
+| Rejected | 0 (từ Committee Review) / 1 (từ Decided) | — | Cuối |
+| Withdrawn | 0 | — | Cuối, BR-14-30a |
+| Cancelled | 2 | — | BR-14-30b |
+
+## P1-E4.6 Use case bổ sung
+
+| UC | Tên | Actor chính |
+|---|---|---|
+| UC-14-E4-01 | Lập đề nghị xử lý thiết bị (từ màn tài sản hoặc từ danh sách gợi ý BR-14-38) | Trưởng khoa / Biomed |
+| UC-14-E4-02 | Đánh giá kỹ thuật: căn cứ, chi phí sửa, khử nhiễm, xoá dữ liệu, phụ tùng thu hồi | Biomed |
+| UC-14-E4-03 | Hội đồng kết luận: hình thức, giá trị đánh giá lại, phương thức bán, thẩm quyền | Disposal Manager (thư ký hội đồng) |
+| UC-14-E4-04 | Gom hồ sơ nhiều thiết bị, in 01/TSC-XLTS, gửi cấp quyết định | Disposal Manager |
+| UC-14-E4-05 | Nhập quyết định (đơn vị hoặc cấp trên), hệ thống khoá thiết bị | Disposal Manager |
+| UC-14-E4-06 | Thực hiện xử lý, bàn giao (02/TSC-BBGN), ghi tiền thu | Disposal Manager / Biomed |
+| UC-14-E4-07 | Xác nhận an toàn bức xạ | Radiation Safety Officer |
+| UC-14-E4-08 | Ghi giảm sổ, sinh bút toán | Asset Accountant |
+| UC-14-E4-09 | Hoàn tất hồ sơ, thiết bị Decommissioned | Disposal Manager |
+| UC-14-E4-10 | Rút / huỷ hồ sơ, hoàn trạng thái thiết bị | Disposal User / Disposal Manager |
+| UC-14-E4-11 | Nhắc quá hạn, gợi ý lập hồ sơ hằng tháng | Hệ thống |
+| UC-14-E4-12 | Khai báo phân cấp thẩm quyền trong hồ sơ bệnh viện | Quản trị / Data Manager |
+
+## P1-E4.7 Báo cáo và mẫu in (COO §5.7)
+
+| Mã | Tên | Nguồn dữ liệu | Ghi chú |
+|---|---|---|---|
+| PF-E4-01 | Văn bản đề nghị xử lý tài sản — mẫu **01/TSC-XLTS** (TT 120/2025/TT-BTC) | Các hồ sơ cùng `dossier_no`: danh sách thiết bị, nguyên giá, hao mòn, giá trị còn lại, hình thức đề nghị | Chỉ `procedure_type = Tài sản công`; phiên bản mẫu qua `IMM Report Template` khi có (COO §11.3) |
+| PF-E4-02 | Biên bản bàn giao, tiếp nhận — mẫu **02/TSC-BBGN** | Một hồ sơ: bên giao, `buyer`/`receiving_org`, thiết bị, giá trị, tình trạng | Bán, Điều chuyển, Chuyển giao nguồn bức xạ |
+| PF-E4-03 | Báo cáo ngừng sử dụng theo W-Decommissioning §3 | Lý do, tình trạng, khử nhiễm, xử lý dữ liệu, hình thức, bên nhận | Mọi hồ sơ, cả quy trình rút gọn |
+| RP-E4-01 | Sổ theo dõi tiền thu thanh lý, bán tài sản | `proceeds_amount`, `disposal_cost`, `proceeds_handling` theo kỳ | Script report |
+| RP-E4-02 | Hồ sơ xử lý đang mở theo hạn | Trạng thái, các hạn, số ngày còn lại / quá hạn | Dùng cho dashboard Trưởng phòng VT-TTBYT |
+
+## P1-E4.8 KPI
+
+| KPI | Công thức | Mục tiêu đề xuất |
+|---|---|---|
+| KPI-E4-01 Tỷ lệ quyết định đúng hạn | Số hồ sơ có `decision_date ≤ decision_due_date` / số hồ sơ đã Decided trong kỳ | ≥ 95% (cấp trên quyết định: chỉ theo dõi, không chấm điểm bệnh viện) |
+| KPI-E4-02 Tỷ lệ thực hiện đúng hạn | `execution_done_date ≤ execution_due_date` / số hồ sơ Executed | ≥ 95% |
+| KPI-E4-03 Tỷ lệ ghi giảm đúng hạn | `writeoff_date ≤ writeoff_due_date` / số hồ sơ Written Off | 100% |
+| KPI-E4-04 Thời gian chu trình | Trung vị (Completed − tạo) theo hình thức | Theo dõi |
+| KPI-E4-05 Thiết bị bức xạ có xác nhận an toàn | Hồ sơ bức xạ Completed có `radiation_cleared_on` / hồ sơ bức xạ Completed | 100% (bất biến) |
+
+## P1-E4.9 Phụ thuộc chéo
+
+| Phụ thuộc | Vì sao | Trạng thái (15/12/2026) |
+|---|---|---|
+| Đợt 0 — `IMM Hospital Profile` + `require_complete_profile` + `holidays` + `working_days` | BR-14-09, BR-14-20 | **Có** (`services/hospital_profile.py:161`, `services/shared/working_days.py:66`). Thiếu `governing_level`, `autonomy_level`, `default_proceeds_handling`, `disposal_authority_rules` (G-E4-10) |
+| Đợt 0 — `AC Asset Service Hold` nhiều nguồn | BR-14-26, BR-14-30 | **Có** (`services/asset_hold.py`); thiếu nhãn nguồn `Asset Decommission` |
+| Đợt 0 — role `Disposal Manager/User`, `Radiation Safety Officer`, `Asset Accountant` | §P1-E4.2 | **Có** (`fixtures/role.json`, `role_profile_catalog.py`) |
+| Đợt 0 — loại sự kiện `Disposal Decided` | BR-14-29 | Kiểm tra lại `asset_lifecycle_event.json` khi code |
+| E5 — `IMM Legal Parameter` | §P1-E4.3e | **Có** (fixture có `REPAIR_COST_RATIO_ALERT_PCT`) |
+| E5 — adapter Journal Entry (COO §11.2) + `IMM Accounting Mapping` | BR-14-34 | Đợt 3. Nếu chưa có khi code E4: chuyển Written Off vẫn chạy, bỏ qua bút toán, ghi cảnh báo |
+| E5 — `IMM Report Template` (COO §11.3) + quy ước Print Format (PLAN §1.3.6) | PF-E4-01/02 | Chưa có. Chốt quy ước một lần cho E3/E4/E5/E7/E8 |
+| E6b — `ownership`, `assert_disposable`, `is_owner_return` | BR-14-28 | Đang code (phiên E6b sửa `imm14.py:76,137`) — E4 phải giữ hai lời gọi này |
+| E8 — `open_recall`, `IMM Recall Asset Action` | BR-14-40 | Đang code |
+| IMM-08 / IMM-11 / E2 — lịch PM, hiệu chuẩn, kiểm định | BR-14-27 vô hiệu lịch tương lai | Cần hàm "huỷ lịch tương lai của tài sản" ở từng service |
+| IMM-13 — `Asset Transfer` External | BR-14-11 Điều chuyển | Có DocType `Asset Transfer` |
+
+## P1-E4.10 ADR
+
+### ADR-IMM14-E4-01: Một Workflow duy nhất có điều kiện, không hai Workflow
+- **Status**: Accepted (đã chốt theo đề xuất, user duyệt 15/12/2026)
+- **Date**: 2026-12-15
+- **Context**: Frappe chỉ cho một Workflow active trên một DocType. E4 có hai quy trình (tài sản công, rút gọn) và hai nhánh tuỳ chọn (cấp trên quyết định, bức xạ).
+- **Decision**: Một Workflow `IMM-14 Asset Decommission` chứa mọi trạng thái; transition dùng `condition` trên `doc.procedure_type`, `doc.authority_level`, `doc.is_radiation_device`, `doc.decision_outcome`. Service `imm14` kiểm tra lại cùng điều kiện (không tin riêng workflow).
+- **Alternatives**: Hai DocType riêng — loại vì gãy cổng `assert_decommission_gate` và API đọc. Đổi Workflow theo hồ sơ bệnh viện — loại vì hồ sơ đang chạy sẽ đổi luồng giữa chừng.
+- **Consequences**: `procedure_type` phải chụp lúc tạo (BR-14-09). Test phải phủ ma trận 2 thủ tục × 2 (bức xạ) × 2 (cấp trên).
+
+### ADR-IMM14-E4-02: Tài sản chỉ `Decommissioned` ở `Completed`; khoá "Chờ xử lý" từ lúc có quyết định
+- **Status**: Accepted (đã chốt theo đề xuất, user duyệt 15/12/2026)
+- **Date**: 2026-12-15
+- **Context**: COO §5.4.8 gắn Decommissioned với Completed; `Decommissioned` là trạng thái cuối, không có cạnh ra (`imm00.py:66`), nên mọi huỷ sau đó không hoàn được. Giữa quyết định và hoàn tất có thể hơn 60 ngày.
+- **Decision**: Từ `Decided` (Chấp thuận) đặt khoá nguồn `Asset Decommission` (Out of Service, lý do "Chờ xử lý"); `Completed` mới gọi `transition_asset_status → Decommissioned`. Huỷ chỉ cho phép trước `Radiation Clearance`/`Executed` và chỉ gỡ khoá, không phải đảo `Decommissioned`.
+- **Alternatives**: Decommissioned ngay ở Decided (như MVP vòng 2) — loại vì huỷ phải mở cạnh ra khỏi trạng thái cuối. Decommissioned ở Executed — để OQ-E4-07.
+- **Consequences**: Cổng đổi điều kiện từ `docstatus = 1` sang `workflow_state = Completed` (BR-14-28). Hồ sơ MVP vòng 2 đã docstatus 1 (`Approved`) được patch sang `Completed` (G-E4-02).
+
+### ADR-IMM14-E4-03: Hồ sơ theo từng thiết bị, gom bằng `dossier_no`
+- **Status**: Accepted (đã chốt theo đề xuất, user duyệt 15/12/2026)
+- **Date**: 2026-12-15
+- **Context**: Một văn bản đề nghị 01/TSC-XLTS và một quyết định thường gồm nhiều thiết bị. Cổng, sự kiện vòng đời, khoá đều theo từng tài sản.
+- **Decision**: Giữ một `Asset Decommission` cho một tài sản. Thêm `dossier_no` để gom; API thao tác hàng loạt (`bulk_transition_decommissions`) chuyển cùng lúc mọi hồ sơ cùng `dossier_no` và cùng trạng thái, chép `decision_*`, `dossier_complete_date` cho tất cả; mẫu 01 in theo `dossier_no`.
+- **Alternatives**: DocType cha `IMM Disposal Dossier` có bảng thiết bị — sạch hơn về pháp lý nhưng thêm một DocType, một workflow và đổi cổng (OQ-E4-01).
+- **Consequences**: Mỗi thiết bị trong hồ sơ gom có thể dừng riêng (ví dụ một máy bị trả lại). Báo cáo đếm theo thiết bị.
+
+### ADR-IMM14-E4-04: `disposal_type` thay `disposal_method`, chuyển dữ liệu bằng patch
+- **Status**: Accepted (đã chốt theo đề xuất, user duyệt 15/12/2026)
+- **Date**: 2026-12-15
+- **Context**: `disposal_method` (`Huỷ`, `Điều chuyển/Donation`, `Bán/Trade-in`, `Lưu trữ`) trộn hình thức pháp lý; API `list/get_decommission` và FE đang đọc nó. CSDL gần như trống (COO §0).
+- **Decision**: Thêm `disposal_type`; patch ánh xạ `Huỷ → Thanh lý` + `liquidation_form = Phá dỡ, hủy bỏ`; `Điều chuyển/Donation → Điều chuyển`; `Bán/Trade-in → Bán`; `Lưu trữ` → giữ nguyên hồ sơ, ghi chú "cần rà soát" (không đoán). Bỏ `disposal_method` khỏi JSON ở bản sau; API trả thêm `disposal_type`, giữ khoá `disposal_method` = `disposal_type` một bản phát hành.
+- **Alternatives**: Đổi options tại chỗ — loại vì mất lịch sử giá trị cũ trong audit.
+- **Consequences**: FE đổi nhãn cột; test hợp đồng API thêm khoá mới.
+
+## P1-E4.11 Gap so với code (`feat/p1-foundation` @ d02b2eb, đọc 15/12/2026)
+
+| # | Hiện trạng | Evidence | Việc phải làm |
+|---|---|---|---|
+| G-E4-01 | `workflow_state` là Select 3 giá trị, **không có Workflow fixture** | `asset_decommission.json` (`workflow_state` Select `Draft/Approved/Cancelled`); `fixtures/workflow.json` không có IMM-14 | Đổi `workflow_state` sang Link `Workflow State`; tạo Workflow theo §P1-E4.5 (ADR-IMM14-E4-01); thêm state/action vào `workflow_state.json`, `workflow_action_master.json` |
+| G-E4-02 | Submit = Approved = tài sản Decommissioned ngay | `services/imm14.py:187-237` | Chuyển việc đổi trạng thái tài sản sang `Completed` (ADR-IMM14-E4-02); patch hồ sơ cũ docstatus 1 → `workflow_state = Completed` |
+| G-E4-03 | Cổng xét `docstatus = 1` | `services/imm14.py:56-87` | Đổi sang `workflow_state = Completed` (BR-14-28); giữ nhánh E6b |
+| G-E4-04 | Cancel không hoàn trạng thái tài sản | `services/imm14.py:240-268` | BR-14-30: `Withdrawn` / cancel có lý do, gỡ khoá; chặn cancel từ Radiation Clearance trở đi |
+| G-E4-05 | `disposal_method` trộn hình thức | `asset_decommission.json`; `_VALID_DISPOSAL_METHODS` trong `imm14.py` | ADR-IMM14-E4-04 |
+| G-E4-06 | Chưa có trường giá trị, căn cứ, quyết định, hạn, tiền thu, bàn giao, khử nhiễm, phụ tùng, bức xạ | `asset_decommission.json` (12 trường) | Thêm theo §P1-E4.3b, 04 §P1-E4.1 |
+| G-E4-07 | Yêu cầu xoá dữ liệu chỉ theo rủi ro High/Critical | `imm14.py:166-184` | Thêm điều kiện `stores_patient_data` (trường đã có trên `IMM Device Model`) — BR-14-24 |
+| G-E4-08 | DocPerm dùng `Commissioning Manager/User`, `Compliance Manager` | `asset_decommission.json` permissions | Chuyển sang `Disposal Manager/User` + `Radiation Safety Officer` + `Asset Accountant` + Auditor (D3); giữ Super Admin |
+| G-E4-09 | Không có `IMM Disposal Authority Rule`, `IMM Disposal Recovered Part` | thư mục `doctype/` | Tạo mới (bảng con) |
+| G-E4-10 | Hồ sơ bệnh viện thiếu `governing_level`, `autonomy_level`, `default_proceeds_handling`, `disposal_authority_rules` | `imm_hospital_profile.json` | Thêm trường; cân nhắc tính `is_complete` có cần `disposal_authority_rules` khi công lập (OQ-E4-03) |
+| G-E4-11 | `AC Asset` không có `has_radiation`; cờ bức xạ nằm ở model, nhóm tài sản, phiếu nghiệm thu | `imm_device_model.json`, `ac_asset_category.json`, `asset_commissioning.json` | Suy ra `is_radiation_device` (BR-14-21), không thêm trường lên tài sản |
+| G-E4-12 | Nguồn khoá `Asset Decommission` chưa có nhãn | `services/asset_hold.py:41-49` | Thêm nhãn "Chờ xử lý tài sản (IMM-14)" |
+| G-E4-13 | Chưa có print format nào trong app | PLAN §1.3.6 | PF-E4-01…03 |
+| G-E4-14 | Không có job nhắc hạn / gợi ý | `hooks.py` scheduler | BR-14-37, BR-14-38 |
+| G-E4-15 | Chưa có hàm huỷ lịch PM / hiệu chuẩn / kiểm định tương lai khi tài sản rời vận hành | `services/imm08.py`, `imm11.py`, `inspection.py` | BR-14-27 |
+| G-E4-16 | FE: màn chi tiết duyệt một bước (`can_approve`) | `get_decommission` (`imm14.py:470`), 06 §13 | CTA theo transition được phép (06 §P1-E4) |
+| G-E4-17 | `IMM Legal Parameter` thiếu 9 dòng E4 | `fixtures/imm_legal_parameter.json` | Thêm theo §P1-E4.3e |
+
+## P1-E4.12 Điểm mở — đã chốt 15/12/2026
+
+**Quyết định đã chốt 15/12/2026** — user duyệt "chốt theo đề xuất" cho toàn bộ bảng dưới (chuyển qua phiên điều phối P1). Cột cuối là phương án đã chốt; BR, ADR, gap và test trong module viết theo đó.
+
+| Mã | Câu hỏi | Quyết định (chốt 15/12/2026 theo đề xuất BA) |
+|---|---|---|
+| OQ-E4-01 | Một quyết định thường gồm nhiều thiết bị: gom bằng `dossier_no` trên từng hồ sơ (ADR-IMM14-E4-03) hay tạo DocType cha `IMM Disposal Dossier`? | `dossier_no` + thao tác hàng loạt. Ít thay đổi, giữ cổng theo tài sản; xem lại khi E3 cần biên bản xử lý kiểm kê |
+| OQ-E4-02 | Ánh xạ giá trị cũ `Huỷ`: Thanh lý (phá dỡ, hủy bỏ) hay Tiêu hủy? `Lưu trữ`: huỷ hồ sơ hay giữ? | `Huỷ → Thanh lý / Phá dỡ, hủy bỏ`; `Lưu trữ` giữ, đánh dấu "cần rà soát". CSDL gần như trống nên ảnh hưởng nhỏ |
+| OQ-E4-03 | Không có dòng phân cấp khớp: chặn, hay mặc định `Thủ trưởng đơn vị`? Nhiều dòng khớp: lấy cấp nào? Có bắt buộc khai báo phân cấp mới coi hồ sơ bệnh viện công lập là hoàn chỉnh? | Chặn và nêu thiếu gì; nhiều dòng → cấp cao nhất; **có** bắt buộc với bệnh viện công lập |
+| OQ-E4-04 | Ngưỡng bán (Đ31) áp cho cả `disposal_type = Bán` tài sản còn dùng được (Đ23–27, Đ58) hay chỉ thanh lý? | Áp cả hai, cùng tham số; pháp chế xác nhận Đ58 có cùng ngưỡng không |
+| OQ-E4-05 | Khoá thiết bị ("Chờ xử lý") từ bước nào: Decided (đề xuất), Committee Review, hay ngay khi khoa đề nghị? | Từ Decided (Chấp thuận). Trước đó thiết bị hỏng đã bị khoá bởi nguồn sửa chữa; thiết bị hết niên hạn còn dùng được vẫn dùng |
+| OQ-E4-06 | Hội đồng và Giám đốc không có role: ghi kết luận và quyết định bằng `Disposal Manager` + file đính kèm, hay thêm Role Profile "Ban Giám đốc" ký trên hệ thống? | `Disposal Manager` + file đính kèm (quyết định ký giấy hoặc chữ ký số ngoài hệ thống). Thêm profile Giám đốc khi làm chữ ký số chung |
+| OQ-E4-07 | Tài sản `Decommissioned` ở `Completed` (COO) hay sớm hơn ở `Executed` (thiết bị đã rời đi)? | Giữ COO: `Completed`; trong khoảng Executed → Completed tài sản ở `Out of Service` lý do "Chờ xử lý" |
+| OQ-E4-08 | Quy trình rút gọn kết thúc ở `Written Off` (COO §11.5) hay thêm `Completed` cho thống nhất? | Thêm `Completed` (cùng trạng thái cuối, cùng cổng) |
+| OQ-E4-09 | `estimated_repair_cost` lấy từ đâu: nhập tay, hay gợi ý từ báo giá `Asset Repair` gần nhất? | Nhập tay, hiện gợi ý tổng chi phí sửa 12 tháng (E5 `REPAIR_COST_ALERT_WINDOW_MONTHS`) và báo giá gần nhất nếu có |
+| OQ-E4-10 | Phụ tùng thu hồi nhập kho: tạo luôn `AC Spare Part` mới khi chưa có mã, hay bắt buộc chọn mã có sẵn? | Cho tạo mới (đánh dấu nguồn "thu hồi từ thanh lý") để kho không nhập tay lại |
+| OQ-E4-11 | Hồ sơ của bệnh viện công lập bị huỷ sau quyết định chấp thuận: bắt buộc file văn bản thu hồi quyết định? | Bắt buộc `revocation_file` (BR-14-30b) |
+| OQ-E4-12 | Có cần mẫu báo cáo định kỳ gửi cơ quan quản lý an toàn bức xạ (ngoài văn bản khai báo từng lần)? | Không trong E4; lưu file khai báo là đủ G8-06. Đưa vào P2 nếu có yêu cầu |

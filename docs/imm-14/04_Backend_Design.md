@@ -349,3 +349,163 @@ def _evaluate_approvability(doc) -> tuple[int, str]:
 - **Never:** KHÔNG reimplement field-rule trong predicate (reuse `validate_before_approve`); KHÔNG hardcode chuỗi VI; KHÔNG mutate trong `get_decommission`; KHÔNG đổi DocType schema / DocPerm / capability map; KHÔNG chạy `doc.submit()` để test-approvability trong GET.
 
 *Hết file 04. Field detail + service code mẫu sẽ bổ sung trong sprint W3-1 sau khi BE scaffold. §IX là CHỐT cho MVP vòng 2; §X là CHỐT cho vòng 17.*
+
+
+---
+
+## P1-E4 — Backend: thanh lý, tiêu hủy theo NĐ 186/2025 và thiết bị bức xạ (G8-03, G8-06) · bổ sung 15/12/2026
+
+> Nghiệp vụ, BR-14-09…40, ADR-IMM14-E4-01…04, gap và điểm mở: [`02_Analysis_Design.md` §P1-E4](./02_Analysis_Design.md). Trạng thái: **thiết kế đã chốt 15/12/2026, chưa code**. Mọi đường dẫn file mới chốt theo skill `assetcore-structure`.
+
+### P1-E4.1 Thay đổi DocType
+
+**a) `Asset Decommission`** (sửa; giữ `naming_series DECOM-.YYYY.-.####`, `is_submittable = 1`, `track_changes = 1`)
+
+| Fieldname | Kiểu | Thuộc tính | BR |
+|---|---|---|---|
+| `workflow_state` | **Link `Workflow State`** (thay Select) | read_only, in_list_view | ADR-IMM14-E4-01 |
+| `procedure_type` | Select `Tài sản công (NĐ 186/2025)` / `Duyệt nội bộ` | read_only, set ở `before_insert` | BR-14-09 |
+| `dossier_no` | Data | in_standard_filter | ADR-IMM14-E4-03 |
+| `disposal_type` | Select `Thanh lý` / `Tiêu hủy` / `Bán` / `Điều chuyển` / `Chuyển giao nguồn bức xạ` | reqd | BR-14-10 |
+| `disposal_method` | (giữ, hidden, read_only) | xoá ở bản sau | ADR-IMM14-E4-04 |
+| `liquidation_form` | Select `Phá dỡ, hủy bỏ` / `Bán` | `mandatory_depends_on: disposal_type=='Thanh lý'` | BR-14-11 |
+| `liquidation_ground` | Select `Hết thời gian sử dụng theo chế độ` / `Hư hỏng, chi phí sửa > 30% nguyên giá` / `Khác theo quy định` | như trên | BR-14-11 |
+| `ground_note` | Small Text | bắt buộc khi BR-14-13 cảnh báo | BR-14-13 |
+| `destruction_ground` | Select `Theo quy định về môi trường` / `Theo quy định về bí mật nhà nước` / `Khác theo quy định chuyên ngành` | `mandatory_depends_on: disposal_type=='Tiêu hủy'` | BR-14-11 |
+| `transfer_ref` | Link `Asset Transfer` | `mandatory_depends_on: disposal_type=='Điều chuyển'` | BR-14-11 |
+| `original_cost`, `accumulated_wear`, `net_book_value` | Currency | read_only | BR-14-14 |
+| `reference_new_price` | Currency | | BR-14-12 |
+| `estimated_repair_cost` | Currency | | BR-14-12 |
+| `repair_cost_ratio` | Percent | read_only | BR-14-12 |
+| `revalued_amount` | Currency | | BR-14-15 |
+| `valuation_file` | Attach | | BR-14-15 |
+| `sale_method` | Select `Đấu giá` / `Niêm yết giá` / `Bán chỉ định` | read_only, tính | BR-14-15 |
+| `authority_level` | Select `Thủ trưởng đơn vị` / `Cơ quan quản lý cấp trên` / `Bộ trưởng / Chủ tịch UBND tỉnh` | read_only, tính | BR-14-17 |
+| `authority_rule_ref` | Data | read_only — `name` dòng bảng con đã khớp + `legal_reference` | BR-14-17 |
+| `committee_conclusion` | Small Text | | UC-14-E4-03 |
+| `committee_minutes_file` | Attach | bắt buộc rời Committee Review | UC-14-E4-03 |
+| `proposal_file` | Attach | bắt buộc vào Proposal Submitted | COO §5.3b |
+| `dossier_complete_date` | Date | bắt buộc vào Proposal Submitted | BR-14-20 |
+| `decision_due_date` | Date | read_only | BR-14-20 |
+| `decision_outcome` | Select `Chấp thuận` / `Không chấp thuận` | | BR-14-19 |
+| `decision_no`, `decision_date`, `decision_file` | Data / Date / Attach | bắt buộc vào Decided/Approved | BR-14-19 |
+| `execution_due_date` | Date | read_only | BR-14-20 |
+| `execution_done_date` | Date | allow_on_submit; bắt buộc vào Executed | BR-14-20 |
+| `writeoff_due_date` | Date | read_only | BR-14-20 |
+| `writeoff_date` | Date | allow_on_submit; bắt buộc vào Written Off | BR-14-34 |
+| `proceeds_amount`, `disposal_cost` | Currency | allow_on_submit | COO §5.3b |
+| `proceeds_handling` | Select `Nộp NSNN` / `Bổ sung quỹ phát triển hoạt động sự nghiệp` / `Khác theo quyết định` | allow_on_submit | BR-14-33 |
+| `buyer` | Data | allow_on_submit | COO §5.3b |
+| `contract_ref` | Dynamic Link (`contract_ref_doctype` ∈ `AC Purchase`, `IMM Procurement Decision`) | | BR-14-32 |
+| `handover_minutes` | Attach | allow_on_submit; bắt buộc vào Executed khi Bán / Điều chuyển / Chuyển giao | COO §5.3b |
+| `decontaminated` | Check | allow_on_submit | BR-14-25 |
+| `decontamination_note` | Small Text | allow_on_submit | BR-14-25 |
+| `patient_data_sanitized`, `sanitization_note` | (đã có) | thêm allow_on_submit | BR-14-24 |
+| `recovered_parts` | Table `IMM Disposal Recovered Part` | allow_on_submit | BR-14-16 |
+| `is_radiation_device` | Check | read_only, tính | BR-14-21 |
+| `radiation_license_no` | Data | read_only, fetch từ `Asset Commissioning` qua `AC Asset.commissioning_ref` | COO §5.3c |
+| `radiation_source_type` | Select `Thiết bị phát tia X` / `Nguồn phóng xạ kín` / `Nguồn phóng xạ hở` | `depends_on: is_radiation_device` | COO §5.3c |
+| `source_serial`, `source_activity` | Data | như trên | COO §5.3c |
+| `radiation_action` | Select `Trả nhà cung cấp` / `Chuyển giao cho tổ chức có giấy phép` / `Lưu giữ chờ xử lý` / `Tháo bỏ bộ phận phát tia` | như trên | BR-14-22/23 |
+| `receiving_org`, `receiving_org_license_no` | Data | như trên | BR-14-23 |
+| `regulator_notification_date`, `regulator_notification_file` | Date / Attach | allow_on_submit | BR-14-22/23 |
+| `license_amendment_file` | Attach | allow_on_submit | BR-14-23 |
+| `radiation_officer` | Link User | read_only, ghi khi chuyển | BR-14-23 |
+| `radiation_cleared_on` | Date | read_only, ghi khi chuyển | BR-14-23 |
+| `cancel_reason` | Small Text | allow_on_submit | BR-14-30 |
+| `revocation_file` | Attach | allow_on_submit | BR-14-30 |
+
+DocPerm (G-E4-08): `Disposal User` read/write/create (không submit); `Disposal Manager` read/write/create/submit/cancel; `Radiation Safety Officer` read/write (chỉ chuyển Radiation Clearance); `Asset Accountant` read/write (chỉ chuyển Executed → Written Off); `AssetCore Auditor` read; `AssetCore Super Admin` toàn quyền. Bỏ `Commissioning Manager/User`, `Compliance Manager`. Quyền theo khoa của `Disposal User` hồ sơ trưởng khoa: `permission_query_conditions` theo `AC Asset.department` của người dùng (cùng cơ chế E3/E8).
+
+**b) Bảng con mới `IMM Disposal Authority Rule`** (`istable = 1`, cha `IMM Hospital Profile.disposal_authority_rules`)
+
+| Fieldname | Kiểu | Ghi chú |
+|---|---|---|
+| `disposal_type` | Select (như `Asset Decommission.disposal_type`) | reqd |
+| `min_original_cost`, `max_original_cost` | Currency | trống = không giới hạn |
+| `min_revalued`, `max_revalued` | Currency | trống = không giới hạn |
+| `authority_level` | Select (3 cấp) | reqd |
+| `legal_reference` | Data | reqd, ví dụ số quyết định phân cấp |
+| `effective_from`, `effective_to` | Date | `effective_from` reqd |
+| `decision_file` | Attach | quyết định phân cấp |
+
+Khoảng là nửa mở `[min, max)`. Validate trên hồ sơ bệnh viện: hai dòng cùng `disposal_type` có khoảng và hiệu lực chồng nhau → cảnh báo (BR-14-17 lấy cấp cao nhất).
+
+**c) Bảng con mới `IMM Disposal Recovered Part`** (`istable = 1`): `spare_part` (Link `AC Spare Part`), `part_description` (Data, khi chưa có mã), `qty` (Float, reqd), `condition` (Select `Dùng được` / `Cần sửa` / `Chỉ bán phế liệu`), `estimated_value` (Currency), `handling` (Select `Nhập kho dùng tiếp` / `Bán theo Đ13`), `sale_method` (read_only), `stock_entry_ref` (Data, read_only).
+
+**d) `IMM Hospital Profile`** thêm `governing_level` (Select), `autonomy_level` (Select), `default_proceeds_handling` (Select), `disposal_authority_rules` (Table). Options nguyên văn COO §11.1. `_build()` trong `services/hospital_profile.py` trả thêm các khoá này; `is_complete` thêm điều kiện "có ít nhất 1 dòng phân cấp còn hiệu lực" khi `public_asset_rules_apply` (nếu OQ-E4-03 chốt "có").
+
+**e) Fixture `imm_legal_parameter.json`**: thêm 9 dòng `DISPOSAL_*` ở 02 §P1-E4.3e.
+
+### P1-E4.2 Workflow `IMM-14 Asset Decommission`
+
+Fixture mới trong `fixtures/workflow.json` (cùng cách các workflow P1 khác), `workflow_state_field = workflow_state`, `send_email_alert = 0`. Ký hiệu điều kiện: `PUB` = `doc.procedure_type == "Tài sản công (NĐ 186/2025)"`, `INT` = ngược lại, `RAD` = `doc.is_radiation_device`.
+
+| # | Từ | Action | Đến | Role | Điều kiện (`condition`) | Kiểm tra ở service (raise) |
+|---|---|---|---|---|---|---|
+| T01 | Draft | Gửi đánh giá kỹ thuật | Technical Assessment | Disposal User | — | BR-14-10 |
+| T02 | Draft | Rút đề nghị | Withdrawn | Disposal User | — | `cancel_reason` (BR-14-30a) |
+| T03 | Technical Assessment | Trình hội đồng | Committee Review | Disposal User | `PUB` | BR-14-11/12/13 |
+| T04 | Technical Assessment | Duyệt nội bộ | Approved | Disposal Manager | `INT` | BR-14-11/12/13/35; `decision_file`, `decision_date` |
+| T05 | Technical Assessment | Rút đề nghị | Withdrawn | Disposal Manager | — | BR-14-30a |
+| T06 | Committee Review | Trả lại đánh giá | Technical Assessment | Disposal Manager | — | — |
+| T07 | Committee Review | Không đề xuất xử lý | Rejected | Disposal Manager | — | `committee_minutes_file` |
+| T08 | Committee Review | Gửi hồ sơ đề nghị | Proposal Submitted | Disposal Manager | `PUB` | BR-14-15/17; `committee_minutes_file`, `proposal_file`, `dossier_complete_date` → tính `decision_due_date` |
+| T09 | Proposal Submitted | Ghi quyết định | Decided | Disposal Manager | `doc.authority_level == "Thủ trưởng đơn vị"` | BR-14-19 |
+| T10 | Proposal Submitted | Chuyển cấp trên quyết định | Awaiting Superior Decision | Disposal Manager | `doc.authority_level != "Thủ trưởng đơn vị"` | — |
+| T11 | Awaiting Superior Decision | Ghi quyết định cấp trên | Decided | Disposal Manager | — | BR-14-18/19 |
+| T12 | Proposal Submitted / Awaiting Superior Decision | Rút hồ sơ | Withdrawn | Disposal Manager | — | BR-14-30a |
+| T13 | Decided | Kết thúc — không chấp thuận | Rejected | Disposal Manager | `doc.decision_outcome == "Không chấp thuận"` | — |
+| T14 | Decided | Bắt đầu thực hiện | Executing | Disposal Manager | `doc.decision_outcome == "Chấp thuận"` | tính `execution_due_date` |
+| T15 | Executing / Approved | Chờ xác nhận bức xạ | Radiation Clearance | Disposal Manager, Disposal User | `RAD` | BR-14-22/24/25 |
+| T16 | Executing / Approved | Xác nhận đã thực hiện | Executed | Disposal Manager, Disposal User | `not RAD` | BR-14-24/25/40; `execution_done_date` → tính `writeoff_due_date`; `handover_minutes` khi cần |
+| T17 | Radiation Clearance | Xác nhận an toàn bức xạ | Executed | Radiation Safety Officer | `RAD` | BR-14-23; ghi `radiation_officer`, `radiation_cleared_on`; `execution_done_date` → tính `writeoff_due_date` |
+| T18 | Executed | Ghi giảm tài sản | Written Off | Asset Accountant | — | BR-14-33/34; `writeoff_date` |
+| T19 | Written Off | Hoàn tất hồ sơ | Completed | Disposal Manager | — | BR-14-27 |
+
+Docstatus theo trạng thái ở 02 §P1-E4.5. Cancel (docstatus 2) không là transition workflow; đi qua API `cancel_decommission` (BR-14-30b) để bắt buộc lý do và gỡ khoá. Admin override: giữ quy ước `test_workflow_admin_override` (Super Admin có mặt ở mọi transition).
+
+### P1-E4.3 Service `assetcore/services/imm14.py` (mở rộng, không tách file mới trừ khi > 800 dòng)
+
+| Hàm | Gọi từ | Việc |
+|---|---|---|
+| `before_insert_decommission(doc)` (sửa) | hook | Thêm: `require_complete_profile()`; chụp `procedure_type`; chụp giá trị (BR-14-14); tính `is_radiation_device`, fetch `radiation_license_no` |
+| `validate_decommission(doc)` (mới, thay `validate_before_approve`) | hook `validate` | Chạy theo trạng thái đích (`doc.workflow_state` mới vs cũ): BR-14-10…25, 33, 35; tính `repair_cost_ratio`, `sale_method`, `authority_level`, các hạn |
+| `compute_repair_cost_ratio(original_cost, reference_new_price, estimated_repair_cost) -> float` | validate | Thuần, test được (BR-14-12) |
+| `resolve_sale_method(original_cost, revalued_amount, *, params) -> str` | validate | Thuần (BR-14-15); `params` đọc từ `IMM Legal Parameter` qua helper E5 |
+| `resolve_parts_sale_method(value, *, params) -> str` | validate | Thuần (BR-14-16) |
+| `resolve_authority(disposal_type, original_cost, revalued_amount, on_date, rules) -> dict` | validate | Thuần; trả `{authority_level, rule_name, legal_reference}` hoặc raise `IMM14_AUTHORITY_RULE_MISSING` (BR-14-17) |
+| `compute_deadlines(doc, holidays) -> dict` | validate | `add_working_days` cho 20 ngày làm việc; `add_days` cho 30 ngày (BR-14-20) |
+| `is_radiation_asset(asset) -> bool` | before_insert, validate | BR-14-21 |
+| `requires_patient_data_sanitization(doc) -> bool` | validate | BR-14-24 |
+| `on_workflow_transition(doc, from_state, to_state)` (mới) | hook `on_update` / `on_update_after_submit` khi `workflow_state` đổi | Side effect: `Decided`(Chấp thuận)/`Approved` → `place_hold` + event `Disposal Decided`; `Executed` → nhập kho phụ tùng (BR-14-16); `Written Off` → adapter kế toán (BR-14-34); `Completed` → `_complete_decommission` |
+| `_complete_decommission(doc)` | trên | `transition_asset_status(..., Decommissioned)`; huỷ lịch tương lai (BR-14-27); `decommissioned_on` |
+| `on_decommission_submit(doc)` (sửa) | hook | **Bỏ** việc đổi trạng thái tài sản (chuyển sang `Completed`) — chỉ kiểm tra BR-14-19 |
+| `cancel_decommission(name, reason, revocation_file=None)` (mới) | API | BR-14-30b/c; `doc.cancel()`; `release_holds(asset, "Asset Decommission", name)`; audit |
+| `on_decommission_cancel(doc)` (sửa) | hook | Gỡ khoá nếu còn (phòng cancel ngoài API), audit nêu trạng thái tài sản trước/sau |
+| `on_trash_decommission(doc)` (mới) | hook `on_trash` | BR-14-31 |
+| `assert_decommission_gate` / `_has_approved_decommission` (sửa) | `imm00.transition_asset_status` | BR-14-28: điều kiện `workflow_state = Completed`; giữ nhánh E6b |
+| `bulk_transition_decommissions(dossier_no, action, values)` (mới) | API | ADR-IMM14-E4-03; một transaction; dừng toàn bộ nếu một hồ sơ lỗi, trả danh sách lỗi |
+| `get_transition_actions(doc) -> list[dict]` (mới) | `get_decommission` | CTA server-driven: `frappe.model.workflow.get_transitions` lọc thêm điều kiện service; mỗi action kèm `blocked_reason` nếu thiếu dữ liệu |
+| `notify_disposal_deadlines()` (mới) | scheduler daily | BR-14-37 |
+| `suggest_disposal_candidates()` (mới) | scheduler monthly | BR-14-38 |
+
+Messages mới trong `utils/messages.py` (mỗi câu nêu văn bản, điều khoản — BR-14-39): `IMM14_REPAIR_RATIO_TOO_LOW`, `IMM14_USEFUL_LIFE_NOT_REACHED` (cảnh báo), `IMM14_AUTHORITY_RULE_MISSING`, `IMM14_DECISION_FIELDS_REQUIRED`, `IMM14_RADIATION_NOT_CLEARED`, `IMM14_RADIATION_OFFICER_ONLY`, `IMM14_PATIENT_DATA_REQUIRED` (sửa câu), `IMM14_DECONTAMINATION_REQUIRED`, `IMM14_CANCEL_NOT_ALLOWED_AFTER_EXECUTION`, `IMM14_REVOCATION_REQUIRED`, `IMM14_DELETE_DECIDED`, `IMM14_OPEN_RECALL_ACTION`, `IMM14_TRANSFER_REF_INVALID`, `IMM14_PROFILE_INCOMPLETE` (dùng lại `IMM00_HOSPITAL_PROFILE_INCOMPLETE`).
+
+### P1-E4.4 Hooks, scheduler, patch
+
+- `hooks.py doc_events["Asset Decommission"]`: `before_insert`, `validate`, `on_submit`, `on_update`, `on_update_after_submit`, `on_cancel`, `on_trash`.
+- `scheduler_events`: `daily` → `imm14.notify_disposal_deadlines`; `monthly` → `imm14.suggest_disposal_candidates`.
+- `asset_hold.SOURCE_LABELS["Asset Decommission"] = "Chờ xử lý tài sản (IMM-14)"`. Nguồn này là nguồn **quản trị** (không thêm vào `_OPERATIONAL_SOURCE_OPEN`, giống kiểm định E2).
+- Patch `patches/v0_3/e4_decommission_workflow.py` (tên chốt theo `assetcore-structure`): (1) ánh xạ `disposal_method → disposal_type` (ADR-IMM14-E4-04); (2) hồ sơ docstatus 1 → `workflow_state = Completed`, `procedure_type` theo hồ sơ bệnh viện hiện tại; docstatus 0 → `Draft`; docstatus 2 → `Cancelled`; (3) ghi `IMM Audit Trail` "chuyển dữ liệu E4" cho mỗi hồ sơ đổi.
+
+### P1-E4.5 Audit trail và sự kiện vòng đời
+
+| Khi | `IMM Audit Trail` | `Asset Lifecycle Event` |
+|---|---|---|
+| Mọi transition | `State Change`, `change_summary` = "từ → đến, action, người, các trường quyết định" | — |
+| Decided (Chấp thuận) / Approved | như trên | `Disposal Decided` (from = trạng thái tài sản hiện tại, to = Out of Service) |
+| Đặt / gỡ khoá | do `asset_hold` ghi | — |
+| Completed | do `transition_asset_status` ghi | `decommissioned` |
+| Cancel / Withdrawn | `State Change` + lý do + trạng thái tài sản trước/sau | — |
+| Sửa trường allow_on_submit (tiền thu, file) | `Field Change` (track_changes) | — |

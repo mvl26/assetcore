@@ -668,3 +668,78 @@ Màn danh sách của module này áp **khuôn dùng chung** `frontend/src/compo
 - **Ràng buộc riêng phải giữ:** xem cột «Bẫy riêng theo màn» ở [`§14.4`](../ui-ux/02_LIST_PAGE_SHELL.md) —
   lỗi **lượt nạp danh sách** là nguồn DUY NHẤT của `:error-message`; lỗi biểu mẫu / cảnh báo bộ lọc /
   hành động ghi **không** được lật trạng thái danh sách (`ADR-UX-24`).
+
+
+---
+
+## P1-E7 — Frontend tiếp nhận tài trợ (G2-09, G2-10) · bổ sung 15/12/2026
+
+> BR ở [`02_Analysis_Design.md` §P1-E7](./02_Analysis_Design.md). Hiện **không có** màn SPA nào cho tài trợ (G-E7-07). Trạng thái: **thiết kế, chưa code**. Tên file, thư mục `views/` và route chốt theo skill `assetcore-structure`; dùng `ListPageShell` / `DetailPageShell`.
+
+### P1-E7.1 Sitemap
+
+| Route đề xuất | View đề xuất | Ai dùng |
+|---|---|---|
+| `/donations` | `views/commissioning/DonationOfferListView.vue` | Donation Manager/User, Asset Accountant, Commissioning, Auditor |
+| `/donations/new` | `views/commissioning/DonationOfferFormView.vue` | Donation User/Manager |
+| `/donations/:id` | `views/commissioning/DonationOfferDetailView.vue` | như danh sách |
+| `/donations/templates` | `views/commissioning/DonationTemplateView.vue` | Donation Manager |
+| `/donations/report` | `views/commissioning/DonationAnnualReportView.vue` | Donation Manager, Auditor |
+
+Đặt trong `views/commissioning/` vì đầu ra là phiếu nghiệm thu IMM-04 (để `assetcore-structure` quyết định nếu tách `views/donation/`). Sidebar nhóm "Tiếp nhận thiết bị": thêm "Tài trợ, viện trợ" ngay dưới "Nghiệm thu lắp đặt". `IMM Needs Request` chi tiết: nút "Tạo đề nghị tài trợ" khi `funding_source = Tài trợ` và đã duyệt.
+
+### P1-E7.2 Chi tiết offer (mockup chữ)
+
+```
+┌ DON-2027-0003 · Viện trợ không hoàn lại · Hội đồng xem xét ─────────────┐
+│ Bên tặng: Tổ chức X (Tổ chức nước ngoài, Nhật Bản) · Khoa nhận: Hồi sức  │
+│ Thẩm quyền: Thủ trưởng đơn vị (QĐ phân cấp 12/QĐ-SYT)                     │
+├─ Thiết bị ───────────────────────────────────────────────────────────────┤
+│ Model             SL  Tình trạng      Số lưu hành   Kê khai   Định mức   │
+│ Monitor ABC-100    2  Mới             2300xxx/BYT   65 tr/c   Trong ĐM   │
+│ Máy thở V-20       1  Đã qua sử dụng  —             200 tr    ⚠ Vượt ĐM  │
+├─ Đánh giá: 82% · ❌ 2 tiêu chí bắt buộc không đạt ────────────────────────┤
+│ [Pháp lý lưu hành] Có số lưu hành hoặc GPNK tại VN ......... Không đạt ★ │
+│ [Chất lượng]       Đã qua sử dụng: có văn bản cho phép ..... Không đạt ★ │
+│ …                                                       [Xem đủ 8 nhóm] │
+├─ Phiếu nghiệm thu (sau khi chấp nhận) ───────────────────────────────────┤
+│ (chưa có)                                                                │
+└──────────── [Trả lại đánh giá] [Từ chối] [Trình quyết định — xám ⓘ] ─────┘
+```
+
+- Nút theo `allowed_actions` server trả; nút có `blocked_reason` hiện xám kèm tooltip (ví dụ "Có tiêu chí bắt buộc không đạt — chỉ được Từ chối hoặc Chấp nhận có điều kiện").
+- Chọn kết luận `Chấp nhận` bị vô hiệu khi `critical_fail`; chọn `Chấp nhận có điều kiện` mở ô "Biện pháp khắc phục" bắt buộc (BR-04-32).
+- Hộp thoại "Quyết định tiếp nhận": số, ngày, tệp quyết định, cách xác định giá trị, giá trị ghi sổ, tệp thẩm định; bảng phân bổ giá trị từng chiếc xem trước (`allocation_preview`); bảo vệ nhập sai tổng (BR-04-39).
+- Tab "Phiếu nghiệm thu": danh sách phiếu sinh ra, trạng thái, tài sản đã mint, liên kết sang `CommissioningDetailView`; thanh tiến độ `commissioning_closed_count / commissioning_count`.
+- Nút in: "Phiếu đánh giá" (mọi trạng thái sau Technical Assessment), "Thư từ chối" (Declined).
+
+### P1-E7.3 Form và chấm tiêu chí
+
+- Form tạo: bên tặng, hình thức, khoa nhận, liên kết nhu cầu (tuỳ chọn), bảng thiết bị. Chọn `Đã qua sử dụng` → cảnh báo vàng "Thiết bị đã qua sử dụng chỉ được chấp nhận khi có văn bản cho phép của cơ quan có thẩm quyền" (Q10).
+- Màn chấm: 8 nhóm dạng accordion; câu bắt buộc có dấu ★; mỗi câu chọn Đạt / Không đạt / Không áp dụng (câu ★ không có lựa chọn Không áp dụng); Không đạt bắt buộc ghi chú; đính kèm bằng chứng. Điểm và cờ bắt buộc cập nhật ngay (`answer_donation_criteria`).
+- Câu "số lưu hành / GPNK" tự hiện Không đạt và khoá khi một dòng thiết bị thiếu cả hai số (BR-04-34).
+
+### P1-E7.4 Màn khác chạm tới
+
+| Màn hình | Thay đổi | BR |
+|---|---|---|
+| `views/commissioning/CommissioningListView.vue` | Cột/bộ lọc "Nguồn" (Mua sắm / Tài trợ); `po_reference` rỗng hiện "—" | ADR-IMM04-E7-02 |
+| `views/commissioning/CommissioningDetailView.vue` | Thẻ "Nguồn: Tài trợ — DON-…" liên kết offer; ẩn trường đơn mua; banner "Chờ bàn giao từ bên tặng" khi offer chưa Received in Hospital | BR-04-46 |
+| `views/commissioning/CommissioningCreateView.vue` | Không cho chọn nguồn tài trợ khi tạo tay | BR-04-40 |
+| `views/asset/AssetDetailView.vue` | Hiện "Nguồn hình thành: Tài trợ, viện trợ, tặng cho" + liên kết offer | BR-04-41 |
+| Màn thiết lập hồ sơ bệnh viện | Tab "Thẩm quyền tiếp nhận tài trợ" (`donation_authority_rules`) | BR-04-37 |
+
+### P1-E7.5 Nhãn (SSoT `constants/labels.ts`)
+
+| `workflow_state` | Nhãn |
+|---|---|
+| `Received` | Đã ghi nhận |
+| `Technical Assessment` | Đánh giá kỹ thuật |
+| `Committee Review` | Hội đồng xem xét |
+| `Pending Decision` | Chờ quyết định tiếp nhận |
+| `Accepted` | Đã chấp nhận |
+| `Received in Hospital` | Đã bàn giao |
+| `Closed` | Hoàn tất |
+| `Declined` | Từ chối |
+| `Withdrawn` | Bên tặng rút |
+| `Cancelled` | Đã huỷ |

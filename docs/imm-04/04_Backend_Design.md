@@ -1484,3 +1484,126 @@ assetcore.patches.v2.001_imm04_initial_setup
 - [x] Integration nội bộ + ngoại bộ
 - [x] Migration steps
 - [x] Non-functional: concurrency, caching, logging, idempotency
+
+
+---
+
+## P1-E7 — Backend: tiếp nhận tài trợ, viện trợ, tặng cho (G2-09, G2-10) · bổ sung 15/12/2026
+
+> Nghiệp vụ, BR-04-30…53, ADR-IMM04-E7-01…03, gap và điểm mở: [`02_Analysis_Design.md` §P1-E7](./02_Analysis_Design.md). Trạng thái: **thiết kế đã chốt 15/12/2026, chưa code**. Đường dẫn file mới chốt theo skill `assetcore-structure`.
+
+### P1-E7.1 DocType
+
+**a) `IMM Donation Offer`** — mới, `is_submittable = 1`, `track_changes = 1`, `naming_series: DON-.YYYY.-.####`, module `AssetCore`
+
+| Fieldname | Kiểu | Thuộc tính | BR |
+|---|---|---|---|
+| `workflow_state` | Link `Workflow State` | read_only, in_list_view | §P1-E7.5 |
+| `donor_name` | Data | reqd | COO §8.3a |
+| `donor_type` | Select (5 giá trị COO) | reqd | COO §8.3a |
+| `donor_country` | Data | `depends_on: donor_type=='Tổ chức nước ngoài'` | thiết kế |
+| `donor_contact` | Small Text | permlevel 1 (chỉ Donation, Auditor) | BR-04-50 |
+| `contract_ref` | Link `AC Purchase` | `mandatory_depends_on: donor_type=='Nhà thầu (tặng kèm hợp đồng)'` | BR-04-51 |
+| `donation_form` | Select (3 giá trị COO) | reqd | COO §8.3a |
+| `program_name` | Data | `depends_on: donation_form=='Tài trợ theo chương trình, dự án'` | thiết kế |
+| `linked_needs_request` | Link `IMM Needs Request` | | COO §8.3a |
+| `receiving_department` | Link `AC Department` | reqd | BR-04-40 |
+| `conditions_attached` | Small Text | | COO §8.3a |
+| `items` | Table `IMM Donation Item` | reqd | COO §8.3a |
+| `has_used_equipment` | Check | read_only, tính | BR-04-31/35 |
+| `checklist_template` | Link `IMM Donation Checklist Template` | read_only, set lúc tạo | BR-04-31 |
+| `assessment` | Table `IMM Donation Criterion` | | COO §8.3b |
+| `assessment_score` | Float | read_only | BR-04-33 |
+| `critical_fail` | Check | read_only | BR-04-32 |
+| `used_equipment_permit_file` | Attach | | BR-04-35 |
+| `norm_exceed_reason` | Small Text | | BR-04-36 |
+| `committee_conclusion` | Select `Chấp nhận` / `Chấp nhận có điều kiện` / `Từ chối` | | BR-04-32 |
+| `remediation_plan` | Small Text | `mandatory_depends_on: committee_conclusion=='Chấp nhận có điều kiện'` | BR-04-32 |
+| `committee_minutes_file` | Attach | bắt buộc rời Committee Review | §P1-E7.2 |
+| `authority_level` | Select (3 cấp như E4) | read_only, tính | BR-04-37 |
+| `authority_rule_ref` | Data | read_only | BR-04-37 |
+| `decision_no`, `decision_date`, `decision_file` | Data / Date / Attach | bắt buộc vào Accepted | BR-04-38 |
+| `valuation_method` | Select (4 giá trị COO) | | BR-04-38 |
+| `recognized_value` | Currency | | BR-04-38/39 |
+| `valuation_file` | Attach | | BR-04-38 |
+| `hospital_costs` | Table `IMM Donation Cost` (`cost_type` Select `Vận chuyển` / `Lắp đặt` / `Đào tạo` / `Khác`, `amount`, `note`) | allow_on_submit | BR-04-44 |
+| `received_date` | Date | allow_on_submit | BR-04-46 |
+| `handover_minutes` | Attach | allow_on_submit | BR-04-46 |
+| `commissioning_count`, `commissioning_closed_count` | Int | read_only, tổng hợp | BR-04-47 |
+| `decline_reason` | Small Text | | BR-04-48 |
+| `cancel_reason` | Small Text | allow_on_submit | BR-04-49 |
+| `amended_from` | Link | chuẩn Frappe | — |
+
+DocPerm: `Donation User` read/write/create; `Donation Manager` read/write/create/submit/cancel; `Asset Accountant` read (+ write `recognized_value`, `valuation_*` trước submit); `Commissioning Manager/User` read; `AssetCore Auditor` read; `AssetCore Super Admin` toàn quyền. permlevel 1 (`donor_contact`): Donation Manager/User, Auditor.
+
+**b) Bảng con `IMM Donation Item`** (`istable`): `device_model` (Link `IMM Device Model`), `model_description` (Data), `qty` (Int, reqd, ≥ 1), `condition` (Select `Mới` / `Đã qua sử dụng`, reqd), `manufacture_year` (Int), `serial_nos` (Small Text), `registration_no` (Data), `import_permit_no` (Data), `declared_unit_value` (Currency), `recognized_unit_value` (Currency, allow_on_submit read_only sau submit), `condition_report_file` (Attach), `decontamination_confirmed` (Check), `remaining_life_years` (Int), `norm_status` (Data, read_only).
+
+**c) Bảng con `IMM Donation Criterion`** (`istable`): `criterion_group` (Select 8 nhóm), `question` (Data, read_only), `is_critical` (Check, read_only), `answer` (Select `Đạt` / `Không đạt` / `Không áp dụng`), `evidence` (Attach), `note` (Small Text), `template_item` (Data, read_only).
+
+**d) `IMM Donation Checklist Template`** (thường, không submittable): `template_name` (unique), `is_default` (Check), `legal_reference` (Data, reqd), `effective_from` (Date, reqd), `effective_to` (Date), `items` (Table `IMM Donation Checklist Item`: `criterion_group`, `question`, `is_critical`, `applies_to` Select `Mọi thiết bị` / `Thiết bị đã qua sử dụng`, `sort_order`). Validate: tối đa một template `is_default` hiệu lực cùng lúc; mỗi nhóm trong 8 nhóm có ít nhất một câu. DocPerm: `Donation Manager` read/write/create; `Donation User`, Auditor read. Fixture `fixtures/imm_donation_checklist_template.json` (template mặc định, 7 câu bắt buộc COO §8.3b + câu bổ sung theo W-Donations PL1).
+
+**e) Bảng con `IMM Donation Authority Rule`** trên `IMM Hospital Profile.donation_authority_rules`: `donation_form`, `min_value`, `max_value`, `authority_level`, `legal_reference`, `effective_from`, `effective_to`, `decision_file`. Khoảng `[min, max)`.
+
+**f) `Asset Commissioning`** (sửa): thêm `source_type` (Select `Mua sắm` / `Tài trợ, viện trợ, tặng cho`, default `Mua sắm`, read_only khi sinh từ offer), `donation_offer` (Link `IMM Donation Offer`, read_only), `donation_item_row` (Data, read_only), `donation_unit_index` (Int, read_only). `po_reference`, `vendor`: bỏ `reqd`, thêm `mandatory_depends_on: eval:doc.source_type=='Mua sắm'`. `services/imm04.py` `_REQUIRED_FIELDS` (:110) đổi thành hàm `required_fields(doc)` theo `source_type`.
+
+**g) `AC Asset`** (sửa, sau E5): thêm `donation_offer` (Link, read_only). Validate BR-04-42 trong controller hook `validate` (gọi service).
+
+### P1-E7.2 Workflow `IMM-04 Donation Offer`
+
+Fixture trong `fixtures/workflow.json`.
+
+| # | Từ | Action | Đến | Role | Kiểm tra ở service |
+|---|---|---|---|---|---|
+| D01 | Received | Giao đánh giá kỹ thuật | Technical Assessment | Donation User, Donation Manager | `items` không rỗng |
+| D02 | Received / Technical Assessment | Bên tặng rút | Withdrawn | Donation Manager | `cancel_reason` |
+| D03 | Technical Assessment | Trình hội đồng | Committee Review | Donation User | BR-04-33/34/35/36 |
+| D04 | Committee Review | Trả lại đánh giá | Technical Assessment | Donation Manager | — |
+| D05 | Committee Review | Từ chối | Declined | Donation Manager | BR-04-48; `committee_minutes_file` |
+| D06 | Committee Review | Trình quyết định | Pending Decision | Donation Manager | BR-04-32/37; `committee_minutes_file` |
+| D07 | Pending Decision | Không đồng ý tiếp nhận | Declined | Donation Manager | BR-04-48; `decision_file` (văn bản không đồng ý) |
+| D08 | Pending Decision | Quyết định tiếp nhận | Accepted (submit) | Donation Manager | BR-04-35/38/39 → `on_submit` sinh phiếu (BR-04-40) |
+| D09 | Accepted | Xác nhận đã bàn giao | Received in Hospital | Donation User, Donation Manager | BR-04-46 |
+| D10 | Received in Hospital | (hệ thống) | Closed | — (gọi từ service, không phải nút) | BR-04-47 |
+
+Huỷ sau Accepted (docstatus 2) qua API `cancel_donation_offer` (BR-04-49), không là transition. Super Admin có mặt ở mọi transition (guard admin override).
+
+### P1-E7.3 Service `assetcore/services/donation.py` (mới)
+
+| Hàm | Gọi từ | Việc |
+|---|---|---|
+| `before_insert_offer(doc)` | hook | `require_complete_profile()`; chọn template mặc định; `snapshot_checklist(doc)` |
+| `snapshot_checklist(doc, template=None)` | before_insert, validate | BR-04-31; thêm câu "thiết bị đã qua sử dụng" khi `has_used_equipment` bật, không xoá câu đã trả lời |
+| `validate_offer(doc)` | hook `validate` | Tính `has_used_equipment`, `assessment_score`, `critical_fail`, `norm_status`; chạy BR theo trạng thái đích |
+| `compute_assessment(rows) -> dict` | validate | Thuần: `{score, critical_fail, unanswered, failed}` (BR-04-32/33) |
+| `enforce_registration_criterion(doc)` | validate (rời Technical Assessment) | BR-04-34 |
+| `evaluate_item_norms(doc) -> list[dict]` | validate | Gọi `imm01_norm.evaluate_norm` cho từng dòng (BR-04-36) |
+| `resolve_donation_authority(form, value, on_date, rules, *, public) -> dict` | validate | Thuần (BR-04-37) |
+| `allocate_recognized_value(items, total) -> list[float]` | before_submit | Thuần (BR-04-39); trả giá trị từng chiếc |
+| `on_offer_submit(doc)` | hook `on_submit` | `create_commissionings(doc)`; audit |
+| `create_commissionings(doc) -> list[str]` | on_submit | BR-04-40; idempotent; `ignore_permissions` có kiểm soát (người submit đã qua DocPerm offer) |
+| `on_commissioning_finished(commissioning)` | hook IMM-04 khi phiếu tới `Clinical Release` hoặc `Return To Vendor` | Cập nhật `commissioning_closed_count`; đủ → chuyển offer `Closed` (BR-04-47) |
+| `cancel_donation_offer(name, reason)` | API | BR-04-49 |
+| `assert_donation_origin(asset_doc)` | hook `validate` của `AC Asset` | BR-04-42 |
+| `apply_donation_on_mint(asset, commissioning)` | `services/imm04.create_ac_asset` | BR-04-41, BR-04-44 (cost ledger E5), BR-04-52 (event `Donation Received`) |
+| `remind_stale_offers()` | scheduler daily | BR-04-53 |
+| `render_decline_letter(name)` / `render_assessment_sheet(name)` | API in | PF-E7-01/02 |
+
+`services/imm04.py` sửa: `required_fields(doc)` theo `source_type`; `create_ac_asset` gọi `donation.apply_donation_on_mint` khi `source_type` là tài trợ; hook chuyển trạng thái gọi `donation.on_commissioning_finished`; phiếu nguồn tài trợ không rời `Draft` khi offer chưa `Received in Hospital` (BR-04-46).
+
+Messages mới (`utils/messages.py`, nêu văn bản/điều khoản): `DON_PROFILE_INCOMPLETE` (dùng lại IMM00), `DON_CRITICAL_FAIL_ACCEPT`, `DON_REMEDIATION_REQUIRED`, `DON_UNANSWERED_CRITERIA`, `DON_REGISTRATION_MISSING`, `DON_USED_EQUIPMENT_PERMIT_REQUIRED`, `DON_USED_EQUIPMENT_REPORT_REQUIRED`, `DON_NORM_REASON_REQUIRED`, `DON_AUTHORITY_RULE_MISSING`, `DON_DECISION_FIELDS_REQUIRED`, `DON_ALLOCATION_MISMATCH`, `DON_SERIAL_COUNT_MISMATCH`, `DON_CANCEL_COMMISSIONING_STARTED`, `DON_ASSET_ORIGIN_REQUIRES_OFFER`, `DON_NOT_RECEIVED_YET`.
+
+### P1-E7.4 Hooks, scheduler, patch, fixture
+
+- `hooks.py doc_events`: `IMM Donation Offer` (`before_insert`, `validate`, `before_submit`, `on_submit`, `on_cancel`); `AC Asset.validate` thêm `donation.assert_donation_origin`; `Asset Commissioning` thêm kiểm tra `source_type`.
+- `scheduler_events.daily`: `donation.remind_stale_offers`.
+- Fixture: template bộ tiêu chí mặc định; 2 dòng `IMM Legal Parameter` (`DONATION_STEP_REMINDER_DAYS`, `DONATION_MIN_REMAINING_LIFE_YEARS`).
+- Patch: đặt `source_type = Mua sắm` cho mọi `Asset Commissioning` hiện có.
+
+### P1-E7.5 Audit trail và sự kiện vòng đời
+
+| Khi | `IMM Audit Trail` | `Asset Lifecycle Event` |
+|---|---|---|
+| Mọi transition offer | `State Change` (offer không gắn một tài sản: `asset` trống, `ref_doctype = IMM Donation Offer`) | — |
+| Accepted — sinh phiếu | `Create` cho từng phiếu nghiệm thu, `change_summary` nêu offer, dòng, chiếc | — |
+| Mint tài sản tài trợ | do IMM-04 ghi | `commissioned` + `Donation Received` |
+| Huỷ offer + phiếu Draft | `Cancel` cho offer và từng phiếu | — |

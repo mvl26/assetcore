@@ -711,3 +711,239 @@ stateDiagram-v2
 - [x] 7 nhóm NFR đủ
 - [x] Mỗi NFR có target đo được
 - [x] Compliance section đối chiếu NĐ98 + WHO HTM
+
+
+---
+
+# Phần P1-E7 — Tiếp nhận tài trợ, viện trợ, tặng cho (G2-09, G2-10) · bổ sung 15/12/2026
+
+| Mục | Giá trị |
+|---|---|
+| Epic | **E7** — Tiếp nhận tài trợ, viện trợ, tặng cho (tài liệu COO 14/12/2026 §8, §10.3 Q2/Q5/Q10, §11.1, §11.5) |
+| Mã yêu cầu | **G2-09** (đánh giá theo bộ tiêu chí trước khi nhận), **G2-10** (ghi nhận đúng pháp lý tài sản công sau khi nhận) |
+| Đợt | **Đợt 4**, 04–06/2027, song song Đợt 3 (PLAN §3). Dời được nếu thiếu người (PLAN đường găng) |
+| Vì sao ở IMM-04 | PLAN §4 gán E7 → IMM-01/04. Đầu ra của E7 là `Asset Commissioning` (IMM-04); phần IMM-01 chỉ là liên kết `linked_needs_request` và đối chiếu định mức E5 (dùng lại `services/imm01_norm.py`). Spec E5 đang sửa `docs/imm-01` (chưa commit) nên E7 viết trọn ở đây để tránh xung đột; spec IMM-01 cần một dòng dẫn chiếu sau khi gộp |
+| Nguồn | WHO *Medical device donations* (2011) Phụ lục 1 (8 nhóm tiêu chí); NĐ 98/2021 (điều kiện lưu hành), Đ63; TT 05/2022 Đ6 (giấy phép nhập khẩu); Luật Quản lý, sử dụng tài sản công + NĐ 186/2025 (tiếp nhận tài sản tặng cho; Đ104 công khai); TT 141/2025 (hao mòn); TT 10/2026 (định mức, qua E5); Luật BVDLCN 91/2025 |
+| Trạng thái | **Spec đã chốt nghiệp vụ, chưa code.** Điểm mở ở §P1-E7.12 đã chốt 15/12/2026 theo đề xuất BA (user duyệt); OQ-E7-01 chờ pháp chế xác nhận |
+
+## P1-E7.1 Mục tiêu
+
+- **G2-09.** Mọi đề nghị tài trợ thiết bị phải được chấm theo bộ tiêu chí WHO (8 nhóm) trước khi nhận; một tiêu chí bắt buộc không đạt thì không được "Chấp nhận". Thiết bị phải có số lưu hành hoặc giấy phép nhập khẩu hợp lệ tại Việt Nam. Thiết bị đã qua sử dụng mặc định bị chặn trừ khi có văn bản cho phép của cơ quan có thẩm quyền (Q10).
+- **G2-10.** Sau khi chấp nhận: có quyết định tiếp nhận của cấp có thẩm quyền (theo hồ sơ bệnh viện), xác định giá trị ghi sổ, sinh `Asset Commissioning` cho từng thiết bị để đi đúng quy trình nghiệm thu sẵn có; tài sản tạo ra có `asset_origin = Tài trợ, viện trợ, tặng cho`, nguồn vốn tài trợ, nguyên giá theo giá trị ghi sổ phân bổ.
+- Hiện AssetCore: `IMM Needs Request.funding_source` có giá trị `Tài trợ` nhưng không có bước đánh giá hay quyết định tiếp nhận; `Asset Commissioning` bắt buộc `po_reference` và `vendor` nên **không** nghiệm thu được thiết bị không qua mua sắm.
+
+## P1-E7.2 Tác nhân
+
+Theo D3. Role `Donation Manager` / `Donation User` đã có (`fixtures/role.json`, `role_profile_catalog.py`).
+
+| Persona (COO §8.2) | Thực thi | Việc làm |
+|---|---|---|
+| Khoa đề xuất hoặc Phòng Vật tư | "Trưởng phòng VT-TTBYT" (`Donation Manager`) hoặc "Kỹ thuật viên" (`Donation User`). Trưởng khoa chưa có role Donation (OQ-E7-07) | Ghi nhận đề nghị tài trợ |
+| Biomed Engineer | "Kỹ thuật viên" / "Trưởng xưởng kỹ thuật" → `Donation User` | Chấm tiêu chí kỹ thuật, kiểm tra tình trạng thực tế, biên bản kiểm tra thiết bị đã qua sử dụng |
+| Hội đồng thiết bị (Hội đồng KH-KT) | Thư ký = `Donation Manager`, ghi kết luận + đính kèm biên bản họp (giống E4, OQ-E4-06) | Kết luận chấp nhận / có điều kiện / từ chối |
+| Giám đốc / cấp có thẩm quyền | Quyết định ký ngoài hệ thống; `Donation Manager` nhập số, ngày, file | Quyết định tiếp nhận |
+| Kế toán tài sản | `Asset Accountant` | Xác định giá trị, ghi tăng (qua nghiệm thu + adapter E5) |
+| Hệ thống | scheduler | Nhắc đứng quá 15 ngày ở một bước |
+
+## P1-E7.3 Dữ liệu (đặc tả nghiệp vụ; schema kỹ thuật ở 04 §P1-E7.1)
+
+**a) `IMM Donation Offer`** (submittable) — giữ nguyên văn danh sách trường COO §8.3a, cộng trường thiết kế:
+
+| Nhóm | Trường | Nguồn |
+|---|---|---|
+| Bên tặng | `donor_name`, `donor_type` (`Tổ chức trong nước` / `Tổ chức nước ngoài` / `Cá nhân` / `Doanh nghiệp` / `Nhà thầu (tặng kèm hợp đồng)`), `donor_country`, `donor_contact`, `contract_ref` (khi nhà thầu tặng kèm) | COO §8.3a; thiết kế |
+| Hình thức | `donation_form` (`Tặng cho` / `Viện trợ không hoàn lại` / `Tài trợ theo chương trình, dự án`), `program_name`, `linked_needs_request`, `receiving_department`, `conditions_attached` | COO §8.3a |
+| Thiết bị | `items` (bảng `IMM Donation Item`), `has_used_equipment` (Read Only) | COO §8.3a |
+| Đánh giá | `checklist_template`, `assessment` (bảng `IMM Donation Criterion`), `assessment_score`, `critical_fail`, `used_equipment_permit_file`, `norm_exceed_reason` | COO §8.3a–b, §8.4.2–3, Q10 |
+| Hội đồng | `committee_conclusion` (`Chấp nhận` / `Chấp nhận có điều kiện` / `Từ chối`), `remediation_plan`, `committee_minutes_file` | COO §8.3a, §8.4.1 |
+| Quyết định | `authority_level`, `authority_rule_ref`, `decision_no`, `decision_date`, `decision_file` | COO §8.3a, §11.5 |
+| Giá trị | `valuation_method` (`Giá trị ghi trên hồ sơ tặng` / `Giá thị trường tương đương` / `Thẩm định giá` / `Hội đồng đánh giá`), `recognized_value`, `valuation_file`, `hospital_costs` (bảng chi phí bệnh viện tự chi) | COO §8.3a, §8.4.7 |
+| Bàn giao | `received_date`, `handover_minutes` | COO §8.3a |
+| Kết thúc | `decline_reason`, `cancel_reason` | §8.5 |
+
+**b) Bảng con `IMM Donation Item`**: `device_model` (Link `IMM Device Model`), `model_description` (khi chưa có model trong danh mục), `qty`, `condition` (`Mới` / `Đã qua sử dụng`), `manufacture_year`, `serial_nos` (mỗi dòng một serial), `registration_no` (số lưu hành VN), `import_permit_no`, `declared_unit_value` (giá trị do bên tặng kê khai), `recognized_unit_value` (sau phân bổ), `condition_report_file` (biên bản kiểm tra của Biomed, thiết bị đã qua sử dụng), `decontamination_confirmed`, `remaining_life_years`, `norm_status` (Read Only: kết quả đối chiếu định mức E5).
+
+**c) Bảng con `IMM Donation Criterion`** (nguyên văn COO §8.3b): `criterion_group` (8 nhóm), `question`, `is_critical`, `answer` (`Đạt` / `Không đạt` / `Không áp dụng`), `evidence`, `note`; thêm `template_item` (Data, truy vết dòng mẫu).
+
+**d) DocType cấu hình `IMM Donation Checklist Template`** + bảng con `IMM Donation Checklist Item` (`criterion_group`, `question`, `is_critical`, `applies_to` (`Mọi thiết bị` / `Thiết bị đã qua sử dụng`), `sort_order`). Template có `template_name`, `is_default`, `legal_reference`, `effective_from`, `effective_to`. Fixture khởi tạo một template mặc định theo W-Donations Phụ lục 1 với 7 câu `is_critical` tối thiểu của COO §8.3b.
+
+8 nhóm (nguyên văn COO §8.1): nhu cầu và phù hợp với kế hoạch; chất lượng, an toàn và tình trạng thiết bị; pháp lý lưu hành; hạ tầng và điều kiện lắp đặt; vật tư tiêu hao và phụ tùng; tài liệu, đào tạo; bảo trì, hỗ trợ kỹ thuật; chi phí vận hành và xử lý cuối đời.
+
+**e) `IMM Hospital Profile`** thêm bảng `donation_authority_rules` (bảng con `IMM Donation Authority Rule`: `donation_form`, `min_value`, `max_value`, `authority_level`, `legal_reference`, `effective_from`, `effective_to`, `decision_file`) — COO §11.1.
+
+**f) `Asset Commissioning`** thêm `source_type` (`Mua sắm` / `Tài trợ, viện trợ, tặng cho`), `donation_offer` (Link), `donation_item_row` (Data), `donation_unit_index` (Int); `po_reference`, `vendor` thành bắt buộc **có điều kiện** (`source_type = Mua sắm`).
+
+**g) `AC Asset`**: dùng `asset_origin`, `is_public_asset`, `funding_source` do E5 thêm (spec IMM-00 §P1-E5.3c, BR-00-71); E7 thêm `donation_offer` (Link, Read Only).
+
+**h) `IMM Legal Parameter`** thêm: `DONATION_STEP_REMINDER_DAYS` = 15 (COO §8.6); `DONATION_MIN_REMAINING_LIFE_YEARS` = giá trị pháp chế/HTM cung cấp (COO §8.3b "số năm sử dụng tối thiểu (cấu hình)", OQ-E7-04).
+
+## P1-E7.4 Quy tắc nghiệp vụ
+
+Mã BR-04-30 trở đi (BR-04-26…29 để trống cho dòng dẫn chiếu E6b/E8 vào IMM-04).
+
+| Mã | Quy tắc | Nguồn |
+|---|---|---|
+| **BR-04-30** | Không tạo `IMM Donation Offer` khi hồ sơ bệnh viện chưa hoàn chỉnh (`require_complete_profile`). | COO §11.1 |
+| **BR-04-31** | Khi tạo, chép (snapshot) các câu hỏi từ template mặc định còn hiệu lực vào `assessment`; câu `applies_to = Thiết bị đã qua sử dụng` chỉ chép khi có dòng `condition = Đã qua sử dụng` (thêm dòng như vậy sau đó → bổ sung câu, không xoá câu đã trả lời). Sửa template không ảnh hưởng offer đã tạo. | COO §8.3b |
+| **BR-04-32** | Một câu `is_critical` có `answer = Không đạt` → `critical_fail = 1` → không được chọn `committee_conclusion = Chấp nhận`; chỉ `Từ chối` hoặc `Chấp nhận có điều kiện` kèm `remediation_plan` (bắt buộc). | COO §8.4.1 |
+| **BR-04-33** | Rời `Technical Assessment` khi mọi câu đã có `answer`; câu `Không đạt` bắt buộc `note`. `assessment_score` = số `Đạt` / (số `Đạt` + `Không đạt`) × 100 (bỏ `Không áp dụng`). Câu `is_critical` không được `Không áp dụng`. | COO §8.3a; thiết kế |
+| **BR-04-34** | Pháp lý lưu hành: dòng thiết bị thiếu cả `registration_no` và `import_permit_no` → câu "có số lưu hành hoặc giấy phép nhập khẩu tại VN" không được trả lời `Đạt` (hệ thống tự đặt `Không đạt` khi rời Technical Assessment). | COO §8.1 G2-09, §8.3b |
+| **BR-04-35** | Thiết bị đã qua sử dụng: dòng `condition = Đã qua sử dụng` bắt buộc `condition_report_file` + `decontamination_confirmed = 1` trước Committee Review; offer có dòng như vậy **không vào `Accepted`** khi thiếu `used_equipment_permit_file` (văn bản cho phép của cơ quan có thẩm quyền). Thông báo chặn nêu NĐ98 và Q10. | COO §8.4.2, Q10, §11.5 |
+| **BR-04-36** | Định mức: mỗi dòng có `device_model` → đối chiếu định mức như E5 (`imm01_norm.evaluate_norm`, BR-01-13…18); thiết bị tài trợ **tính** vào định mức (Q5). Vượt → **cảnh báo** (không chặn, kể cả khi `norm_check_enabled = 1`), bắt buộc `norm_exceed_reason` trước Committee Review; kết quả ghi `norm_status` từng dòng (OQ-E7-05). | COO §8.4.3, Q5 |
+| **BR-04-37** | `authority_level` lấy từ `donation_authority_rules` còn hiệu lực theo `donation_form` và `recognized_value`; nhiều dòng → cấp cao nhất; không dòng nào → chặn rời Committee Review. Bệnh viện `public_asset_rules_apply = 0`: không cần bảng, `authority_level = Thủ trưởng đơn vị`. | COO §11.5; cùng cách E4 BR-14-17 |
+| **BR-04-38** | Vào `Accepted` (submit) bắt buộc: `committee_conclusion` ≠ `Từ chối`; `decision_no`, `decision_date`, `decision_file`; `valuation_method`; `recognized_value > 0`; `valuation_file` khi `valuation_method` ∈ {`Thẩm định giá`, `Hội đồng đánh giá`}; mọi dòng có `device_model` (tạo model mới trước nếu cần); dòng có `serial_nos` thì số serial = `qty`. | COO §8.3a, §8.4.4 |
+| **BR-04-39** | Phân bổ `recognized_value` xuống từng chiếc: nếu mọi dòng đã nhập `recognized_unit_value` thì Σ(`recognized_unit_value` × `qty`) phải bằng `recognized_value`; nếu không, phân bổ theo tỷ lệ `declared_unit_value × qty`; nếu mọi `declared_unit_value` = 0 thì chia đều theo số chiếc. Làm tròn đến đồng, phần lẻ dồn vào chiếc cuối. | COO §8.4.4 |
+| **BR-04-40** | Khi `Accepted`: tạo một `Asset Commissioning` (Draft) cho **mỗi chiếc** (`qty` của từng dòng): `source_type = Tài trợ, viện trợ, tặng cho`, `donation_offer`, `donation_item_row`, `donation_unit_index`, `master_item = device_model`, `vendor_serial_no` = serial thứ i nếu có, `purchase_price` = giá trị phân bổ của chiếc, `clinical_dept = receiving_department`, cờ bức xạ theo model. Idempotent theo (`donation_offer`, `donation_item_row`, `donation_unit_index`). | COO §8.4.4 |
+| **BR-04-41** | Mint `AC Asset` từ phiếu nghiệm thu nguồn tài trợ (`services/imm04.create_ac_asset`): `asset_origin = Tài trợ, viện trợ, tặng cho`; `funding_source = Tài trợ`; `donation_offer`; `gross_purchase_amount` = `purchase_price`; `is_public_asset` tính theo BR-00-71 (= `public_asset_rules_apply` ∧ sở hữu bệnh viện) — **không** đặt cứng 1 như COO §8.4.4 vì bệnh viện ngoài công lập không có tài sản công; `purchase_date` = `received_date` của offer; mốc tính mọi hạn = `commissioning_date` (Q2). | COO §8.4.4, Q2; BR-00-71 |
+| **BR-04-42** | Không lưu `AC Asset` có `asset_origin = Tài trợ, viện trợ, tặng cho` khi `donation_offer` trống hoặc offer chưa submit (docstatus ≠ 1). Áp cả tạo tay, import và API. | COO §8.4.5 |
+| **BR-04-43** | Thiết bị tài trợ thuộc danh mục kiểm định (E2) áp khoá sử dụng như thiết bị mua; mốc "mua" = ngày nghiệm thu (Q2). Không cần code riêng: E2 đã neo vào `commissioning_date`; test hồi quy bắt buộc. | COO §8.4.6, Q2 |
+| **BR-04-44** | Chi phí vòng đời: khi mint, ghi `IMM Asset Cost Entry` `cost_type = Mua sắm`, `amount = 0` (ngoại lệ với BR-00-65 "bỏ qua amount 0", chỉ cho `asset_origin = Tài trợ…`, OQ-E7-06); mỗi dòng `hospital_costs` (vận chuyển, lắp đặt, đào tạo, khác) phân bổ đều theo chiếc và ghi `IMM Asset Cost Entry` loại tương ứng. | COO §8.4.7 |
+| **BR-04-45** | Ghi tăng kế toán: khi nghiệm thu xong, adapter E5 sinh Journal Entry Draft với TK đối ứng là TK nguồn hình thành từ tài trợ (`donation_offset_account` của `IMM Accounting Mapping`). E7 không tự sinh bút toán. | COO §11.2c; spec IMM-00 §P1-E5 |
+| **BR-04-46** | `Accepted → Received in Hospital` bắt buộc `received_date` + `handover_minutes`. Phiếu nghiệm thu được tạo từ lúc `Accepted` nhưng chỉ tiếp tục quá `Draft` khi offer đã `Received in Hospital`. | COO §8.5 |
+| **BR-04-47** | Offer tự chuyển `Closed` khi mọi `Asset Commissioning` của nó đã kết thúc: `Clinical Release` (đã mint) hoặc `Return To Vendor` (trả lại bên tặng do không đạt nghiệm thu). Chiếc bị trả lại ghi vào báo cáo, không tạo tài sản. | COO §8.5 |
+| **BR-04-48** | `Declined` (từ Committee Review hoặc Pending Decision) bắt buộc `decline_reason`; in được thư từ chối liệt kê các tiêu chí `Không đạt` (câu bắt buộc lên trước). | COO §8.5 |
+| **BR-04-49** | Huỷ sau `Accepted` chỉ khi chưa phiếu nghiệm thu nào rời `Draft`; huỷ offer huỷ luôn các phiếu Draft của nó (ghi audit). Đã có phiếu đi tiếp → chặn, xử lý bằng trả lại từng chiếc. Bắt buộc `cancel_reason`. | Thiết kế |
+| **BR-04-50** | `donor_contact` chỉ lưu tên đầu mối, chức danh, điện thoại hoặc email công việc; không lưu số định danh cá nhân. Chỉ role Donation và Auditor đọc được. | COO §8.3a; Luật BVDLCN 91/2025 |
+| **BR-04-51** | `donor_type = Nhà thầu (tặng kèm hợp đồng)` bắt buộc `contract_ref` (gói thầu / `AC Purchase`); thiết bị tặng kèm vẫn qua đủ bộ tiêu chí. | COO §8.3a |
+| **BR-04-52** | Mỗi chuyển trạng thái offer ghi `IMM Audit Trail`. Mint tài sản tài trợ ghi `Asset Lifecycle Event` loại `Donation Received` (cùng lúc với `commissioned`). | COO §10.1.4 |
+| **BR-04-53** | Khi offer vào `Committee Review`: thông báo `Donation Manager`. Hằng ngày: offer đứng ở cùng một trạng thái (trừ trạng thái cuối và `Received in Hospital`) quá `DONATION_STEP_REMINDER_DAYS` ngày → nhắc người phụ trách bước, mỗi offer tối đa 1 lần/ngày. | COO §8.6 |
+
+## P1-E7.5 Workflow `IMM Donation Offer`
+
+Nguyên văn COO §8.5: Received → Technical Assessment → Committee Review → Pending Decision → Accepted (submit) → Received in Hospital (đã bàn giao) → Closed (mọi thiết bị đã nghiệm thu). Nhánh: Committee Review → Declined; Pending Decision → Declined. Khi Declined, in được thư từ chối nêu tiêu chí không đạt.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Received: Ghi nhận đề nghị (BR-04-30/31)
+    Received --> TechnicalAssessment: Giao Biomed chấm
+    Received --> Withdrawn: Bên tặng rút (OQ-E7-08)
+    TechnicalAssessment --> CommitteeReview: Đủ câu trả lời (BR-04-33/34/35/36)
+    TechnicalAssessment --> Withdrawn: Bên tặng rút
+    CommitteeReview --> TechnicalAssessment: Trả lại
+    CommitteeReview --> Declined: Từ chối (BR-04-48)
+    CommitteeReview --> PendingDecision: Chấp nhận / có điều kiện (BR-04-32/37)
+    PendingDecision --> Declined: Cấp thẩm quyền không đồng ý
+    PendingDecision --> Accepted: Quyết định tiếp nhận — submit, sinh phiếu nghiệm thu (BR-04-38/39/40)
+    Accepted --> ReceivedInHospital: Bàn giao (BR-04-46)
+    Accepted --> Cancelled: Huỷ khi phiếu còn Draft (BR-04-49)
+    ReceivedInHospital --> Closed: Mọi phiếu nghiệm thu kết thúc (tự động, BR-04-47)
+    Closed --> [*]
+    Declined --> [*]
+    Withdrawn --> [*]
+```
+
+| Trạng thái | docstatus | Ai chuyển đi |
+|---|---|---|
+| Received | 0 | `Donation User`, `Donation Manager` |
+| Technical Assessment | 0 | `Donation User` |
+| Committee Review | 0 | `Donation Manager` |
+| Pending Decision | 0 | `Donation Manager` |
+| Accepted | 1 | `Donation User` / `Donation Manager` (bàn giao) |
+| Received in Hospital | 1 | Hệ thống (Closed) |
+| Closed, Declined, Withdrawn | 1 / 0 / 0 | — (cuối) |
+| Cancelled | 2 | — (cuối) |
+
+## P1-E7.6 Use case bổ sung
+
+| UC | Tên | Actor chính |
+|---|---|---|
+| UC-04-E7-01 | Ghi nhận đề nghị tài trợ (bên tặng, hình thức, danh sách thiết bị, điều kiện kèm theo) | Phòng VT-TTBYT / Biomed |
+| UC-04-E7-02 | Chấm bộ tiêu chí, đính kèm bằng chứng, kiểm tra tình trạng thiết bị đã qua sử dụng | Biomed |
+| UC-04-E7-03 | Hội đồng kết luận, xác định thẩm quyền | Donation Manager (thư ký) |
+| UC-04-E7-04 | Nhập quyết định tiếp nhận, xác định giá trị ghi sổ, sinh phiếu nghiệm thu | Donation Manager |
+| UC-04-E7-05 | Bàn giao, nhận thiết bị | Donation User |
+| UC-04-E7-06 | Nghiệm thu từng thiết bị (quy trình IMM-04 sẵn có) | Commissioning User |
+| UC-04-E7-07 | Từ chối, in thư từ chối | Donation Manager |
+| UC-04-E7-08 | Quản lý template bộ tiêu chí | Donation Manager |
+| UC-04-E7-09 | Báo cáo tài trợ theo năm (công khai Đ104) | Donation Manager, Auditor |
+
+## P1-E7.7 Báo cáo và mẫu in (COO §8.6)
+
+| Mã | Tên | Ghi chú |
+|---|---|---|
+| PF-E7-01 | Phiếu đánh giá thiết bị tài trợ theo 8 nhóm tiêu chí | Từ `assessment`, kèm điểm, câu bắt buộc, kết luận |
+| PF-E7-02 | Thư từ chối tiếp nhận | Liệt kê tiêu chí `Không đạt` (BR-04-48) |
+| RP-E7-01 | Tài trợ thiết bị theo năm | Bên tặng, hình thức, số lượng, giá trị ghi sổ, tỷ lệ chấp nhận; dùng công khai việc hình thành tài sản công (NĐ 186/2025 Đ104) |
+
+## P1-E7.8 KPI
+
+| KPI | Công thức | Mục tiêu đề xuất |
+|---|---|---|
+| KPI-E7-01 Tỷ lệ đề nghị được đánh giá đủ tiêu chí trước khi nhận | Offer Accepted có đủ câu trả lời / Offer Accepted | 100% (bất biến) |
+| KPI-E7-02 Tỷ lệ chấp nhận | Accepted / (Accepted + Declined) theo năm | Theo dõi |
+| KPI-E7-03 Thời gian quyết định | Trung vị (ngày Accepted hoặc Declined − ngày tạo) | ≤ 30 ngày |
+| KPI-E7-04 Thời gian đưa vào sử dụng | Trung vị (Clinical Release − Received in Hospital) | ≤ 30 ngày |
+| KPI-E7-05 Tỷ lệ thiết bị tài trợ trả lại khi nghiệm thu | Chiếc Return To Vendor / chiếc được tạo phiếu | Theo dõi |
+
+## P1-E7.9 Phụ thuộc chéo
+
+| Phụ thuộc | Vì sao | Trạng thái (15/12/2026) |
+|---|---|---|
+| Đợt 0 — Hospital Profile + `require_complete_profile` | BR-04-30, BR-04-37 | **Có**; thiếu bảng `donation_authority_rules` |
+| Đợt 0 — role `Donation Manager/User`, `Asset Accountant` | §P1-E7.2 | **Có** |
+| Đợt 0 — loại sự kiện `Donation Received` | BR-04-52 | Kiểm tra `asset_lifecycle_event.json` khi code |
+| E5 — `AC Asset.asset_origin`, `is_public_asset`, `funding_source` (BR-00-71) | BR-04-41/42 | Spec IMM-00 §P1-E5 (Đợt 3), chưa code |
+| E5 — `IMM Asset Cost Entry` + `record()` | BR-04-44 | Spec IMM-00 §P1-E5; cần ngoại lệ amount 0 (OQ-E7-06) |
+| E5 — adapter Journal Entry + `donation_offset_account` | BR-04-45 | Đợt 3 |
+| E5 — định mức (`imm01_norm.evaluate_norm`, `IMM Equipment Type`) | BR-04-36 | **Có** (`services/imm01_norm.py:294`) |
+| E5 — `IMM Legal Parameter` | §P1-E7.3h | **Có** DocType |
+| E2 — khoá kiểm định neo `commissioning_date` | BR-04-43 | **Có** (đã gộp) |
+| E8 — cảnh báo khi nghiệm thu thiết bị khớp thu hồi | Thiết bị tài trợ cũ có thể nằm trong thông báo thu hồi | Đang code; áp tự động qua `Asset Commissioning` |
+| Quy ước Print Format / `IMM Report Template` | PF-E7-01/02, RP-E7-01 | Chưa có (PLAN §1.3.6) |
+
+## P1-E7.10 ADR
+
+### ADR-IMM04-E7-01: Mỗi chiếc thiết bị một `Asset Commissioning`, sinh lúc `Accepted`
+- **Status**: Accepted (đã chốt theo đề xuất, user duyệt 15/12/2026)
+- **Date**: 2026-12-15
+- **Context**: COO §8.4.4 yêu cầu sinh phiếu nghiệm thu "cho từng thiết bị". Phiếu IMM-04 hiện mint đúng một `AC Asset` (`final_asset`). Một offer có thể có nhiều dòng, mỗi dòng nhiều chiếc.
+- **Decision**: Sinh một phiếu cho mỗi chiếc (`donation_unit_index`), ở trạng thái Draft, ngay khi `Accepted`; phiếu chỉ đi tiếp khi offer `Received in Hospital`.
+- **Alternatives**: Sinh lúc `Received in Hospital` — gọn hơn nhưng trái nguyên văn COO và khó lập kế hoạch lắp đặt trước khi hàng về. Một phiếu nhiều chiếc — loại vì phải đổi mint của IMM-04.
+- **Consequences**: Offer 20 chiếc sinh 20 phiếu; màn offer cần tab theo dõi phiếu. Huỷ offer phải dọn phiếu Draft (BR-04-49).
+
+### ADR-IMM04-E7-02: `Asset Commissioning.source_type`; `po_reference`/`vendor` bắt buộc có điều kiện
+- **Status**: Accepted (đã chốt theo đề xuất, user duyệt 15/12/2026)
+- **Date**: 2026-12-15
+- **Context**: `po_reference` (Link `AC Purchase`) và `vendor` (Link `AC Supplier`) đang `reqd` trong JSON và trong `_REQUIRED_FIELDS` (`services/imm04.py:100-125`). Thiết bị tài trợ không có đơn mua, bên tặng không phải nhà cung cấp.
+- **Decision**: Thêm `source_type` (mặc định `Mua sắm`); hai trường trên `mandatory_depends_on: source_type=='Mua sắm'`; service kiểm tra theo `source_type`. Nguồn tài trợ bắt buộc `donation_offer` thay thế.
+- **Alternatives**: Tạo `AC Purchase` giả giá 0 cho mỗi offer — loại vì sinh chứng từ mua sắm không có thật (sai audit trail). Tạo bên tặng thành `AC Supplier` — loại vì trộn danh mục nhà cung cấp.
+- **Consequences**: Mọi chỗ đọc `po_reference` (danh sách, KPI, API mobile) phải chịu giá trị rỗng; thêm cột "Nguồn" ở danh sách nghiệm thu.
+
+### ADR-IMM04-E7-03: Bộ tiêu chí là snapshot từ template có hiệu lực
+- **Status**: Accepted (đã chốt theo đề xuất, user duyệt 15/12/2026)
+- **Date**: 2026-12-15
+- **Context**: COO §8.3b yêu cầu câu hỏi sửa được qua `IMM Donation Checklist Template`; §10.1.6 yêu cầu cấu hình pháp lý có `legal_reference`, `effective_from`.
+- **Decision**: Chép câu hỏi vào offer lúc tạo (BR-04-31), giữ `template_item` để truy vết. Một template `is_default` còn hiệu lực tại một thời điểm.
+- **Alternatives**: Đọc trực tiếp template khi chấm — loại vì sửa template làm đổi kết quả offer cũ.
+- **Consequences**: Đổi bộ tiêu chí chỉ ảnh hưởng offer mới; offer cũ in đúng câu đã chấm.
+
+## P1-E7.11 Gap so với code (`feat/p1-foundation` @ d02b2eb, đọc 15/12/2026)
+
+| # | Hiện trạng | Evidence | Việc phải làm |
+|---|---|---|---|
+| G-E7-01 | Chưa có `IMM Donation Offer`, `IMM Donation Item`, `IMM Donation Criterion`, `IMM Donation Checklist Template`/`Item`, `IMM Donation Authority Rule` | thư mục `doctype/` | Tạo mới (04 §P1-E7.1) |
+| G-E7-02 | `Asset Commissioning` bắt buộc `po_reference`, `vendor` | `asset_commissioning.json` (reqd); `services/imm04.py:110` `_REQUIRED_FIELDS` | ADR-IMM04-E7-02 |
+| G-E7-03 | Mint không ghi nguồn hình thành, nguồn vốn, liên kết tài trợ | `services/imm04.py:746-830` | BR-04-41 (cùng đợt với thay đổi mint của E5) |
+| G-E7-04 | `AC Asset` chưa có `asset_origin`, `is_public_asset`, `funding_source` | `ac_asset.json` | Do E5 thêm; E7 thêm `donation_offer` |
+| G-E7-05 | Hồ sơ bệnh viện chưa có `donation_authority_rules` | `imm_hospital_profile.json` | Thêm bảng |
+| G-E7-06 | `funding_source = Tài trợ` trên `IMM Needs Request` không dẫn tới bước nào | `imm_needs_request.json` | Nút "Tạo đề nghị tài trợ" từ nhu cầu đã duyệt (điền sẵn `linked_needs_request`) |
+| G-E7-07 | Chưa có màn SPA tài trợ | `frontend/src/views/` | 06 §P1-E7 |
+| G-E7-08 | Chưa có Print Format | PLAN §1.3.6 | PF-E7-01/02 |
+| G-E7-09 | `IMM Asset Cost Entry` chưa có | E5 Đợt 3 | BR-04-44 chờ E5 |
+
+## P1-E7.12 Điểm mở — đã chốt 15/12/2026
+
+**Quyết định đã chốt 15/12/2026** — user duyệt "chốt theo đề xuất" cho toàn bộ bảng dưới. Riêng OQ-E7-01: **chờ pháp chế xác nhận** (không chặn code vì căn cứ pháp lý là dữ liệu cấu hình).
+
+| Mã | Câu hỏi | Quyết định (chốt 15/12/2026 theo đề xuất BA) |
+|---|---|---|
+| OQ-E7-01 | Điều khoản cụ thể của NĐ 186/2025 về tiếp nhận tài sản do tổ chức, cá nhân tặng cho, và văn bản về viện trợ không hoàn lại nước ngoài đang áp dụng (COO §8.1 còn **[Cần xác nhận]**, chưa có trong 10.3) | **Chờ pháp chế xác nhận.** Pháp chế cung cấp; spec để `legal_reference` dạng cấu hình (template, bảng thẩm quyền) nên không chặn code. Chặn nghiệm thu E7 trên staging cho tới khi có |
+| OQ-E7-02 | Phiếu nghiệm thu sinh lúc `Accepted` (COO) hay lúc `Received in Hospital`? | Lúc `Accepted`, chỉ đi tiếp khi đã bàn giao (ADR-IMM04-E7-01) |
+| OQ-E7-03 | `is_public_asset`: đặt cứng 1 (COO §8.4.4) hay tính theo hồ sơ bệnh viện (BR-00-71 của E5)? | Tính theo BR-00-71 — bệnh viện ngoài công lập không có tài sản công |
+| OQ-E7-04 | Số năm sử dụng còn lại tối thiểu (`DONATION_MIN_REMAINING_LIFE_YEARS`) là bao nhiêu? | HTM Manager cung cấp; khởi tạo 5 năm, sửa trong `IMM Legal Parameter` |
+| OQ-E7-05 | Vượt định mức với thiết bị tài trợ: chỉ cảnh báo (COO §8.4.3) hay chặn khi `norm_check_enabled = 1` (như mua sắm E5)? | Chỉ cảnh báo + bắt buộc lý do, đúng COO; hội đồng chịu trách nhiệm |
+| OQ-E7-06 | Ghi dòng `IMM Asset Cost Entry` `Mua sắm` = 0 (COO §8.4.7) trái BR-00-65 của E5 (bỏ qua amount 0). Ngoại lệ cho tài trợ, hay báo cáo vòng đời đọc `asset_origin`? | Ngoại lệ trong `record()` cho `asset_origin = Tài trợ…` — dòng 0 là bằng chứng "cho không", đúng COO |
+| OQ-E7-07 | Trưởng khoa có được tự ghi đề nghị tài trợ không (cần thêm `Donation User` vào profile "Trưởng khoa lâm sàng")? | Không trong E7; khoa gửi qua Phòng VT-TTBYT hoặc qua `IMM Needs Request` |
+| OQ-E7-08 | Thêm trạng thái `Withdrawn` (bên tặng rút) và `Cancelled` (huỷ sau Accepted) ngoài COO? | Có; cần để không phải "Từ chối" một offer mà bệnh viện không từ chối |
+| OQ-E7-09 | Thiết bị tài trợ đi kèm vật tư tiêu hao, phụ tùng (không phải TSCĐ): ghi vào offer và nhập kho? | Ngoài E7; ghi vào `conditions_attached`, xử lý ở IMM-15 sau |
+| OQ-E7-10 | Hội đồng và Giám đốc không có role riêng — dùng `Donation Manager` + file đính kèm như E4 (OQ-E4-06)? | Có, thống nhất với E4 |
