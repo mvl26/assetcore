@@ -298,3 +298,35 @@ def ac_mobile_device_token_has_permission(doc, ptype: str = "read", user: str | 
     # Self-scope: chỉ chủ token. `doc` có thể là dict (Frappe truyền) hoặc Document.
     owner = doc.get("user") if hasattr(doc, "get") else getattr(doc, "user", None)
     return owner == user
+
+
+# ─── P1-E2 — IMM Asset Inspection: trưởng khoa chỉ đọc phiếu của khoa mình (OQ-E2-06) ───
+
+def imm_asset_inspection_query(user: str | None = None) -> str:
+    """permission_query_conditions cho ``IMM Asset Inspection``.
+
+    Inspection Manager/User, Radiation Safety Officer, Auditor, quản trị ⇒ đọc toàn bộ.
+    Người khác (trưởng khoa lâm sàng — DocPerm đọc qua role của Role Profile) ⇒ chỉ phiếu
+    của các khoa họ là ``AC Department.dept_head``; không là trưởng khoa nào ⇒ không thấy.
+    """
+    from assetcore.services.inspection import department_scope  # noqa: PLC0415
+
+    depts = department_scope(user)
+    if depts is None:
+        return ""
+    if not depts:
+        return "1=0"
+    vals = ", ".join(f"'{_esc(d)}'" for d in depts)
+    return f"(`tabIMM Asset Inspection`.department in ({vals}))"
+
+
+def imm_asset_inspection_has_permission(doc, ptype: str = "read", user: str | None = None,
+                                        **_kw) -> bool:
+    """has_permission (IDOR gate) — cùng phạm vi khoa với ``imm_asset_inspection_query``."""
+    from assetcore.services.inspection import department_scope  # noqa: PLC0415
+
+    depts = department_scope(user)
+    if depts is None:
+        return True
+    dept = doc.get("department") if hasattr(doc, "get") else getattr(doc, "department", None)
+    return bool(dept and dept in depts)

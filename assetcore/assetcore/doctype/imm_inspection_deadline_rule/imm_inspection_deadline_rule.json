@@ -1,0 +1,59 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "purchased_from",
+  "purchased_to",
+  "deadline_type",
+  "fixed_deadline",
+  "legal_reference"
+ ],
+ "fields": [
+  {
+   "fieldname": "purchased_from",
+   "fieldtype": "Date",
+   "label": "Nghiệm thu từ ngày",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "purchased_to",
+   "fieldtype": "Date",
+   "label": "Nghiệm thu đến ngày",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "deadline_type",
+   "fieldtype": "Select",
+   "label": "Loại hạn",
+   "options": "Trước khi đưa vào sử dụng\nTrước ngày cố định",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "fixed_deadline",
+   "fieldtype": "Date",
+   "label": "Hạn cố định",
+   "in_list_view": 1,
+   "mandatory_depends_on": "eval:doc.deadline_type==\"Trước ngày cố định\""
+  },
+  {
+   "fieldname": "legal_reference",
+   "fieldtype": "Data",
+   "label": "Căn cứ pháp lý",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Inspection Deadline Rule",
+ "owner": "Administrator",
+ "states": [],
+ "permissions": [],
+ "istable": 1,
+ "editable_grid": 1
+}

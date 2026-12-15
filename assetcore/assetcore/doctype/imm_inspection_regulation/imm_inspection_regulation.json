@@ -1,0 +1,200 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "code",
+  "device_type_name",
+  "regime",
+  "inspection_procedure_ref",
+  "cycle_months",
+  "cycle_source",
+  "column_break_flags",
+  "required_before_first_use",
+  "required_after_major_repair",
+  "reminder_days",
+  "plan_lead_days",
+  "section_legal",
+  "legal_reference",
+  "effective_from",
+  "effective_to",
+  "section_roadmap",
+  "deadline_rule"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Mã",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "device_type_name",
+   "fieldtype": "Data",
+   "label": "Loại thiết bị",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "regime",
+   "fieldtype": "Select",
+   "label": "Chế độ kiểm định",
+   "options": "TTBYT (TT05)\nBức xạ (NLNT)\nPhương tiện đo (TT54)",
+   "default": "TTBYT (TT05)",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "inspection_procedure_ref",
+   "fieldtype": "Data",
+   "label": "Quy trình kiểm định áp dụng"
+  },
+  {
+   "fieldname": "cycle_months",
+   "fieldtype": "Int",
+   "label": "Chu kỳ kiểm định (tháng)"
+  },
+  {
+   "fieldname": "cycle_source",
+   "fieldtype": "Data",
+   "label": "Căn cứ chu kỳ",
+   "mandatory_depends_on": "eval:doc.cycle_months"
+  },
+  {
+   "fieldname": "column_break_flags",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "required_before_first_use",
+   "fieldtype": "Check",
+   "label": "Kiểm định lần đầu trước khi sử dụng",
+   "default": "1"
+  },
+  {
+   "fieldname": "required_after_major_repair",
+   "fieldtype": "Check",
+   "label": "Kiểm định sau sửa chữa lớn",
+   "default": "1"
+  },
+  {
+   "fieldname": "reminder_days",
+   "fieldtype": "Data",
+   "label": "Mốc nhắc trước hạn (ngày)",
+   "default": "60,30,7"
+  },
+  {
+   "fieldname": "plan_lead_days",
+   "fieldtype": "Int",
+   "label": "Sinh kế hoạch trước hạn (ngày)",
+   "default": "60"
+  },
+  {
+   "fieldname": "section_legal",
+   "fieldtype": "Section Break",
+   "label": "Căn cứ pháp lý"
+  },
+  {
+   "fieldname": "legal_reference",
+   "fieldtype": "Data",
+   "label": "Căn cứ pháp lý",
+   "reqd": 1
+  },
+  {
+   "fieldname": "effective_from",
+   "fieldtype": "Date",
+   "label": "Hiệu lực từ",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "effective_to",
+   "fieldtype": "Date",
+   "label": "Hiệu lực đến",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "section_roadmap",
+   "fieldtype": "Section Break",
+   "label": "Lộ trình kiểm định"
+  },
+  {
+   "fieldname": "deadline_rule",
+   "fieldtype": "Table",
+   "label": "Lộ trình",
+   "options": "IMM Inspection Deadline Rule"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Inspection Regulation",
+ "owner": "Administrator",
+ "states": [],
+ "permissions": [
+  {
+   "role": "AssetCore Super Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Inspection Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Inspection User",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Radiation Safety Officer",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore Auditor",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "autoname": "field:code",
+ "naming_rule": "By fieldname",
+ "title_field": "device_type_name",
+ "search_fields": "device_type_name,regime",
+ "show_title_field_in_link": 1,
+ "sort_field": "code",
+ "sort_order": "ASC",
+ "track_changes": 1
+}

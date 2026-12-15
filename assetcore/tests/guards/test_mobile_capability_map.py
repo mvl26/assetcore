@@ -15,8 +15,8 @@ Mức guard (chủ ý — KHÔNG re-implement gate):
   - Khẳng định **mỗi cap TỒN TẠI trong CAPABILITY_MAP** (import rbac.py SSoT) + binding
     `(DocType, ptype)` KHỚP ĐÚNG matrix. Cap thiếu / đổi-binding = hard-fail (= drift
     hợp đồng quyền).
-  - Anti-cap-creep: 0 cap MỚI vì mobile — `len(CAPABILITY_MAP)==105` + cap-set version
-    == 'v105.b50a24e5f62f' (bench-verified) ⇒ mọi cap mobile dùng ⊆ tập hiện hữu (chống
+  - Anti-cap-creep: 0 cap MỚI vì mobile — `len(CAPABILITY_MAP)==111` + cap-set version
+    == 'v111.cdf27cfa12fd' (bench-verified) ⇒ mọi cap mobile dùng ⊆ tập hiện hữu (chống
     'hệ quyền thứ 2' — ADR-MOBILE-001 (b)).
   - Drift-guard 2 chiều doc↔source: version đóng băng trong test = version doc 11
     §1/§3/§4/§Tham-chiếu. Nếu cap-set đổi (thêm/bớt/đổi cap) → test ĐỎ → buộc [BA]
@@ -53,8 +53,11 @@ from assetcore.services.shared.rbac import (
 # +1 cap `pm.read_history` bind ("PM Task Log","read") — vị-từ SOUND cho nhánh «Lịch sử
 # bảo trì» của hồ sơ thiết bị (`pm.read` bind PM Work Order ⇒ KHÔNG sound) → 104→105.
 # Guard này VẪN nguyên độ chặt: KHÔNG nới assert, chỉ cập nhật giá trị ĐO TỪ ĐĨA.
-_EXPECTED_CAP_SET_VERSION = "v105.b50a24e5f62f"
-_EXPECTED_CAP_COUNT = 105
+# Re-freeze P1-E2 (IMM-11 Kiểm định, docs/imm-11 §P1-E2): miền Inspection chuyển PLANNED →
+# _DOMAIN_PRIMARY ⇒ +6 cap inspection.{read,write,create,delete,submit,cancel} bind
+# IMM Asset Inspection → 105→111 (bench-verified: after_migrate in "cap-set v111.cdf27cfa12fd").
+_EXPECTED_CAP_SET_VERSION = "v111.cdf27cfa12fd"
+_EXPECTED_CAP_COUNT = 111
 
 # ── Ma trận endpoint MVP → capability (11 §1, 6 flow) ───────────────────────────
 # Mỗi dòng: dotted-path endpoint → (capability, (DocType, ptype) kỳ vọng).

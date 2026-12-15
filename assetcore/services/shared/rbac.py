@@ -127,6 +127,13 @@ def planned_capabilities() -> dict[str, tuple[str, str]]:
         for pt in _PTYPES
     }
 
+# ── P1-E2 (IMM-11 Kiểm định) — DocType + DocPerm thật đã có ⇒ cap `inspection.*` hiệu lực.
+# Khối riêng (chuyển miền khỏi PLANNED) để gộp song song với các epic P1 khác dễ.
+_DOMAIN_PRIMARY["Inspection"] = PLANNED_DOMAIN_PRIMARY.pop("Inspection")
+_DOMAIN_DOCTYPES["Inspection"] = ["IMM Asset Inspection", "IMM Inspection Finding",
+                                  "IMM Inspection Regulation", "IMM Inspection Deadline Rule"]
+DOCTYPE_DOMAIN.update({dt: "Inspection" for dt in _DOMAIN_DOCTYPES["Inspection"]})
+
 CAPABILITY_MAP: dict[str, tuple[str, str]] = {}
 for _dom, _dt in _DOMAIN_PRIMARY.items():
     _prefix = _dom.lower()

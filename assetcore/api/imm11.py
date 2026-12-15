@@ -239,3 +239,121 @@ def cancel_calibration(name: str, reason: str) -> dict:
 @frappe.whitelist()
 def get_due_calibrations(days: int = 30, limit: int = 50) -> dict:
     return handle(svc.get_due_calibrations, int(days), int(limit))
+
+
+# ─── 3. Kiểm định (pháp lý) — P1-E2, docs/imm-11/05 §P1-E2 (I-01…I-12) ─────────
+# Phân hệ riêng cạnh Hiệu chuẩn (ADR-IMM11-15): chỉ validate + uỷ quyền xuống
+# services/inspection.py; không chạm DB. Không có endpoint đặt/gỡ khoá tay
+# (khoá chỉ đổi theo kết quả kiểm định + cấu hình — ADR-IMM11-14).
+from assetcore.services import inspection as insp_svc  # noqa: E402 — khối E2 thêm sau, giữ nguyên số dòng phía trên (cite OAS)
+
+
+@frappe.whitelist()
+def list_inspections(filters: str = "{}", scope: str = "all",
+                     page: int = 1, page_size: int = 20) -> dict:
+    """I-01 GET — danh sách phiếu kiểm định (trưởng khoa: chỉ khoa mình)."""
+    rbac.require("inspection.read")
+    try:
+        f = parse_json(filters, default={}, field_name="filters")
+    except ServiceError as e:
+        return _err(e.message, e.code, http_status=e.http_status)
+    return handle(insp_svc.list_inspections, f, scope=str(scope or "all"),
+                  page=int(page or 1), page_size=int(page_size or 20))
+
+
+@frappe.whitelist()
+def get_inspection(name: str) -> dict:
+    """I-02 GET — chi tiết + allowed_transitions[] (read-gate theo bản ghi ở service)."""
+    rbac.require("inspection.read")
+    return handle(insp_svc.get_inspection, name)
+
+
+@frappe.whitelist(methods=["POST"])
+def create_inspection(asset: str, inspection_type: str, planned_date: str = "",
+                      inspection_org: str = "", linked_repair: str = "") -> dict:
+    """I-03 POST — lập phiếu Planned (idempotent theo tài sản + loại chưa xong)."""
+    rbac.require("inspection.create")
+    return handle(insp_svc.create_inspection, asset=asset, inspection_type=inspection_type,
+                  planned_date=planned_date or None, inspection_org=inspection_org or None,
+                  linked_repair=linked_repair or None)
+
+
+@frappe.whitelist(methods=["POST"])
+def update_inspection(name: str, data: str = "{}") -> dict:
+    """I-04 POST — sửa trường cho phép khi phiếu còn nháp (``findings`` thay toàn bộ)."""
+    rbac.require("inspection.write")
+    try:
+        d = parse_json(data, default={}, field_name="data")
+    except ServiceError as e:
+        return _err(e.message, e.code, http_status=e.http_status)
+    return handle(insp_svc.update_inspection, name, d)
+
+
+@frappe.whitelist(methods=["POST"])
+def transition_inspection(name: str, action: str, data: str = "{}") -> dict:
+    """I-05 POST — action workflow (quyền theo workflow/DocPerm; Xác nhận = submit)."""
+    rbac.require("inspection.read")
+    try:
+        d = parse_json(data, default={}, field_name="data")
+    except ServiceError as e:
+        return _err(e.message, e.code, http_status=e.http_status)
+    return handle(insp_svc.transition_inspection, name, str(action or ""), d)
+
+
+@frappe.whitelist(methods=["POST"])
+def cancel_inspection(name: str, reason: str) -> dict:
+    """I-06 POST — huỷ kết quả đã xác nhận (BR-11-30)."""
+    rbac.require("inspection.cancel")
+    return handle(insp_svc.cancel_inspection, name, str(reason or ""))
+
+
+@frappe.whitelist()
+def get_asset_inspection_status(asset: str) -> dict:
+    """I-07 GET — trạng thái kiểm định của 1 tài sản (chi tiết tài sản, mobile)."""
+    rbac.require("asset.read")
+    try:
+        assert_vendor_can_access("AC Asset", asset)
+    except ServiceError as e:
+        return _err(e.message, e.code, http_status=e.http_status)
+    return handle(insp_svc.get_asset_inspection_status, asset)
+
+
+@frappe.whitelist()
+def list_regulations() -> dict:
+    """I-08 GET — danh mục phải kiểm định + cờ is_effective hôm nay."""
+    rbac.require("inspection.read")
+    return handle(insp_svc.list_regulations)
+
+
+@frappe.whitelist(methods=["POST"])
+def save_regulation(data: str = "{}") -> dict:
+    """I-09 POST — tạo/sửa danh mục + lộ trình (chỉ Inspection Manager — DocPerm ghi)."""
+    rbac.require("inspection.write")
+    try:
+        d = parse_json(data, default={}, field_name="data")
+    except ServiceError as e:
+        return _err(e.message, e.code, http_status=e.http_status)
+    return handle(insp_svc.save_regulation, d)
+
+
+@frappe.whitelist()
+def get_inspection_plan(year: int, department: str = "", regulation: str = "") -> dict:
+    """I-10 GET — báo cáo "Kế hoạch kiểm định năm"."""
+    rbac.require("inspection.read")
+    return handle(insp_svc.get_inspection_plan, year=int(year),
+                  department=department or None, regulation=regulation or None)
+
+
+@frappe.whitelist()
+def get_roadmap_progress(as_of: str = "", department: str = "") -> dict:
+    """I-11 GET — báo cáo "Tiến độ lộ trình TT 24/2026"."""
+    rbac.require("inspection.read")
+    return handle(insp_svc.get_roadmap_progress, as_of=as_of or None,
+                  department=department or None)
+
+
+@frappe.whitelist()
+def get_inspection_kpis() -> dict:
+    """I-12 GET — thẻ dashboard kiểm định."""
+    rbac.require("inspection.read")
+    return handle(insp_svc.get_inspection_kpis)

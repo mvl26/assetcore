@@ -112,8 +112,8 @@ class TestBackfillScope(unittest.TestCase):
     def test_scope_equals_fixture_workflows(self) -> None:
         # Helper thuần PHẢI == tập tên Workflow parse trực tiếp từ fixtures/workflow.json.
         self.assertEqual(bwa._assetcore_workflow_names(), _fixture_workflow_names())
-        # 22 workflow AssetCore (Wave 1+2).
-        self.assertEqual(len(bwa._assetcore_workflow_names()), 22)
+        # 24 workflow AssetCore (Wave 1+2 + P1-E1 EM Scoring + P1-E2 IMM-11 Inspection).
+        self.assertEqual(len(bwa._assetcore_workflow_names()), 24)
 
     def test_scope_excludes_foreign(self) -> None:
         # Workflow của app khác TUYỆT ĐỐI không nằm trong scope AssetCore.
@@ -251,7 +251,7 @@ class TestSourceWorkflowFiles(unittest.TestCase):
             f"Tên Workflow file-nguồn lệch fixtures: "
             f"src-only={sorted(src_names - fx_names)}, fx-only={sorted(fx_names - src_names)}",
         )
-        self.assertEqual(len(src_names), 22)
+        self.assertEqual(len(src_names), 23)
 
         # (b) admin-coverage per-group file-nguồn ⊇ admin-coverage fixtures (0 drift):
         #     mọi group có admin ở fixtures PHẢI có admin đó ở file nguồn.

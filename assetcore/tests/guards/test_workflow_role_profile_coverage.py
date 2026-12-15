@@ -63,7 +63,12 @@ ADMIN_OVERRIDE = _ADMIN_OVERRIDE
 # KHÔNG bao giờ sole-gate (xem INV-EXC-REACH): mọi transition có Vendor Engineer luôn
 # co-list ≥1 role nội bộ (PM User) → user nội bộ vẫn thao tác được. Thêm role vào tập
 # này = QUYẾT ĐỊNH REVIEW có chủ đích (mở dead-gate exemption), KHÔNG phải sửa vặt.
-EXCEPTION_ROLES = frozenset({"Vendor Engineer"})
+#
+# 'Radiation Safety Officer' (P1-E2, OQ-E2-08) = người phụ trách an toàn bức xạ được
+# GIAO đích danh — role_profile_catalog cố ý để ngoài mọi profile ("gán trực tiếp cho
+# người được giao"). Mọi transition có RSO trong IMM-11 Inspection Workflow co-list
+# Inspection User/Manager (profile-covered) ⇒ không sole-gate.
+EXCEPTION_ROLES = frozenset({"Vendor Engineer", "Radiation Safety Officer"})
 
 
 def _profile_granted_roles() -> set[str]:

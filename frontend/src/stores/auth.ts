@@ -54,7 +54,9 @@ const CAP_DOC_APPROVE = 'doc.approve'
 // (105 cap). ĐO TỪ ĐĨA, không chép tay: sorted(CAPABILITY_MAP) của
 // assetcore/services/shared/rbac.py cho đúng digest này. Không bump = persisted-caps bị
 // coi là stale ở MỌI lần khởi tạo store ⇒ refetch thừa mỗi lần tải trang.
-export const CAP_SET_VERSION = 'v105.b50a24e5f62f'
+// P1-E2 (IMM-11 Kiểm định): +6 cap inspection.* → v105.b50a24e5f62f → v111.cdf27cfa12fd
+// (111 cap, đo trên bench sau migrate).
+export const CAP_SET_VERSION = 'v111.cdf27cfa12fd'
 
 /**
  * SSoT cho quyết định invalidate cache caps theo version-stamp (FE-2/AC4).

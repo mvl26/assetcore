@@ -835,5 +835,14 @@
   "name": "Superseded",
   "style": "",
   "workflow_state_name": "Superseded"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "icon": "",
+  "modified": "2026-12-15 00:00:00.000000",
+  "name": "Performed",
+  "style": "Primary",
+  "workflow_state_name": "Performed"
  }
 ]

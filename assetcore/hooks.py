@@ -491,3 +491,51 @@ website_route_rules = [
     # Controller: assetcore/www/fhir_router.py → assetcore/fhir/router.py
     {"from_route": "/fhir/<path:fhir_path>", "to_route": "fhir_router"},
 ]
+
+
+# ──────────────────────────────────────────────
+# P1-E2 — IMM-11 Kiểm định (docs/imm-11/04 §P1-E2.4). Khối riêng, CHỈ THÊM vào các
+# dict/list ở trên để gộp nhánh dễ (không sửa dòng có sẵn).
+# ──────────────────────────────────────────────
+fixtures.extend([
+    # 6 loại TTBYT phải kiểm định (TT 05/2022 Đ5) + lộ trình Đ8 sửa đổi. Lọc theo mã
+    # chuẩn để không ghi đè dòng bệnh viện tự thêm.
+    {"dt": "IMM Inspection Regulation", "filters": [["code", "like", "TT05-D5-%"]]},
+])
+for _fx in fixtures:
+    if _fx.get("dt") == "Workflow":
+        _fx["filters"][0][2].append("IMM-11 Inspection Workflow")
+    elif _fx.get("dt") == "Workflow State":
+        _fx["filters"][0][2].extend(["Performed"])
+    elif _fx.get("dt") == "Workflow Action Master":
+        _fx["filters"][0][2].extend([
+            # "Xác nhận" đã có (IMM-06) — dùng chung.
+            "Đặt lịch", "Nhập kết quả", "Trả lại", "Mở lại", "Huỷ",
+        ])
+
+# BR-11-23: khoá trước-khi-dùng ngay khi tạo tài sản (mint từ nghiệm thu / API / import).
+doc_events["AC Asset"]["after_insert"].append(
+    "assetcore.services.inspection.refresh_asset_hook")
+# SEC-03: 6 trường kiểm định chỉ do hệ thống tính — chặn ghi đè qua save/update_asset.
+_ac_validate = doc_events["AC Asset"].get("validate") or []
+doc_events["AC Asset"]["validate"] = (
+    [_ac_validate] if isinstance(_ac_validate, str) else list(_ac_validate)
+) + ["assetcore.services.inspection.protect_computed_fields"]
+# BR-11-21: đổi inspection_regulation trên model ⇒ tính lại tài sản của model.
+doc_events.setdefault("IMM Device Model", {})["on_update"] = (
+    "assetcore.services.inspection.on_model_update")
+# BR-11-27: cờ sửa chữa lớn (no-op tới khi Asset Repair có field major_repair — E1/imm09).
+_repair_on_update = doc_events["Asset Repair"]["on_update"]
+_repair_on_update.append("assetcore.services.inspection.on_repair_major_flag")
+
+# Scheduler: daily_check chạy SAU 2 job hiệu chuẩn và TRƯỚC evaluator IMM-16 (INSP-001).
+_daily = scheduler_events["daily"]
+_daily.insert(_daily.index("assetcore.services.imm16.evaluate_all_compliance_rules"),
+              "assetcore.services.inspection.daily_check")
+scheduler_events["monthly"].append("assetcore.services.inspection.monthly_roadmap_digest")
+
+# OQ-E2-06: trưởng khoa chỉ đọc phiếu kiểm định của khoa mình.
+permission_query_conditions["IMM Asset Inspection"] = (
+    "assetcore.permissions.imm_asset_inspection_query")
+has_permission["IMM Asset Inspection"] = (
+    "assetcore.permissions.imm_asset_inspection_has_permission")

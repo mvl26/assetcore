@@ -1,0 +1,337 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "asset",
+  "asset_name",
+  "department",
+  "device_model",
+  "column_break_head",
+  "regulation",
+  "regime",
+  "inspection_type",
+  "workflow_state",
+  "auto_generated",
+  "section_org",
+  "inspection_org",
+  "org_registration_no",
+  "planned_date",
+  "section_result",
+  "inspection_date",
+  "result",
+  "result_by",
+  "certificate_no",
+  "certificate_file",
+  "column_break_result",
+  "stamp_no",
+  "valid_until",
+  "cost",
+  "section_findings",
+  "findings",
+  "section_links",
+  "linked_repair",
+  "suggested_repair",
+  "rejection_reason",
+  "cancel_reason",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "asset",
+   "fieldtype": "Link",
+   "label": "Thiết bị",
+   "options": "AC Asset",
+   "reqd": 1,
+   "set_only_once": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "asset_name",
+   "fieldtype": "Data",
+   "label": "Tên thiết bị",
+   "fetch_from": "asset.asset_name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Khoa",
+   "options": "AC Department",
+   "fetch_from": "asset.department",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "device_model",
+   "fieldtype": "Link",
+   "label": "Model",
+   "options": "IMM Device Model",
+   "fetch_from": "asset.device_model",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_head",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "regulation",
+   "fieldtype": "Link",
+   "label": "Loại thiết bị phải kiểm định",
+   "options": "IMM Inspection Regulation",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "regime",
+   "fieldtype": "Data",
+   "label": "Chế độ kiểm định",
+   "fetch_from": "regulation.regime",
+   "read_only": 1
+  },
+  {
+   "fieldname": "inspection_type",
+   "fieldtype": "Select",
+   "label": "Loại kiểm định",
+   "options": "Lần đầu\nĐịnh kỳ\nSau sửa chữa\nĐột xuất",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "workflow_state",
+   "fieldtype": "Link",
+   "label": "Trạng thái",
+   "options": "Workflow State",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "auto_generated",
+   "fieldtype": "Check",
+   "label": "Hệ thống tự sinh",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_org",
+   "fieldtype": "Section Break",
+   "label": "Tổ chức và lịch"
+  },
+  {
+   "fieldname": "inspection_org",
+   "fieldtype": "Link",
+   "label": "Tổ chức kiểm định",
+   "options": "AC Supplier"
+  },
+  {
+   "fieldname": "org_registration_no",
+   "fieldtype": "Data",
+   "label": "Số đăng ký hoạt động kiểm định"
+  },
+  {
+   "fieldname": "planned_date",
+   "fieldtype": "Date",
+   "label": "Ngày dự kiến"
+  },
+  {
+   "fieldname": "section_result",
+   "fieldtype": "Section Break",
+   "label": "Kết quả"
+  },
+  {
+   "fieldname": "inspection_date",
+   "fieldtype": "Date",
+   "label": "Ngày kiểm định"
+  },
+  {
+   "fieldname": "result",
+   "fieldtype": "Select",
+   "label": "Kết quả",
+   "options": "\nĐạt\nKhông đạt",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "result_by",
+   "fieldtype": "Link",
+   "label": "Người nhập kết quả",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "certificate_no",
+   "fieldtype": "Data",
+   "label": "Số giấy chứng nhận"
+  },
+  {
+   "fieldname": "certificate_file",
+   "fieldtype": "Attach",
+   "label": "File giấy chứng nhận"
+  },
+  {
+   "fieldname": "column_break_result",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "stamp_no",
+   "fieldtype": "Data",
+   "label": "Số tem kiểm định"
+  },
+  {
+   "fieldname": "valid_until",
+   "fieldtype": "Date",
+   "label": "Hạn kiểm định",
+   "search_index": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cost",
+   "fieldtype": "Currency",
+   "label": "Chi phí"
+  },
+  {
+   "fieldname": "section_findings",
+   "fieldtype": "Section Break",
+   "label": "Hạng mục"
+  },
+  {
+   "fieldname": "findings",
+   "fieldtype": "Table",
+   "label": "Hạng mục kiểm định",
+   "options": "IMM Inspection Finding"
+  },
+  {
+   "fieldname": "section_links",
+   "fieldtype": "Section Break",
+   "label": "Liên kết"
+  },
+  {
+   "fieldname": "linked_repair",
+   "fieldtype": "Link",
+   "label": "Phiếu sửa chữa liên quan",
+   "options": "Asset Repair"
+  },
+  {
+   "fieldname": "suggested_repair",
+   "fieldtype": "Link",
+   "label": "Phiếu sửa chữa gợi ý",
+   "options": "Asset Repair",
+   "read_only": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "rejection_reason",
+   "fieldtype": "Small Text",
+   "label": "Lý do trả lại"
+  },
+  {
+   "fieldname": "cancel_reason",
+   "fieldtype": "Small Text",
+   "label": "Lý do huỷ",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "options": "IMM Asset Inspection",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Asset Inspection",
+ "owner": "Administrator",
+ "states": [],
+ "permissions": [
+  {
+   "role": "AssetCore Super Admin",
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "System Manager",
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Inspection Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Inspection User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Radiation Safety Officer",
+   "read": 1,
+   "write": 1,
+   "submit": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore Auditor",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Corrective Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  }
+ ],
+ "autoname": "INSP-.YYYY.-.#####",
+ "naming_rule": "Expression (old style)",
+ "is_submittable": 1,
+ "document_type": "Document",
+ "title_field": "asset_name",
+ "search_fields": "asset,asset_name,certificate_no",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 1
+}

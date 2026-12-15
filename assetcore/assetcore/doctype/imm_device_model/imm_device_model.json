@@ -56,7 +56,9 @@
   "default_calibration_type",
   "section_parts",
   "spare_parts_list",
-  "notes"
+  "notes",
+  "section_inspection",
+  "inspection_regulation"
  ],
  "fields": [
   {
@@ -346,6 +348,17 @@
    "fieldname": "notes",
    "fieldtype": "Text Editor",
    "label": "Ghi chú"
+  },
+  {
+   "fieldname": "section_inspection",
+   "fieldtype": "Section Break",
+   "label": "Kiểm định (pháp lý)"
+  },
+  {
+   "fieldname": "inspection_regulation",
+   "fieldtype": "Link",
+   "label": "Loại thiết bị phải kiểm định",
+   "options": "IMM Inspection Regulation"
   }
  ],
  "links": [],

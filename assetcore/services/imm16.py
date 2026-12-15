@@ -929,6 +929,12 @@ def _evaluate_single_rule(rule: dict) -> None:
         except Exception:
             return
 
+    # ADR-IMM11-16: rule tỷ lệ có bộ lọc (INSP-001 của E2, RECALL-001 của E8).
+    # Rule không khai báo `metric` chạy nhánh đếm cũ bên dưới (tương thích ngược).
+    if isinstance(threshold_def, dict) and threshold_def.get("metric") == "ratio":
+        _evaluate_ratio_rule(rule, source_dt, threshold_def)
+        return
+
     current_count = frappe.db.count(source_dt) if source_dt else 0
     threshold = threshold_def.get("value", 0)
     op = threshold_def.get("op", ">")
@@ -945,6 +951,84 @@ def _evaluate_single_rule(rule: dict) -> None:
         description=f"Rule {rule.get('rule_code')} violated. Current: {current_count}, threshold: {threshold}",
         evaluation_date=nowdate(),
     )
+
+
+_RATIO_FILTER_OPS = frozenset({"=", "!=", "<", ">", "<=", ">=", "in", "not in",
+                               "is", "like", "not like", "between"})
+
+
+def _safe_filters(source_dt: str, raw: Any) -> dict | None:
+    """Bộ lọc dict Frappe từ dữ liệu cấu hình — CHỈ nhận fieldname có trong meta và
+    toán tử trong danh sách trắng (chống tiêm qua ``threshold_definition``).
+
+    Returns: dict đã lọc; ``None`` khi cấu hình sai (rule bị bỏ qua + log_error).
+    """
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        return None
+    meta = frappe.get_meta(source_dt)
+    allowed = {f.fieldname for f in meta.fields} | {"name", "docstatus", "owner",
+                                                     "creation", "modified"}
+    out: dict = {}
+    for key, val in raw.items():
+        if not isinstance(key, str) or key not in allowed:
+            return None
+        if isinstance(val, (list, tuple)):
+            if len(val) != 2 or str(val[0]).lower() not in _RATIO_FILTER_OPS:
+                return None
+            out[key] = [str(val[0]).lower(), val[1]]
+        elif isinstance(val, (str, int, float)) or val is None:
+            out[key] = val
+        else:
+            return None
+    return out
+
+
+def _evaluate_ratio_rule(rule: dict, source_dt: str, td: dict) -> dict | None:
+    """ADR-IMM11-16 — tỷ lệ % = count(numerator_filters) / count(denominator_filters).
+
+    Vi phạm (``pct <op> value``) ⇒ mỗi bản ghi khớp ``per_record_findings.filters`` sinh
+    1 ``IMM Compliance Finding`` có ``asset_ref`` (idempotent: bỏ qua khi rule+tài sản đã
+    có finding đang mở). Mẫu số 0 ⇒ 100% (không có gì phải tuân thủ).
+    """
+    num_f = _safe_filters(source_dt, td.get("numerator_filters"))
+    den_f = _safe_filters(source_dt, td.get("denominator_filters"))
+    per = td.get("per_record_findings") or {}
+    per_f = _safe_filters(source_dt, per.get("filters")) if per else {}
+    if num_f is None or den_f is None or per_f is None:
+        frappe.log_error(
+            f"Rule {rule.get('rule_code')}: threshold_definition có bộ lọc không hợp lệ "
+            f"(field ngoài meta {source_dt} hoặc toán tử lạ) — bỏ qua.",
+            "IMM-16: ratio rule config invalid",
+        )
+        return None
+    num = frappe.db.count(source_dt, num_f)
+    den = frappe.db.count(source_dt, den_f)
+    pct = 100.0 if den == 0 else round(num * 100.0 / den, 2)
+    threshold = td.get("value", 100)
+    op = td.get("op", "<")
+    result = {"pct": pct, "numerator": num, "denominator": den, "findings": []}
+    if not per or not _compare_values(pct, op, threshold):
+        return result
+    for rec in frappe.get_all(source_dt, filters=per_f, pluck="name"):
+        asset_ref = rec if source_dt == "AC Asset" else ""
+        open_exists = frappe.db.exists("IMM Compliance Finding", {
+            "rule": rule["name"], "source_record": rec,
+            "status": ("in", list(FindingStatus.ACTIVE)),
+        })
+        if open_exists:
+            continue
+        out = create_finding(
+            rule_ref=rule["name"], asset_ref=asset_ref, work_order_ref="",
+            severity=rule.get("severity", "Medium"),
+            description=(f"{rule.get('rule_code')}: {pct}% {op} {threshold}% "
+                         f"({num}/{den}) — {rec}"),
+            evaluation_date=nowdate(),
+            actual_value=str(pct), threshold_value=str(threshold),
+        )
+        result["findings"].append(out.get("name"))
+    return result
 
 
 def _compare_values(current: Any, op: str, threshold: Any) -> bool:

@@ -1018,3 +1018,55 @@ export const TT57_EVIDENCE_BY_GROUP: Readonly<Record<string, readonly string[]>>
   'Nhóm 5': TT57_EVIDENCE_OPTIONS,
   'Nhóm 6': TT57_EVIDENCE_OPTIONS,
 }
+
+// ─── IMM-11 P1-E2 · Kiểm định thiết bị (pháp lý) — 06 §P1-E2.4 ───────────────
+// Trạng thái workflow là slug tiếng Anh ⇒ PHẢI qua nhãn; `result`, `inspection_type`,
+// `inspection_status`, `regime` đã là tiếng Việt (nhãn = value) — chỉ cần màu badge.
+export const INSPECTION_STATE_LABEL: Record<string, string> = {
+  Planned: 'Kế hoạch',
+  Scheduled: 'Đã đặt lịch',
+  Performed: 'Đã có kết quả',
+  Rejected: 'Bị trả lại',
+  Verified: 'Đã xác nhận',
+  Cancelled: 'Đã huỷ',
+}
+export const INSPECTION_STATE_CLASS: Record<string, string> = {
+  Planned: 'bg-gray-100 text-gray-700',
+  Scheduled: 'bg-blue-100 text-blue-700',
+  Performed: 'bg-amber-100 text-amber-700',
+  Rejected: 'bg-red-100 text-red-700',
+  Verified: 'bg-green-100 text-green-700',
+  Cancelled: 'bg-gray-200 text-gray-500',
+}
+export function inspectionStateLabel(v?: string | null): string {
+  if (!v) return '—'
+  return INSPECTION_STATE_LABEL[v] ?? v
+}
+export function inspectionStateClass(v?: string | null): string {
+  return (v && INSPECTION_STATE_CLASS[v]) || 'bg-gray-100 text-gray-600'
+}
+export const INSPECTION_TYPE_OPTIONS = ['Lần đầu', 'Định kỳ', 'Sau sửa chữa', 'Đột xuất'] as const
+export const INSPECTION_RESULT_OPTIONS = ['Đạt', 'Không đạt'] as const
+export const INSPECTION_REGIME_OPTIONS = [
+  'TTBYT (TT05)', 'Bức xạ (NLNT)', 'Phương tiện đo (TT54)',
+] as const
+export const INSPECTION_DEADLINE_TYPE_OPTIONS = [
+  'Trước khi đưa vào sử dụng', 'Trước ngày cố định',
+] as const
+export const INSPECTION_RESULT_CLASS: Record<string, string> = {
+  'Đạt': 'bg-green-100 text-green-700',
+  'Không đạt': 'bg-red-100 text-red-700',
+}
+export const ASSET_INSPECTION_STATUS_CLASS: Record<string, string> = {
+  'Đạt': 'bg-green-100 text-green-700',
+  'Chưa kiểm định': 'bg-amber-100 text-amber-700',
+  'Quá hạn': 'bg-red-100 text-red-700',
+  'Không đạt': 'bg-red-100 text-red-700',
+  'Không áp dụng': 'bg-gray-100 text-gray-500',
+}
+export function inspectionResultClass(v?: string | null): string {
+  return (v && INSPECTION_RESULT_CLASS[v]) || 'bg-gray-100 text-gray-500'
+}
+export function assetInspectionStatusClass(v?: string | null): string {
+  return (v && ASSET_INSPECTION_STATUS_CLASS[v]) || 'bg-gray-100 text-gray-500'
+}
