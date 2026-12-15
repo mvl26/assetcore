@@ -921,3 +921,230 @@ flowchart LR
 | OQ-E1-04 | `classification_doc` lưu dạng Attach trên model hay thành `Asset Document` (có workflow duyệt, cảnh báo hết hạn)? | Attach trên model ở Đợt 1; đồng bộ sang Asset Document ở đợt sau |
 | OQ-E1-07 | Spec IMM-00 (master `IMM Device Model`) do phiên Đợt 0 cập nhật có dẫn chiếu sang phần này không? | Có, một dòng dẫn chiếu. **Phụ thuộc:** phiên Đợt 0 (spec IMM-00) thêm dòng này — phiên S4 không sửa `docs/imm-00` |
 | OQ-E1-08 | Lỗi G-E1-08 (IMM-06 so sai giá trị) có sửa cùng Đợt 1 không? | Sửa cùng đợt E1 khi đổi trục rủi ro: `services/imm06.py:733,786,804` (G-E1-08). **Ghi cho phiên code E1** |
+
+
+---
+
+# Phần P1-E3 — Kiểm kê định kỳ thiết bị + BC-15 (kê khai tài sản công) · bổ sung 15/12/2026
+
+| Mục | Giá trị |
+|---|---|
+| Epic | **E3** — Kiểm kê định kỳ thiết bị (G4-01, G4-02), tài liệu COO 14/12/2026 §4 · kèm **BC-15** báo cáo kê khai tài sản công (COO §6.1, §6.7, §6.8) |
+| Phân hệ | IMM-05 (registry), phân hệ **Kiểm kê** — `PLAN_trien_khai_16_yeu_cau_P1.md` mục ánh xạ "E3 → IMM-05" |
+| Đợt | **Đợt 5** (07–09/2027, phải xong trước kỳ kiểm kê 31/12/2027) theo PLAN §3; spec chốt sớm 15/12/2026 |
+| Nguồn | COO §4 (E3), §6.1/§6.7/§6.8 (BC-15), §10.3 Q6/Q7, §11.1, §11.3, §11.5; PLAN D2 (DocPerm khớp workflow), D3 (role theo miền) |
+| Mã quy tắc | **BR-05-E3-01…25** (kiểm kê, thiếu mất) · **BR-05-BC15-01…08** (kê khai tài sản công) |
+| Trạng thái | **Spec đã chốt, code đang viết song song** trên nhánh `feat/p1-e3-stocktake` (worktree `p1-e3-stocktake-f7d0ea`). Điểm mở OQ-E3-01…14 đã chốt 15/12/2026 (§P1-E3.9) |
+| Ranh giới | Tên DocType, trường, trạng thái, action, mã MSG và endpoint trong phần này là **hợp đồng** giữa BE và FE. Đổi tên phải sửa phần này trước (spec-before-code gate, P-DOC-1) |
+
+> **Vì sao để ở IMM-05.** Kiểm kê đối chiếu **sổ đăng ký tài sản** (`AC Asset`, IMM-00/05) với hiện vật. IMM-05 giữ hồ sơ pháp lý của tài sản, nên biên bản kiểm kê, hồ sơ thiếu mất và báo cáo kê khai (đều là hồ sơ pháp lý về tài sản) nằm cùng phân hệ. Tài sản ra khỏi sổ vì mất vẫn đi qua cổng IMM-14 (`assert_decommission_gate`). BC-15 về nguyên tắc thuộc E5 (COO §6), nhưng PLAN xếp làm cùng Đợt 5 với E3 vì dùng chung `IMM Report Template`. Phần BC-15 ở đây chỉ gồm báo cáo; định mức, TCO và sổ kế toán vẫn thuộc E5.
+
+## P1-E3.1 Mục tiêu và căn cứ
+
+- **G4-01:** tổ chức kiểm kê thiết bị (TSCĐ và CCDC là TTBYT) **ít nhất mỗi năm một lần**, theo khoa phòng, bằng quét QR/mã vạch hoặc nhập tay. Căn cứ theo COO §4.1: TT 141/2025 Đ5 (kiểm kê TSCĐ hằng năm, điều chỉnh sổ khi chênh lệch); NĐ98 Đ63 (hạch toán đầy đủ hiện vật và giá trị); WHO W-Inventory §6, W-IMM25 §8 (tỷ lệ định vị được thiết bị).
+- **G4-02:** đối chiếu với sổ, lập biên bản chênh lệch, xử lý 4 loại chênh lệch: thiếu, thừa, sai vị trí, sai tình trạng. Thiếu mất đi theo thủ tục NĐ186 Đ34–Đ35 (cơ quan nhà nước) / Đ61 (đơn vị sự nghiệp công lập): xác định nguyên nhân và trách nhiệm trong 30 ngày, rồi trình cấp có thẩm quyền.
+- **BC-15:** báo cáo kê khai tài sản công theo NĐ186 và mẫu TT 120/2025/TT-BTC, xuất Excel để nhập CSDL quốc gia về tài sản công; chỉ áp dụng cho bệnh viện công lập (COO §10.3 Q6, §11.5 E5).
+- Không mở rộng `IMM Stock Cycle Count` (chỉ đếm phụ tùng theo kho). Kiểm kê thiết bị dùng DocType riêng vì đối tượng, người tham gia và hậu quả pháp lý khác (COO §4.1).
+- Mẫu biên bản kiểm kê chọn theo **chế độ kế toán** khai báo trong `IMM Hospital Profile.accounting_regime` (COO §10.3 Q7, §11.5 E3). Số hiệu mẫu là **dữ liệu** trong `IMM Report Template`, không viết cứng (COO §11.3).
+
+## P1-E3.2 Tác nhân → role (D3)
+
+Theo **D3** (role theo miền `<Miền> Manager/User`, persona là Role Profile). COO §4.2 gọi tên role `IMM Stocktake Member`, `IMM Asset Accountant`; hệ thống dùng role D3 đã có trong `fixtures/role.json` (OQ-E3-01).
+
+| Persona (COO §4.2) | Role thực thi | Việc làm |
+|---|---|---|
+| Hội đồng kiểm kê (Giám đốc quyết định) — Chủ tịch, thư ký | `Stocktake Manager` | Duyệt kế hoạch, bắt đầu/kết thúc quét, chuyển chưa kiểm thành không tìm thấy, chọn hướng xử lý, đóng phiên (đính kèm biên bản ký) |
+| Tổ kiểm kê (1–2 người/khoa + kỹ sư) | `Stocktake User` | Tạo/sửa phiên nháp, quét mã, ghi nhận tình trạng, nhập dòng thừa. **Không** chuyển trạng thái |
+| Kế toán tài sản | `Asset Accountant` | Đọc phiên; duyệt điều chỉnh từng dòng có giá trị (BR-05-E3-20); ghi giảm sổ hồ sơ thiếu mất; xem/xuất BC-15 |
+| HTM Manager (Trưởng phòng VT-TTBYT) | Role Profile gồm `Stocktake Manager` | Xử lý chênh lệch, lập và theo dõi hồ sơ thiếu mất; nhận nhắc lập phiên năm |
+| Quản trị | `AssetCore Super Admin`, `System Manager` | Ghi đè mọi cạnh workflow; quản lý `IMM Report Template` |
+| Kiểm toán, người dùng chung | `AssetCore Auditor`, `AssetCore System User` | Chỉ đọc |
+
+`IMM Asset Stocktake.committee` ghi **vai trò trong hội đồng** (Chủ tịch hội đồng / Thành viên hội đồng / Thư ký / Tổ kiểm kê / Kế toán tài sản) để in biên bản. Quyền thao tác vẫn lấy từ role ở bảng trên, không từ `committee_role`.
+
+## P1-E3.3 Dữ liệu (đặc tả nghiệp vụ; schema đầy đủ ở 04 §P1-E3.1)
+
+| DocType | Loại | Naming | Vai trò |
+|---|---|---|---|
+| `IMM Asset Stocktake` | Submittable, workflow | `STK-.YYYY.-.####` | Phiên kiểm kê |
+| `IMM Stocktake Department` | Bảng con (Table MultiSelect) | — | Phạm vi khoa (`department` → `AC Department`); trống = toàn viện |
+| `IMM Stocktake Category` | Bảng con (Table MultiSelect) | — | Phạm vi nhóm (`asset_category` → `AC Asset Category`); trống = mọi nhóm |
+| `IMM Stocktake Member Row` | Bảng con | — | Hội đồng: `user`, `full_name`, `committee_role`, `department` |
+| `IMM Asset Stocktake Line` | **DocType riêng**, không submit | `hash` | Một dòng/tài sản/phiên; `line_key` unique (ADR-IMM05-10) |
+| `IMM Asset Loss Case` | Submittable, workflow | `ALC-.YYYY.-.####` | Hồ sơ tài sản bị mất |
+| `IMM Loss Responsible Person` | Bảng con | — | Người chịu trách nhiệm, mức bồi thường |
+| `IMM Report Template` | Cấu hình pháp lý (legal_config), không workflow | hash; fixture đặt tên tường minh `RPT-{report_code}-{chế độ}-{năm}` (vd `RPT-STOCKTAKE_MINUTES-HCSN-2026`) | Mẫu báo cáo có phiên bản (COO §11.3) |
+| `IMM Report Template Column` | Bảng con | — | Cột mẫu: `column_key`, `column_label`, `source_field`, `fmt` |
+
+Giá trị sổ chụp vào dòng lúc bắt đầu kiểm kê lấy từ `AC Asset`: `book_value` ← `gross_purchase_amount`; `book_accumulated_wear` ← `accumulated_depreciation`; `book_residual_value` ← `current_book_value`; `book_department` ← `department`; `book_location` ← `location`; `book_lifecycle_status` ← `lifecycle_status`.
+
+Tham số pháp lý mới trong `IMM Legal Parameter` (fixture có sẵn, thêm cuối): `STOCKTAKE_LOSS_INVESTIGATION_DAYS` = 30 (NĐ186 Đ35/Đ61) · `STOCKTAKE_LOSS_WRITEOFF_DAYS` = 30 (NĐ186 Đ35) · `STOCKTAKE_LOSS_REMINDER_DAYS` = "20,27,30" · `STOCKTAKE_ANNUAL_REMINDER_DATE` = 2026-11-01 (kiểu Ngày, chỉ dùng ngày/tháng).
+
+## P1-E3.4 Quy tắc nghiệp vụ
+
+### a) Kiểm kê (BR-05-E3-01…25)
+
+| Mã | Quy tắc | Nguồn |
+|---|---|---|
+| **BR-05-E3-01** | Hồ sơ bệnh viện phải hoàn chỉnh (`hospital_profile.require_complete_profile`) mới tạo phiên kiểm kê hoặc hồ sơ thiếu mất. Chưa đủ ⇒ `IMM00-HOSPITAL-PROFILE-INCOMPLETE`. | COO §11.1 |
+| **BR-05-E3-02** | `reference_date` (ngày chốt sổ) bắt buộc. Có cả hai ngày thì `end_date ≥ start_date`, sai ⇒ `IMM05-STK-DATES-INVALID`. | COO §4.3a |
+| **BR-05-E3-03** | Một tài sản chỉ thuộc tối đa **một** phiên đang mở (`In Progress` hoặc `Reconciling`). Bắt đầu phiên có phạm vi chồng (cùng tài sản) với phiên đang mở ⇒ chặn `IMM05-STK-SCOPE-OVERLAP`, nêu tên phiên kia. | Chốt OQ-E3-05 |
+| **BR-05-E3-04** | Action *Bắt đầu kiểm kê* sinh một dòng cho mọi `AC Asset` trong phạm vi: khoa ∈ `scope_departments` (nếu có), nhóm ∈ `scope_categories` (nếu có), `lifecycle_status ≠ Decommissioned`, `docstatus < 2`. Chụp khoa, vị trí, trạng thái, nguyên giá, hao mòn lũy kế, giá trị còn lại (§P1-E3.3). Tài sản bên thứ ba (`imm03_placed.is_third_party`) **vẫn có dòng** (kiểm hiện vật) nhưng `is_third_party = 1` và bị loại khỏi giá trị biên bản. Chèn hàng loạt (`frappe.db.bulk_insert`), chịu vài nghìn dòng. Ghi `accounting_regime` (chụp từ hồ sơ) và `report_template` hiệu lực vào phiên; ghi `opened_at`. | COO §4.4 quy tắc 1, §4.8 tiêu chí 1; OQ-E3-04 |
+| **BR-05-E3-05** | Trong khi phiên mở, tạo hoặc duyệt `Asset Transfer` của tài sản thuộc phạm vi ⇒ **cảnh báo** (msgprint, không chặn) `IMM05-STK-TRANSFER-WARNING`, nêu tên phiên. | COO §4.4 quy tắc 1; OQ-E3-06 |
+| **BR-05-E3-06** | Quét chỉ khi phiên ở `In Progress` (và `Reconciling` cho «tìm thấy sau», BR-05-E3-18); sai trạng thái ⇒ `IMM05-STK-NOT-OPEN`. Người quét phải có `Stocktake User` hoặc `Stocktake Manager`. Nhận token QR (`/a/<token>` hoặc token trần) hoặc mã tài sản / serial (nhập tay). Quét trùng = cập nhật dòng cũ, `scan_count += 1`, không tạo dòng mới. Ghi song song: khoá **dòng** (`SELECT … FOR UPDATE` trên line), không khoá phiếu; số tổng hợp tính bằng `GROUP BY` khi đọc/chuyển trạng thái, không cộng dồn trên phiếu. | COO §4.4 quy tắc 2; ADR-IMM05-10 |
+| **BR-05-E3-07** | Mã khớp một tài sản nhưng tài sản đó **không** có dòng trong phiên (ngoài phạm vi) ⇒ `IMM05-STK-ASSET-OUT-OF-SCOPE`, gợi ý ghi như dòng thừa (BR-05-E3-10). | — |
+| **BR-05-E3-08** | Khoa thực tế ≠ `book_department` ⇒ `discrepancy_type = Sai vị trí`. | COO §4.4 quy tắc 3; §4.8 tiêu chí 2 |
+| **BR-05-E3-09** | Tình trạng thực tế không khớp `book_lifecycle_status` theo bảng ⇒ `Sai tình trạng`. Bảng: Tốt → {Active, Commissioned}; Hoạt động nhưng cần sửa → {Active, Under Maintenance, Under Repair}; Hỏng → {Out of Service, Under Repair}; Không sử dụng → {Out of Service, Commissioned, Draft}; Chờ thanh lý → {Out of Service}. Sai cả vị trí và tình trạng ⇒ `Sai vị trí` + `condition_mismatch = 1`. | COO §4.4 quy tắc 3; OQ-E3-03 |
+| **BR-05-E3-10** | Mã không thuộc tài sản nào (`result: "not_found"`) ⇒ người quét được nhập dòng `Thừa`: `photo` **bắt buộc** (`IMM05-STK-SURPLUS-PHOTO-REQUIRED`) và `surplus_description` bắt buộc (`IMM05-STK-SURPLUS-PHOTO-REQUIRED`); `surplus_serial` tuỳ chọn. | COO §4.3b, §4.8 tiêu chí 5 |
+| **BR-05-E3-11** | *Kết thúc quét* (→ `Reconciling`) được phép cả khi còn dòng `Chưa kiểm`. | OQ-E3-09 |
+| **BR-05-E3-12** | Hội đồng «chuyển chưa kiểm thành không tìm thấy» bằng endpoint riêng, chỉ ở `Reconciling` (`IMM05-STK-ACTION-INVALID`), chỉ `Stocktake Manager`. Mỗi dòng `Chưa kiểm` ⇒ `scan_status = Không tìm thấy`, `discrepancy_type = Thiếu`, `Asset Lifecycle Event` `stocktake_missing`. | COO §4.4 quy tắc 4 |
+| **BR-05-E3-13** | *Đóng phiên* bị chặn khi còn dòng `Chưa kiểm` ⇒ `IMM05-STK-UNCHECKED-LINES`, liệt kê tối đa 20 mã tài sản + tổng số. | COO §4.4 quy tắc 4; §4.8 tiêu chí 3 |
+| **BR-05-E3-14** | *Đóng phiên* bị chặn khi có dòng chưa xử lý ⇒ `IMM05-STK-UNRESOLVED-LINES`. Hướng xử lý hợp lệ: `Thiếu` → {Tìm thấy sau, Lập hồ sơ thiếu mất}; `Thừa` → {Ghi tăng tài sản, Tài sản của bên khác}; `Sai vị trí` → {Cập nhật vị trí}; `Sai tình trạng` → {Cập nhật tình trạng}. Chọn hướng không hợp lệ với loại chênh lệch ⇒ `IMM05-STK-RESOLUTION-INVALID`. Đóng phiên bắt buộc `minutes_file` (`IMM05-STK-MINUTES-REQUIRED`). Đóng phiên ghi `closed_at`, chốt các số tổng hợp lên phiếu (một lần, lúc submit). | COO §4.4 quy tắc 5, §4.5 |
+| **BR-05-E3-15** | «Cập nhật vị trí» ⇒ tạo `Asset Transfer` `transfer_type = Internal` (`Pending Approval`) từ khoa sổ sang khoa thực tế qua `imm00.create_transfer_request` (lý do "Điều chỉnh sau kiểm kê <phiên>"); `resolution_ref_doctype = Asset Transfer`, `resolution_ref` = phiếu. | COO §4.8 tiêu chí 2 |
+| **BR-05-E3-16** | «Cập nhật tình trạng» = ghi nhận + `resolution_note` **bắt buộc** (`IMM05-STK-RESOLUTION-NOTE-REQUIRED`). **Không** tự đổi `lifecycle_status`; đổi trạng thái đi qua module nghiệp vụ (IMM-09 sửa chữa, IMM-12 sự cố). | OQ-E3-08 |
+| **BR-05-E3-17** | «Lập hồ sơ thiếu mất» ⇒ tạo `IMM Asset Loss Case` Draft (`investigation_deadline` = `discovered_date` + `STOCKTAKE_LOSS_INVESTIGATION_DAYS`); `resolution_ref` = hồ sơ. Tài sản **không** bị ghi giảm. | COO §4.4 quy tắc 6, §4.8 tiêu chí 4 |
+| **BR-05-E3-18** | «Tìm thấy sau»: quét lại ở `Reconciling`, hoặc chọn hướng này kèm `resolution_note` bắt buộc ⇒ `scan_status = Có`, tính lại `discrepancy_type`. | COO §4.4 quy tắc 5 |
+| **BR-05-E3-19** | «Ghi tăng tài sản» ⇒ tạo `AC Asset` `lifecycle_status = Draft` (tên, nhóm, khoa thực tế, serial lấy từ dòng thừa; `asset_origin = Phát hiện thừa khi kiểm kê` **nếu trường tồn tại** — E5 thêm). «Tài sản của bên khác» ⇒ `resolution_note` bắt buộc; có thể gắn `IMM Placed Equipment Agreement` (`resolution_ref`). | COO §4.4 quy tắc 5 |
+| **BR-05-E3-20** | Kiểm kê **không tự sửa giá trị kế toán**. Dòng chênh lệch có giá trị (`Thiếu`, `Thừa`) chờ `Asset Accountant` duyệt (`approve_line_adjustment`): chỉ đặt cờ `accounting_approved` + người/giờ + audit. Duyệt dòng không có chênh lệch giá trị ⇒ `IMM05-STK-ADJUSTMENT-NOT-APPLICABLE`. Bút toán Journal Entry thuộc E5/§11.2. Duyệt điều chỉnh **không** là điều kiện đóng phiên. | COO §4.4 quy tắc 7, §11.2c; OQ-E3-10 |
+| **BR-05-E3-21** | `Asset Lifecycle Event`: `stocktake_found` khi dòng sang `Có` **lần đầu**; `stocktake_missing` khi sang `Không tìm thấy`. Không đổi `lifecycle_status` (from = to). `IMM Audit Trail`: mọi chuyển trạng thái phiên và hồ sơ mất, mọi resolution, ghi tăng, duyệt kế toán (`asset = ""` cho sự kiện mức phiếu; `asset = <mã>` cho dòng có tài sản). | CLAUDE.md §10, §12 |
+| **BR-05-E3-22** | Loss Case: *Trình cấp có thẩm quyền* cần `cause` + `proposal_form_file` + `authority_level` (`IMM05-ALC-SUBMIT-INCOMPLETE`). *Ghi nhận quyết định* cần `decision_no`, `decision_date`, `decision_file` (`IMM05-ALC-DECISION-REQUIRED`); đặt `writeoff_deadline` = `decision_date` + `STOCKTAKE_LOSS_WRITEOFF_DAYS`. *Ghi giảm sổ* cần `book_writeoff_date ≥ decision_date` (`IMM05-ALC-WRITEOFF-DATE-INVALID`) ⇒ `AC Asset` → `Decommissioned` qua `imm00.transition_asset_status` (lý do «Mất», `root_doctype = IMM Asset Loss Case`); cổng `imm14.assert_decommission_gate` thêm nhánh `is_loss_writeoff`. Quá `writeoff_deadline` vẫn cho ghi giảm nhưng ghi cảnh báo audit [ROADMAP] cảnh báo quá hạn ghi giảm. | COO §4.4 quy tắc 6; NĐ186 Đ35; OQ-E3-11 |
+| **BR-05-E3-23** | *Đã tìm thấy* (từ `Draft` hoặc `Investigating`) ⇒ `Found` (kết thúc), `found_note` bắt buộc (`IMM05-ALC-FOUND-NOTE-REQUIRED`); dòng nguồn (`source_line`) đổi resolution thành «Tìm thấy sau», `scan_status = Có`. | — |
+| **BR-05-E3-24** | Job ngày: (a) đúng ngày `STOCKTAKE_ANNUAL_REMINDER_DATE` nhắc `Stocktake Manager` nếu năm đó chưa có phiên `Định kỳ năm` (thông báo nhắc lập phiên năm); (b) mỗi phiên `In Progress` gửi tiến độ theo khoa (đã quét/tổng) cho thành viên hội đồng (thông báo tiến độ); (c) Loss Case chưa `Decided` nhắc ở mốc 20/27/30 ngày kể từ `discovered_date` (`last_reminder_mark` chống gửi lặp), quá `investigation_deadline` ⇒ cảnh báo thông báo quá hạn + audit `loss_case_overdue`. | COO §4.6 |
+| **BR-05-E3-25** | KPI **tỷ lệ định vị** = `found_count / book_count` (dòng tài sản bên thứ ba vẫn tính vì là kiểm hiện vật) theo năm, lấy từ phiên `Closed` loại `Định kỳ năm`; API `get_location_rate_trend`. | COO §4.7; W-IMM25 §8 |
+
+### b) BC-15 — Báo cáo kê khai tài sản công (BR-05-BC15-01…08)
+
+| Mã | Quy tắc | Nguồn |
+|---|---|---|
+| **BR-05-BC15-01** | Chỉ khi `IMM Hospital Profile.public_asset_rules_apply = 1`; tắt ⇒ `IMM05-BC15-NOT-PUBLIC`. | COO §10.3 Q6, §11.5 E5 |
+| **BR-05-BC15-02** | Tài sản đưa vào báo cáo: không phải bên thứ ba (`imm03_placed.is_third_party`); `is_public_asset = 1` **nếu trường tồn tại** (E5 thêm); `docstatus < 2`; đã đưa vào sử dụng (`in_service_date`, thiếu thì `commissioning_date`) ≤ ngày cuối kỳ. | COO §6.8 tiêu chí 4 |
+| **BR-05-BC15-03** | Cột và thứ tự cột theo `IMM Report Template` `BC15_PUBLIC_ASSET` hiệu lực tại ngày cuối kỳ; không có ⇒ `IMM05-RPT-TEMPLATE-MISSING`. | COO §11.3 |
+| **BR-05-BC15-04** | Nguyên giá, hao mòn lũy kế, giá trị còn lại lấy từ sổ `AC Asset` và `AC Asset Depreciation Schedule` `Executed` có `scheduled_date ≤` cuối kỳ. | COO §6.1 (TT 141/2025 Phụ lục 1) |
+| **BR-05-BC15-05** | Biến động **tăng** trong kỳ theo nguồn hình thành (`asset_origin` nếu có, mặc định «Mua sắm»). Biến động **giảm** trong kỳ theo hình thức: tài sản sang `Decommissioned` trong kỳ là «Mất» nếu có Loss Case `Written Off`, «Thanh lý» nếu có `Asset Decommission`, còn lại «Khác». | COO §6.7 |
+| **BR-05-BC15-06** | Xuất `.xlsx` hai sheet «Danh sách», «Biến động», đúng thứ tự cột của template. | COO §6.7, §6.8 tiêu chí 5 |
+| **BR-05-BC15-07** | Quyền: capability `stocktake.read` **hoặc** role `Asset Accountant`; không có ⇒ `PermissionError` 403. | D3 |
+| **BR-05-BC15-08** | Hạn nộp lấy từ hồ sơ bệnh viện. Hiện `IMM Hospital Profile` chưa có bảng `report_deadlines` ⇒ báo cáo trả `deadline = null` cho tới khi E5 thêm (OQ-E3-12). | COO §10.3 Q6, §11.1 |
+
+### c) Boundaries
+
+- **Always:** sinh dòng kiểm kê từ sổ tại thời điểm bắt đầu; mọi resolution sinh chứng từ đích (`Asset Transfer`, `AC Asset`, `IMM Asset Loss Case`) hoặc ghi chú bắt buộc; audit mọi chuyển trạng thái; kiểm chủ sở hữu qua `imm03_placed.is_third_party`; thông báo lỗi pháp lý nêu văn bản và điều khoản (COO §10.4).
+- **Ask first:** đổi bảng ánh xạ tình trạng ↔ lifecycle (BR-05-E3-09); thêm trường vào `AC Asset` (`asset_origin`, `is_public_asset`, `funding_source` là việc E5).
+- **Never:** tự đổi `lifecycle_status` hoặc giá trị kế toán từ kết quả quét; ghi giảm tài sản trước khi có quyết định xử lý; cộng dồn số đếm lên phiếu khi quét (hot-row); viết cứng số hiệu mẫu hay số tài khoản trong code.
+
+## P1-E3.5 Luồng chính (To-Be)
+
+```mermaid
+flowchart TD
+    A[Stocktake User tạo phiên Draft<br/>phạm vi khoa/nhóm + hội đồng] --> B{Stocktake Manager<br/>Duyệt kế hoạch}
+    B -->|Trả lại| A
+    B --> C[Approved]
+    C -->|Bắt đầu kiểm kê| D[Sinh dòng từ sổ<br/>BR-05-E3-03, 04]
+    D --> E[In Progress: nhiều tổ quét song song<br/>QR / nhập tay — BR-05-E3-06…10]
+    E -->|Kết thúc quét| F[Reconciling]
+    F -->|Mở lại quét| E
+    F --> G[Hội đồng: chưa kiểm → không tìm thấy<br/>BR-05-E3-12]
+    G --> H[Chọn hướng xử lý từng dòng<br/>BR-05-E3-14…19]
+    H --> H1[Asset Transfer Internal]
+    H --> H2[AC Asset Draft ghi tăng]
+    H --> H3[IMM Asset Loss Case Draft]
+    H --> I[Kế toán duyệt điều chỉnh<br/>BR-05-E3-20]
+    H --> J{Đóng phiên<br/>BR-05-E3-13, 14 + biên bản}
+    J -->|còn chưa kiểm / chưa xử lý| H
+    J --> K[Closed — in biên bản theo chế độ kế toán]
+    H3 --> L[Investigating → Submitted to Authority → Decided → Written Off<br/>BR-05-E3-22]
+```
+
+## P1-E3.6 Phụ thuộc chéo
+
+| Bên | Điểm chạm | Ghi chú |
+|---|---|---|
+| IMM-00 `services/hospital_profile.py` | `require_complete_profile`, `accounting_regime`, `public_asset_rules_apply` | BR-05-E3-01, 04; BR-05-BC15-01 |
+| IMM-00 `services/imm00.py` | `resolve_qr_token` (quét), `create_transfer_request` (BR-05-E3-15), `transition_asset_status` (BR-05-E3-22), `log_audit_event` | Lazy-import trong hàm, truyền khoá chính |
+| IMM-00 `Asset Transfer` | Hook cảnh báo trong phiên mở | BR-05-E3-05 |
+| IMM-03 E6b `services/imm03_placed.py` | `is_third_party` — SSoT chủ sở hữu; `IMM Placed Equipment Agreement` cho «Tài sản của bên khác» | BR-05-E3-04, 19; BR-05-BC15-02 |
+| IMM-14 `services/imm14.py:67` `assert_decommission_gate` | Thêm nhánh `is_loss_writeoff` (Loss Case `Decided` của đúng tài sản) | BR-05-E3-22 |
+| E5 (IMM-00 tài chính) | `asset_origin`, `is_public_asset`, `funding_source`, `report_deadlines`, Journal Entry điều chỉnh sau kiểm kê (§11.2c) | Đọc có điều kiện "nếu trường tồn tại" |
+| `utils/lifecycle.py` | Chuỗi băm audit đã khoá theo tài sản (`GET_LOCK` + `FOR UPDATE`, Đợt 0) | Quét song song không rẽ nhánh chuỗi |
+
+## P1-E3.7 ADR
+
+### ADR-IMM05-10: Dòng kiểm kê là DocType riêng, khoá theo dòng, số tổng hợp tính khi đọc
+- **Status**: Accepted
+- **Date**: 2026-12-15
+- **Context**: Một phiên toàn viện có thể vài nghìn tài sản; nhiều tổ quét cùng lúc. Bảng con Frappe lưu cả phiếu cha mỗi lần ghi (khoá phiếu, xung đột `modified`), và cộng số đếm trên phiếu tạo "hot row".
+- **Decision**: `IMM Asset Stocktake Line` là DocType riêng link về phiên, `line_key` unique (`<stocktake>::<asset>`, dòng thừa `<stocktake>::S::<hash>`). Quét khoá **dòng** bằng `SELECT … FOR UPDATE`. Số tổng hợp tính bằng `GROUP BY` khi đọc / chuyển trạng thái; chỉ ghi lên phiếu một lần khi đóng phiên.
+- **Alternatives**: (1) Bảng con — loại vì khoá phiếu và giới hạn kích thước. (2) Cộng dồn số đếm trên phiếu — loại vì tranh chấp ghi.
+- **Consequences**: Danh sách dòng cần endpoint riêng có phân trang (S-05); `line_key` unique chặn trùng khi bấm hai lần; xoá phiên Draft không có dòng nên không cần cascade.
+
+### ADR-IMM05-11: Kiểm kê không tự sửa sổ — mọi điều chỉnh qua chứng từ của module chủ
+- **Status**: Accepted
+- **Date**: 2026-12-15
+- **Context**: COO §4.4 quy tắc 7: kế toán duyệt từng điều chỉnh. Đổi vị trí, trạng thái, ghi tăng, ghi giảm đều có module và workflow riêng.
+- **Decision**: Resolution chỉ tạo chứng từ đích (`Asset Transfer` Pending Approval, `AC Asset` Draft, `IMM Asset Loss Case` Draft) hoặc ghi chú bắt buộc; kế toán chỉ đặt cờ duyệt. Không ghi thẳng `department`, `lifecycle_status`, giá trị.
+- **Alternatives**: Cập nhật thẳng `AC Asset` khi đóng phiên — loại vì bỏ qua duyệt điều chuyển và sai thẩm quyền.
+- **Consequences**: Sau khi phiên đóng vẫn có thể còn chứng từ đích chưa duyệt; biên bản phản ánh hướng xử lý, không phải kết quả cuối của chứng từ đích.
+
+### ADR-IMM05-12: Mẫu báo cáo là dữ liệu có phiên bản (`IMM Report Template`)
+- **Status**: Accepted (COO §11.3, Q6, Q7)
+- **Date**: 2026-12-15
+- **Context**: Số hiệu mẫu và cột thay đổi theo văn bản và theo chế độ kế toán; repo chưa có Print Format (PLAN, rủi ro 6).
+- **Decision**: `IMM Report Template` (legal_config theo hợp đồng BR-00-64) lưu `report_code`, `form_no`, `version`, `applies_to_regime`, hiệu lực, `template_path` (Jinja trong app) và bảng cột. Chọn mẫu hiệu lực theo (`report_code`, `applies_to_regime`, ngày). `print_format` là Data tuỳ chọn (chưa Link vì chưa có Print Format).
+- **Alternatives**: Print Format Frappe cho từng mẫu — loại ở đợt này vì phải sửa code khi đổi mẫu và chưa có pattern.
+- **Consequences**: Kế toán thêm phiên bản mới mà không sửa code; E4/E5 dùng lại cùng cơ chế; COO §11.3 ghi `print_format` là Link — lệch có chủ đích, ghi ở §P1-E3.8.
+
+### ADR-IMM05-13: Ghi giảm tài sản mất đi qua cổng IMM-14, không cần `Asset Decommission`
+- **Status**: Accepted
+- **Date**: 2026-12-15
+- **Context**: `assert_decommission_gate` chỉ cho `Decommissioned` khi có `Asset Decommission` đã duyệt hoặc trả chủ sở hữu (E6b). Tài sản mất không thanh lý được nhưng cần ra khỏi sổ theo quyết định xử lý (NĐ186 Đ35).
+- **Decision**: Thêm nhánh `is_loss_writeoff(asset, root_record)`: cho qua khi `root_record` là `IMM Asset Loss Case` của đúng tài sản ở `Decided`. Lý do chuyển trạng thái «Mất».
+- **Alternatives**: Tạo `Asset Decommission` giả cho tài sản mất — loại vì sai bản chất pháp lý.
+- **Consequences**: Sửa `services/imm14.py` (lazy-import service loss case); test cổng IMM-14 thêm một nhánh.
+
+## P1-E3.8 Gap so với code (HEAD `6cf2f73`, đọc 15/12/2026)
+
+| # | Hiện trạng | Evidence | Việc phải làm |
+|---|---|---|---|
+| G-E3-01 | Chưa có 9 DocType E3/BC-15 (đang tạo, chưa commit) | `assetcore/assetcore/doctype/imm_asset_stocktake*/` untracked | Hoàn tất theo 04 §P1-E3.1 |
+| G-E3-02 | Thiếu Workflow State `Reconciling`, `Submitted to Authority`, `Decided`, `Written Off`, `Found` (đã có Draft, Approved, In Progress, Closed, Cancelled, Investigating) | `fixtures/workflow_state.json` | Thêm vào fixture workflow riêng (04 §P1-E3.2) |
+| G-E3-03 | Capability `stocktake.*` mới ở `PLANNED_DOMAIN_PRIMARY` | `services/shared/rbac.py:118-125` | Chuyển sang `_DOMAIN_PRIMARY`, thêm vào `PROMOTED_P1_DOMAINS`, tăng `CAP_SET_VERSION` |
+| G-E3-04 | Loại sự kiện `stocktake_found`, `stocktake_missing` **đã có** | `asset_lifecycle_event.json` (`event_type`) | Không cần sửa |
+| G-E3-05 | Cổng ghi giảm chưa có nhánh mất | `services/imm14.py:67-91` | ADR-IMM05-13 |
+| G-E3-06 | `AC Asset` chưa có `asset_origin`, `is_public_asset`, `funding_source` | `ac_asset.json` | Đọc có điều kiện; E5 thêm (OQ-E3-14) |
+| G-E3-07 | `IMM Hospital Profile` chưa có `report_deadlines` | `imm_hospital_profile.json` | BR-05-BC15-08, OQ-E3-12 |
+| G-E3-08 | Chưa có thư mục mẫu in | (không có `assetcore/templates/reports/`) | Tạo `stocktake_minutes_hcsn.html`, `stocktake_minutes_dn.html`, `bc15_public_asset.html` |
+| G-E3-09 | Quét QR có sẵn: `resolve_qr_token`, route `/a/:token`, `useQrCameraScanner` | `services/imm00.py:380`; `frontend/src/router/index.ts:113`; `frontend/src/composables/useQrCameraScanner.ts` | Dùng lại, không viết bộ quét mới |
+| G-E3-10 | `create_transfer_request` bắt buộc `reason` | `services/imm00.py:2768-2777` | BR-05-E3-15 truyền lý do cố định |
+| G-E3-11 | Xuất xlsx dùng `frappe.utils.xlsxutils.make_xlsx` + `response.type = "binary"` | `services/imm01_norm.py:747-760`; `api/imm01.py:894-900` | S-12, R-02 theo cùng pattern |
+
+## P1-E3.9 Điểm mở — đã chốt 15/12/2026
+
+**Chốt 15/12/2026 theo đề xuất** — mọi dòng dưới đây đã chốt theo phương án BA đề xuất; BR, schema, API, test trong phần này viết theo phương án đã chốt.
+
+| Mã | Câu hỏi | Quyết định (chốt 15/12/2026 theo đề xuất) |
+|---|---|---|
+| OQ-E3-01 | Dùng role COO (`IMM Stocktake Member`, `IMM Asset Accountant`) hay role D3? | Role D3: `Stocktake User`, `Stocktake Manager`, `Asset Accountant`; persona hội đồng là Role Profile + `committee_role` để in |
+| OQ-E3-02 | Dòng kiểm kê là bảng con hay DocType riêng? | DocType riêng, khoá dòng, đếm bằng `GROUP BY` (ADR-IMM05-10) |
+| OQ-E3-03 | "Sai tình trạng" so với `AC Asset.status` hay `lifecycle_status`? | `lifecycle_status` theo bảng ánh xạ BR-05-E3-09 |
+| OQ-E3-04 | Tài sản đặt/mượn/thuê có vào phiên không? | Có (kiểm hiện vật), `is_third_party = 1`, loại khỏi giá trị biên bản và BC-15 |
+| OQ-E3-05 | Hai phiên mở có được chồng phạm vi? | Không — chặn lúc *Bắt đầu kiểm kê* (BR-05-E3-03) |
+| OQ-E3-06 | `Asset Transfer` trong phiên: chặn hay cảnh báo? | Cảnh báo, không chặn (BR-05-E3-05, theo COO §4.4) |
+| OQ-E3-07 | Số hiệu mẫu biên bản theo chế độ kế toán? | Dữ liệu `IMM Report Template`: TT 24/2024 → `C53-HD`; TT 99/2025 → `05-TSCĐ`; «Khác» → "Mẫu nội bộ". Kế toán sửa/thêm phiên bản, không sửa code. Số hiệu `[Cần xác nhận với kế toán đơn vị]` (COO §4.7) |
+| OQ-E3-08 | «Cập nhật tình trạng» có tự đổi `lifecycle_status`? | Không — ghi nhận + ghi chú; đổi trạng thái qua IMM-09/12 (BR-05-E3-16) |
+| OQ-E3-09 | Kết thúc quét khi còn dòng chưa kiểm? | Cho phép; hội đồng chuyển thành không tìm thấy ở `Reconciling` (BR-05-E3-11, 12) |
+| OQ-E3-10 | Duyệt điều chỉnh của kế toán có chặn đóng phiên? | Không chặn; chỉ cờ + audit; Journal Entry thuộc E5 (BR-05-E3-20) |
+| OQ-E3-11 | Quá hạn ghi giảm 30 ngày sau quyết định thì sao? | Vẫn cho ghi giảm, ghi cảnh báo audit (BR-05-E3-22) |
+| OQ-E3-12 | Hạn nộp BC-15 lấy ở đâu? | Hồ sơ bệnh viện; bảng `report_deadlines` làm ở E5, tới đó trả `deadline = null` (BR-05-BC15-08) |
+| OQ-E3-13 | Quét offline (COO §4.4 quy tắc 2, "P2")? | Ngoài phạm vi Đợt 5 — `[ROADMAP]` |
+| OQ-E3-14 | BC-15 cần `asset_origin`, `is_public_asset`, nguyên giá theo nguồn vốn nhưng `AC Asset` chưa có trường | Đọc có điều kiện (trường tồn tại thì dùng; không thì «Mua sắm» / coi là tài sản công); cột nguồn vốn để trống cho tới khi E5 thêm `funding_source` |
+
+### Lệch có chủ đích so với tài liệu COO (đã chốt)
+
+| COO | Thiết kế | Lý do |
+|---|---|---|
+| §4.2 role `IMM Stocktake Member`, `IMM Asset Accountant` | `Stocktake User/Manager`, `Asset Accountant` | D3 (OQ-E3-01) |
+| §4.3b `book_department`, `book_location` là Data | Link `AC Department` / `AC Location` read-only | Lọc và in theo khoa |
+| §4.4 quy tắc 3 so với `AC Asset.status` | So với `lifecycle_status` qua bảng ánh xạ | OQ-E3-03 |
+| §4.5 workflow 5 trạng thái | Thêm `Cancelled`, *Trả lại*, *Mở lại quét*; Loss Case thêm `Found` | Xử lý huỷ, trả lại và tài sản tìm lại được |
+| §4.4 quy tắc 6 "ghi giảm sổ trong 30 ngày" | Quá hạn vẫn cho, có cảnh báo audit | OQ-E3-11 |
+| §11.3 `print_format` (Link) | `template_path` (Data) + `print_format` Data tuỳ chọn | ADR-IMM05-12 |
+| §4.6 nhắc "HTM Manager" | Nhắc người có `Stocktake Manager` | D3 |

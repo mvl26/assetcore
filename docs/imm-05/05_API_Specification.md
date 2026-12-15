@@ -1273,3 +1273,112 @@ Nguồn số lưu hành đã chốt (OQ-E1-03): `Asset Document` loại "Giấy 
 
 - `types/imm00.ts`: thêm `export type BytDeviceClass = 'A' | 'B' | 'C' | 'D'`; thêm trường vào `DeviceModel`, `Asset`.
 - `types/imm04.ts:322`: `risk_class` của phiếu nghiệm thu thành `'A' | 'B' | 'C' | 'D' | ''`.
+
+
+---
+
+## §P1-E3 — API: kiểm kê thiết bị, hồ sơ thiếu mất, BC-15 · bổ sung 15/12/2026
+
+> Nghiệp vụ: [`02_Analysis_Design.md` Phần P1-E3](./02_Analysis_Design.md). Schema, MSG: [`04_Backend_Design.md` §P1-E3](./04_Backend_Design.md). Namespace `assetcore.api.imm05` (khối cuối file). Trạng thái: **spec chốt, code đang viết**. Không sửa §1–§11 của file này.
+
+### §P1-E3.0 Quy ước chung (hợp đồng BE ↔ FE)
+
+- **Envelope:** thành công `{"success": true, "data": …}`; lỗi nghiệp vụ trả **trong handler** qua `handle(...)` ⇒ **HTTP 200** + `{"success": false, "error", "code", "http_status", "message_code", "context", "severity", "title", "action_hint"}`. Không raise ra HTTP 4xx cho lỗi nghiệp vụ.
+- **Hai loại 403:** (1) *dispatcher-403* — Frappe chặn trước handler khi khách (Guest) / không token gọi endpoint không `allow_guest` ⇒ HTTP 403 thật, không có `message_code`; (2) *cap-403* — người đã đăng nhập thiếu capability/role: `rbac.require` / `has_permission` ném `frappe.PermissionError`, `handle()` không bọc nên ra HTTP 403 thật (không có `message_code` E3 riêng). Riêng duyệt kế toán dùng mã nghiệp vụ `IMM05-STK-ACCOUNTANT-ONLY` (HTTP 200, `http_status` 403).
+- **count == rows:** endpoint danh sách trả `total` đếm bằng **cùng** điều kiện lọc và cùng `permission_query_conditions` như truy vấn dòng (không đếm `frappe.db.count` trần). Đợt 5 không lọc dòng theo người dùng (mọi role có `read` thấy mọi phiên / hồ sơ).
+- **Phân trang:** `page` (mặc định 1), `page_size` (mặc định 20, tối đa 100; S-05 tối đa 200). Shape `{items, total, page, page_size}`.
+- **Cờ quyền** (`can_*`) là `int` 0/1, fail-closed (lỗi tính ⇒ 0); FE chỉ hiện nút khi cờ = 1.
+- Tham số JSON (`filters`, `payload`) nhận chuỗi JSON, parse bằng `parse_json`.
+
+### §P1-E3.1 Phiên kiểm kê (S-01…S-13)
+
+| # | Endpoint | Verb | Gate | Tham số | `data` trả về | BR |
+|---|---|---|---|---|---|---|
+| S-01 | `list_stocktakes` | GET | `stocktake.read` | `filters` (`workflow_state?`, `stocktake_type?`, `year?` theo `reference_date`, `search?` theo `name`/`title`), `page`, `page_size` | `{items: [{name, title, stocktake_type, reference_date, start_date, end_date, workflow_state, book_count, checked_count, location_rate}], total, page, page_size}` — phiên chưa đóng: số đếm tính sống | BR-05-E3-25 |
+| S-02 | `get_stocktake` | GET | `stocktake.read` | `name` | doc (mọi trường 04 §P1-E3.1a, `scope_departments`, `scope_categories`, `committee`) + `counts {book, checked, found, missing, surplus, mislocated, wrong_condition, unchecked, unresolved, pending_accounting}` + `location_rate` + `progress_by_department [{department, department_name, book, checked, found, missing, surplus}]` + `allowed_transitions [{action, next_state}]` + `can_edit`, `can_scan`, `can_mark_missing`, `can_resolve`, `can_close`, `can_approve_adjustment` | BR-05-E3-06, 13, 14 |
+| S-03 | `create_stocktake` | POST | `stocktake.create` | `payload` = `{title, stocktake_type, reference_date, start_date?, end_date?, decision_no?, decision_file?, scope_departments: [dept], scope_categories: [cat], committee: [{user, committee_role, department?}], notes?}` | doc như S-02 | BR-05-E3-01, 02 |
+| S-03 | `update_stocktake` | POST | `stocktake.write` | `name`, `payload` (cùng khoá S-03; chỉ khi `Draft`, riêng `minutes_file` được sửa ở `Reconciling`/`Closed`) | doc như S-02 | BR-05-E3-02, 14 |
+| S-04 | `transition_stocktake` | POST | `stocktake.write` (+ `stocktake.submit` cho *Đóng phiên*); role theo workflow | `name`, `action` ∈ {Duyệt kế hoạch, Trả lại, Bắt đầu kiểm kê, Kết thúc quét, Mở lại quét, Đóng phiên, Huỷ phiên} | `{name, workflow_state, docstatus, line_count?, warnings: []}` (`line_count` khi *Bắt đầu kiểm kê*) | BR-05-E3-03, 04, 11, 13, 14 |
+| S-05 | `list_stocktake_lines` | GET | `stocktake.read` | `stocktake`, `filters` (`scan_status?`, `discrepancy_type?`, `department?` khớp `book_department` hoặc `actual_department`, `unresolved?` 0/1, `pending_accounting?` 0/1, `search?` theo `asset_code`/`asset_name`/`surplus_serial`), `page`, `page_size ≤ 200` | `{items: [{name, asset, asset_code, asset_name, is_third_party, book_department, book_location, actual_department, actual_location, actual_condition, scan_status, discrepancy_type, condition_mismatch, scan_count, scanned_by, scanned_at, resolution, resolution_ref_doctype, resolution_ref, accounting_approved, book_value, book_accumulated_wear, book_residual_value, photo}], total, page, page_size}` | BR-05-E3-14 |
+| S-06 | `scan_stocktake_asset` | POST | `stocktake.write` + role `Stocktake User`/`Stocktake Manager` | `stocktake`, `code` (token, `/a/<token>`, URL, mã tài sản hoặc serial), `department` (reqd), `location?`, `condition` (reqd, 5 giá trị), `method` ∈ {QR, Nhập tay} | `{line, asset, asset_code, asset_name, scan_status, discrepancy_type, condition_mismatch, scan_count, first_scan: 0/1, book_department, book_lifecycle_status}` | BR-05-E3-06…09, 18, 21 |
+| S-07 | `record_stocktake_surplus` | POST | như S-06 | `stocktake`, `payload` = `{photo (file url, reqd), surplus_description (reqd), surplus_serial?, code?, actual_department (reqd), actual_location?, actual_condition?}` | dòng mới (shape item S-05) | BR-05-E3-10 |
+| S-08 | `mark_unchecked_missing` | POST | `stocktake.write` + role `Stocktake Manager` | `stocktake` | `{converted: n}` | BR-05-E3-12, 21 |
+| S-09 | `resolve_stocktake_line` | POST | `stocktake.write` + role `Stocktake Manager` | `line`, `resolution` (6 giá trị), `note?`, `payload?`: «Cập nhật vị trí» `{to_location?}`; «Ghi tăng tài sản» `{asset_name, asset_category, department?, location?, serial?}`; «Tài sản của bên khác» `{placed_agreement?}`; «Tìm thấy sau» `{actual_department?, actual_condition?}` | `{line, resolution, resolution_ref_doctype, resolution_ref, scan_status, discrepancy_type}` | BR-05-E3-14…19 |
+| S-10 | `approve_line_adjustment` | POST | role `Asset Accountant` + `has_permission("IMM Asset Stocktake Line", "write")` | `line` (phiên `Reconciling` hoặc `Closed`; dòng `Thiếu`/`Thừa`) | `{line, accounting_approved: 1, accounting_approved_by, accounting_approved_at}` | BR-05-E3-20 |
+| S-11 | `get_stocktake_minutes` | GET | `stocktake.read` | `stocktake`, `department?` (trống = toàn viện) | `{html, template: {name, report_code, form_no, version, legal_reference, applies_to_regime}, totals: {book_qty, book_value, book_accumulated_wear, book_residual_value, actual_qty, actual_value, diff_qty, diff_value}}` — dòng `is_third_party = 1` chỉ tính số lượng, không tính giá trị | BR-05-E3-04; COO §4.7 |
+| S-12 | `export_stocktake_discrepancies` | GET | `stocktake.read` | `stocktake` | **binary** `.xlsx` (`response.type = "binary"`): mọi dòng `discrepancy_type ≠ Không` + hướng xử lý + chứng từ đích | COO §4.7 |
+| S-13 | `get_location_rate_trend` | GET | `stocktake.read` | — | `[{year, stocktake, book_count, found_count, location_rate}]` — phiên `Closed`, loại `Định kỳ năm`, mỗi năm phiên đóng gần nhất | BR-05-E3-25 |
+
+Lỗi theo endpoint (ngoài `*-FORBIDDEN`, `*-NOT-FOUND`):
+
+| Endpoint | message_code có thể trả |
+|---|---|
+| S-03 | `IMM00-HOSPITAL-PROFILE-INCOMPLETE`, `IMM05-STK-DATES-INVALID`, trường ngoài `notes`/`end_date`/`minutes_file` bị bỏ qua sau khi mở quét (update) |
+| S-04 | `IMM05-STK-ACTION-INVALID`, `IMM00-HOSPITAL-PROFILE-INCOMPLETE`, `IMM05-STK-SCOPE-OVERLAP`, `IMM05-RPT-TEMPLATE-MISSING`, `IMM05-STK-UNCHECKED-LINES`, `IMM05-STK-UNRESOLVED-LINES`, `IMM05-STK-MINUTES-REQUIRED` |
+| S-06 | `IMM05-STK-NOT-OPEN`, `result: "not_found"`, `IMM05-STK-ASSET-OUT-OF-SCOPE` |
+| S-07 | `IMM05-STK-NOT-OPEN`, `IMM05-STK-SURPLUS-PHOTO-REQUIRED` |
+| S-08 | `IMM05-STK-ACTION-INVALID` |
+| S-09 | `IMM05-STK-NOT-OPEN` (phiên không ở `In Progress`/`Reconciling`), `IMM05-STK-RESOLUTION-INVALID`, `IMM05-STK-RESOLUTION-NOTE-REQUIRED` |
+| S-10 | `IMM05-STK-ADJUSTMENT-NOT-APPLICABLE` |
+| S-11, S-12 | `IMM05-RPT-TEMPLATE-MISSING` |
+
+Ví dụ S-06 khi mã không thuộc tài sản nào (FE mở form dòng thừa):
+
+```json
+{"success": false, "code": "NOT_FOUND", "http_status": 404,
+ "message_code": "result not_found",
+ "error": "Mã «XYZ123» không thuộc tài sản nào trong sổ.",
+ "action_hint": "Ghi nhận thiết bị này là dòng thừa, chụp ảnh bắt buộc.",
+ "context": {"code": "XYZ123", "stocktake": "STK-2027-0001"}, "severity": "warning"}
+```
+
+### §P1-E3.2 Hồ sơ thiếu mất (L-01…L-04)
+
+| # | Endpoint | Verb | Gate | Tham số | `data` | BR |
+|---|---|---|---|---|---|---|
+| L-01 | `list_loss_cases` | GET | `has_permission("IMM Asset Loss Case", "read")` | `filters` (`workflow_state?`, `department?`, `source_stocktake?`, `overdue?` 0/1 — quá `investigation_deadline` mà chưa `Decided`), `page`, `page_size` | `{items: [{name, asset, asset_name, department, source_stocktake, discovered_date, investigation_deadline, days_left, workflow_state, authority_level, decision_no}], total, page, page_size}` | BR-05-E3-24c |
+| L-02 | `get_loss_case` | GET | như L-01 | `name` | doc + `responsible_persons` + `allowed_transitions` + `can_edit`, `can_writeoff` (0/1) + `is_overdue_investigation`, `is_overdue_writeoff` | BR-05-E3-22 |
+| L-03 | `update_loss_case` | POST | `has_permission(…, "write")` | `name`, `payload` = `{cause?, responsible_persons?, compensation_amount?, proposal_form_file?, authority_level?, decision_no?, decision_date?, decision_file?, book_writeoff_date?, found_note?}` — trường quyết định sửa được tới `Submitted to Authority`; `book_writeoff_date` sửa được ở `Decided` | doc như L-02 | BR-05-E3-22 |
+| L-04 | `transition_loss_case` | POST | `has_permission(…, "write")` (+ `submit` cho *Ghi nhận quyết định*, *Ghi giảm sổ*); role theo workflow | `name`, `action` ∈ {Bắt đầu điều tra, Trình cấp có thẩm quyền, Trả lại, Ghi nhận quyết định, Ghi giảm sổ, Đã tìm thấy} | `{name, workflow_state, docstatus, warnings: []}` (`warnings` chứa [ROADMAP] cảnh báo quá hạn ghi giảm khi quá hạn) | BR-05-E3-22, 23 |
+
+Lỗi: L-03 `IMM05-ALC-NOT-FOUND`; L-04 `IMM05-ALC-ACTION-INVALID`, `IMM05-ALC-SUBMIT-INCOMPLETE`, `IMM05-ALC-DECISION-REQUIRED`, `IMM05-ALC-WRITEOFF-DATE-INVALID`, `IMM05-ALC-FOUND-NOTE-REQUIRED`; lỗi cổng IMM-14 (nếu có) giữ mã gốc `IMM14-*`.
+
+Hồ sơ chỉ được **tạo** qua S-09 «Lập hồ sơ thiếu mất» (không có endpoint create riêng).
+
+### §P1-E3.3 Báo cáo kê khai tài sản công và mẫu (R-01…R-03)
+
+| # | Endpoint | Verb | Gate | Tham số | `data` | BR |
+|---|---|---|---|---|---|---|
+| R-01 | `get_public_asset_report` | GET | `stocktake.read` **hoặc** role `Asset Accountant` | `period_from` (reqd), `period_to` (reqd), `department?`, `category?` | `{template: {name, form_no, version, legal_reference}, columns: [{key, label, fmt}], rows: [{<column_key>: value}], movements: {increase: [{origin, qty, value}], decrease: [{method, qty, value}]}, totals: {qty, gross_value, accumulated_wear, residual_value}, deadline: null}` | BR-05-BC15-01…05, 08 |
+| R-02 | `export_public_asset_report` | GET | như R-01 | như R-01 | **binary** `.xlsx`, sheet «Danh sách» + «Biến động», đúng thứ tự cột template | BR-05-BC15-06 |
+| R-03 | `list_report_templates` | GET | `stocktake.read` hoặc role `Asset Accountant` | `report_code?` | `[{name, report_code, report_name, form_no, version, applies_to_regime, legal_reference, effective_from, effective_to, is_effective}]` | ADR-IMM05-12 |
+
+Lỗi: R-01/R-02 `IMM00-HOSPITAL-PROFILE-INCOMPLETE`, `IMM05-BC15-NOT-PUBLIC`, `IMM05-BC15-PERIOD-INVALID`, `IMM05-RPT-TEMPLATE-MISSING`, `PermissionError` 403.
+
+**Tổng: 21 endpoint** (S-03 gồm 2 hàm `create_stocktake` + `update_stocktake`): 14 phiên + 4 hồ sơ mất + 3 báo cáo/mẫu.
+
+### §P1-E3.4 TypeScript (FE — `types/imm05.ts` bổ sung)
+
+```ts
+export type StocktakeType = 'Định kỳ năm' | 'Đột xuất' | 'Bàn giao' | 'Theo yêu cầu kiểm toán'
+export type StocktakeState = 'Draft' | 'Approved' | 'In Progress' | 'Reconciling' | 'Closed' | 'Cancelled'
+export type ScanStatus = 'Chưa kiểm' | 'Có' | 'Không tìm thấy' | 'Thừa'
+export type ActualCondition = 'Tốt' | 'Hoạt động nhưng cần sửa' | 'Hỏng' | 'Không sử dụng' | 'Chờ thanh lý'
+export type ScanMethod = 'QR' | 'Nhập tay' | 'Hội đồng xác nhận'
+export type DiscrepancyType = 'Không' | 'Thiếu' | 'Thừa' | 'Sai vị trí' | 'Sai tình trạng'
+export type LineResolution = 'Cập nhật vị trí' | 'Cập nhật tình trạng' | 'Ghi tăng tài sản'
+  | 'Tài sản của bên khác' | 'Lập hồ sơ thiếu mất' | 'Tìm thấy sau'
+export type LossCaseState = 'Draft' | 'Investigating' | 'Submitted to Authority' | 'Decided' | 'Written Off' | 'Found'
+export type AuthorityLevel = 'Đơn vị tự quyết' | 'Cơ quan cấp trên' | 'Bộ, UBND tỉnh'
+export interface StocktakeCounts {
+  book: number; checked: number; found: number; missing: number; surplus: number
+  mislocated: number; wrong_condition: number; unchecked: number; unresolved: number; pending_accounting: number
+}
+export interface StocktakeLine {
+  name: string; asset: string | null; asset_code: string | null; asset_name: string | null; is_third_party: 0 | 1
+  book_department: string | null; actual_department: string | null; actual_condition: ActualCondition | null
+  scan_status: ScanStatus; discrepancy_type: DiscrepancyType; condition_mismatch: 0 | 1; scan_count: number
+  resolution: LineResolution | null; resolution_ref_doctype: string | null; resolution_ref: string | null
+  accounting_approved: 0 | 1; book_value: number; book_accumulated_wear: number; book_residual_value: number
+}
+```

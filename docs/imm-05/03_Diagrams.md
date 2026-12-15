@@ -589,3 +589,133 @@ flowchart TB
 - [x] Communication diagram topology
 - [x] Package diagram BE + FE
 - [x] Anti-patterns list
+
+
+---
+
+## Phần P1-E3 — Sơ đồ kiểm kê + hồ sơ thiếu mất + BC-15 · bổ sung 15/12/2026
+
+> BR ở [`02_Analysis_Design.md` Phần P1-E3](./02_Analysis_Design.md); schema ở [`04_Backend_Design.md` §P1-E3](./04_Backend_Design.md).
+
+### §P1-E3.D1 State machine — "IMM-05 Stocktake Workflow" (`IMM Asset Stocktake`)
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draft
+    Draft --> Approved: Duyệt kế hoạch (Stocktake Manager)
+    Approved --> Draft: Trả lại (Stocktake Manager)
+    Approved --> In_Progress: Bắt đầu kiểm kê (Stocktake Manager)<br/>BR-05-E3-03, 04 sinh dòng
+    In_Progress --> Reconciling: Kết thúc quét (Stocktake Manager)<br/>BR-05-E3-11
+    Reconciling --> In_Progress: Mở lại quét (Stocktake Manager)
+    Reconciling --> Closed: Đóng phiên (Stocktake Manager)<br/>BR-05-E3-13, 14 + minutes_file
+    Draft --> Cancelled: Huỷ phiên
+    Approved --> Cancelled: Huỷ phiên
+    Closed --> [*]
+    Cancelled --> [*]
+    note right of Closed: docstatus = 1
+    note right of Cancelled: docstatus = 0, kết thúc
+```
+
+`In_Progress` = trạng thái `In Progress`. Mọi cạnh cho thêm `AssetCore Super Admin`, `System Manager`. `Stocktake User` không có cạnh nào.
+
+### §P1-E3.D2 State machine — "IMM-05 Asset Loss Case Workflow" (`IMM Asset Loss Case`)
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draft: tạo từ resolution «Lập hồ sơ thiếu mất»
+    Draft --> Investigating: Bắt đầu điều tra (Stocktake Manager)
+    Investigating --> Submitted_to_Authority: Trình cấp có thẩm quyền<br/>cause + proposal_form_file + authority_level
+    Submitted_to_Authority --> Investigating: Trả lại
+    Submitted_to_Authority --> Decided: Ghi nhận quyết định<br/>decision_no/date/file
+    Decided --> Written_Off: Ghi giảm sổ (Asset Accountant, Stocktake Manager)<br/>AC Asset → Decommissioned
+    Draft --> Found: Đã tìm thấy
+    Investigating --> Found: Đã tìm thấy
+    Found --> [*]
+    Written_Off --> [*]
+    note right of Decided: docstatus = 1
+    note right of Written_Off: docstatus = 1
+```
+
+### §P1-E3.D3 Sequence — quét song song (BR-05-E3-06, ADR-IMM05-10)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U1 as Tổ kiểm kê khoa A
+    actor U2 as Tổ kiểm kê khoa B
+    participant FE as StocktakeScanView
+    participant API as api/imm05.scan_stocktake_asset
+    participant SVC as services/stocktake.scan
+    participant DB as MariaDB
+    participant LC as utils/lifecycle
+
+    par Hai tổ quét cùng lúc, khác tài sản
+        U1->>FE: quét QR /a/<token1>
+        FE->>API: POST stocktake, code, department, condition, method=QR
+        API->>API: rbac.require("stocktake.write")
+        API->>SVC: scan(...)
+        SVC->>DB: resolve token1 → asset X
+        SVC->>DB: SELECT … FROM Line WHERE line_key = STK::X FOR UPDATE
+        SVC->>DB: UPDATE line X (scan_status, actual_*, scan_count+1)
+        SVC->>LC: stocktake_found (lần đầu)
+        SVC-->>API: line X
+    and
+        U2->>FE: nhập tay mã tài sản Y
+        FE->>API: POST stocktake, code, department, condition, method=Nhập tay
+        API->>SVC: scan(...)
+        SVC->>DB: SELECT … line STK::Y FOR UPDATE
+        SVC->>DB: UPDATE line Y
+        SVC-->>API: line Y
+    end
+    Note over SVC,DB: Không khoá và không ghi phiếu IMM Asset Stocktake.<br/>Hai dòng khác nhau không chờ nhau.
+    U1->>FE: quét lại token1 (quét trùng)
+    FE->>API: POST …
+    SVC->>DB: FOR UPDATE line X (chờ nếu đang bị khoá)
+    SVC->>DB: scan_count = 2, không tạo dòng mới
+    FE->>API: GET get_stocktake (định kỳ)
+    API->>DB: SELECT scan_status, discrepancy_type, COUNT(*) … GROUP BY
+    API-->>FE: counts + progress_by_department
+```
+
+### §P1-E3.D4 Sequence — đóng phiên (BR-05-E3-13, 14)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor M as Stocktake Manager
+    participant API as api/imm05.transition_stocktake
+    participant SVC as services/stocktake
+    participant DB as MariaDB
+    M->>API: action = "Đóng phiên"
+    API->>SVC: assert_can_close(name)
+    SVC->>DB: COUNT dòng Chưa kiểm
+    alt còn dòng Chưa kiểm
+        SVC-->>API: IMM05-STK-UNCHECKED-LINES (≤ 20 mã + tổng)
+    else còn dòng chưa có resolution hợp lệ
+        SVC-->>API: IMM05-STK-UNRESOLVED-LINES
+    else thiếu minutes_file
+        SVC-->>API: IMM05-STK-MINUTES-REQUIRED
+    else đủ điều kiện
+        SVC->>DB: ghi số tổng hợp + closed_at lên phiếu
+        SVC->>DB: apply_workflow → Closed (docstatus 1)
+        SVC->>DB: log_audit_event stocktake_closed
+        SVC-->>API: {name, workflow_state: Closed}
+    end
+```
+
+### §P1-E3.D5 ERD rút gọn
+
+```mermaid
+erDiagram
+    IMM_ASSET_STOCKTAKE ||--o{ IMM_STOCKTAKE_DEPARTMENT : scope_departments
+    IMM_ASSET_STOCKTAKE ||--o{ IMM_STOCKTAKE_CATEGORY : scope_categories
+    IMM_ASSET_STOCKTAKE ||--o{ IMM_STOCKTAKE_MEMBER_ROW : committee
+    IMM_ASSET_STOCKTAKE ||--o{ IMM_ASSET_STOCKTAKE_LINE : stocktake
+    IMM_ASSET_STOCKTAKE }o--|| IMM_REPORT_TEMPLATE : report_template
+    AC_ASSET ||--o{ IMM_ASSET_STOCKTAKE_LINE : asset
+    IMM_ASSET_STOCKTAKE_LINE |o--o| IMM_ASSET_LOSS_CASE : source_line
+    IMM_ASSET_LOSS_CASE ||--o{ IMM_LOSS_RESPONSIBLE_PERSON : responsible_persons
+    AC_ASSET ||--o{ IMM_ASSET_LOSS_CASE : asset
+    IMM_REPORT_TEMPLATE ||--o{ IMM_REPORT_TEMPLATE_COLUMN : columns
+    IMM_ASSET_STOCKTAKE_LINE }o--o| ASSET_TRANSFER : resolution_ref
+```

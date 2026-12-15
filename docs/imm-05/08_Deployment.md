@@ -475,3 +475,9 @@ Training record lưu qua DocType `Training Record` (IMM-06). Bắt buộc hoàn 
 - [x] Training plan cho mọi 5 role
 - [x] Risk register 6 mục với mitigation
 - [x] Sign-off section sẵn sàng
+
+---
+
+## §P1-E3 — Triển khai kiểm kê + BC-15 (15/12/2026)
+
+`bench --site <site> migrate` tạo 9 DocType mới (02 §P1-E3.3) và nạp fixture mới `fixtures/imm_asset_stocktake_workflow.json` (2 workflow, 5 Workflow State, 11 action), `fixtures/imm_report_template.json` (4 mẫu), 4 dòng thêm cuối `fixtures/imm_legal_parameter.json` (`STOCKTAKE_*`); thêm mẫu Jinja `assetcore/templates/reports/`; đăng ký 2 job `daily` + hook `Asset Transfer.validate` trong `hooks.py`. **Không có patch dữ liệu.** Sau migrate: tăng `CAP_SET_VERSION` đã đi kèm code (FE tự làm mới cap), chạy `python scripts/gen_fe_messages.py`, gán role `Stocktake Manager`/`Stocktake User`/`Asset Accountant` cho người dùng thật, và kế toán xác nhận số hiệu mẫu trong `IMM Report Template` trước kỳ kiểm kê 31/12/2027 (chi tiết 04 §P1-E3.4–§P1-E3.5).
