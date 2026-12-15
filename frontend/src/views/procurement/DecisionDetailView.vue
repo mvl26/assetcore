@@ -105,6 +105,13 @@
       </div>
     </div>
 
+    <DecisionItemsTable
+      :items="store.currentDecision.items || []"
+      :editable="canEditItems"
+      :saving="savingItems"
+      class="mb-4"
+      @save="doSaveItems" />
+
     <!-- Hành động: Phê duyệt trao thầu -->
     <div v-if="canAward" class="card award-card" data-testid="cta-award">
       <h3>★ Phê duyệt trao thầu</h3>
@@ -203,10 +210,13 @@ import CurrencyInput from '@/components/common/CurrencyInput.vue'
 import DateInput from '@/components/common/DateInput.vue'
 import ApproverSelect from '@/components/commissioning/ApproverSelect.vue'
 import FileUploadField from '@/components/common/FileUploadField.vue'
+import DecisionItemsTable from '@/components/procurement/DecisionItemsTable.vue'
+import { useCapabilities } from '@/composables/useCapabilities'
+import { MSG } from '@/locales/messages'
 import {
   getEvaluation, awardDecision, recordContract, transitionDecisionWorkflow,
 } from '@/api/imm03'
-import type { DecisionState, VendorEvalCandidate, EvalDoc } from '@/types/imm03'
+import type { DecisionState, VendorEvalCandidate, EvalDoc, ProcurementItem } from '@/types/imm03'
 import {
   stateLabel, formatVnd, formatVnDate, EVAL_TIE_BANNER, EVAL_TIE_DECISION_HINT,
   parseTiedCandidates,
@@ -337,6 +347,26 @@ async function doAward() {
     notify.fromError(e)
   } finally {
     awarding.value = false
+  }
+}
+
+// Dòng hàng hoá TT 57: sửa được khi quyết định còn nháp (docstatus 0) VÀ có
+// capability `procurement.write` (cùng gate với BE `save_decision_items`).
+const { can } = useCapabilities()
+const savingItems = ref(false)
+const canEditItems = computed(() =>
+  (store.currentDecision?.docstatus ?? 0) === 0 && can('procurement.write'),
+)
+
+async function doSaveItems(rows: ProcurementItem[]) {
+  if (!store.currentDecision?.name) return
+  savingItems.value = true
+  try {
+    const ok = await store.saveDecisionItems(store.currentDecision.name, rows)
+    if (ok) notify.show({ code: MSG.UI_SAVE_SUCCESS, ctx: { entity: 'hàng hoá của quyết định mua sắm' } })
+    else notify.fromError(store.lastApiError)
+  } finally {
+    savingItems.value = false
   }
 }
 

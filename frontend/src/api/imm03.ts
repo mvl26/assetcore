@@ -4,7 +4,7 @@
 import { frappeGet, frappePost } from './helpers'
 import type {
   EvalListItem, EvalDoc, AvlListItem, DecisionListItem, DecisionDoc,
-  DashboardKpis, VendorQuotationLine, ProcurementMethod,
+  DashboardKpis, VendorQuotationLine, ProcurementMethod, ProcurementItem,
 } from '@/types/imm03'
 
 const BASE = '/api/method/assetcore.api.imm03'
@@ -146,6 +146,11 @@ export function awardDecision(
 export function recordContract(name: string, contract_no: string, contract_doc = '', signed_date = ''):
     Promise<{ name: string; workflow_state: string }> {
   return frappePost(`${BASE}.record_contract`, { name, contract_no, contract_doc, signed_date })
+}
+/** Ghi toàn bộ dòng hàng hoá (TT 57/2025) cho Decision còn nháp — BE `save_decision_items`. */
+export function saveDecisionItems(name: string, items: ProcurementItem[]):
+    Promise<{ name: string; items: ProcurementItem[] }> {
+  return frappePost(`${BASE}.save_decision_items`, { name, items: JSON.stringify(items) })
 }
 export function transitionDecisionWorkflow(name: string, action: string): Promise<{ name: string; workflow_state: string; docstatus: number }> {
   return frappePost(`${BASE}.transition_decision_workflow`, { name, action })

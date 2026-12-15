@@ -6,6 +6,7 @@ import { ref } from 'vue'
 import * as api from '@/api/imm03'
 import type {
   EvalListItem, EvalDoc, AvlListItem, DecisionListItem, DecisionDoc, DashboardKpis,
+  ProcurementItem,
 } from '@/types/imm03'
 import { ApiError, toApiError } from '@/api/errors'
 
@@ -106,6 +107,20 @@ export const useImm03Store = defineStore('imm03', () => {
     finally { loading.value = false }
   }
 
+  // Ghi dòng hàng hoá TT 57. Thành công → refetch để `items` + `allowed_transitions`
+  // khớp server; lỗi → lastApiError cho view notify.fromError (không set `error`).
+  async function saveDecisionItems(name: string, items: ProcurementItem[]): Promise<boolean> {
+    lastApiError.value = null
+    try {
+      await api.saveDecisionItems(name, items)
+      currentDecision.value = await api.getDecision(name)
+      return true
+    } catch (e: unknown) {
+      lastApiError.value = toApiError(e)
+      return false
+    }
+  }
+
   async function fetchKpis() {
     try { kpis.value = await api.getDashboardKpis() } catch (e) { _setError(e) }
   }
@@ -115,7 +130,7 @@ export const useImm03Store = defineStore('imm03', () => {
     loading, error, lastApiError, kpis,
     clearError,
     fetchEvaluations, fetchEvaluation,
-    fetchAvl, fetchDecisions, fetchDecision, fetchKpis,
+    fetchAvl, fetchDecisions, fetchDecision, fetchKpis, saveDecisionItems,
     approveAvlEntry, suspendAvlEntry, setAvlConditional,
   }
 })

@@ -101,6 +101,28 @@ export interface DecisionListItem {
   creation: string
 }
 
+/** Nhóm TBYT theo TT 57/2025/TT-BYT — value khớp `options` DocType IMM Procurement Item. */
+export type Tt57Group =
+  | 'Nhóm 1' | 'Nhóm 2' | 'Nhóm 3' | 'Nhóm 4' | 'Nhóm 5' | 'Nhóm 6' | 'Không phân nhóm'
+export type Tt57Evidence =
+  | 'Chứng nhận hợp chuẩn' | 'Kết quả đánh giá sự phù hợp' | 'Tài liệu của chủ sở hữu'
+export type ProcurementContractModel =
+  | 'Mua đứt' | 'Đặt thiết bị' | 'Hợp đồng theo khối lượng dịch vụ' | 'Thuê'
+
+/** Dòng hàng hoá của Quyết định mua sắm (child `IMM Procurement Item`). */
+export interface ProcurementItem {
+  name?: string
+  device_model?: string
+  item_description: string
+  quantity?: number
+  contract_model?: ProcurementContractModel | ''
+  tt57_group?: Tt57Group | ''
+  standard_evidence_type?: Tt57Evidence | ''
+  technical_standards?: string
+  group_justification?: string
+  grouping_doc?: string
+}
+
 export interface DecisionDoc extends DecisionListItem {
   evaluation_ref: string
   procurement_method?: ProcurementMethod
@@ -114,6 +136,9 @@ export interface DecisionDoc extends DecisionListItem {
   contract_no?: string
   contract_doc?: string
   awarded_date?: string
+  docstatus?: 0 | 1 | 2
+  /** Dòng hàng hoá + phân nhóm TT 57/2025 (BR-03-TT57). */
+  items?: ProcurementItem[]
   // Server-driven CTA (GATE-8 / LL-FE-51): tập ACTION workflow hợp lệ cho state
   // hiện tại (SoT = BE `_DECISION_VALID_TRANSITIONS`). FE gate nút theo tập này,
   // KHÔNG hardcode `workflow_state === 'X'`. Optional: BE cũ chưa reload → undefined.

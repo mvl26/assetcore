@@ -914,3 +914,28 @@ export function decommissionStateClass(v?: string | null): string {
   if (!v) return 'bg-gray-100 text-gray-500'
   return DECOMMISSION_STATE_CLASS[v] ?? 'bg-gray-100 text-gray-600'
 }
+
+// ─── IMM-03 · Phân nhóm TBYT theo TT 57/2025/TT-BYT (BR-03-TT57) ─────────────
+// Value = `options` DocType `IMM Procurement Item` (đã là tiếng Việt ⇒ nhãn = value).
+export const TT57_GROUP_OPTIONS = [
+  'Nhóm 1', 'Nhóm 2', 'Nhóm 3', 'Nhóm 4', 'Nhóm 5', 'Nhóm 6', 'Không phân nhóm',
+] as const
+export const TT57_EVIDENCE_OPTIONS = [
+  'Chứng nhận hợp chuẩn', 'Kết quả đánh giá sự phù hợp', 'Tài liệu của chủ sở hữu',
+] as const
+export const PROCUREMENT_CONTRACT_MODEL_OPTIONS = [
+  'Mua đứt', 'Đặt thiết bị', 'Hợp đồng theo khối lượng dịch vụ', 'Thuê',
+] as const
+export const TT57_UNGROUPED = 'Không phân nhóm'
+/**
+ * Loại tài liệu chứng minh chấp nhận theo nhóm — GỢI Ý hiển thị, mirror
+ * `services/imm03._TT57_EVIDENCE_BY_GROUP`. BE `validate_decision` là chốt chặn.
+ */
+export const TT57_EVIDENCE_BY_GROUP: Readonly<Record<string, readonly string[]>> = {
+  'Nhóm 1': ['Chứng nhận hợp chuẩn'],
+  'Nhóm 2': ['Chứng nhận hợp chuẩn'],
+  'Nhóm 3': ['Chứng nhận hợp chuẩn', 'Kết quả đánh giá sự phù hợp'],
+  'Nhóm 4': ['Chứng nhận hợp chuẩn', 'Kết quả đánh giá sự phù hợp'],
+  'Nhóm 5': TT57_EVIDENCE_OPTIONS,
+  'Nhóm 6': TT57_EVIDENCE_OPTIONS,
+}
