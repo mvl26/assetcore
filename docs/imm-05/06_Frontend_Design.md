@@ -630,3 +630,38 @@ Print trigger: nút [In] ở header. Dùng `@media print` CSS — ẩn filter, s
 - [x] Empty/Error/Loading copy (8 scenarios)
 - [x] Accessibility checklist
 - [x] Print spec
+
+
+---
+
+## §P1-E1 — Frontend: phân loại A/B/C/D (NT-05) · bổ sung 14/12/2026
+
+> BR ở [`02_Analysis_Design.md` §P1-E1](./02_Analysis_Design.md). Trạng thái: **thiết kế, chưa code**. Màn hình thiết bị và model thuộc nhóm route `/assets`, `/device-models` (IMM-00/05).
+
+### §P1-E1.1 Màn hình chạm tới
+
+| Màn hình (file hiện có) | Thay đổi | BR |
+|---|---|---|
+| `views/asset/DeviceModelFormView.vue` | Thay ô "Phân loại" Class I–III (`:266-268`, mặc định `'Class II'` ở `:33`) bằng ô **bắt buộc** "Loại TTBYT (NĐ98)" A/B/C/D, không có giá trị mặc định. Thêm "Căn cứ phân loại", "Kết quả phân loại (tệp)", "Chẩn đoán in vitro", "Lưu dữ liệu người bệnh". "Phân loại quốc tế (tham khảo)" để trong khối thu gọn | BR-05-26, BR-05-29, BR-05-32 |
+| `views/asset/DeviceModelListView.vue` | Cột và bộ lọc "Loại TTBYT" | BR-05-34 |
+| `views/asset/AssetCreateView.vue` | Bỏ ô chọn Class I–III (`:297-301`) và dòng auto-fill (`:47`, `:63`). Hiện "Loại TTBYT" dạng nhãn chỉ đọc lấy từ model đã chọn | BR-05-27, BR-05-31 |
+| `views/asset/AssetEditView.vue` | Bỏ ô chọn (`:153-157`); nhãn chỉ đọc | BR-05-27 |
+| `views/asset/AssetDetailView.vue`, `AssetListView.vue` | Hiện badge "Loại C" … ; lọc theo loại trên danh sách | BR-05-31 |
+| `views/commissioning/CommissioningCreateView.vue` | `risk_class` thành nhãn chỉ đọc lấy từ model, bỏ lựa chọn `Radiation` | BR-05-28 |
+| `constants/labels.ts:446-448` | Bỏ nhãn "Loại I/II/III" khỏi nhóm phân loại chính; thêm nhãn A/B/C/D | BR-05-31 |
+| Báo cáo mới "Danh mục thiết bị theo loại A/B/C/D" | Bảng loại × khoa, số lưu hành, hạn số lưu hành; xuất Excel | BR-05-34 |
+
+### §P1-E1.2 Nhãn (tiếng Việt, qua SSoT nhãn)
+
+| Giá trị | Nhãn |
+|---|---|
+| `A` | Loại A — Rủi ro thấp |
+| `B` | Loại B — Rủi ro trung bình thấp |
+| `C` | Loại C — Rủi ro trung bình cao |
+| `D` | Loại D — Rủi ro cao |
+
+Mức rủi ro theo NĐ 98/2021 Đ4 `[UNVERIFIED — BA đối chiếu nguyên văn điều khoản trước khi FE dùng nhãn]`.
+
+### §P1-E1.3 Guard
+
+Thêm guard test FE: không file `.vue` nào trong `views/` render chuỗi `Class I` / `Class II` / `Class III` ngoài khối "Phân loại quốc tế (tham khảo)" (BR-05-31).

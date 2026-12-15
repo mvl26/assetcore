@@ -879,3 +879,58 @@ for name in frappe.get_all("Asset Document",
 - [x] Cross-module integration + doc_events + fixtures
 - [x] Migration + backfill scripts
 - [x] Non-functional concerns table
+
+
+---
+
+## §P1-E1 — Backend: phân loại A/B/C/D (NT-05) · bổ sung 14/12/2026
+
+> Nghiệp vụ, BR và gap: [`02_Analysis_Design.md` §P1-E1](./02_Analysis_Design.md). Phần EM ở [`../imm-08/04_Backend_Design.md` §P1-E1](../imm-08/04_Backend_Design.md). Trạng thái: **thiết kế, chưa code**.
+
+### §P1-E1.1 Thay đổi DocType (JSON trong app, không dùng Custom Field qua UI — COO §0)
+
+| DocType | Fieldname | Kiểu | Thuộc tính | BR |
+|---|---|---|---|---|
+| `IMM Device Model` | `byt_device_class` | Select `\nA\nB\nC\nD` | reqd, in_list_view, in_standard_filter, đặt trong `section_class` | BR-05-26 |
+| `IMM Device Model` | `classification_basis` | Small Text | reqd (mọi loại) | BR-05-32 |
+| `IMM Device Model` | `classification_doc` | Attach | `mandatory_depends_on: eval:in_list(["C","D"], doc.byt_device_class)` | BR-05-32 |
+| `IMM Device Model` | `registration_no` | Data | nguồn dự phòng số lưu hành (OQ-E1-03) | BR-05-34 |
+| `IMM Device Model` | `registration_expiry` | Date | nguồn dự phòng hạn số lưu hành | BR-05-34 |
+| `IMM Device Model` | `is_ivd` | Check | default 0 | — |
+| `IMM Device Model` | `intl_class` | Select `\nClass I\nClass IIa\nClass IIb\nClass III\nKhác` | mô tả "Chỉ tham khảo" | BR-05-29 |
+| `IMM Device Model` | `stores_patient_data` | Check | default 0 (dùng ở E4) | — |
+| `IMM Device Model` | `medical_device_class` | (giữ) | **bỏ reqd, hidden=1**, xoá ở phiên bản sau | BR-05-30 |
+| `AC Asset` | `byt_device_class` | Select `\nA\nB\nC\nD` | read_only=1, `fetch_from: device_model.byt_device_class`, in_standard_filter | BR-05-27 |
+| `AC Asset` | `medical_device_class` | (giữ) | hidden=1, bỏ fetch | BR-05-30 |
+| `Asset Commissioning` | `risk_class` | Select `\nA\nB\nC\nD` | read_only=1, fetch từ model của phiếu (bỏ `Radiation`) | BR-05-28 |
+
+Ghi chú `fetch_from` của `Asset Commissioning`: phiếu hiện liên kết model qua `master_item` (thấy ở `is_radiation_device` fetch `master_item.is_radiation_device`). BE xác nhận đúng trường liên kết trước khi viết `fetch_from`.
+
+### §P1-E1.2 Controller / service
+
+| Chỗ sửa | Thay đổi | BR / ADR |
+|---|---|---|
+| `imm_device_model.py::_auto_map_risk_classification` | Suy `risk_classification` từ `byt_device_class` theo bảng A→Low, B→Medium, C→High, D→Critical; `is_radiation_device` không nâng mức (bỏ dòng `("Class III", True): "Critical"`). Hằng số đặt ở **một** chỗ (`services/shared/constants.py`), `services/imm04.py:_RISK_CLASS_MAP` dùng lại | ADR-IMM05-08 |
+| `imm_device_model.py::validate` | Đổi `byt_device_class` → `log_audit_event` (giá trị cũ, mới) | BR-05-33 |
+| `services/imm04.py::_resolve_risk_class`, `create_ac_asset` | Bỏ nhánh `Radiation`; không ghi `medical_device_class`; `byt_device_class` để fetch | BR-05-27, BR-05-28 |
+| `services/imm04.py::check_auto_clinical_hold`, `gate_g04_applies` | Điều kiện bức xạ chỉ đọc `is_radiation_device`; điều kiện C/D đọc `risk_class` (đã là A–D) | BR-05-28 |
+| `services/imm09.py::RiskClass`, `_SLA_MATRIX`; `services/notifications.py:1135` | Khoá theo `risk_classification` (Low…Critical) thay cho Class I–III. Bảng giờ SLA giữ nguyên giá trị: III ↔ High/Critical, II ↔ Medium, I ↔ Low | ADR-IMM05-08 |
+| Ghi `AC Asset` qua API | Bỏ `byt_device_class` khỏi danh sách trường được ghi (chặn ghi tay) | BR-05-27 |
+| `services/imm06.py:733`, `:786`, `:804` | **Sửa cùng đợt E1** (OQ-E1-08): thay so sánh `== "Class III"` bằng `risk_classification in ("High", "Critical")`; `total_assets_class3` đếm theo cùng điều kiện | G-E1-08 |
+
+### §P1-E1.3 Patch migrate (`patches/v3_3/NNN_e1_byt_device_class.py`)
+
+1. Chạy sau khi DocType JSON đã sync. Không ghi giá trị vào `byt_device_class` (BR-05-30, ADR-IMM05-09).
+2. Đặt `Asset Commissioning.risk_class = ''` với bản ghi đang là `Radiation` (thông tin bức xạ đã nằm ở `is_radiation_device`).
+3. In số model còn thiếu `byt_device_class` vào log patch để kỹ sư nhập lại.
+4. Idempotent: chạy lại không đổi dữ liệu.
+
+### §P1-E1.4 Audit trail và sự kiện
+
+- Sửa loại trên model: `IMM Audit Trail` (BR-05-33). Không cần `Asset Lifecycle Event` vì không đổi trạng thái tài sản.
+
+### §P1-E1.5 Boundaries
+
+- **Always**: một bảng ánh xạ A–D → mức rủi ro duy nhất; thông báo lỗi nêu "NĐ 98/2021 Đ4–Đ7" (COO §10.4).
+- **Ask first**: đổi giá trị `IMM SLA Policy.risk_class`; xoá hẳn `medical_device_class`.
+- **Never**: quy đổi tự động Class I–III sang A–D; đọc `intl_class` trong quy tắc nghiệp vụ.

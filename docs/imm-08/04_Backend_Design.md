@@ -941,3 +941,90 @@ frappe.logger("imm08").warning(f"Skip PM WO for {asset} — Out of Service")
 - [x] 2 background job đăng ký rõ
 - [x] Integration IMM-04 + IMM-09 liệt kê
 - [x] Patch path xác định
+
+
+---
+
+## §P1-E1 — Backend: `IMM EM Scoring` và resolver chu kỳ PM (NT-12) · bổ sung 14/12/2026
+
+> Nghiệp vụ, BR và gap: [`02_Analysis_Design.md` §P1-E1](./02_Analysis_Design.md). Loại A–D ở [`../imm-05/04_Backend_Design.md` §P1-E1](../imm-05/04_Backend_Design.md). Trạng thái: **thiết kế, chưa code**.
+
+### §P1-E1.1 DocType `IMM EM Scoring` (mới)
+
+| Thuộc tính | Giá trị đề xuất |
+|---|---|
+| Module | AssetCore (IMM-08) |
+| Submittable | Không. Trạng thái do Workflow điều khiển trên `workflow_state` (ADR-CORE-01: workflow là SSoT) |
+| Naming | `EMS-.YYYY.-.#####` *(đề xuất, BA chốt khi tạo)* |
+| Index | `(device_model, workflow_state)` |
+| Quyền (D2, D3) | `PM User`: create/read/write khi `Draft`; `PM Manager`: read/write + duyệt; `AssetCore Auditor`: read; `AssetCore Super Admin`: full. **Không ai có delete** với bản `Approved`/`Superseded` (BR-08-28) |
+
+Trường: như 02 §P1-E1.3. Bổ sung kỹ thuật:
+
+| Fieldname | Kiểu | Ghi chú kỹ thuật |
+|---|---|---|
+| `function_score`, `risk_score`, `maintenance_score`, `history_factor` | Select | Giá trị lưu là **số** (`10`, `9`… `-2`), nhãn tiếng Việt qua SSoT nhãn FE. BE ép kiểu `int` khi tính |
+| `em_number`, `in_ipm_program`, `suggested_ipm_months` | Read Only | Tính trong `validate` qua service, không cho ghi từ API |
+| `history_source` | Select `Nhập tay` / `Gợi ý tự động` | Thêm để phân biệt bản do scheduler sinh (BR-08-32) *(đề xuất)* |
+| `superseded_by` | Link `IMM EM Scoring` | Read Only, set khi chuyển `Superseded` *(đề xuất)* |
+
+`IMM Device Model`: thêm `manufacturer_pm_interval_days` (Int, ngày — OQ-E1-12). `PM Schedule.pm_type`: thêm `Tri-Annual` (OQ-E1-11). `AC Asset.pm_interval_days`: **bỏ `fetch_from`**, patch giữ giá trị hiện có (OQ-E1-12).
+
+`AC Asset`: thêm `em_number` (Int, Read Only), `in_ipm_program` (Check, Read Only). **Không dùng `fetch_from`** (vì cần bản `Approved` mới nhất, không phải trường trên model): service ghi lại cho mọi tài sản của model khi một bản được duyệt (BR-08-31).
+
+### §P1-E1.2 Workflow `IMM EM Scoring Workflow`
+
+| Từ | Hành động | Đến | Role | Điều kiện |
+|---|---|---|---|---|
+| Draft | Gửi duyệt | Pending Approval | PM User | Đủ 4 điểm thành phần |
+| Pending Approval | Duyệt | Approved | PM Manager | BR-08-24 thoả |
+| Pending Approval | Trả lại | Draft | PM Manager | — |
+| Approved | (tự động) | Superseded | hệ thống | Khi bản khác cùng model được duyệt (BR-08-29) |
+
+Mọi transition phải thực thi được (có DocPerm khớp) và có guard test "transition nào cũng chạy được" (quyết định D2).
+
+### §P1-E1.3 Service `assetcore/services/em_scoring.py` (tên theo COO §2.6)
+
+| Hàm | Việc | BR |
+|---|---|---|
+| `compute_em(scoring) -> dict` | Trả `em_number`, `in_ipm_program`, `suggested_ipm_months` (hàm thuần, không đụng DB) | BR-08-21/22/23 |
+| `validate_approval(scoring) -> None` | Chặn khi `approved_ipm_months > suggested_ipm_months` và thiếu `deviation_reason`; cảnh báo BR-08-26 | BR-08-24, BR-08-26 |
+| `on_approved(scoring) -> None` | Chuyển bản cũ cùng model sang `Superseded`; cập nhật `em_number`/`in_ipm_program` trên `AC Asset`; tính lại chu kỳ PM Schedule đang mở của tài sản qua resolver | BR-08-29, BR-08-31, BR-08-25 |
+| `suggest_history_factor() -> dict` | Scheduler **monthly**: đếm `Asset Repair` do hỏng thật 30 tháng/model (loại phiếu là `linked_repair` của `IMM Recall Asset Action` và phiếu lắp đặt — BE xác nhận trường phân biệt phiếu lắp đặt; OQ-E1-10), chia số thiết bị, quy ra bậc `history_factor`; khác bản đang dùng → tạo `Draft` + thông báo | BR-08-32 |
+| `notify_expiring(days: int = 30) -> dict` | Scheduler **daily**: nhắc bản `Approved` sắp hết `valid_until` | BR-08-33 |
+
+Quy đổi tần suất hỏng → `history_factor` (theo bảng COO): khoảng trung bình giữa hai lần hỏng < 6 tháng → +2; 6–9 → +1; 9–18 → 0; 18–30 → −1; không hỏng hoặc > 30 → −2.
+
+### §P1-E1.4 Resolver chu kỳ PM (ADR-IMM08-E1-02)
+
+```python
+# assetcore/services/imm08.py  (thiết kế — chưa code)
+def resolve_pm_interval(asset_name: str) -> int | None:
+    """BR-08-25 / BR-08-30: chu kỳ PM (ngày) = min các ứng viên > 0.
+
+    Trả None khi model có bản EM Approved với in_ipm_program = 0 (không tạo lịch).
+    """
+```
+
+Thứ tự ứng viên: EM đã duyệt (tháng → ngày), `AC Asset.pm_interval_days` (giá trị riêng), `AC Asset Category.default_pm_interval_days`, `IMM Device Model.manufacturer_pm_interval_days`, tạm thêm `IMM Device Model.pm_interval_days`. Model chưa có EM duyệt → vẫn trả min ứng viên còn lại, kèm cờ cảnh báo "Chưa chấm điểm EM" (OQ-E1-06). `_PM_TYPE_FROM_INTERVAL` thêm bậc `(122, "Tri-Annual")` trước `Semi-Annual` (OQ-E1-11).
+
+Ba nơi gọi phải đổi sang resolver: `apply_template_to_category_assets` (`services/imm08.py:2109-2160`), `create_pm_schedule_from_asset` (`:2208-2280`), `create_pm_schedule_from_commissioning` (`:2287-2350`). Bỏ ba mặc định cứng 180 / 365 / 365.
+
+### §P1-E1.5 Hooks và scheduler
+
+| Loại | Đăng ký |
+|---|---|
+| `doc_events["IMM EM Scoring"]` | `validate` → `em_scoring.compute_em` + `validate_approval`; `on_update` (đổi `workflow_state`) → audit + `on_approved` |
+| `scheduler_events["monthly"]` | `assetcore.services.em_scoring.suggest_history_factor` |
+| `scheduler_events["daily"]` | `assetcore.services.em_scoring.notify_expiring` |
+
+### §P1-E1.6 Audit trail
+
+- Mọi chuyển trạng thái → `log_audit_event` (chuỗi băm sẵn có). Theo PLAN §1.3.1 chuỗi băm phải có khoá dòng trước khi job hằng tháng sinh nhiều bản cùng lúc (việc của Đợt 0).
+- Đổi chu kỳ PM Schedule do duyệt EM → ghi audit trên PM Schedule. **Không** ghi `Asset Lifecycle Event` loại mới (OQ-E1-09 đã chốt).
+
+### §P1-E1.7 Boundaries
+
+- **Always**: một hàm resolver; số ngưỡng 12 / 15 / 19 và bảng điểm để ở hằng số có tên (một chỗ), dẫn nguồn WHO Phụ lục A.1.
+- **Ask first**: thêm giá trị `pm_type` khác ngoài `Tri-Annual` đã chốt; đổi thứ tự ưu tiên ứng viên resolver.
+- **Never**: suy loại A–D từ EM hoặc ngược lại; xoá bản EM đã duyệt.

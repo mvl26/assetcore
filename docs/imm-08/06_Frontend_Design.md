@@ -623,3 +623,60 @@ Màn danh sách của module này áp **khuôn dùng chung** `frontend/src/compo
 - **Ràng buộc riêng phải giữ:** xem cột «Bẫy riêng theo màn» ở [`§14.4`](../ui-ux/02_LIST_PAGE_SHELL.md) —
   lỗi **lượt nạp danh sách** là nguồn DUY NHẤT của `:error-message`; lỗi biểu mẫu / cảnh báo bộ lọc /
   hành động ghi **không** được lật trạng thái danh sách (`ADR-UX-24`).
+
+
+---
+
+## §P1-E1 — Frontend: chấm điểm EM và chương trình IPM (NT-12) · bổ sung 14/12/2026
+
+> BR ở [`02_Analysis_Design.md` §P1-E1](./02_Analysis_Design.md). Trạng thái: **thiết kế, chưa code**.
+
+### §P1-E1.1 Sitemap bổ sung
+
+| Route đề xuất | View đề xuất | Quyền đọc |
+|---|---|---|
+| `/pm/em-scorings` | `views/pm/EmScoringListView.vue` | `pm.read` |
+| `/pm/em-scorings/new` | `views/pm/EmScoringFormView.vue` | `PM User` |
+| `/pm/em-scorings/:id` | `views/pm/EmScoringDetailView.vue` | `pm.read` |
+| `/pm/ipm-program` | `views/pm/IpmProgramReportView.vue` | `PM Manager`, Auditor |
+
+Tên file theo skill `assetcore-structure` (FE dev xác nhận trước khi tạo). Sidebar nhóm "Bảo trì định kỳ": thêm "Chấm điểm EM" và "Chương trình IPM".
+
+### §P1-E1.2 Form chấm điểm (mockup chữ)
+
+```
+┌ Chấm điểm quản lý thiết bị (EM) ─────────────────────────────┐
+│ Model *            [Máy thở Hamilton C3        ▼]             │
+│ Chức năng *        [9 — Phẫu thuật và hồi sức  ▼]             │
+│ Rủi ro *           [4 — Có thể gây thương tích ▼]             │
+│ Yêu cầu bảo trì *  [4 — Trên trung bình        ▼]             │
+│ Lịch sử hỏng *     [0 — Một lần/9–18 tháng     ▼]  (gợi ý: 0) │
+│ ───────────────────────────────────────────────────────────── │
+│ Điểm EM: 17   ✔ Thuộc chương trình IPM   Chu kỳ đề xuất: 6 th │
+│ Chu kỳ duyệt (tháng) [ 6 ]                                     │
+│ Lý do chênh lệch   [ (bắt buộc khi > đề xuất) ]                │
+│                                  [Lưu nháp] [Gửi duyệt]        │
+└───────────────────────────────────────────────────────────────┘
+```
+
+- Điểm EM, trạng thái chương trình và chu kỳ đề xuất tính lại ngay khi đổi lựa chọn (hiển thị), nhưng giá trị lưu do server tính (BR-08-21/22/23).
+- Ô "Lý do chênh lệch" chuyển bắt buộc khi chu kỳ duyệt > đề xuất (BR-08-24).
+- Cảnh báo vàng khi model loại C/D (hoặc thuộc danh mục kiểm định) có EM < 12 (BR-08-26). Không chặn nút.
+- Nút theo `allowed_actions` server trả (Gửi duyệt / Duyệt / Trả lại). Không có nút Xoá với bản đã duyệt (BR-08-28).
+
+### §P1-E1.3 Màn khác chạm tới
+
+| Màn hình | Thay đổi | BR |
+|---|---|---|
+| `views/asset/DeviceModelFormView.vue` | Tab "Điểm EM": bản đang duyệt, lịch sử các bản (`Superseded`) | BR-08-27, BR-08-29 |
+| `views/asset/AssetDetailView.vue` | Hiện "Điểm EM" và "Chương trình IPM: Có/Không" (chỉ đọc) | BR-08-31 |
+| `views/pm/PmScheduleListView.vue` | Cột "Nguồn chu kỳ" (EM / tài sản / danh mục / nhà sản xuất) lấy từ `get_pm_interval_preview` | BR-08-25 |
+
+### §P1-E1.4 Nhãn
+
+| Giá trị | Nhãn |
+|---|---|
+| `Draft` | Nháp |
+| `Pending Approval` | Chờ duyệt |
+| `Approved` | Đã duyệt |
+| `Superseded` | Đã thay thế |

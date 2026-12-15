@@ -71,3 +71,17 @@
 ---
 
 *Module index — auto-generated khi migration. Khi update file thực tế, manual sync README này.*
+
+## Bổ sung P1 — Epic E1, phần NT-12 (14/12/2026)
+
+Spec điểm quản lý thiết bị (EM) theo WHO Phụ lục A.1 và resolver chu kỳ PM duy nhất, viết theo tài liệu COO 14/12/2026 §2 và `PLAN_trien_khai_16_yeu_cau_P1.md` (Đợt 1). Trạng thái: **spec, chưa code**.
+
+| File | Mục |
+|---|---|
+| [02 Analysis & Design](./02_Analysis_Design.md) | Phần P1-E1: `IMM EM Scoring`, BR-08-21…34, ADR-IMM08-E1-01/02 (Accepted), gap G-E1-13…19, OQ-E1-05, 06, 09…12 đã chốt 15/12/2026 |
+| [04 Backend](./04_Backend_Design.md) | §P1-E1: DocType, workflow, `services/em_scoring.py`, `resolve_pm_interval` |
+| [05 API](./05_API_Specification.md) | §P1-E1: 9 endpoint mới, sửa `create_pm_schedule` / `apply_pm_template_to_category` |
+| [06 Frontend](./06_Frontend_Design.md) | §P1-E1: màn chấm điểm EM, báo cáo IPM |
+| [07 Testing](./07_Testing_QA.md) | Phần P1-E1: 6 tiêu chí nghiệm thu E1 nguyên văn, TC-IMM08-E1-01…18 |
+
+Phần phân loại A/B/C/D (NT-05) của cùng epic: [`../imm-05/README.md`](../imm-05/README.md).

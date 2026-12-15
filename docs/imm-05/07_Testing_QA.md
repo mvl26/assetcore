@@ -892,3 +892,69 @@ Screenshot SonarQube + Lighthouse gắn vào `09_Release.md §Release Notes` khi
 - [ ] Lighthouse ≥ target — chưa chạy
 - [ ] Bundle size ≤ budget — chưa đo
 - [ ] Screenshot báo cáo gắn vào file 09 — chưa có
+
+
+---
+
+# Phần P1-E1 — Kiểm thử phân loại A/B/C/D (NT-05) · bổ sung 14/12/2026
+
+> BR ở [`02_Analysis_Design.md` §P1-E1](./02_Analysis_Design.md). Test viết **trước** code (TDD, CLAUDE.md §17): mỗi tiêu chí nghiệm thu thành một test service-layer ở trạng thái RED. Phần EM ở [`../imm-08/07_Testing_QA.md` §P1-E1](../imm-08/07_Testing_QA.md).
+
+### §P1-E1.A Tiêu chí nghiệm thu E1 — chép nguyên văn tài liệu COO §2.8
+
+> Nguồn: "AssetCore – Tài liệu phân tích nghiệp vụ 16 yêu cầu bắt buộc còn thiếu" (COO Miyano, 14/12/2026) §2.8. Chép **nguyên văn**, không sửa câu chữ. Epic E1 chỉ được coi là xong khi đạt **toàn bộ** 6 tiêu chí (COO §0). Cột "Module chủ" cho biết file 07 nào sở hữu test; module còn lại chỉ dẫn chiếu.
+
+| Mã AC | Tiêu chí (nguyên văn) | BR | Module chủ |
+|---|---|---|---|
+| AC-E1-01 | **Cho trước** model có function 9, risk 4, maintenance 4, history 0. **Khi** lưu chấm điểm. **Thì** `em_number = 17`, `in_ipm_program = 1`, `suggested_ipm_months = 6`. | BR-08-21, BR-08-22, BR-08-23 | IMM-08 |
+| AC-E1-02 | **Cho trước** model có function 10, risk 5, maintenance 4, history 0 (EM 19). **Thì** `suggested_ipm_months = 4`. | BR-08-23 | IMM-08 |
+| AC-E1-03 | **Cho trước** model có function 2, risk 1, maintenance 1, history −2 (EM 2). **Thì** `in_ipm_program = 0` và không sinh `PM Schedule`. | BR-08-22, BR-08-30 | IMM-08 |
+| AC-E1-04 | **Cho trước** người duyệt nhập `approved_ipm_months = 12` khi đề xuất là 6. **Khi** không nhập `deviation_reason`. **Thì** hệ thống chặn lưu. | BR-08-24 | IMM-08 |
+| AC-E1-05 | **Cho trước** `AC Asset` tạo mới từ model có `byt_device_class = C`. **Thì** trường loại trên tài sản hiển thị C, không sửa được tay. | BR-05-26, BR-05-27 | IMM-05 |
+| AC-E1-06 | Không còn nơi nào trong giao diện SPA hiển thị `Class I/II/III` như phân loại chính. | BR-05-31 | IMM-05 |
+
+
+### §P1-E1.B Test case (IMM-05 sở hữu)
+
+| Mã TC | Tầng | Kịch bản | AC / BR | File đề xuất |
+|---|---|---|---|---|
+| TC-IMM05-E1-01 | Unit/DocType | Lưu `IMM Device Model` thiếu `byt_device_class` → `ValidationError`, thông báo nêu NĐ98 Đ4–Đ7 | BR-05-26 | `assetcore/tests/imm05/test_e1_device_class.py` |
+| TC-IMM05-E1-02 | Integration | Model `byt_device_class = C` → tạo `AC Asset` → tài sản có `C` (AC-E1-05) | AC-E1-05, BR-05-27 | như trên |
+| TC-IMM05-E1-03 | API | `update_asset` gửi `byt_device_class = A` cho tài sản của model C → giá trị vẫn `C` (AC-E1-05 "không sửa được tay") | AC-E1-05, BR-05-27 | như trên |
+| TC-IMM05-E1-04 | Integration | Đổi model từ C sang D → tài sản fetch lại D; có 1 dòng `IMM Audit Trail` | BR-05-27, BR-05-33 | như trên |
+| TC-IMM05-E1-05 | Integration | `Asset Commissioning` của model B → `risk_class = B`; không lưu được giá trị `Radiation` | BR-05-28 | `assetcore/tests/imm04/…` *(file IMM-04 — chủ IMM-04 tạo)* |
+| TC-IMM05-E1-06 | Integration | Thiết bị bức xạ loại B vẫn vào Clinical Hold (đọc `is_radiation_device`, không đọc `risk_class`) | BR-05-28 | như trên |
+| TC-IMM05-E1-07 | Unit | `risk_classification` suy đúng A→Low, B→Medium, C→High, D→Critical | ADR-IMM05-08 | `test_e1_device_class.py` |
+| TC-IMM05-E1-08 | Integration | Ma trận SLA IMM-09 cho tài sản loại D, ưu tiên Emergency = 4 giờ (giữ giá trị cũ của Class III) | ADR-IMM05-08 | `assetcore/tests/imm09/…` |
+| TC-IMM05-E1-09 | Patch | Chạy patch E1 hai lần: không ghi `byt_device_class`, `risk_class='Radiation'` → rỗng, lần 2 không đổi gì | BR-05-30 | `test_e1_device_class.py` |
+| TC-IMM05-E1-10 | Guard FE | Quét `frontend/src/views/**/*.vue`: không render `Class I/II/III` ngoài khối tham khảo (AC-E1-06) | AC-E1-06, BR-05-31 | `frontend/src/guards/…guard.test.ts` *(tên do FE chọn theo `assetcore-structure`)* |
+| TC-IMM05-E1-11 | API | `get_device_class_register` đếm đúng theo loại × khoa | BR-05-34 | `test_e1_device_class.py` |
+| TC-IMM05-E1-12 | Unit | Không quy tắc nào đọc `intl_class`: grep/AST guard trên `services/` | BR-05-29 | `assetcore/tests/guards/…` |
+| TC-IMM05-E1-13 | DocType | Thiếu `classification_basis` (mọi loại) → chặn; loại C/D thiếu `classification_doc` → chặn; loại A/B thiếu `classification_doc` → lưu được | BR-05-32 | `test_e1_device_class.py` |
+| TC-IMM05-E1-14 | Integration | Thiết bị bức xạ loại B → `risk_classification = Medium` (không nâng mức) | ADR-IMM05-08 | `test_e1_device_class.py` |
+| TC-IMM05-E1-15 | Integration | IMM-06: tài sản `risk_classification = High` cần tối thiểu 2 người vận hành; `Low` cần 1 | G-E1-08 | `assetcore/tests/imm06/…` |
+
+### §P1-E1.C BR → Test
+
+| BR | Test |
+|---|---|
+| BR-05-26 | TC-IMM05-E1-01 |
+| BR-05-27 | TC-IMM05-E1-02, -03, -04 |
+| BR-05-28 | TC-IMM05-E1-05, -06 |
+| BR-05-29 | TC-IMM05-E1-12 |
+| BR-05-30 | TC-IMM05-E1-09 |
+| BR-05-31 | TC-IMM05-E1-10 |
+| BR-05-32 | TC-IMM05-E1-13 |
+| BR-05-33 | TC-IMM05-E1-04 |
+| BR-05-34 | TC-IMM05-E1-11 |
+
+### §P1-E1.D UAT
+
+| Mã | Kịch bản | Tài khoản |
+|---|---|---|
+| UAT-IMM05-E1-01 | Kỹ sư nhập loại C, căn cứ "Quy tắc …", đính kèm kết quả phân loại cho một model; tạo tài sản; mở chi tiết thấy "Loại C", màn sửa tài sản không có ô chọn loại | Role Profile "Kỹ sư thiết bị" |
+| UAT-IMM05-E1-02 | Trưởng phòng mở báo cáo danh mục theo loại A/B/C/D, lọc theo khoa, xuất Excel | Role Profile "Trưởng phòng VT-TTBYT" |
+
+### §P1-E1.E Điểm còn mở ảnh hưởng test
+
+- OQ-E1-01, -02, -03, -08 **đã chốt 15/12/2026** (02 §P1-E1.9). TC-IMM05-E1-07/08/11/13/14/15 viết ngay theo phương án đã chốt.
