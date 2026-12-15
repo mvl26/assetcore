@@ -165,3 +165,22 @@ class ApprovalStatus:
     PENDING = "Pending"
     APPROVED = "Approved"
     REJECTED = "Rejected"
+
+
+class BytDeviceClass:
+    """Loại TTBYT theo NĐ 98/2021/NĐ-CP Đ4–Đ7 (P1-E1, BR-05-26).
+
+    Trục pháp lý DUY NHẤT. ``risk_classification`` (Low…Critical) — trục SLA nội bộ —
+    suy từ đây qua ``RISK_BY_CLASS`` (ADR-IMM05-08). Bức xạ KHÔNG nâng mức rủi ro;
+    tính chất bức xạ chỉ đọc ``is_radiation_device`` cho gate riêng (Clinical Hold, G04).
+    """
+
+    A = "A"
+    B = "B"
+    C = "C"
+    D = "D"
+    ALL = (A, B, C, D)
+    #: Loại bắt buộc đính kèm kết quả phân loại (BR-05-32) và chịu Clinical Hold.
+    HIGH = (C, D)
+    RISK_BY_CLASS: dict[str, str] = {A: "Low", B: "Medium", C: "High", D: "Critical"}
+    LEGAL_BASIS = "NĐ 98/2021/NĐ-CP Đ4–Đ7"

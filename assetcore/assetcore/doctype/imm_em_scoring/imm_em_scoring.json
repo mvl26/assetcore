@@ -1,0 +1,298 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "format:EMS-{YYYY}-{#####}",
+ "creation": "2026-12-15 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "section_model",
+  "device_model",
+  "model_name",
+  "col_model",
+  "byt_device_class",
+  "history_source",
+  "section_scores",
+  "function_score",
+  "risk_score",
+  "col_scores",
+  "maintenance_score",
+  "history_factor",
+  "section_result",
+  "em_number",
+  "in_ipm_program",
+  "suggested_ipm_months",
+  "col_result",
+  "approved_ipm_months",
+  "deviation_reason",
+  "section_approval",
+  "workflow_state",
+  "scored_by",
+  "approved_by",
+  "approved_on",
+  "col_approval",
+  "valid_until",
+  "superseded_by",
+  "return_reason",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "section_model",
+   "fieldtype": "Section Break",
+   "label": "Thiết bị (model)"
+  },
+  {
+   "fieldname": "device_model",
+   "fieldtype": "Link",
+   "label": "Model thiết bị",
+   "options": "IMM Device Model",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "model_name",
+   "fieldtype": "Data",
+   "label": "Tên model",
+   "fetch_from": "device_model.model_name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_model",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "byt_device_class",
+   "fieldtype": "Data",
+   "label": "Loại TBYT (BYT)",
+   "fetch_from": "device_model.byt_device_class",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "history_source",
+   "fieldtype": "Select",
+   "label": "Nguồn hệ số tiền sử",
+   "options": "Nhập tay\nGợi ý tự động",
+   "default": "Nhập tay",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_scores",
+   "fieldtype": "Section Break",
+   "label": "Chấm điểm EM (Fennigkoh–Smith)"
+  },
+  {
+   "fieldname": "function_score",
+   "fieldtype": "Select",
+   "label": "Điểm chức năng (2–10)",
+   "options": "\n10\n9\n8\n7\n6\n5\n4\n3\n2",
+   "reqd": 1
+  },
+  {
+   "fieldname": "risk_score",
+   "fieldtype": "Select",
+   "label": "Điểm rủi ro ứng dụng (1–5)",
+   "options": "\n5\n4\n3\n2\n1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "col_scores",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "maintenance_score",
+   "fieldtype": "Select",
+   "label": "Điểm yêu cầu bảo trì (1–5)",
+   "options": "\n5\n4\n3\n2\n1",
+   "reqd": 1
+  },
+  {
+   "fieldname": "history_factor",
+   "fieldtype": "Select",
+   "label": "Hệ số tiền sử hỏng hóc (−2…+2)",
+   "options": "\n2\n1\n0\n-1\n-2",
+   "reqd": 1
+  },
+  {
+   "fieldname": "section_result",
+   "fieldtype": "Section Break",
+   "label": "Kết quả"
+  },
+  {
+   "fieldname": "em_number",
+   "fieldtype": "Int",
+   "label": "Điểm EM",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "description": "Server tính = chức năng + rủi ro + bảo trì + tiền sử"
+  },
+  {
+   "fieldname": "in_ipm_program",
+   "fieldtype": "Check",
+   "label": "Thuộc chương trình IPM",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "suggested_ipm_months",
+   "fieldtype": "Int",
+   "label": "Chu kỳ IPM đề xuất (tháng)",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "col_result",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "approved_ipm_months",
+   "fieldtype": "Int",
+   "label": "Chu kỳ IPM duyệt (tháng)"
+  },
+  {
+   "fieldname": "deviation_reason",
+   "fieldtype": "Small Text",
+   "label": "Lý do khác đề xuất",
+   "mandatory_depends_on": "eval:doc.approved_ipm_months > doc.suggested_ipm_months"
+  },
+  {
+   "fieldname": "section_approval",
+   "fieldtype": "Section Break",
+   "label": "Phê duyệt"
+  },
+  {
+   "fieldname": "workflow_state",
+   "fieldtype": "Link",
+   "default": "Draft",
+   "label": "Trạng thái",
+   "options": "Workflow State",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "scored_by",
+   "fieldtype": "Link",
+   "label": "Người chấm",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Người duyệt",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "approved_on",
+   "fieldtype": "Date",
+   "label": "Ngày duyệt",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "col_approval",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "valid_until",
+   "fieldtype": "Date",
+   "label": "Hiệu lực đến",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "superseded_by",
+   "fieldtype": "Link",
+   "label": "Thay thế bởi",
+   "options": "IMM EM Scoring",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "return_reason",
+   "fieldtype": "Small Text",
+   "label": "Lý do trả lại",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Ghi chú"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-15 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM EM Scoring",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "AssetCore Super Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "PM User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "PM Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore Auditor",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "search_fields": "device_model,model_name",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "model_name",
+ "track_changes": 1
+}

@@ -41,6 +41,7 @@
   "current_book_value",
   "section_htm",
   "device_model",
+  "byt_device_class",
   "medical_device_class",
   "risk_classification",
   "column_break_htm",
@@ -61,6 +62,8 @@
   "calibration_status",
   "section_pm",
   "is_pm_required",
+  "em_number",
+  "in_ipm_program",
   "pm_interval_days",
   "column_break_pm",
   "last_pm_date",
@@ -281,11 +284,22 @@
    "search_index": 1
   },
   {
-   "fetch_from": "device_model.medical_device_class",
+   "fieldname": "byt_device_class",
+   "fieldtype": "Select",
+   "label": "Loại TTBYT (NĐ98)",
+   "options": "\nA\nB\nC\nD",
+   "read_only": 1,
+   "fetch_from": "device_model.byt_device_class",
+   "in_standard_filter": 1,
+   "description": "Lấy từ model thiết bị — không sửa tay (BR-05-27)"
+  },
+  {
    "fieldname": "medical_device_class",
    "fieldtype": "Select",
-   "label": "Phân loại TBYT",
-   "options": "\nClass I\nClass II\nClass III"
+   "label": "Phân loại cũ Class I–III (ẩn, chờ xoá)",
+   "options": "\nClass I\nClass II\nClass III",
+   "hidden": 1,
+   "read_only": 1
   },
   {
    "fetch_from": "device_model.risk_classification",
@@ -412,11 +426,26 @@
    "label": "Bắt buộc bảo trì"
   },
   {
-   "fetch_from": "device_model.pm_interval_days",
+   "fieldname": "em_number",
+   "fieldtype": "Int",
+   "label": "Điểm EM",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Theo bản chấm điểm EM đã duyệt mới nhất của model (BR-08-31)"
+  },
+  {
+   "fieldname": "in_ipm_program",
+   "fieldtype": "Check",
+   "label": "Thuộc chương trình IPM",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
    "fieldname": "pm_interval_days",
    "fieldtype": "Int",
    "label": "Chu kỳ bảo trì (ngày)",
-   "mandatory_depends_on": "eval:doc.is_pm_required"
+   "mandatory_depends_on": "eval:doc.is_pm_required",
+   "description": "Chu kỳ riêng của tài sản (ngày) — ứng viên của resolver chu kỳ PM (BR-08-25)"
   },
   {
    "fieldname": "column_break_pm",
@@ -565,7 +594,7 @@
  ],
  "is_submittable": 1,
  "links": [],
- "modified": "2026-04-24 00:00:00.000000",
+ "modified": "2026-12-15 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "AssetCore",
  "name": "AC Asset",

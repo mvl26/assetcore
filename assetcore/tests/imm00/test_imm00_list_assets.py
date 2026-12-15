@@ -121,7 +121,7 @@ class TestListAssetsCategoryNameParity(FrappeTestCase):
             "doctype": "IMM Device Model",
             "model_name": f"_Test Model SA {cls._uid}",
             "manufacturer": "GE (list-cat)",
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "asset_category": cls._cat.name,
         }).insert(ignore_permissions=True)
         cls._tech = "Administrator"
@@ -139,7 +139,7 @@ class TestListAssetsCategoryNameParity(FrappeTestCase):
             "device_model": cls._model.name,
             "responsible_technician": cls._tech,
             "manufacturer_sn": f"_TestSN-catname-{cls._uid}",
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "lifecycle_status": "Active",
         })
         frappe.db.commit()

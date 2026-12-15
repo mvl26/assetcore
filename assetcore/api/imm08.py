@@ -7,6 +7,7 @@ from __future__ import annotations
 import frappe
 from frappe.utils import getdate, nowdate
 
+from assetcore.services import em_scoring as _em
 from assetcore.services import imm08 as svc
 from assetcore.services.shared import ServiceError
 from assetcore.services.shared import rbac
@@ -309,3 +310,83 @@ def apply_pm_template_to_category(template_name: str) -> dict:
     """Bulk-tạo PM Schedule cho mọi asset cùng danh mục với template."""
     rbac.require("pm.create")
     return handle(svc.apply_template_to_category_assets, template_name)
+
+
+# ─── P1-E1 / NT-12 — Chấm điểm EM + chương trình IPM (docs/imm-08 §P1-E1) ────
+
+@frappe.whitelist()
+def list_em_scorings(filters: str = "", search: str = "", page: int = 1,
+                     page_size: int = 20) -> dict:
+    """Danh sách bản chấm điểm EM (lọc device_model/workflow_state/in_ipm_program/byt_device_class)."""
+    try:
+        f = parse_json(filters, default={}, field_name="filters")
+    except ServiceError as e:
+        return _service_error_to_envelope(e)
+    page_size = max(1, min(int(page_size or 20), 100))
+    return handle(_em.list_em_scorings, f, page=int(page or 1), page_size=page_size,
+                  search=(search or "").strip())
+
+
+@frappe.whitelist()
+def get_em_scoring(name: str) -> dict:
+    """Chi tiết bản chấm điểm + allowed_actions + cảnh báo BR-08-26 + lịch sử model."""
+    return handle(_em.get_em_scoring, name)
+
+
+@frappe.whitelist(methods=["POST"])
+def create_em_scoring(data: str = "") -> dict:
+    """Tạo bản chấm điểm (Draft). Điểm EM/chu kỳ đề xuất do server tính."""
+    rbac.require("pm.write")
+    try:
+        payload = parse_json(data, default={}, field_name="data")
+    except ServiceError as e:
+        return _service_error_to_envelope(e)
+    return handle(_em.create_em_scoring, payload)
+
+
+@frappe.whitelist(methods=["POST"])
+def update_em_scoring(name: str, data: str = "") -> dict:
+    """Sửa bản Draft / chu kỳ duyệt khi Pending Approval (BR-08-24)."""
+    rbac.require("pm.write")
+    try:
+        payload = parse_json(data, default={}, field_name="data")
+    except ServiceError as e:
+        return _service_error_to_envelope(e)
+    return handle(_em.update_em_scoring, name, payload)
+
+
+@frappe.whitelist(methods=["POST"])
+def submit_em_scoring(name: str) -> dict:
+    """Draft → Pending Approval."""
+    rbac.require("pm.write")
+    return handle(_em.submit_em_scoring, name)
+
+
+@frappe.whitelist(methods=["POST"])
+def approve_em_scoring(name: str) -> dict:
+    """Pending Approval → Approved (+ cập nhật tài sản, lịch PM; cảnh báo không chặn)."""
+    rbac.require("pm.write")
+    return handle(_em.approve_em_scoring, name)
+
+
+@frappe.whitelist(methods=["POST"])
+def return_em_scoring(name: str, reason: str = "") -> dict:
+    """Pending Approval → Draft, bắt buộc lý do."""
+    rbac.require("pm.write")
+    return handle(_em.return_em_scoring, name, reason)
+
+
+@frappe.whitelist()
+def get_ipm_program_report(filters: str = "") -> dict:
+    """Báo cáo chương trình IPM theo điểm EM (COO §2.7)."""
+    try:
+        f = parse_json(filters, default={}, field_name="filters")
+    except ServiceError as e:
+        return _service_error_to_envelope(e)
+    return handle(_em.get_ipm_program_report, f)
+
+
+@frappe.whitelist()
+def get_pm_interval_preview(asset: str) -> dict:
+    """Chu kỳ PM resolver sẽ dùng cho tài sản (ứng viên, nguồn, cảnh báo EM)."""
+    return handle(_em.get_pm_interval_preview, asset)

@@ -718,23 +718,37 @@ def open_repair_filter(extra: dict | None = None) -> dict:
 
 
 class RiskClass:
+    """Nhãn SLA cũ lưu trên ``Asset Repair.risk_class`` (Class I–III).
+
+    P1-E1 / ADR-IMM05-08: ma trận SLA khoá theo ``AC Asset.risk_classification``
+    (Low…Critical, suy từ loại NĐ98 A–D). Nhãn Class I–III chỉ còn là giá trị LƯU của
+    phiếu sửa chữa (cũ và mới) — :func:`get_sla_target` quy về trục rủi ro qua
+    ``_LEGACY_SLA_KEY`` để phiếu cũ không đổi giờ SLA.
+    """
+
     I = "Class I"
     II = "Class II"
     III = "Class III"
 
 
-# SLA matrix (giờ) — BR-09-05
+# SLA matrix (giờ) — BR-09-05, khoá theo risk_classification (ADR-IMM05-08).
+# Giá trị giữ nguyên bảng cũ: High/Critical ↔ Class III, Medium ↔ II, Low ↔ I.
 _SLA_MATRIX: dict[tuple[str, str], float] = {
-    (RiskClass.III, "Emergency"): 4.0,
-    (RiskClass.III, "Urgent"): 24.0,
-    (RiskClass.III, "Normal"): 120.0,
-    (RiskClass.II, "Emergency"): 8.0,
-    (RiskClass.II, "Urgent"): 48.0,
-    (RiskClass.II, "Normal"): 72.0,
-    (RiskClass.I, "Emergency"): 24.0,
-    (RiskClass.I, "Urgent"): 72.0,
-    (RiskClass.I, "Normal"): 480.0,
+    ("Critical", "Emergency"): 4.0,
+    ("Critical", "Urgent"): 24.0,
+    ("Critical", "Normal"): 120.0,
+    ("High", "Emergency"): 4.0,
+    ("High", "Urgent"): 24.0,
+    ("High", "Normal"): 120.0,
+    ("Medium", "Emergency"): 8.0,
+    ("Medium", "Urgent"): 48.0,
+    ("Medium", "Normal"): 72.0,
+    ("Low", "Emergency"): 24.0,
+    ("Low", "Urgent"): 72.0,
+    ("Low", "Normal"): 480.0,
 }
+#: Nhãn cũ trên phiếu sửa chữa → trục rủi ro của ma trận.
+_LEGACY_SLA_KEY: dict[str, str] = {RiskClass.I: "Low", RiskClass.II: "Medium", RiskClass.III: "High"}
 _SLA_DEFAULT = 480.0
 
 # Keywords chỉ ra lỗi lặp lại / mãn tính — dùng cho IMM-09 → IMM-12 chronic hook
@@ -742,7 +756,10 @@ _CHRONIC_KEYWORDS = ("chronic", "repeat", "recurring", "lặp lại", "mãn tín
 
 
 def get_sla_target(risk_class: str, priority: str) -> float:
-    return _SLA_MATRIX.get((risk_class, priority), _SLA_DEFAULT)
+    """Giờ SLA theo (mức rủi ro, ưu tiên). Nhận ``risk_classification`` (Low…Critical)
+    hoặc nhãn cũ Class I–III của ``Asset Repair.risk_class``; không khớp → mặc định."""
+    key = _LEGACY_SLA_KEY.get(risk_class or "", risk_class or "")
+    return _SLA_MATRIX.get((key, priority), _SLA_DEFAULT)
 
 
 def is_sla_breached(elapsed_hours: float | None, sla_target: float | None) -> bool:

@@ -29,7 +29,7 @@ from assetcore.services.shared.permissions import (assert_can_read_doc,
                                                    rowscoped, run_rowscoped)
 from assetcore.utils.helpers import _get_role_emails, _safe_sendmail
 from assetcore.utils.messages import MSG
-from assetcore.utils.notify import nthrow, nthrow_in_hook
+from assetcore.utils.notify import nthrow, nthrow_in_hook, render
 from assetcore.utils.pagination import _MAX_PAGE_SIZE, clamp_page_size, paginate
 
 _DT_PM_WO = "PM Work Order"
@@ -1908,6 +1908,14 @@ def get_schedule(name: str) -> dict:
 
 
 def create_schedule(data: dict) -> dict:
+    # BR-08-25/30 (P1-E1): thiết bị ngoài chương trình IPM không được tạo lịch mới;
+    # không truyền chu kỳ ⇒ lấy từ resolver duy nhất.
+    if data.get("asset_ref") and AssetRepo.exists(data["asset_ref"]):
+        detail = resolve_pm_interval_detail(data["asset_ref"])
+        if detail["skip"]:
+            nthrow(MSG.IMM08_EM_NOT_IN_IPM, asset=data["asset_ref"])
+        if not data.get("pm_interval_days"):
+            data = {**data, "pm_interval_days": detail["interval_days"]}
     required = ("asset_ref", "pm_type", "pm_interval_days", "checklist_template")
     missing = [f for f in required if not data.get(f)]
     if missing:
@@ -2112,8 +2120,10 @@ def apply_template_to_category_assets(template_name: str) -> dict:
     Logic:
         - Bỏ qua asset đã Decommissioned/Disposed.
         - Bỏ qua asset đã có PM Schedule cùng pm_type (giữ nguyên lịch hiện hữu).
-        - Lấy pm_interval_days từ AC Asset Category.default_pm_interval_days
-          (fallback 180 nếu trống).
+        - Chu kỳ lấy từ resolver duy nhất :func:`resolve_pm_interval_detail`
+          (BR-08-25, P1-E1) — không còn mặc định cứng của danh mục.
+        - Bỏ qua tài sản ngoài chương trình IPM (EM đã duyệt < 12, BR-08-30) và
+          trả số bị bỏ qua ở ``skipped_not_in_ipm``.
         - PM Schedule mới sẽ tự kích hoạt on_update → tạo WO nếu đến hạn.
     """
     template = PMChecklistTemplateRepo.get(template_name)
@@ -2122,13 +2132,6 @@ def apply_template_to_category_assets(template_name: str) -> dict:
     if not template.asset_category:
         raise ServiceError(ErrorCode.VALIDATION,
                            "Template chưa gán Danh mục tài sản")
-    category_defaults = frappe.db.get_value(
-        "AC Asset Category", template.asset_category,
-        ["default_pm_required", "default_pm_interval_days"],
-        as_dict=True,
-    ) or {}
-    interval = int(category_defaults.get("default_pm_interval_days") or 180)
-
     assets = frappe.get_all(
         "AC Asset",
         filters={
@@ -2138,11 +2141,16 @@ def apply_template_to_category_assets(template_name: str) -> dict:
         fields=["name", "commissioning_date"],
         limit_page_length=10_000,
     )
-    created, skipped, errors = [], [], []
+    created, skipped, errors, not_in_ipm = [], [], [], []
     for asset in assets:
         if PMScheduleRepo.exists({"asset_ref": asset["name"], "pm_type": template.pm_type}):
             skipped.append(asset["name"])
             continue
+        detail = resolve_pm_interval_detail(asset["name"])
+        if detail["skip"]:
+            not_in_ipm.append(asset["name"])
+            continue
+        interval = detail["interval_days"]
         try:
             base_date = asset.get("commissioning_date") or nowdate()
             payload = {
@@ -2168,6 +2176,7 @@ def apply_template_to_category_assets(template_name: str) -> dict:
         "total_assets": len(assets),
         "created": len(created),
         "skipped_existing": len(skipped),
+        "skipped_not_in_ipm": len(not_in_ipm),
         "errors": len(errors),
     }
 
@@ -2185,7 +2194,100 @@ def delete_template(name: str) -> dict:
 
 # ─── Hook từ IMM-04 Commissioning ────────────────────────────────────────────
 
-_PM_TYPE_FROM_INTERVAL = [(91, "Quarterly"), (183, "Semi-Annual"), (366, "Annual")]
+# OQ-E1-11: bậc 122 ngày (4 tháng, EM ≥ 19) → "Tri-Annual", đặt TRƯỚC Semi-Annual.
+_PM_TYPE_FROM_INTERVAL = [
+    (91, "Quarterly"), (122, "Tri-Annual"), (183, "Semi-Annual"), (366, "Annual"),
+]
+
+
+def months_to_days(months: int | float) -> int:
+    """ADR-IMM08-E1-02: tháng → ngày = round(tháng × 365 / 12) (4→122, 6→183, 12→365).
+
+    Làm tròn nửa-lên (không dùng ``round`` của Python — banker's rounding cho 182.5).
+    """
+    return int(float(months) * 365 / 12 + 0.5)
+
+
+def pm_type_for_interval(days: int) -> str:
+    """``PM Schedule.pm_type`` theo chu kỳ (ngày) — bậc đầu tiên chứa được ``days``."""
+    return next((t for limit, t in _PM_TYPE_FROM_INTERVAL if int(days) <= limit), "Annual")
+
+
+#: Thứ tự ứng viên (cũng là thứ tự phá hoà khi bằng nhau) — ADR-IMM08-E1-02.
+_PM_INTERVAL_SOURCES = ("em", "asset", "category", "manufacturer", "model")
+
+
+def resolve_pm_interval_detail(asset_name: str) -> dict:
+    """BR-08-25 / BR-08-30 / BR-08-31 — resolver chu kỳ PM DUY NHẤT (P1-E1).
+
+    Ứng viên (> 0): chu kỳ EM đã duyệt (``approved_ipm_months`` → rơi về
+    ``suggested_ipm_months``, quy ngày), ``AC Asset.pm_interval_days`` (giá trị riêng của
+    tài sản), ``AC Asset Category.default_pm_interval_days``,
+    ``IMM Device Model.manufacturer_pm_interval_days`` và tạm thời
+    ``IMM Device Model.pm_interval_days``. Kết quả = **min**.
+
+    Returns:
+        ``{interval_days, source, candidates, em_missing, warning, skip, em_scoring}``.
+        ``skip=True`` ⟺ bản EM đã duyệt mới nhất có ``in_ipm_program = 0`` ⇒ KHÔNG tạo
+        lịch (BR-08-30). Model chưa có bản duyệt ⇒ ``em_missing=True`` + ``warning``
+        "Chưa chấm điểm EM" nhưng vẫn trả chu kỳ (OQ-E1-06). Không ứng viên nào ⇒
+        ``PM_DEFAULT_INTERVAL_DAYS`` (lưới an toàn), ``source="default"``.
+    """
+    from assetcore.services import em_scoring  # noqa: PLC0415 — tránh vòng import
+
+    asset = AssetRepo.get_value(
+        asset_name, ["device_model", "asset_category", "pm_interval_days"], as_dict=True,
+    ) or {}
+    model_name = asset.get("device_model") or ""
+    model = DeviceModelRepo.get_value(
+        model_name, ["manufacturer_pm_interval_days", "pm_interval_days"], as_dict=True,
+    ) if model_name else None
+    model = model or {}
+    category_days = 0
+    if asset.get("asset_category"):
+        category_days = int(frappe.db.get_value(
+            "AC Asset Category", asset["asset_category"], "default_pm_interval_days") or 0)
+
+    em = em_scoring.latest_approved(model_name) if model_name else None
+    result = {
+        "asset": asset_name, "interval_days": None, "source": "", "candidates": {},
+        "em_missing": em is None, "warning": "", "skip": False,
+        "em_scoring": (em or {}).get("name") or "",
+    }
+    if em and not int(em.get("in_ipm_program") or 0):
+        result["skip"] = True
+        result["warning"] = render(MSG.IMM08_EM_NOT_IN_IPM, asset=asset_name)[1]
+        return result
+
+    raw = {
+        "em": months_to_days(em.get("approved_ipm_months") or em.get("suggested_ipm_months") or 0)
+        if em else 0,
+        "asset": int(asset.get("pm_interval_days") or 0),
+        "category": category_days,
+        "manufacturer": int(model.get("manufacturer_pm_interval_days") or 0),
+        "model": int(model.get("pm_interval_days") or 0),
+    }
+    candidates = {k: v for k, v in raw.items() if v > 0}
+    result["candidates"] = candidates
+    if candidates:
+        best = min(candidates.values())
+        result["interval_days"] = best
+        result["source"] = next(k for k in _PM_INTERVAL_SOURCES if candidates.get(k) == best)
+    else:
+        result["interval_days"] = PM_DEFAULT_INTERVAL_DAYS
+        result["source"] = "default"
+    if em is None:
+        result["warning"] = render(MSG.IMM08_EM_MISSING, model=model_name or "—")[1]
+    return result
+
+
+def resolve_pm_interval(asset_name: str) -> int | None:
+    """Chu kỳ PM (ngày) của tài sản theo :func:`resolve_pm_interval_detail`.
+
+    ``None`` ⟺ tài sản ngoài chương trình IPM (BR-08-30) — KHÔNG tạo lịch.
+    """
+    detail = resolve_pm_interval_detail(asset_name)
+    return None if detail["skip"] else detail["interval_days"]
 
 
 def _resolve_checklist_template(asset_category: str | None, pm_type: str) -> str | None:
@@ -2221,18 +2323,15 @@ def create_pm_schedule_from_asset(asset_doc, method: str | None = None) -> str |
     if not getattr(asset_doc, "is_pm_required", 0):
         return None
 
-    interval = int(asset_doc.get("pm_interval_days") or 0)
-    if interval <= 0:
-        # Fallback từ Device Model nếu asset chưa nhập chu kỳ.
-        device_model = asset_doc.get("device_model")
-        if device_model:
-            interval = int(
-                DeviceModelRepo.get_value(device_model, "pm_interval_days") or 0
-            )
-    if interval <= 0:
-        interval = 365  # mặc định an toàn — 1 năm
-
-    pm_type = next((t for days, t in _PM_TYPE_FROM_INTERVAL if interval <= days), "Annual")
+    # BR-08-25/30 (P1-E1): chu kỳ từ resolver duy nhất; ngoài chương trình IPM ⇒ bỏ qua.
+    detail = resolve_pm_interval_detail(asset_doc.name)
+    if detail["skip"]:
+        frappe.logger().info(
+            f"IMM-08: không tạo PM Schedule cho {asset_doc.name} — ngoài chương trình IPM."
+        )
+        return None
+    interval = detail["interval_days"]
+    pm_type = pm_type_for_interval(interval)
 
     if PMScheduleRepo.exists({"asset_ref": asset_doc.name, "pm_type": pm_type}):
         return None
@@ -2276,7 +2375,11 @@ def create_pm_schedule_from_asset(asset_doc, method: str | None = None) -> str |
         asset=asset_doc.name, event_type="Maintenance",
         actor=frappe.session.user,
         ref_doctype=PMScheduleRepo.DOCTYPE, ref_name=sched.name,
-        change_summary=f"PM Schedule {sched.name} auto từ tạo tài sản (is_pm_required) — {pm_type}, {interval} ngày",
+        change_summary=(
+            f"PM Schedule {sched.name} auto từ tạo tài sản (is_pm_required) — {pm_type}, "
+            f"{interval} ngày (nguồn chu kỳ: {detail['source']})"
+            + (f". {detail['warning']}" if detail["warning"] else "")
+        ),
     )
     frappe.logger().info(
         f"IMM-08 PM Schedule {sched.name} tạo tự động từ AC Asset {asset_doc.name}"
@@ -2299,14 +2402,18 @@ def create_pm_schedule_from_commissioning(
         return None
     model = DeviceModelRepo.get_value(
         device_model,
-        ["is_pm_required", "pm_interval_days", "pm_alert_days"],
+        ["is_pm_required", "pm_alert_days"],
         as_dict=True,
     )
     if not model or not model.get("is_pm_required"):
         return None
-    interval = int(model.get("pm_interval_days") or 365)
+    # BR-08-25/30 (P1-E1): chu kỳ từ resolver duy nhất; ngoài chương trình IPM ⇒ bỏ qua.
+    detail = resolve_pm_interval_detail(asset)
+    if detail["skip"]:
+        return None
+    interval = detail["interval_days"]
     alert_days = int(model.get("pm_alert_days") or 7)
-    pm_type = next((t for days, t in _PM_TYPE_FROM_INTERVAL if interval <= days), "Annual")
+    pm_type = pm_type_for_interval(interval)
     # IDEMPOTENT (bắt buộc cho doc_event): `AC Asset.after_insert` →
     # `create_pm_schedule_from_asset` ĐÃ tạo lịch cho asset vừa mint ở
     # `mint_core_asset`; hook on_submit này chạy ngay sau đó trong CÙNG luồng ⇒ thiếu

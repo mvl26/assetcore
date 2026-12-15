@@ -1577,12 +1577,19 @@ def create_asset_category():
 # ─────────────────────────────────────────────────────────────────────────────
 
 @frappe.whitelist()
-def list_device_models(page: int = 1, page_size: int = 20, manufacturer: str = None, search: str = None):
-    """GET /api/method/assetcore.api.imm00.list_device_models"""
+def list_device_models(page: int = 1, page_size: int = 20, manufacturer: str = None, search: str = None,
+                       byt_device_class: str = None):
+    """GET /api/method/assetcore.api.imm00.list_device_models
+
+    P1-E1: lọc thêm ``byt_device_class`` (A–D, NĐ98); cột ``byt_device_class`` thay
+    ``medical_device_class`` (Class I–III, đã ẩn).
+    """
     page, page_size = int(page), int(page_size)
     filters = {}
     if manufacturer:
         filters["manufacturer"] = manufacturer
+    if byt_device_class:
+        filters["byt_device_class"] = byt_device_class
     or_filters = []
     if search:
         or_filters = [
@@ -1600,7 +1607,12 @@ def list_device_models(page: int = 1, page_size: int = 20, manufacturer: str = N
             f"model_version LIKE {frappe.db.escape(like)}",
             f"gmdn_code LIKE {frappe.db.escape(like)}",
         ])
-        manufacturer_cond = f" AND manufacturer = {frappe.db.escape(manufacturer)}" if manufacturer else ""
+        # Cột cố định (không lấy từ input) ⇒ chỉ GIÁ TRỊ cần escape; 1 lời gọi DB (ngân sách S1).
+        manufacturer_cond = "".join(
+            f" AND {col} = {frappe.db.escape(val)}"
+            for col, val in (("manufacturer", manufacturer), ("byt_device_class", byt_device_class))
+            if val
+        )
         total = frappe.db.sql(
             f"SELECT COUNT(*) FROM `tab{_DT_DEVICE_MODEL}` WHERE ({filter_conds}){manufacturer_cond}"
         )[0][0]
@@ -1612,7 +1624,7 @@ def list_device_models(page: int = 1, page_size: int = 20, manufacturer: str = N
         filters=filters,
         or_filters=or_filters if or_filters else None,
         fields=["name", "model_name", "model_version", "manufacturer",
-                "medical_device_class", "gmdn_code", "asset_category", "model_image"],
+                "byt_device_class", "gmdn_code", "asset_category", "model_image"],
         limit_start=pag["offset"],
         limit_page_length=pag["page_size"],
         order_by="model_name asc",
@@ -1684,12 +1696,12 @@ def upload_device_model_file(model_name: str = "", fieldname: str = "model_image
     Form-data:
       - file: File (required)
       - model_name: optional — nếu có sẽ attach vào doc + set field
-      - fieldname: 'model_image' | 'catalog_file' (default: model_image)
+      - fieldname: 'model_image' | 'catalog_file' | 'classification_doc' (default: model_image)
 
     Returns: { file_url, file_name, name }
     """
-    if fieldname not in ("model_image", "catalog_file"):
-        return _err(_("fieldname phải là 'model_image' hoặc 'catalog_file'"), 400)
+    if fieldname not in ("model_image", "catalog_file", "classification_doc"):
+        return _err(_("fieldname phải là 'model_image', 'catalog_file' hoặc 'classification_doc'"), 400)
 
     files = frappe.request.files
     if not files or "file" not in files:

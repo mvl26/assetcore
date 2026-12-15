@@ -26,6 +26,11 @@
   "weight_kg",
   "expected_lifespan_years",
   "section_class",
+  "byt_device_class",
+  "classification_basis",
+  "classification_doc",
+  "is_ivd",
+  "intl_class",
   "medical_device_class",
   "risk_classification",
   "gmdn_code",
@@ -34,9 +39,13 @@
   "column_break_class",
   "registration_required",
   "is_radiation_device",
+  "registration_no",
+  "registration_expiry",
+  "stores_patient_data",
   "section_pm",
   "is_pm_required",
   "pm_interval_days",
+  "manufacturer_pm_interval_days",
   "column_break_pm",
   "pm_alert_days",
   "section_cal",
@@ -156,11 +165,49 @@
    "label": "Phân loại theo quy định"
   },
   {
+   "fieldname": "byt_device_class",
+   "fieldtype": "Select",
+   "label": "Loại TTBYT (NĐ98)",
+   "options": "\nA\nB\nC\nD",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Phân loại A/B/C/D theo NĐ 98/2021/NĐ-CP Đ4–Đ7"
+  },
+  {
+   "fieldname": "classification_basis",
+   "fieldtype": "Small Text",
+   "label": "Căn cứ phân loại",
+   "reqd": 1,
+   "description": "Quy tắc phân loại đã áp, ví dụ: Quy tắc 8, Phụ lục I NĐ98"
+  },
+  {
+   "fieldname": "classification_doc",
+   "fieldtype": "Attach",
+   "label": "Kết quả phân loại (tệp)",
+   "mandatory_depends_on": "eval:in_list([\"C\",\"D\"], doc.byt_device_class)",
+   "description": "Bản kết quả phân loại do chủ sở hữu số lưu hành cung cấp — bắt buộc với loại C, D"
+  },
+  {
+   "fieldname": "is_ivd",
+   "fieldtype": "Check",
+   "label": "Thiết bị chẩn đoán in vitro",
+   "default": "0"
+  },
+  {
+   "fieldname": "intl_class",
+   "fieldtype": "Select",
+   "label": "Phân loại quốc tế (tham khảo)",
+   "options": "\nClass I\nClass IIa\nClass IIb\nClass III\nKhác",
+   "description": "Chỉ tham khảo khi nhập khẩu — không dùng cho nghiệp vụ (BR-05-29)"
+  },
+  {
    "fieldname": "medical_device_class",
    "fieldtype": "Select",
-   "label": "Phân loại TBYT",
+   "label": "Phân loại cũ Class I–III (ẩn, chờ xoá)",
    "options": "Class I\nClass II\nClass III",
-   "reqd": 1
+   "hidden": 1,
+   "description": "Trường cũ, chỉ giữ để đối chiếu một phiên bản (BR-05-30). Không dùng cho nghiệp vụ."
   },
   {
    "fieldname": "risk_classification",
@@ -204,6 +251,23 @@
    "label": "Là thiết bị bức xạ"
   },
   {
+   "fieldname": "registration_no",
+   "fieldtype": "Data",
+   "label": "Số lưu hành",
+   "description": "Nguồn dự phòng khi chưa có tài liệu Giấy phép lưu hành (BR-05-34)"
+  },
+  {
+   "fieldname": "registration_expiry",
+   "fieldtype": "Date",
+   "label": "Hạn số lưu hành"
+  },
+  {
+   "fieldname": "stores_patient_data",
+   "fieldtype": "Check",
+   "label": "Lưu dữ liệu người bệnh",
+   "default": "0"
+  },
+  {
    "fieldname": "section_pm",
    "fieldtype": "Section Break",
    "label": "Mặc định bảo trì (PM)"
@@ -218,6 +282,12 @@
    "fieldtype": "Int",
    "label": "Chu kỳ bảo trì (ngày)",
    "mandatory_depends_on": "eval:doc.is_pm_required"
+  },
+  {
+   "fieldname": "manufacturer_pm_interval_days",
+   "fieldtype": "Int",
+   "label": "Chu kỳ PM của nhà sản xuất (ngày)",
+   "description": "Ứng viên của resolver chu kỳ PM (BR-08-25) — lấy giá trị ngắn nhất"
   },
   {
    "fieldname": "column_break_pm",
@@ -279,7 +349,7 @@
   }
  ],
  "links": [],
- "modified": "2026-04-18 00:00:00.000000",
+ "modified": "2026-12-15 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "AssetCore",
  "name": "IMM Device Model",

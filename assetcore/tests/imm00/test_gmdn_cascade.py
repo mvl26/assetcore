@@ -70,7 +70,7 @@ class TestGmdnCascade(FrappeTestCase):
             "model_name": f"InhModel {suffix}",
             "manufacturer": f"Mfr {suffix}",
             "asset_category": self.cat.name,
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
         }).insert(ignore_permissions=True)
 
         # Model B — explicit override gmdn_code different from Category.
@@ -80,7 +80,7 @@ class TestGmdnCascade(FrappeTestCase):
             "model_name": f"OvrModel {suffix}",
             "manufacturer": f"Mfr {suffix}",
             "asset_category": self.cat.name,
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "gmdn_code": "99999",
         }).insert(ignore_permissions=True)
 
@@ -153,7 +153,7 @@ class TestGmdnCascade(FrappeTestCase):
             "model_name": f"NumGmdnModel {suffix}",
             "manufacturer": f"Mfr {suffix}",
             "asset_category": self.cat.name,
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "gmdn_code": 99999,  # int, as Excel import supplies it
         }).insert(ignore_permissions=True)
         self.addCleanup(

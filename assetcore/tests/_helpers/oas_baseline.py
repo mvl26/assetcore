@@ -154,21 +154,33 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   services/imm03.save_decision_items · tests/imm03/test_imm03_tt57.py · docs/imm-03/04 §VII.2.0.
   RE-VERIFY @source 2026-12-14 (generate_spec() LIVE trên site assetcore-p1.localhost):
   total=515 get=241 post=274 guest=7 typed=515 json_param=65.
+2026-12-15 P1-E1-EM-SCORING 515→525 / get 241→246 / post 274→279 / json_param 65→70 / typed 515→525:
+  +10 @whitelist (P1-E1 / NT-12 — phân loại TTBYT A–D + chấm điểm EM, docs/imm-05 & imm-08 §P1-E1):
+     GET  imm05.get_device_class_register (filters → parse_json)
+     GET  imm08.list_em_scorings (filters → parse_json) · imm08.get_em_scoring
+     GET  imm08.get_ipm_program_report (filters → parse_json) · imm08.get_pm_interval_preview
+     POST imm08.create_em_scoring (data → parse_json) · imm08.update_em_scoring (data → parse_json)
+     POST imm08.submit_em_scoring · imm08.approve_em_scoring · imm08.return_em_scoring
+  Mutating gate `rbac.require("pm.write")` ở handler + workflow role (PM User/PM Manager). Không
+  guest ⇒ typed==total GIỮ. Endpoint LEGIT: services/em_scoring.py + services/device_class.py ·
+  tests/imm08/test_em_scoring.py · tests/imm05/test_e1_device_class.py · docs/imm-05,imm-08 05.
+  RE-VERIFY @source 2026-12-15 (generate_spec() LIVE trên site assetcore-s1.localhost):
+  total=525 get=246 post=279 guest=7 typed=525 json_param=70.
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 515
+BASELINE_TOTAL: int = 525
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
-BASELINE_GET: int = 241
+BASELINE_GET: int = 246
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
-BASELINE_POST: int = 274
+BASELINE_POST: int = 279
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.
 BASELINE_GUEST: int = 7
 # json_param operation-param dùng parse_json (JSON-string query param).
-BASELINE_JSON_PARAM: int = 65
+BASELINE_JSON_PARAM: int = 70
 # error_responses_typed_count == total: mọi op authed có ≥1 status 4xx (401/403)
 # + guest op có 403 → typed == total (bất biến "mọi op có error contract điển hình").
 BASELINE_TYPED: int = BASELINE_TOTAL

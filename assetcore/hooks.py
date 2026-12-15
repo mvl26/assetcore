@@ -59,6 +59,8 @@ fixtures = [
         "IMM-16 CAPA Workflow",
         "IMM-16 Internal Audit Workflow",
         "IMM-16 Management Review Workflow",
+        # P1-E1 — IMM-08 EM Scoring (NT-12)
+        "IMM-08 EM Scoring Workflow",
     ]]]},
     {"dt": "Workflow State", "filters": [["name", "in", [
         # AC Asset Lifecycle
@@ -108,6 +110,8 @@ fixtures = [
         # IMM-03 Decision Workflow
         "Method Selected", "Negotiation", "Award Recommended", "Awarded",
         "Contract Signed", "PO Issued",
+        # P1-E1 — IMM-08 EM Scoring (Draft/Pending Approval/Approved đã có)
+        "Superseded",
     ]]]},
     {"dt": "Workflow Action Master", "filters": [["name", "in", [
         # AC Asset Lifecycle
@@ -177,6 +181,8 @@ fixtures = [
         # IMM-03 Decision Workflow
         "Chọn phương án", "Bắt đầu thương thảo", "Đề xuất trúng thầu",
         "Phê duyệt trúng thầu", "Huỷ Decision", "Ký HĐ", "Phát hành PO",
+        # P1-E1 — IMM-08 EM Scoring (Gửi duyệt/Phê duyệt đã có)
+        "Trả lại", "Thay thế",
     ]]]},
 ]
 
@@ -274,6 +280,8 @@ doc_events = {
             # L-07: auto sinh lịch khấu hao khi tạo asset đã cấu hình (gated + best-effort)
             "assetcore.services.depreciation.generate_schedule_on_insert",
         ],
+        # P1-E1 — em_number/in_ipm_program phản ánh bản EM Approved mới nhất của model
+        "validate": "assetcore.services.em_scoring.apply_em_to_asset",
         "on_update": "assetcore.services.imm15.flag_obsolete_on_decommission",
     },
     # ─── IMM-12 NEG-11: chặn đóng Incident High/Critical chưa có RCA Completed ───
@@ -324,6 +332,10 @@ doc_events = {
         "on_update": "assetcore.services.notifications.notify_workflow_transition",
     },
     "IMM Management Review": {
+        "on_update": "assetcore.services.notifications.notify_workflow_transition",
+    },
+    # P1-E1 — IMM-08 EM Scoring: báo PM Manager khi gửi duyệt + người chấm khi duyệt/trả lại
+    "IMM EM Scoring": {
         "on_update": "assetcore.services.notifications.notify_workflow_transition",
     },
     "IMM RCA Record": {
@@ -388,6 +400,8 @@ scheduler_events = {
         "assetcore.services.imm16.check_capa_due",
         # IMM-16 audit milestones
         "assetcore.services.imm16.check_audit_milestones",
+        # P1-E1 BR-08-33 — báo bản EM sắp hết hiệu lực (≤ 30 ngày)
+        "assetcore.services.em_scoring.notify_expiring",
     ],
     "weekly": [
         # IMM-01 — envelope utilization warning
@@ -410,6 +424,8 @@ scheduler_events = {
         "assetcore.services.imm15.generate_spare_demand_forecast",
         # IMM-16 monthly scorecard
         "assetcore.services.imm16.update_compliance_scorecard",
+        # P1-E1 BR-08-32 — gợi ý hệ số tiền sử hỏng hóc (tạo bản Draft)
+        "assetcore.services.em_scoring.suggest_history_factor",
     ],
     "hourly": [
         # IMM-16 real-time stock breach evaluation

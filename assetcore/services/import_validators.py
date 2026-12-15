@@ -465,8 +465,18 @@ class DeviceModelImportValidator(BaseImportValidator):
                 + ", hoặc nhập danh mục trước",
             ))
 
+        # P1-E1 (BR-05-26/32): loại NĐ98 A–D + căn cứ bắt buộc; C/D cần kết quả phân loại.
         errors.extend(self._check_enum(
-            row, row_idx, "medical_device_class", "Phân loại thiết bị", required=True))
+            row, row_idx, "byt_device_class", "Loại TTBYT (NĐ98)", required=True))
+        if not str(row.get("classification_basis") or "").strip():
+            errors.append(self._err(row_idx, "classification_basis",
+                                    "'Căn cứ phân loại' là bắt buộc (NĐ 98/2021/NĐ-CP Đ4–Đ7)"))
+        from assetcore.utils.import_helpers import enum_to_stored  # noqa: PLC0415
+        byt_cls = enum_to_stored(self.doctype, "byt_device_class",
+                                 str(row.get("byt_device_class") or "").strip())
+        if byt_cls in ("C", "D") and not str(row.get("classification_doc") or "").strip():
+            errors.append(self._err(row_idx, "classification_doc",
+                                    "Thiết bị loại C/D bắt buộc có 'Kết quả phân loại' (NĐ 98/2021/NĐ-CP Đ4–Đ7)"))
 
         gmdn = str(row.get("gmdn_code", "")).strip()
         if gmdn and not is_valid_gmdn_code(gmdn):

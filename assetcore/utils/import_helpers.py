@@ -219,11 +219,12 @@ ENUM_DISPLAY_BY_DOCTYPE: dict[str, dict[str, dict[str, str]]] = {
         "vendor_type": _VENDOR_TYPE_VI,
     },
     "IMM Device Model": {
-        # labels.ts::MEDICAL_DEVICE_CLASS_LABEL
-        "medical_device_class": {
-            "Class I": "Loại I — Rủi ro thấp",
-            "Class II": "Loại II — Rủi ro trung bình",
-            "Class III": "Loại III — Rủi ro cao",
+        # labels.ts::BYT_DEVICE_CLASS_LABEL — loại TTBYT NĐ98 (P1-E1, BR-05-26)
+        "byt_device_class": {
+            "A": "Loại A — Rủi ro thấp",
+            "B": "Loại B — Rủi ro trung bình thấp",
+            "C": "Loại C — Rủi ro trung bình cao",
+            "D": "Loại D — Rủi ro cao",
         },
         "default_calibration_type": {
             "Internal": "Nội bộ",
@@ -412,7 +413,8 @@ _REF_DATA_CONFIG: dict[str, dict] = {
         "name_field": "model_name",
         "export_fields": [
             "name", "model_name", "manufacturer", "asset_category",
-            "medical_device_class", "model_version", "country_of_origin",
+            "byt_device_class", "classification_basis", "classification_doc",
+            "model_version", "country_of_origin",
             "expected_lifespan_years",
             "gmdn_code", "gmdn_term",
             "registration_required", "is_radiation_device",
@@ -426,7 +428,9 @@ _REF_DATA_CONFIG: dict[str, dict] = {
             "model_name": "Tên model",
             "manufacturer": "Nhà sản xuất",
             "asset_category": "Danh mục tài sản",
-            "medical_device_class": "Phân loại thiết bị",
+            "byt_device_class": "Loại TTBYT (NĐ98)",
+            "classification_basis": "Căn cứ phân loại",
+            "classification_doc": "Kết quả phân loại (đường dẫn tệp)",
             "model_version": "Phiên bản",
             "country_of_origin": "Xuất xứ",
             "expected_lifespan_years": "Tuổi thọ kỳ vọng (năm)",

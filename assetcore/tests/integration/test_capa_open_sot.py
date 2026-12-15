@@ -50,7 +50,7 @@ def _insert_asset(cat_name: str):
             "asset_name": f"_TestCapaOpenSoT Asset {_UID}",
             "asset_category": cat_name,
             "manufacturer_sn": f"_TestCapaOpenSoT-SN-{_UID}",
-            "medical_device_class": "Class II",
+            "byt_device_class": "B", "classification_basis": "_test",
             "risk_classification": "High",
             "purchase_date": "2023-05-12",
             "gross_purchase_amount": 100_000_000,

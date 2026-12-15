@@ -3,16 +3,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-
-# BR-00-01: Class -> Risk mapping per NĐ 98/2021
-_CLASS_RISK_MAP = {
-    ("Class I", False): "Low",
-    ("Class I", True): "Low",
-    ("Class II", False): "Medium",
-    ("Class II", True): "Medium",
-    ("Class III", False): "High",
-    ("Class III", True): "Critical",
-}
+from assetcore.services import device_class
 
 
 class IMMDeviceModel(Document):
@@ -23,10 +14,14 @@ class IMMDeviceModel(Document):
         self._inherit_pm_calibration_defaults()
 
     def validate(self) -> None:
-        """Enforce BR-00-01 class -> risk mapping + GMDN P3 inherited flag."""
-        self._auto_map_risk_classification()
+        """P1-E1 phân loại NĐ98 (BR-05-26/32, ADR-IMM05-08) + GMDN P3 inherited flag."""
+        device_class.validate_device_model(self)
         self._validate_unique_model_manufacturer()
         self._set_gmdn_inherited_flag()
+
+    def on_update(self) -> None:
+        """BR-05-27/33: đổi loại → audit + tài sản của model nhận loại mới."""
+        device_class.on_device_model_update(self)
 
     def _set_gmdn_inherited_flag(self) -> None:
         """C2 (P3 Hybrid): xác định gmdn_inherited.
@@ -86,15 +81,6 @@ class IMMDeviceModel(Document):
             self.is_calibration_required = 1
             if not self.calibration_interval_days and cat.get("default_calibration_interval_days"):
                 self.calibration_interval_days = cat["default_calibration_interval_days"]
-
-    def _auto_map_risk_classification(self) -> None:
-        """BR-00-01: risk_classification auto-derived from medical_device_class + is_radiation_device."""
-        if not self.medical_device_class:
-            return
-        key = (self.medical_device_class, bool(self.is_radiation_device))
-        mapped = _CLASS_RISK_MAP.get(key)
-        if mapped:
-            self.risk_classification = mapped
 
     def _validate_unique_model_manufacturer(self) -> None:
         """Composite (model_name, manufacturer) must be UNIQUE."""

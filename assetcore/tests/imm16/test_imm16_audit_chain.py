@@ -37,7 +37,7 @@ def _mk_asset(category: str):
         "asset_name": _ASSET,
         "asset_category": category,
         "manufacturer_sn": "AUDIT-CHAIN-V2-001",
-        "medical_device_class": "Class II",
+        "byt_device_class": "B", "classification_basis": "_test",
         "risk_classification": "Medium",
         "purchase_date": "2023-01-10",
         "lifecycle_status": "Active",

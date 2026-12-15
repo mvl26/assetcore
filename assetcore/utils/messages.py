@@ -131,6 +131,11 @@ class MSG:
     IMM05_REJECT_REASON_REQUIRED = "IMM05-REJECT-REASON-REQUIRED"
     IMM05_VALIDATION = "IMM05-VALIDATION"
     IMM05_SUCCESS = "IMM05-SUCCESS"
+    # P1-E1 — phân loại TTBYT A/B/C/D (NĐ98 Đ4–Đ7)
+    IMM05_DEVICE_CLASS_REQUIRED = "IMM05-DEVICE-CLASS-REQUIRED"
+    IMM05_DEVICE_CLASS_INVALID = "IMM05-DEVICE-CLASS-INVALID"
+    IMM05_CLASSIFICATION_BASIS_REQUIRED = "IMM05-CLASSIFICATION-BASIS-REQUIRED"
+    IMM05_CLASSIFICATION_DOC_REQUIRED = "IMM05-CLASSIFICATION-DOC-REQUIRED"
 
     # ── IMM-08 Preventive Maintenance ────────────────────────────────────────────
     # Sprint chuẩn hoá thông báo 2026-05-29 vòng 3 — docs/imm-08 §11.2
@@ -147,6 +152,18 @@ class MSG:
     IMM08_PHOTO_REQUIRED = "IMM08-PHOTO-REQUIRED"
     IMM08_SOURCE_PM_REQUIRED = "IMM08-SOURCE-PM-REQUIRED"
     IMM08_SUBMIT_SUCCESS = "IMM08-SUBMIT-SUCCESS"
+    # P1-E1 — chấm điểm EM / chương trình IPM (NT-12)
+    IMM08_EM_NOT_FOUND = "IMM08-EM-NOT-FOUND"
+    IMM08_EM_SCORE_REQUIRED = "IMM08-EM-SCORE-REQUIRED"
+    IMM08_EM_DEVIATION_REASON_REQUIRED = "IMM08-EM-DEVIATION-REASON-REQUIRED"
+    IMM08_EM_BAD_STATE = "IMM08-EM-BAD-STATE"
+    IMM08_EM_RETURN_REASON_REQUIRED = "IMM08-EM-RETURN-REASON-REQUIRED"
+    IMM08_EM_DELETE_FORBIDDEN = "IMM08-EM-DELETE-FORBIDDEN"
+    IMM08_EM_LOW_FOR_CLASS = "IMM08-EM-LOW-FOR-CLASS"
+    IMM08_EM_NOT_IN_IPM = "IMM08-EM-NOT-IN-IPM"
+    IMM08_EM_MISSING = "IMM08-EM-MISSING"
+    IMM08_EM_DRAFT_SUGGESTED = "IMM08-EM-DRAFT-SUGGESTED"
+    IMM08_EM_EXPIRING = "IMM08-EM-EXPIRING"
 
     # ── IMM-09 Repair ──────────────────────────────────────────────────────────
     IMM09_NOT_FOUND = "IMM09-NOT-FOUND"
@@ -698,6 +715,34 @@ MESSAGES: dict[str, MessageEntry] = {
         "severity": "success",
         "http_status": 200,
     },
+    MSG.IMM05_DEVICE_CLASS_REQUIRED: {
+        "title": "Thiếu loại TTBYT",
+        "template": "Model {model} chưa có loại TTBYT A/B/C/D theo NĐ 98/2021/NĐ-CP Đ4–Đ7.",
+        "action_hint": "Chọn loại A, B, C hoặc D theo kết quả phân loại của chủ sở hữu số lưu hành.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM05_DEVICE_CLASS_INVALID: {
+        "title": "Loại TTBYT không hợp lệ",
+        "template": "Loại TTBYT '{value}' không hợp lệ — chỉ nhận A, B, C, D theo NĐ 98/2021/NĐ-CP Đ4–Đ7.",
+        "action_hint": "Chọn lại loại A, B, C hoặc D.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM05_CLASSIFICATION_BASIS_REQUIRED: {
+        "title": "Thiếu căn cứ phân loại",
+        "template": "Thiết bị loại {cls} phải ghi căn cứ phân loại theo NĐ 98/2021/NĐ-CP Đ4–Đ7.",
+        "action_hint": "Nhập quy tắc phân loại đã áp, ví dụ: Quy tắc 8, Phụ lục I NĐ98.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM05_CLASSIFICATION_DOC_REQUIRED: {
+        "title": "Thiếu kết quả phân loại",
+        "template": "Thiết bị loại {cls} bắt buộc đính kèm bản kết quả phân loại theo NĐ 98/2021/NĐ-CP Đ4–Đ7.",
+        "action_hint": "Tải lên bản kết quả phân loại do chủ sở hữu số lưu hành cung cấp.",
+        "severity": "warning",
+        "http_status": 422,
+    },
 
     # ── IMM-08 Preventive Maintenance ─────────────────────────────────────────
     MSG.IMM08_WO_NOT_FOUND: {
@@ -795,6 +840,83 @@ MESSAGES: dict[str, MessageEntry] = {
         "template": "Đã ghi nhận kết quả bảo trì định kỳ {name}.",
         "action_hint": "",
         "severity": "success",
+        "http_status": 200,
+    },
+    MSG.IMM08_EM_NOT_FOUND: {
+        "title": "Không tìm thấy bản chấm điểm EM",
+        "template": "Không tìm thấy bản chấm điểm EM {name}.",
+        "action_hint": "Kiểm tra lại mã bản chấm điểm.",
+        "severity": "error",
+        "http_status": 404,
+    },
+    MSG.IMM08_EM_SCORE_REQUIRED: {
+        "title": "Thiếu điểm thành phần",
+        "template": "Bản chấm điểm EM thiếu: {missing}.",
+        "action_hint": "Chọn đủ 4 điểm thành phần rồi lưu lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM08_EM_DEVIATION_REASON_REQUIRED: {
+        "title": "Thiếu lý do chênh lệch",
+        "template": "Chu kỳ duyệt {approved} tháng dài hơn chu kỳ đề xuất {suggested} tháng — bắt buộc ghi lý do chênh lệch.",
+        "action_hint": "Ghi lý do chênh lệch hoặc chọn chu kỳ không dài hơn đề xuất.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM08_EM_BAD_STATE: {
+        "title": "Trạng thái không cho phép",
+        "template": "Bản chấm điểm {name} đang ở trạng thái {state} — không thể {action}.",
+        "action_hint": "Tải lại trang để xem trạng thái mới nhất.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM08_EM_RETURN_REASON_REQUIRED: {
+        "title": "Thiếu lý do trả lại",
+        "template": "Trả lại bản chấm điểm EM bắt buộc ghi lý do.",
+        "action_hint": "Nhập lý do trả lại rồi thử lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM08_EM_DELETE_FORBIDDEN: {
+        "title": "Không được xoá",
+        "template": "Bản chấm điểm EM {name} đã duyệt hoặc đã thay thế — không được xoá để giữ truy vết.",
+        "action_hint": "Tạo bản chấm điểm mới nếu cần thay đổi.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM08_EM_LOW_FOR_CLASS: {
+        "title": "Điểm EM thấp so với loại thiết bị",
+        "template": "Model {model} loại {cls} có điểm EM {em} dưới 12 — đề nghị người duyệt xem lại.",
+        "action_hint": "Kiểm tra lại các điểm thành phần trước khi duyệt.",
+        "severity": "warning",
+        "http_status": 200,
+    },
+    MSG.IMM08_EM_NOT_IN_IPM: {
+        "title": "Thiết bị không thuộc chương trình IPM",
+        "template": "Thiết bị {asset} không thuộc chương trình IPM (EM dưới 12) — không tạo lịch bảo trì định kỳ.",
+        "action_hint": "Thiết bị chỉ sửa khi hỏng; chấm điểm EM lại nếu cần đưa vào chương trình.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM08_EM_MISSING: {
+        "title": "Chưa chấm điểm EM",
+        "template": "Chưa chấm điểm EM cho model {model} — chu kỳ PM tính theo các nguồn còn lại.",
+        "action_hint": "Chấm điểm EM cho model để chu kỳ PM theo đúng chương trình IPM.",
+        "severity": "warning",
+        "http_status": 200,
+    },
+    MSG.IMM08_EM_DRAFT_SUGGESTED: {
+        "title": "Gợi ý chấm điểm EM mới",
+        "template": "Dữ liệu sửa chữa thực tế gợi ý hệ số lịch sử hỏng {history} cho model {model} — đã tạo bản nháp {name}.",
+        "action_hint": "Mở bản nháp, kiểm tra rồi gửi duyệt.",
+        "severity": "info",
+        "http_status": 200,
+    },
+    MSG.IMM08_EM_EXPIRING: {
+        "title": "Bản chấm điểm EM sắp hết hạn",
+        "template": "Bản chấm điểm EM {name} của model {model} hết hạn đánh giá ngày {valid_until}.",
+        "action_hint": "Đánh giá lại điểm EM trước ngày hết hạn.",
+        "severity": "info",
         "http_status": 200,
     },
 

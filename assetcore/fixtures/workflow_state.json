@@ -826,5 +826,14 @@
   "name": "Draft",
   "style": "",
   "workflow_state_name": "Draft"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "icon": "remove",
+  "modified": "2026-12-15 12:00:00.000000",
+  "name": "Superseded",
+  "style": "",
+  "workflow_state_name": "Superseded"
  }
 ]

@@ -97,7 +97,7 @@ class TestImm04BaselineFailPath(FrappeTestCase):
             "model_name": "_TEST BLFAIL Monitor",
             "manufacturer": "_TEST BLFAIL Mfr",
             "asset_category": cls._cat.name,
-            "medical_device_class": "Class II",   # → risk_class 'B' (không bức xạ)
+            "byt_device_class": "B", "classification_basis": "_test",   # → risk_class 'B' (không bức xạ)
         }).insert(ignore_permissions=True)
         frappe.db.commit()
 
