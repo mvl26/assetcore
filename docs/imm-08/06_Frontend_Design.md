@@ -629,7 +629,7 @@ Màn danh sách của module này áp **khuôn dùng chung** `frontend/src/compo
 
 ## §P1-E1 — Frontend: chấm điểm EM và chương trình IPM (NT-12) · bổ sung 14/12/2026
 
-> BR ở [`02_Analysis_Design.md` §P1-E1](./02_Analysis_Design.md). Trạng thái: **thiết kế, chưa code**.
+> BR ở [`02_Analysis_Design.md` §P1-E1](./02_Analysis_Design.md). Trạng thái: **LIVE 15/12/2026** (nhánh `claude/p1-e1-classification-em-ca5339`) — xem §P1-E1.5.
 
 ### §P1-E1.1 Sitemap bổ sung
 
@@ -680,3 +680,18 @@ Tên file theo skill `assetcore-structure` (FE dev xác nhận trước khi tạ
 | `Pending Approval` | Chờ duyệt |
 | `Approved` | Đã duyệt |
 | `Superseded` | Đã thay thế |
+
+### §P1-E1.5 Hiện trạng LIVE (15/12/2026)
+
+| Route | View | Quyền route |
+|---|---|---|
+| `/pm/em-scorings` | `views/pm/EmScoringListView.vue` (`ListPageShell`, lọc trạng thái / loại / chương trình, phân trang server) | `pm.read` |
+| `/pm/em-scorings/new`, `/pm/em-scorings/:id/edit` | `views/pm/EmScoringFormView.vue` (xem trước điểm qua `previewEm` — server tính lại khi lưu; lý do bắt buộc khi chu kỳ duyệt > đề xuất) | `pm.write` |
+| `/pm/em-scorings/:id` | `views/pm/EmScoringDetailView.vue` (`DetailPageShell`; nút Gửi duyệt / Duyệt / Trả lại theo `allowed_actions`; hộp thoại trả lại qua `BaseModal`; cảnh báo BR-08-26) | `pm.read` |
+| `/pm/ipm-program` | `views/pm/IpmProgramReportView.vue` (`ListPageShell`, thẻ tổng + bảng độ lệch) | `pm.read` |
+
+- API client + type: `frontend/src/api/imm08.ts` (`listEmScorings`, `getEmScoring`, `create/update/submit/approve/returnEmScoring`, `getIpmProgramReport`, `getPmIntervalPreview`, `previewEm`).
+- Nhãn: `constants/labels.ts` — `EM_STATE_LABEL`, `EM_*_SCORE_LABEL`, `EM_HISTORY_FACTOR_LABEL`, `PM_INTERVAL_SOURCE_LABEL`; `PM_TYPE_LABEL['Tri-Annual'] = '4 tháng/lần'` (thêm vào form `PmScheduleListView`).
+- Sidebar IMM-08: "Chấm điểm EM", "Chương trình IPM". Sổ `docs/ui-ux/00_AUDIT_HIEN_TRANG.md §3.1` thêm 5 route (#46–#50).
+- `AssetDetailView`: "Điểm EM" + "Thuộc chương trình IPM / Chỉ sửa khi hỏng" (chỉ đọc).
+- **Chưa làm** (theo §P1-E1.3): tab "Điểm EM" trong `DeviceModelFormView`; cột "Nguồn chu kỳ" trên `PmScheduleListView` (API `get_pm_interval_preview` đã sẵn).

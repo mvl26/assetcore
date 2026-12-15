@@ -2125,7 +2125,7 @@ service. Cả hai **chưa có trên đĩa** ⇒ dán OAS + guard ngay bây giờ
 
 ## §P1-E1 — API: `IMM EM Scoring` (NT-12) · bổ sung 14/12/2026
 
-> File API mới hoặc thêm vào `assetcore/api/imm08.py` (BE chọn theo skill `assetcore-structure`). Envelope và mã lỗi như §1 file này (`utils/response.py:ErrorCode`), không thêm mã mới. Trạng thái: **thiết kế, chưa code**. Shape chi tiết do BE chốt và cập nhật lại mục này.
+> File API mới hoặc thêm vào `assetcore/api/imm08.py` (BE chọn theo skill `assetcore-structure`). Envelope và mã lỗi như §1 file này (`utils/response.py:ErrorCode`), không thêm mã mới. Trạng thái: **LIVE 15/12/2026** (nhánh `claude/p1-e1-classification-em-ca5339`) — shape ở §P1-E1.4.
 
 ### §P1-E1.1 Endpoint mới
 
@@ -2158,3 +2158,18 @@ Không có endpoint xoá (BR-08-28).
 | `MSG.IMM08_EM_DRAFT_SUGGESTED` | Job tháng tạo bản Draft mới | Kỹ sư thiết bị (`PM User`) |
 | `MSG.IMM08_EM_LOW_FOR_CLASS` | Duyệt bản EM < 12 cho thiết bị C/D/kiểm định | Người duyệt (cảnh báo, không chặn) |
 | `MSG.IMM08_EM_EXPIRING` | 30 ngày trước `valid_until` | `PM Manager` |
+
+### §P1-E1.4 Shape LIVE (15/12/2026, `assetcore/api/imm08.py`)
+
+| Endpoint | Tham số | `data` trả về |
+|---|---|---|
+| `list_em_scorings` GET | `filters` (JSON: `device_model`, `workflow_state`, `byt_device_class`, `in_ipm_program`), `search`, `page`, `page_size` (≤100) | `{items: [{name, device_model, model_name, byt_device_class, em_number, in_ipm_program, suggested_ipm_months, approved_ipm_months, workflow_state, valid_until, history_source, modified}], pagination}` — tổng đếm dưới quyền người gọi |
+| `get_em_scoring` GET | `name` | mọi trường bản ghi + `allowed_actions: [{action, next_state}]`, `warnings: [{code, title, message, severity}]`, `scored_by_name`, `approved_by_name` (tên hiển thị, không lộ email), `asset_count`, `history: [{name, em_number, workflow_state, approved_on, valid_until}]` |
+| `create_em_scoring` POST | `data` (JSON: `device_model`, 4 điểm, `approved_ipm_months?`, `deviation_reason?`, `notes?`) | `{name, workflow_state, em_number, in_ipm_program, suggested_ipm_months, approved_ipm_months}` |
+| `update_em_scoring` POST | `name`, `data` (Draft: mọi trường; Pending Approval: `approved_ipm_months`, `deviation_reason`, `notes`) | như trên; trạng thái khác ⇒ `IMM08-EM-BAD-STATE` |
+| `submit_em_scoring` / `approve_em_scoring` POST | `name` | như trên; `approve` thêm `warnings`, `superseded: [name]`, `assets_updated`, `pm_schedules_updated` |
+| `return_em_scoring` POST | `name`, `reason` (bắt buộc) | như `submit` |
+| `get_ipm_program_report` GET | `filters` (JSON: `device_model`, `byt_device_class`, `in_ipm_program`) | `{rows: [{scoring, device_model, model_name, byt_device_class, em_number, in_ipm_program, suggested_ipm_months, approved_ipm_months, deviation_months, deviation_reason, approved_on, valid_until, asset_count}], totals: {models, in_program, repair_only, with_deviation}}` |
+| `get_pm_interval_preview` GET | `asset` | `{asset, interval_days, source: em\|asset\|category\|manufacturer\|model\|default, candidates, em_missing, warning, skip, em_scoring}` |
+
+Mã thông báo dùng: `IMM08-EM-*` trong `utils/messages.py` (đồng bộ FE `messages.ts`). Mutating gác `rbac.require("pm.write")`; nút trên FE theo `allowed_actions`. Ledger OAS: `tests/_helpers/oas_baseline.py` 515→525.

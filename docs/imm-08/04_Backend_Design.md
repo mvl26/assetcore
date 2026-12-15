@@ -947,7 +947,7 @@ frappe.logger("imm08").warning(f"Skip PM WO for {asset} — Out of Service")
 
 ## §P1-E1 — Backend: `IMM EM Scoring` và resolver chu kỳ PM (NT-12) · bổ sung 14/12/2026
 
-> Nghiệp vụ, BR và gap: [`02_Analysis_Design.md` §P1-E1](./02_Analysis_Design.md). Loại A–D ở [`../imm-05/04_Backend_Design.md` §P1-E1](../imm-05/04_Backend_Design.md). Trạng thái: **thiết kế, chưa code**.
+> Nghiệp vụ, BR và gap: [`02_Analysis_Design.md` §P1-E1](./02_Analysis_Design.md). Loại A–D ở [`../imm-05/04_Backend_Design.md` §P1-E1](../imm-05/04_Backend_Design.md). Trạng thái: **LIVE 15/12/2026** (nhánh `claude/p1-e1-classification-em-ca5339`) — hiện trạng ở §P1-E1.8.
 
 ### §P1-E1.1 DocType `IMM EM Scoring` (mới)
 
@@ -1028,3 +1028,18 @@ Ba nơi gọi phải đổi sang resolver: `apply_template_to_category_assets` (
 - **Always**: một hàm resolver; số ngưỡng 12 / 15 / 19 và bảng điểm để ở hằng số có tên (một chỗ), dẫn nguồn WHO Phụ lục A.1.
 - **Ask first**: thêm giá trị `pm_type` khác ngoài `Tri-Annual` đã chốt; đổi thứ tự ưu tiên ứng viên resolver.
 - **Never**: suy loại A–D từ EM hoặc ngược lại; xoá bản EM đã duyệt.
+
+### §P1-E1.8 Hiện trạng LIVE (15/12/2026)
+
+| Hạng mục | Chỗ trong mã | Khác thiết kế / ghi chú |
+|---|---|---|
+| DocType | `assetcore/assetcore/doctype/imm_em_scoring/` — autoname `EMS-{YYYY}-{#####}`, index `(device_model, workflow_state)` | Controller chỉ uỷ quyền cho service. DocPerm: Super Admin/System Manager đủ quyền; PM User + PM Manager đọc/ghi/tạo; Auditor đọc; **không ai xoá** bản đã duyệt (`guard_delete`). |
+| Workflow | `assetcore/assetcore/workflow/imm_08_em_scoring_workflow.json` — "IMM-08 EM Scoring Workflow", 4 state / 12 transition | Draft →(Gửi duyệt, PM User)→ Pending Approval →(Phê duyệt / Trả lại, PM Manager)→ Approved / Draft; Approved →(Thay thế, điều kiện `doc.superseded_by`)→ Superseded. Đủ 3 list fixture trong `hooks.py` (state mới `Superseded`; action mới `Trả lại`, `Thay thế`). |
+| Service | `services/em_scoring.py` | `validate_approval`/`on_approved` của thiết kế hiện thực là `validate_scoring` + `on_scoring_update` → `_on_approved` (supersede bản cũ **qua transition workflow**, đồng bộ `em_number`/`in_ipm_program` lên `AC Asset`, tính lại `pm_interval_days` của PM Schedule `Active`). Hook `AC Asset.validate` → `apply_em_to_asset` gán EM cho tài sản mới. |
+| Resolver | `services/imm08.py::resolve_pm_interval_detail` (+ `resolve_pm_interval`, `months_to_days`, `pm_type_for_interval`) | Trả `{interval_days, source, candidates, em_missing, warning, skip, em_scoring}`. `skip=True` khi bản Approved có `in_ipm_program = 0` ⇒ không tạo lịch mới (lịch cũ **không** bị xoá). 3 nơi gọi cũ đã đổi sang resolver; guard `tests/guards/test_pm_interval_single_resolver.py`. |
+| Đếm hỏng thật | `em_scoring._non_failure_repair_names` | Loại `IMM Recall Asset Action.linked_repair` (nếu DocType đã có — E8) và phiếu sửa mở **trước** `commissioning_date` của tài sản (phiếu lắp đặt; OQ-E1-10). |
+| Scheduler | `hooks.py`: monthly `em_scoring.suggest_history_factor`, daily `em_scoring.notify_expiring` | `notify_expiring` nhắc đúng ngày `valid_until − 30`; `suggest_history_factor` bỏ qua model đang có Draft. |
+| Audit | `log_audit_event` event `State Change` (asset rỗng, ref = bản EM) mỗi chuyển trạng thái; `Maintenance` trên PM Schedule khi đổi chu kỳ | Không thêm loại Lifecycle Event (OQ-E1-09). |
+| RBAC | `services/shared/rbac.py::_DOMAIN_DOCTYPES["PM"]` += `IMM EM Scoring` | Endpoint ghi gác `rbac.require("pm.write")` + quyền workflow theo role. |
+
+Test: `tests/imm08/test_em_scoring.py` (27), guard `tests/guards/test_workflows.py` (11, có EM workflow).

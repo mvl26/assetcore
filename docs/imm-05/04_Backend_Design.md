@@ -885,7 +885,7 @@ for name in frappe.get_all("Asset Document",
 
 ## §P1-E1 — Backend: phân loại A/B/C/D (NT-05) · bổ sung 14/12/2026
 
-> Nghiệp vụ, BR và gap: [`02_Analysis_Design.md` §P1-E1](./02_Analysis_Design.md). Phần EM ở [`../imm-08/04_Backend_Design.md` §P1-E1](../imm-08/04_Backend_Design.md). Trạng thái: **thiết kế, chưa code**.
+> Nghiệp vụ, BR và gap: [`02_Analysis_Design.md` §P1-E1](./02_Analysis_Design.md). Phần EM ở [`../imm-08/04_Backend_Design.md` §P1-E1](../imm-08/04_Backend_Design.md). Trạng thái: **LIVE 15/12/2026** (nhánh `claude/p1-e1-classification-em-ca5339`) — hiện trạng ở §P1-E1.6.
 
 ### §P1-E1.1 Thay đổi DocType (JSON trong app, không dùng Custom Field qua UI — COO §0)
 
@@ -934,3 +934,19 @@ Ghi chú `fetch_from` của `Asset Commissioning`: phiếu hiện liên kết mo
 - **Always**: một bảng ánh xạ A–D → mức rủi ro duy nhất; thông báo lỗi nêu "NĐ 98/2021 Đ4–Đ7" (COO §10.4).
 - **Ask first**: đổi giá trị `IMM SLA Policy.risk_class`; xoá hẳn `medical_device_class`.
 - **Never**: quy đổi tự động Class I–III sang A–D; đọc `intl_class` trong quy tắc nghiệp vụ.
+
+### §P1-E1.6 Hiện trạng LIVE (15/12/2026)
+
+| Hạng mục | Chỗ trong mã | Ghi chú |
+|---|---|---|
+| Bảng A→Low, B→Medium, C→High, D→Critical | `services/shared/constants.py::BytDeviceClass` | SSoT duy nhất; `imm04`, `imm09`, `device_model` dùng lại. Bức xạ **không** nâng mức. |
+| Validate model + audit đổi loại | `services/device_class.py::validate_device_model`, `on_device_model_update` (controller `imm_device_model.py` chỉ uỷ quyền) | Thiếu loại / căn cứ / tệp C–D ⇒ `nthrow_in_hook(MSG.IMM05_E1_*)` nêu "NĐ 98/2021/NĐ-CP Đ4–Đ7". Đổi loại ⇒ `log_audit_event` + `sync_assets_of_model` cập nhật `byt_device_class`/`risk_classification` của tài sản. |
+| Báo cáo danh mục A–D | `services/device_class.py::get_device_class_register` → `api/imm05.py::get_device_class_register` | Shape ở `05 §P1-E1.2`. |
+| `AC Asset.byt_device_class` | JSON: read_only + `fetch_from: device_model.byt_device_class` | `medical_device_class` ẩn, bỏ fetch. |
+| `Asset Commissioning.risk_class` | JSON: Select `\nA\nB\nC\nD`, read_only, `fetch_from: master_item.byt_device_class` | `check_auto_clinical_hold` = C/D **hoặc** `is_radiation_device` (bức xạ giữ Clinical Hold với mọi loại); `gate_g04_applies` = chỉ `is_radiation_device`. |
+| SLA sửa chữa | `services/imm09.py::_SLA_MATRIX` khoá theo `risk_classification` | Nhãn cũ `Class I/II/III` của `Asset Repair.risk_class` vẫn đọc được (chuẩn hoá về Low/Medium/High) để phiếu cũ không đổi SLA. |
+| OQ-E1-08 | `services/imm06.py::is_high_risk_for_operators`, `required_operator_min` | Thay so sánh `"Class III"` (không bao giờ khớp) bằng `risk_classification in (High, Critical)`. TC-IMM05-E1-15: `tests/imm06/test_imm06_e1_operator_min.py`. |
+| Patch | `patches/v3_3/001_e1_byt_device_class.py` (đăng ký `patches.txt` `[post_model_sync]`) | Xoá `Radiation` + `Class I–III` khỏi `Asset Commissioning.risk_class`; in số model thiếu loại; idempotent; **không** tự gán A–D. |
+| Import Excel | `services/import_validators.py`, `utils/import_helpers.py`, mẫu `02_imm00_ncc_model_hopdong_sla.xlsx` | Cột `byt_device_class` (nhãn A–D) + `classification_basis` (bắt buộc) + `classification_doc`; bỏ cột `medical_device_class`. |
+
+Test: `tests/imm05/test_e1_device_class.py` (14), `tests/imm04/test_imm04_e1_risk_class.py` (6), `tests/imm09/test_imm09_e1_sla.py` (3), guard `tests/guards/test_device_class_rules.py`.
