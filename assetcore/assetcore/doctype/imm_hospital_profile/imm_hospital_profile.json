@@ -24,7 +24,9 @@
   "accounting_regime",
   "company",
   "section_holidays",
-  "holidays"
+  "holidays",
+  "section_finance_e5",
+  "norm_check_enabled"
  ],
  "fields": [
   {
@@ -82,6 +84,18 @@
    "fieldtype": "Table",
    "label": "Ngày nghỉ lễ",
    "options": "IMM Hospital Holiday"
+  },
+  {
+   "fieldname": "section_finance_e5",
+   "fieldtype": "Section Break",
+   "label": "Tài chính & kê khai (P1-E5)"
+  },
+  {
+   "fieldname": "norm_check_enabled",
+   "fieldtype": "Check",
+   "label": "Kiểm tra định mức TT 10/2026 khi lập đề xuất",
+   "default": "0",
+   "description": "Mặc định theo \"Áp dụng quy định tài sản công\" (OQ-E5-03). Bật: đề xuất thiếu hoặc vượt định mức bị chặn; tắt: vẫn hiện số liệu, chỉ cảnh báo."
   }
  ],
  "permissions": [

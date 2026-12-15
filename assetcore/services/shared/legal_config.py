@@ -123,3 +123,101 @@ def validate_legal_config(doc, *, key_fields: tuple[str, ...] = (),
 
 def _get(row: Any, key: str) -> Any:
     return row.get(key) if hasattr(row, "get") else getattr(row, key, None)
+
+
+# ── Tham số pháp lý chung — IMM Legal Parameter (ADR-IMM00-E5-04) ────────────
+
+LEGAL_PARAMETER_DOCTYPE = "IMM Legal Parameter"
+
+
+class LegalParamType:
+    """``IMM Legal Parameter.value_type`` — đồng bộ Select options."""
+
+    NUMBER = "Số"
+    PERCENT = "Phần trăm"
+    DATE = "Ngày"
+    DAYS = "Số ngày"
+    ALL = (NUMBER, PERCENT, DATE, DAYS)
+
+
+def cast_parameter_value(value: Any, value_type: str) -> Any:
+    """Đổi chuỗi ``value`` sang kiểu theo ``value_type``.
+
+    * ``Ngày`` → ``datetime.date``.
+    * ``Số``/``Phần trăm``/``Số ngày`` → ``int`` nếu là số nguyên, ngược lại ``float``;
+      chuỗi có dấu phẩy (``"90,30"``) → ``list`` các số (ví dụ các mốc nhắc hạn).
+
+    Raises:
+        ValueError: giá trị không đúng kiểu.
+    """
+    raw = str(value if value is not None else "").strip()
+    if not raw:
+        raise ValueError("empty")
+    if value_type == LegalParamType.DATE:
+        return getdate(raw)
+    if value_type not in LegalParamType.ALL:
+        raise ValueError(f"value_type {value_type!r}")
+    parts = [p.strip() for p in raw.split(",")]
+    nums = [_to_number(p) for p in parts]
+    return nums if len(nums) > 1 else nums[0]
+
+
+def _to_number(text: str) -> int | float:
+    num = float(text)
+    return int(num) if num.is_integer() else num
+
+
+def validate_legal_parameter(doc) -> None:
+    """``validate`` của ``IMM Legal Parameter``: hợp đồng legal_config + không trùng hiệu
+    lực theo ``param_code`` + giá trị đúng kiểu."""
+    doc.param_code = (doc.param_code or "").strip().upper()
+    validate_legal_config(doc, key_fields=("param_code",))
+    try:
+        cast_parameter_value(doc.value, doc.value_type)
+    except (ValueError, TypeError):
+        nthrow_in_hook(MSG.CFG_LEGAL_PARAM_INVALID, code=doc.param_code,
+                       value=doc.value, value_type=doc.value_type)
+
+
+def get_parameter(code: str, on_date: Any = None, *, cast: Any = None) -> Any:
+    """Giá trị tham số pháp lý ``code`` có hiệu lực vào ``on_date`` (mặc định hôm nay).
+
+    Không fallback số cứng: thiếu dòng hiệu lực ⇒ ``ServiceError``
+    ``CFG-LEGAL-PARAM-MISSING`` nêu mã tham số.
+
+    Args:
+        code: mã tham số (ví dụ ``NORM_DEFAULT_VALIDITY_YEARS``).
+        on_date: ngày áp dụng.
+        cast: hàm đổi kiểu tuỳ chọn (``int``, ``float``…) áp lên giá trị đã đổi theo
+            ``value_type``.
+    """
+    d = getdate(on_date or nowdate())
+    rec = get_effective_record(LEGAL_PARAMETER_DOCTYPE, d, filters={"param_code": code},
+                               fields=["param_code", "value", "value_type"])
+    if rec is None:
+        nthrow(MSG.CFG_LEGAL_PARAM_MISSING, code=code, on_date=d.strftime("%d/%m/%Y"))
+    try:
+        val = cast_parameter_value(rec["value"], rec["value_type"])
+        return cast(val) if cast else val
+    except (ValueError, TypeError):
+        nthrow(MSG.CFG_LEGAL_PARAM_INVALID, code=code, value=rec["value"],
+               value_type=rec["value_type"])
+
+
+def on_update_legal_parameter(doc) -> None:
+    """Ghi ``IMM Audit Trail`` ``legal_parameter_changed`` (BR-00-86).
+
+    Không gắn tài sản ⇒ ``asset=""``; truy vết qua ``ref_doctype``/``ref_name``.
+    """
+    from assetcore.utils.lifecycle import log_audit_event
+
+    if getattr(frappe.flags, "in_install", False) or getattr(frappe.flags, "in_import", False):
+        return
+    log_audit_event(
+        asset="",
+        event_type="legal_parameter_changed",
+        ref_doctype=doc.doctype,
+        ref_name=doc.name,
+        change_summary=f"Tham số {doc.param_code} = {doc.value} "
+                       f"(hiệu lực từ {doc.effective_from}; căn cứ {doc.legal_reference})",
+    )

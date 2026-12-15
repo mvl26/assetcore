@@ -22,6 +22,7 @@ from frappe import _
 from frappe.utils import getdate, now_datetime, today, get_request_session
 from frappe.model.document import Document
 
+from assetcore.services import imm01_norm
 from assetcore.services.shared import ErrorCode, ServiceError
 from assetcore.utils.lifecycle import log_audit_event as _log_audit_event
 
@@ -135,6 +136,8 @@ def validate_needs_request(doc: Document) -> None:
     _compute_priority_score(doc)
     _vr05_score_consistency(doc)
     _rollup_budget(doc)
+    # P1-E5 (BR-01-13…19): đối chiếu định mức TT 10/2026 mỗi lần lưu.
+    imm01_norm.validate_norm_on_needs_request(doc)
     _check_workflow_gates(doc)
 
 
@@ -308,6 +311,9 @@ def _check_workflow_gates(doc: Document) -> None:
     if state == "Budgeted":
         _validate_gate_g03(doc)
         _validate_gate_g04(doc)
+    if state == imm01_norm.NR_FINAL_APPROVAL_STATE:
+        # G06 (BR-01-16): bước duyệt cuối — số liệu vừa tính lại trong cùng lần lưu.
+        imm01_norm.gate_g06_norm(doc)
 
 
 _VR0103_MIN_CHARS = 200

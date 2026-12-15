@@ -25,6 +25,16 @@
   "quantity",
   "column_break_t1",
   "spec_template_ref",
+  "intended_contract_model",
+  "section_norm",
+  "norm_ref",
+  "norm_line",
+  "norm_max_qty",
+  "remaining_norm",
+  "column_break_norm",
+  "max_unit_price",
+  "benchmark_median_price",
+  "price_over_norm_ack",
   "section_requirements",
   "total_mandatory",
   "total_optional",
@@ -154,6 +164,72 @@
    "fieldtype": "Data",
    "label": "Mẫu hồ sơ kỹ thuật (tạm)"
   },
+ {
+  "fieldname": "intended_contract_model",
+  "fieldtype": "Select",
+  "label": "Hình thức hợp đồng dự kiến",
+  "options": "Mua đứt\nĐặt thiết bị\nHợp đồng theo khối lượng dịch vụ\nThuê",
+  "default": "Mua đứt"
+ },
+ {
+  "fieldname": "section_norm",
+  "fieldtype": "Section Break",
+  "label": "Định mức TT 10/2026"
+ },
+ {
+  "fieldname": "norm_ref",
+  "fieldtype": "Link",
+  "label": "Quyết định định mức",
+  "options": "IMM Equipment Norm",
+  "read_only": 1,
+  "no_copy": 1
+ },
+ {
+  "fieldname": "norm_line",
+  "fieldtype": "Data",
+  "label": "Dòng định mức",
+  "hidden": 1,
+  "read_only": 1,
+  "no_copy": 1
+ },
+ {
+  "fieldname": "norm_max_qty",
+  "fieldtype": "Int",
+  "label": "Định mức tối đa",
+  "read_only": 1,
+  "no_copy": 1
+ },
+ {
+  "fieldname": "remaining_norm",
+  "fieldtype": "Int",
+  "label": "Còn lại theo định mức",
+  "read_only": 1,
+  "no_copy": 1
+ },
+ {
+  "fieldname": "column_break_norm",
+  "fieldtype": "Column Break"
+ },
+ {
+  "fieldname": "max_unit_price",
+  "fieldtype": "Currency",
+  "label": "Đơn giá tối đa theo định mức",
+  "read_only": 1,
+  "no_copy": 1
+ },
+ {
+  "fieldname": "benchmark_median_price",
+  "fieldtype": "Currency",
+  "label": "Giá khảo sát (trung vị)",
+  "read_only": 1,
+  "no_copy": 1
+ },
+ {
+  "fieldname": "price_over_norm_ack",
+  "fieldtype": "Check",
+  "label": "Đã xem xét giá vượt đơn giá tối đa",
+  "no_copy": 1
+ },
   {
    "fieldname": "section_requirements",
    "fieldtype": "Section Break",

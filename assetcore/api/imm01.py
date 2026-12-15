@@ -18,6 +18,8 @@ from frappe import _
 from frappe.utils import add_days, date_diff, today
 
 from assetcore.services import imm01 as svc
+from assetcore.services import imm01_norm as svc_norm
+from assetcore.utils.api_handler import _service_error_to_envelope, handle, parse_json
 from assetcore.services.shared import ErrorCode, ServiceError
 from assetcore.services.shared import rbac
 from assetcore.services.shared.filters import count_with_or, pop_search
@@ -48,6 +50,9 @@ def _handle(fn, *args, **kwargs) -> dict:
     try:
         return _ok(fn(*args, **kwargs))
     except ServiceError as e:
+        if getattr(e, "message_code", None):
+            # P1-E5: lỗi có mã registry (IMM0x-NORM-*…) giữ đủ message_code/http_status.
+            return _service_error_to_envelope(e)
         return _err(e.message, e.code)
     except frappe.DoesNotExistError as e:
         # Phải bắt trước ValidationError vì DoesNotExistError là subclass.
@@ -794,3 +799,102 @@ def _g01_pass_rate() -> float:
         "workflow_state": ["in", _PASSED_REVIEW_STATES],
     })
     return round(passed / total_submitted * 100, 2)
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# P1-E5 — Định mức TT 10/2026/TT-BYT (05 §P1-E5, N-01…N-09). Tier 1 thuần:
+# gate capability + uỷ quyền ``services/imm01_norm`` (0 lời gọi DB ở đây).
+# ═════════════════════════════════════════════════════════════════════════════
+
+_NORM_PAGE_MAX = 100
+
+
+def _page(page, page_size) -> tuple[int, int]:
+    return max(1, int(page or 1)), max(1, min(int(page_size or 20), _NORM_PAGE_MAX))
+
+
+@frappe.whitelist()
+def list_equipment_types(q: str = "", is_active: str = "", page: int = 1,
+                         page_size: int = 20) -> dict:
+    """N-01 — danh mục chủng loại định mức (gate ``asset.read`` theo spec)."""
+    rbac.require("asset.read")
+    pg, ps = _page(page, page_size)
+    return handle(svc_norm.list_equipment_types, q=q, is_active=is_active, page=pg,
+                  page_size=ps)
+
+
+@frappe.whitelist(methods=["POST"])
+def save_equipment_type(payload: str = "") -> dict:
+    """N-02 — tạo/sửa chủng loại (``norm.create`` khi mới, ``norm.write`` khi sửa)."""
+    data = parse_json(payload, default={})
+    is_new = not svc_norm.equipment_type_exists((data.get("type_code") or "").strip())
+    rbac.require("norm.create" if is_new else "norm.write")
+    return handle(svc_norm.save_equipment_type, data)
+
+
+@frappe.whitelist()
+def list_norms(status: str = "", valid_on: str = "", page: int = 1,
+               page_size: int = 20) -> dict:
+    """N-03 — danh sách quyết định định mức."""
+    rbac.require("norm.read")
+    pg, ps = _page(page, page_size)
+    return handle(svc_norm.list_norms, status=status, valid_on=valid_on, page=pg, page_size=ps)
+
+
+@frappe.whitelist()
+def get_norm(name: str) -> dict:
+    """N-04 — chi tiết + dòng + ``allowed_transitions`` (server-driven) + ``can_edit``."""
+    rbac.require("norm.read")
+    return handle(svc_norm.get_norm, name)
+
+
+@frappe.whitelist(methods=["POST"])
+def create_norm(payload: str = "") -> dict:
+    """N-05 — tạo quyết định định mức (≤ 500 dòng)."""
+    rbac.require("norm.create")
+    return handle(svc_norm.create_norm, parse_json(payload, default={}))
+
+
+@frappe.whitelist(methods=["POST"])
+def update_norm(name: str, payload: str = "") -> dict:
+    """N-05 — sửa bản nháp; sau ban hành chỉ bổ sung thông tin công khai."""
+    rbac.require("norm.write")
+    return handle(svc_norm.update_norm, name, parse_json(payload, default={}))
+
+
+@frappe.whitelist(methods=["POST"])
+def transition_norm(name: str, action: str) -> dict:
+    """N-06 — Gửi duyệt / Trả lại / Ban hành / Công khai (qua ``apply_workflow``)."""
+    rbac.require("norm.submit" if action == svc_norm.NormAction.ISSUE else "norm.write")
+    return handle(svc_norm.transition_norm, name, action)
+
+
+@frappe.whitelist()
+def evaluate_needs_request(needs_request: str = "", equipment_type: str = "",
+                           department: str = "", quantity: str = "", device_model: str = "",
+                           device_category: str = "") -> dict:
+    """N-07 — kết quả đối chiếu định mức (NR đã lưu hoặc bộ tham số khi đang soạn)."""
+    rbac.require("needs.read")
+    return handle(svc_norm.evaluate_for_request, needs_request=needs_request,
+                  equipment_type=equipment_type, department=department,
+                  quantity=int(quantity or 0), device_model=device_model,
+                  device_category=device_category)
+
+
+@frappe.whitelist()
+def get_norm_status_report(equipment_type: str = "", department: str = "",
+                           on_date: str = "") -> dict:
+    """N-08 — «Tiêu chuẩn định mức và hiện trạng» (COO §6.7)."""
+    rbac.require("norm.read")
+    return handle(svc_norm.norm_status_report, equipment_type=equipment_type,
+                  department=department, on_date=on_date)
+
+
+@frappe.whitelist()
+def export_norm_public(norm: str) -> None:
+    """N-09 — tệp .xlsx chỉ cột công khai (TT 10/2026/TT-BYT Đ9)."""
+    rbac.require("norm.read")
+    filename, content = svc_norm.export_norm_public(norm)
+    frappe.local.response.filename = filename
+    frappe.local.response.filecontent = content
+    frappe.local.response.type = "binary"

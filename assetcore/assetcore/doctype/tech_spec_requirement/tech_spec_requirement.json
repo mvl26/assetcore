@@ -30,7 +30,7 @@
    "fieldtype": "Select",
    "label": "Nhóm",
    "in_list_view": 1,
-   "options": "Performance\nSafety\nConnectivity\nPower\nMechanical\nSoftware\nService\nCompliance"
+   "options": "Performance\nSafety\nConnectivity\nPower\nMechanical\nSoftware\nService\nCompliance\nPlacement"
   },
   {
    "fieldname": "parameter",

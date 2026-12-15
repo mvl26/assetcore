@@ -108,18 +108,27 @@ class TestPlannedCapabilitiesD3(unittest.TestCase):
     """Capability miền P1: chỉ khai báo cho tới khi có DocType + DocPerm thật."""
 
     def test_planned_domains_cover_p1(self):
-        self.assertEqual(set(rbac.PLANNED_DOMAIN_PRIMARY), set(P1_DOMAINS))
+        self.assertEqual(set(rbac.PLANNED_DOMAIN_PRIMARY) | set(rbac.PROMOTED_P1_DOMAINS),
+                         set(P1_DOMAINS))
+        self.assertTrue(set(rbac.PLANNED_DOMAIN_PRIMARY).isdisjoint(rbac.PROMOTED_P1_DOMAINS))
+
+    def test_promoted_domains_have_real_caps(self):
+        """Miền đã promote (E5 Norm) ⇒ nằm trong _DOMAIN_PRIMARY + đủ 6 cap."""
+        for d in rbac.PROMOTED_P1_DOMAINS:
+            self.assertIn(d, rbac._DOMAIN_PRIMARY)
+            for pt in rbac._PTYPES:
+                self.assertIn(f"{d.lower()}.{pt}", rbac.CAPABILITY_MAP)
 
     def test_planned_caps_not_in_capability_map(self):
         prefixes = {k.split(".", 1)[0] for k in rbac.CAPABILITY_MAP}
-        for d in P1_DOMAINS:
+        for d in rbac.PLANNED_DOMAIN_PRIMARY:
             self.assertNotIn(d.lower(), prefixes,
                              f"Cap '{d.lower()}.*' vào CAPABILITY_MAP khi chưa có DocPerm thật")
             self.assertNotIn(d, rbac._DOMAIN_PRIMARY)
 
     def test_planned_capability_names(self):
         caps = rbac.planned_capabilities()
-        self.assertEqual(len(caps), len(P1_DOMAINS) * len(rbac._PTYPES))
+        self.assertEqual(len(caps), len(rbac.PLANNED_DOMAIN_PRIMARY) * len(rbac._PTYPES))
         self.assertIn("inspection.read", caps)
         self.assertIn("recall.submit", caps)
         self.assertEqual(caps["disposal.read"],

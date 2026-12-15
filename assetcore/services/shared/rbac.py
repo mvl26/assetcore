@@ -17,7 +17,9 @@ _DOMAIN_DOCTYPES: dict[str, list[str]] = {
         "AC Authorized Technician", "Service Contract", "Service Contract Asset",
         "Required Document Type", "IMM SLA Policy",
         # P1 Đợt 0 — hồ sơ bệnh viện (Single) + bảng ngày lễ (child)
-        "IMM Hospital Profile", "IMM Hospital Holiday"],
+        "IMM Hospital Profile", "IMM Hospital Holiday",
+        # P1-E5 — tham số pháp lý có hiệu lực (ADR-IMM00-E5-04)
+        "IMM Legal Parameter"],
     "Needs": ["IMM Needs Request", "Needs Priority Scoring", "IMM Demand Forecast",
         "Forecast Driver", "Budget Estimate Line", "IMM Procurement Plan",
         "Procurement Plan Line"],
@@ -55,6 +57,8 @@ _DOMAIN_DOCTYPES: dict[str, list[str]] = {
         "IMM CAPA Action Step", "IMM Internal Audit", "IMM Audit Checklist Item",
         "Audit Finding", "IMM Management Review", "IMM MR Attendee",
         "IMM MR Output Action"],
+    # P1-E5 (IMM-01) — tiêu chuẩn định mức TT 10/2026/TT-BYT
+    "Norm": ["IMM Equipment Norm", "IMM Equipment Norm Line", "IMM Equipment Type"],
     "_shared": ["AC Asset", "Asset Lifecycle Event",
         "AC Asset Depreciation Schedule", "AC Asset Downtime Log"],
     "_audit": ["IMM Audit Trail"],
@@ -95,6 +99,11 @@ _DOMAIN_PRIMARY: dict[str, str] = {
     # cancel} → CAP_SET_VERSION đổi (v98→v104) → FE auto-invalidate persisted-caps
     # stale (lesson IMM-14) + after_migrate invalidate_capabilities().
     "Purchase": "AC Purchase",
+    # P1-E5 (IMM-01): IMM Equipment Norm đã có DocPerm thật cho Norm Manager/User ⇒
+    # chuyển từ PLANNED_DOMAIN_PRIMARY sang đây (guard test_role_catalog_d3). Thêm 6
+    # cap norm.{read,write,create,delete,submit,cancel} → CAP_SET_VERSION đổi
+    # (v105→v111) → FE auto-invalidate persisted-caps stale.
+    "Norm": "IMM Equipment Norm",
 }
 
 _PTYPES = ("read", "write", "create", "delete", "submit", "cancel")
@@ -108,11 +117,12 @@ _PTYPES = ("read", "write", "create", "delete", "submit", "cancel")
 # sang `_DOMAIN_PRIMARY` (guard tests/guards/test_role_catalog_d3 tự ĐỎ để nhắc).
 # Disposal: `Asset Decommission` đã có nhưng DocPerm thuộc miền Commissioning — E4
 # viết lại và cấp quyền Disposal.
+# Đã chuyển (promoted) sang `_DOMAIN_PRIMARY`: Norm (E5 — IMM-01).
+PROMOTED_P1_DOMAINS: tuple[str, ...] = ("Norm",)
 PLANNED_DOMAIN_PRIMARY: dict[str, str] = {
     "Inspection": "IMM Asset Inspection",       # E2 — IMM-11 (phân hệ Kiểm định)
     "Stocktake":  "IMM Asset Stocktake",        # E3 — IMM-05 (phân hệ Kiểm kê)
     "Disposal":   "Asset Decommission",         # E4 — IMM-14
-    "Norm":       "IMM Equipment Norm",         # E5 — IMM-01
     "Donation":   "IMM Donation Offer",         # E7 — IMM-04
     "Recall":     "IMM Recall Asset Action",    # E8 — IMM-10
 }

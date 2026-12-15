@@ -154,21 +154,29 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   services/imm03.save_decision_items · tests/imm03/test_imm03_tt57.py · docs/imm-03/04 §VII.2.0.
   RE-VERIFY @source 2026-12-14 (generate_spec() LIVE trên site assetcore-p1.localhost):
   total=515 get=241 post=274 guest=7 typed=515 json_param=65.
+2026-12-15 P1-E5-NORM  515→526 / get 241→248 / post 274→278 / json_param 65→68 / typed 515→526:
+  +10 imm01 (định mức TT 10/2026/TT-BYT, docs/imm-01/05 §P1-E5 N-01…N-09): GET list_equipment_types,
+  list_norms, get_norm, evaluate_needs_request, get_norm_status_report, export_norm_public;
+  POST save_equipment_type, create_norm, update_norm (payload qua parse_json ⇒ json_param +3),
+  transition_norm. +1 imm02 GET get_placement_terms (BR-02-17). Mọi endpoint authed, cap-gate
+  `rbac.require("norm.*"/"needs.read"/"asset.read"/"spec.read")` ⇒ typed==total GIỮ.
+  RE-VERIFY @source 2026-12-15 (generate_spec() LIVE trên site assetcore-p1.localhost):
+  total=526 get=248 post=278 guest=7 typed=526 json_param=68.
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 515
+BASELINE_TOTAL: int = 526
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
-BASELINE_GET: int = 241
+BASELINE_GET: int = 248
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
-BASELINE_POST: int = 274
+BASELINE_POST: int = 278
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.
 BASELINE_GUEST: int = 7
 # json_param operation-param dùng parse_json (JSON-string query param).
-BASELINE_JSON_PARAM: int = 65
+BASELINE_JSON_PARAM: int = 68
 # error_responses_typed_count == total: mọi op authed có ≥1 status 4xx (401/403)
 # + guest op có 403 → typed == total (bất biến "mọi op có error contract điển hình").
 BASELINE_TYPED: int = BASELINE_TOTAL
