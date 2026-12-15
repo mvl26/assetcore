@@ -331,6 +331,35 @@ class TestNormLifecycle(NormFixture):
         self.assertEqual({a["action"] for a in svc.allowed_transitions(
             "Issued", ["AssetCore Super Admin"])}, {svc.NormAction.PUBLISH})
 
+    def test_sec_update_norm_respects_state_role(self) -> None:
+        """SEC — Norm User sửa được bản nháp nhưng KHÔNG sửa bản đang chờ duyệt."""
+        from assetcore.tests._helpers.inspection_fixtures import make_user
+
+        dept, t = self.dept(), self.etype()
+        draft = self.norm([{"equipment_type": t, "department": dept, "max_quantity": 5}],
+                          state="Draft")
+        pending = self.norm([{"equipment_type": self.etype(), "department": dept,
+                              "max_quantity": 5}], state="Pending Approval")
+        frappe.set_user(make_user("normu", ["Norm User"]))
+        svc.update_norm(draft.name, {"issued_by": "Phó giám đốc"})
+        with self.assertRaises(ServiceError) as ctx:
+            svc.update_norm(pending.name, {"issued_by": "Sửa ngầm khi chờ duyệt"})
+        self.assertEqual(ctx.exception.message_code, MSG.IMM01_NORM_NOT_EDITABLE)
+
+    def test_sec_evaluation_redacted_without_norm_read(self) -> None:
+        """SEC — thiếu ``norm.read`` ⇒ không nhận dòng định mức / đơn giá trần."""
+        dept, t = self.dept(), self.etype()
+        self.norm([{"equipment_type": t, "department": dept, "max_quantity": 5,
+                    "max_unit_price": 1_000_000}])
+        with mock.patch("assetcore.services.shared.rbac.can", return_value=False):
+            out = svc.evaluate_for_request(equipment_type=t, department=dept, quantity=1)
+        self.assertTrue(out["has_norm"])
+        self.assertEqual(out["norm_max_qty"], 5)
+        self.assertEqual((out["lines"], out["max_unit_price"], out["norm_line"]), ([], None, None))
+        with mock.patch("assetcore.services.shared.rbac.can", return_value=True):
+            full = svc.evaluate_for_request(equipment_type=t, department=dept, quantity=1)
+        self.assertTrue(full["lines"])
+
     def test_invalid_action_rejected(self) -> None:
         dept, t = self.dept(), self.etype()
         doc = self.norm([{"equipment_type": t, "department": dept, "max_quantity": 1}],

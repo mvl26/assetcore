@@ -368,9 +368,28 @@ def evaluate_for_request(*, needs_request: str = "", equipment_type: str = "",
         nr = frappe.get_doc(DT_NR, needs_request)
         nr.check_permission("read")
         etype = _resolve_nr_type(nr)
-        return evaluate(etype, nr.requesting_department, nr.quantity, exclude_nr=nr.name)
+        return _redact_evaluation(
+            evaluate(etype, nr.requesting_department, nr.quantity, exclude_nr=nr.name))
     etype = equipment_type or resolve_equipment_type(device_model or None, device_category or None)
-    return evaluate(etype, department or None, quantity)
+    return _redact_evaluation(evaluate(etype, department or None, quantity))
+
+
+#: Chi tiết CHỈ người đọc được định mức mới thấy: từng dòng theo phạm vi (khoa khác,
+#: số quyết định) và đơn giá trần — người soạn đề xuất chỉ cần con số tổng hợp.
+_NORM_DETAIL_KEYS = ("lines", "max_unit_price", "norm_line")
+
+
+def _redact_evaluation(result: dict) -> dict:
+    """SEC — người chỉ có ``needs.read`` không nhận chi tiết định mức (lines/đơn giá trần)."""
+    from assetcore.services.shared import rbac  # noqa: PLC0415
+
+    if rbac.can("norm.read"):
+        return result
+    out = dict(result)
+    out["lines"] = []
+    out["max_unit_price"] = None
+    out["norm_line"] = None
+    return out
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -526,8 +545,30 @@ def create_norm(payload: dict) -> dict:
     return get_norm(doc.name)
 
 
+#: SEC — ai được SỬA ở từng trạng thái (mirror quyền chuyển của ``NORM_TRANSITIONS``):
+#: nháp = người soạn; chờ duyệt = chỉ người duyệt (người soạn đã nộp thì không sửa ngầm
+#: nội dung đang chờ duyệt); đã ban hành = chỉ người duyệt bổ sung thông tin công khai.
+_EDIT_ROLES_BY_STATE: dict[str, frozenset] = {
+    NormState.DRAFT: frozenset({"Norm User", "Norm Manager"}) | _ADMIN,
+    NormState.PENDING: frozenset({"Norm Manager"}) | _ADMIN,
+    NormState.ISSUED: frozenset({"Norm Manager"}) | _ADMIN,
+    NormState.PUBLISHED: frozenset({"Norm Manager"}) | _ADMIN,
+}
+
+
+def _require_edit_role(doc) -> None:
+    user = frappe.session.user
+    if user == "Administrator":
+        return
+    allowed = _EDIT_ROLES_BY_STATE.get(doc.workflow_state or NormState.DRAFT, frozenset())
+    if not set(frappe.get_roles(user)) & allowed:
+        nthrow(MSG.IMM01_NORM_NOT_EDITABLE, name=doc.name)
+    doc.check_permission("write")
+
+
 def update_norm(name: str, payload: dict) -> dict:
     doc = _get_norm_doc(name)
+    _require_edit_role(doc)
     if cint(doc.docstatus) != 0:
         # Sau ban hành chỉ được bổ sung thông tin công khai (allow_on_submit).
         extra = set(payload or {}) - {"published_on", "publication_url"}
