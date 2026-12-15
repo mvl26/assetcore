@@ -544,3 +544,43 @@ permission_query_conditions["IMM Asset Inspection"] = (
     "assetcore.permissions.imm_asset_inspection_query")
 has_permission["IMM Asset Inspection"] = (
     "assetcore.permissions.imm_asset_inspection_has_permission")
+
+
+# ──────────────────────────────────────────────
+# P1-E8 — IMM-10 Thu hồi đến từng thiết bị (docs/imm-10/04 §P1-E8.4). Khối riêng,
+# CHỈ THÊM vào các dict/list ở trên để gộp nhánh dễ (không sửa dòng có sẵn).
+# ──────────────────────────────────────────────
+for _fx in fixtures:
+    if _fx.get("dt") == "Workflow":
+        _fx["filters"][0][2].append("IMM-10 Recall Workflow")
+    elif _fx.get("dt") == "Workflow State":
+        # Draft/Under Review/Active/Reporting/Closed đã có — dùng chung.
+        _fx["filters"][0][2].extend(["Not Applicable"])
+    elif _fx.get("dt") == "Workflow Action Master":
+        # "Gửi duyệt", "Trả lại", "Kích hoạt", "Đóng" đã có — dùng chung.
+        _fx["filters"][0][2].extend(["Không áp dụng", "Lập báo cáo"])
+
+# BR-10-15: tài sản mới khớp thông báo thu hồi đang Active ⇒ tự thêm dòng xử lý.
+doc_events["AC Asset"]["after_insert"].append("assetcore.services.recall.check_new_asset_hook")
+# open_recall / recall_block_use chỉ do hệ thống ghi.
+_ac_validate_e8 = doc_events["AC Asset"].get("validate") or []
+doc_events["AC Asset"]["validate"] = (
+    [_ac_validate_e8] if isinstance(_ac_validate_e8, str) else list(_ac_validate_e8)
+) + ["assetcore.services.recall.protect_recall_fields"]
+# BR-10-17 (bắt buộc serial/lô/ngày SX/phần mềm loại C, D) + BR-10-15 (cảnh báo khi nghiệm thu).
+_comm_validate_e8 = doc_events["Asset Commissioning"].get("validate") or []
+doc_events["Asset Commissioning"]["validate"] = (
+    [_comm_validate_e8] if isinstance(_comm_validate_e8, str) else list(_comm_validate_e8)
+) + ["assetcore.services.recall.validate_commissioning_identity"]
+
+# BR-10-18: nhắc dòng quá hạn / hạn báo cáo — chạy TRƯỚC evaluator IMM-16 (RECALL-001).
+_daily_e8 = scheduler_events["daily"]
+_daily_e8.insert(_daily_e8.index("assetcore.services.imm16.evaluate_all_compliance_rules"),
+                 "assetcore.services.recall.daily_reminders")
+
+# OQ-E8-03: trưởng khoa chỉ thấy/sửa dòng của khoa mình; Vendor Engineer chỉ dòng của
+# tài sản được giao (cô lập nhà cung cấp — services/shared/scope.py).
+permission_query_conditions["IMM Recall Asset Action"] = (
+    "assetcore.permissions.imm_recall_asset_action_query")
+has_permission["IMM Recall Asset Action"] = (
+    "assetcore.permissions.imm_recall_asset_action_has_permission")

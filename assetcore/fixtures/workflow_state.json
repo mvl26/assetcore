@@ -844,5 +844,14 @@
   "name": "Performed",
   "style": "Primary",
   "workflow_state_name": "Performed"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "icon": "",
+  "modified": "2026-12-15 16:00:00.000000",
+  "name": "Not Applicable",
+  "style": "Success",
+  "workflow_state_name": "Not Applicable"
  }
 ]

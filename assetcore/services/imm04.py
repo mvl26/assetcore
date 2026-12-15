@@ -750,7 +750,7 @@ def create_ac_asset(doc: Document) -> str:
     from assetcore.utils.lifecycle import create_lifecycle_event
 
     # BUG-009 fallback: nếu QR vẫn trống tại thời điểm mint, sinh ngay tại đây.
-    # Đảm bảo AC Asset luôn có udi_code khi commissioning hoàn thành.
+    # Đảm bảo AC Asset luôn có mã QR nội bộ (internal_tag_qr — BR-10-27) khi commissioning hoàn thành.
     if not doc.internal_tag_qr:
         try:
             result = generate_internal_qr(doc.name)
@@ -802,7 +802,7 @@ def create_ac_asset(doc: Document) -> str:
         "gross_purchase_amount": purchase_amount,
         "warranty_expiry_date": doc.warranty_expiry_date or None,
         "manufacturer_sn": doc.vendor_serial_no or "",
-        "udi_code": doc.internal_tag_qr or "",
+        **_recall_identity_values(doc),  # P1-E8 BR-10-27: udi_code = UDI NSX; QR nội bộ + lô/ngày SX/phần mềm riêng
         "commissioning_ref": doc.name,
         "byt_device_class": byt_class,
         "risk_classification": risk_for_class(byt_class),
@@ -2371,3 +2371,39 @@ def get_commissioning_origin(asset_name: str) -> dict:
     )
     comm["transferred_doc_count"] = doc_count
     return {"asset": asset_name, "commissioning": comm}
+
+
+# ─── P1-E8 (IMM-10) — khối CHỈ-THÊM ở cuối file để không dời số dòng đang được trích dẫn ───
+# (guard CITE-ROT của test_mobile_oas trỏ vào dòng cụ thể trong file này). Hằng được đọc lúc
+# GỌI hàm nên gán lại ở cuối module vẫn có hiệu lực.
+# P1-E8 (IMM-10, BR-10-17/27): định danh sản xuất dùng đối chiếu thu hồi — nhập ở phiếu
+# tiếp nhận, chép sang AC Asset khi tạo tài sản (``create_ac_asset``).
+_RECALL_IDENTITY_FIELDS = ("lot_no", "manufacturing_date", "software_version", "udi_di", "udi_pi")
+_CREATE_FIELDS = _CREATE_FIELDS + _RECALL_IDENTITY_FIELDS
+_DATE_FIELDS = _DATE_FIELDS | {"manufacturing_date"}
+_EDITABLE_FIELDS = _EDITABLE_FIELDS | set(_RECALL_IDENTITY_FIELDS)
+
+
+def _manufacturer_udi(doc: Document) -> str:
+    """P1-E8 BR-10-27 — UDI nhà sản xuất dạng HRI GS1: ``(01)<DI>`` + phần PI đã nhập."""
+    di = (doc.get("udi_di") or "").strip()
+    pi = (doc.get("udi_pi") or "").strip()
+    if di and not di.startswith("("):
+        di = f"(01){di}"
+    return f"{di}{pi}" if di else ""
+
+
+def _recall_identity_values(doc: Document) -> dict:
+    """P1-E8 BR-10-27: trường định danh chép từ phiếu tiếp nhận sang AC Asset.
+
+    ``udi_code`` CHỈ chứa UDI nhà sản xuất; mã QR nội bộ nằm ở ``internal_tag_qr``.
+    """
+    return {
+        "udi_code": _manufacturer_udi(doc),
+        "internal_tag_qr": doc.internal_tag_qr or "",
+        "udi_di": doc.get("udi_di") or "",
+        "udi_pi": doc.get("udi_pi") or "",
+        "lot_no": doc.get("lot_no") or "",
+        "manufacturing_date": doc.get("manufacturing_date") or None,
+        "software_version": doc.get("software_version") or "",
+    }

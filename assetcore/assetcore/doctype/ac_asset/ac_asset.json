@@ -93,7 +93,17 @@
   "column_break_inspection",
   "last_inspection_date",
   "next_inspection_due",
-  "inspection_legal_deadline"
+  "inspection_legal_deadline",
+  "section_recall",
+  "lot_no",
+  "manufacturing_date",
+  "software_version",
+  "column_break_recall_asset",
+  "udi_di",
+  "udi_pi",
+  "internal_tag_qr",
+  "open_recall",
+  "recall_block_use"
  ],
  "fields": [
   {
@@ -653,6 +663,66 @@
    "label": "Mốc lộ trình kiểm định",
    "no_copy": 1,
    "read_only": 1
+  },
+  {
+   "fieldname": "section_recall",
+   "fieldtype": "Section Break",
+   "label": "Định danh sản xuất và thu hồi (P1-E8)",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "lot_no",
+   "fieldtype": "Data",
+   "label": "Số lô",
+   "description": "Bắt buộc với thiết bị loại C, D khi nghiệm thu (BR-10-17)"
+  },
+  {
+   "fieldname": "manufacturing_date",
+   "fieldtype": "Date",
+   "label": "Ngày sản xuất"
+  },
+  {
+   "fieldname": "software_version",
+   "fieldtype": "Data",
+   "label": "Phiên bản phần mềm"
+  },
+  {
+   "fieldname": "column_break_recall_asset",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "udi_di",
+   "fieldtype": "Data",
+   "label": "UDI-DI",
+   "description": "Phần định danh thiết bị của UDI nhà sản xuất"
+  },
+  {
+   "fieldname": "udi_pi",
+   "fieldtype": "Data",
+   "label": "UDI-PI",
+   "description": "Phần định danh sản xuất của UDI nhà sản xuất"
+  },
+  {
+   "fieldname": "internal_tag_qr",
+   "fieldtype": "Data",
+   "label": "Mã QR nội bộ",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Mã QR do bệnh viện cấp khi nghiệm thu (BR-10-27) — không phải UDI"
+  },
+  {
+   "fieldname": "open_recall",
+   "fieldtype": "Check",
+   "label": "Đang có thu hồi mở",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "recall_block_use",
+   "fieldtype": "Check",
+   "label": "Bị khoá sử dụng do thu hồi",
+   "read_only": 1,
+   "no_copy": 1
   }
  ],
  "is_submittable": 1,

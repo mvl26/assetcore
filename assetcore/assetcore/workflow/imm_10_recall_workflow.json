@@ -1,0 +1,218 @@
+{
+ "creation": "2026-12-15 16:00:00.000000",
+ "document_type": "IMM Recall Notice",
+ "doctype": "Workflow",
+ "is_active": 1,
+ "modified": "2026-12-15 16:00:00.000000",
+ "modified_by": "Administrator",
+ "name": "IMM-10 Recall Workflow",
+ "owner": "Administrator",
+ "override_status": 0,
+ "send_email_alert": 0,
+ "workflow_name": "IMM-10 Recall Workflow",
+ "workflow_state_field": "workflow_state",
+ "states": [
+  {
+   "allow_edit": "Recall User",
+   "doc_status": "0",
+   "state": "Draft",
+   "type": "Warning",
+   "update_field": "status",
+   "update_value": "Draft"
+  },
+  {
+   "allow_edit": "Recall Manager",
+   "doc_status": "0",
+   "state": "Under Review",
+   "type": "Info",
+   "update_field": "status",
+   "update_value": "Draft"
+  },
+  {
+   "allow_edit": "Recall Manager",
+   "doc_status": "0",
+   "state": "Active",
+   "type": "Primary",
+   "update_field": "status",
+   "update_value": "Active"
+  },
+  {
+   "allow_edit": "Recall Manager",
+   "doc_status": "0",
+   "state": "Reporting",
+   "type": "Info",
+   "update_field": "status",
+   "update_value": "Active"
+  },
+  {
+   "allow_edit": "Recall Manager",
+   "doc_status": "0",
+   "state": "Closed",
+   "type": "Success",
+   "update_field": "status",
+   "update_value": "Closed"
+  },
+  {
+   "allow_edit": "Recall Manager",
+   "doc_status": "0",
+   "state": "Not Applicable",
+   "type": "Success",
+   "update_field": "status",
+   "update_value": "Closed"
+  }
+ ],
+ "transitions": [
+  {
+   "action": "Gửi duyệt",
+   "allow_self_approval": 1,
+   "allowed": "Recall User",
+   "condition": null,
+   "next_state": "Under Review",
+   "state": "Draft"
+  },
+  {
+   "action": "Gửi duyệt",
+   "allow_self_approval": 1,
+   "allowed": "Recall Manager",
+   "condition": null,
+   "next_state": "Under Review",
+   "state": "Draft"
+  },
+  {
+   "action": "Gửi duyệt",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Under Review",
+   "state": "Draft"
+  },
+  {
+   "action": "Gửi duyệt",
+   "allow_self_approval": 1,
+   "allowed": "System Manager",
+   "condition": null,
+   "next_state": "Under Review",
+   "state": "Draft"
+  },
+  {
+   "action": "Trả lại",
+   "allow_self_approval": 1,
+   "allowed": "Recall Manager",
+   "condition": null,
+   "next_state": "Draft",
+   "state": "Under Review"
+  },
+  {
+   "action": "Trả lại",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Draft",
+   "state": "Under Review"
+  },
+  {
+   "action": "Trả lại",
+   "allow_self_approval": 1,
+   "allowed": "System Manager",
+   "condition": null,
+   "next_state": "Draft",
+   "state": "Under Review"
+  },
+  {
+   "action": "Kích hoạt",
+   "allow_self_approval": 1,
+   "allowed": "Recall Manager",
+   "condition": null,
+   "next_state": "Active",
+   "state": "Under Review"
+  },
+  {
+   "action": "Kích hoạt",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Active",
+   "state": "Under Review"
+  },
+  {
+   "action": "Kích hoạt",
+   "allow_self_approval": 1,
+   "allowed": "System Manager",
+   "condition": null,
+   "next_state": "Active",
+   "state": "Under Review"
+  },
+  {
+   "action": "Không áp dụng",
+   "allow_self_approval": 1,
+   "allowed": "Recall Manager",
+   "condition": null,
+   "next_state": "Not Applicable",
+   "state": "Under Review"
+  },
+  {
+   "action": "Không áp dụng",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Not Applicable",
+   "state": "Under Review"
+  },
+  {
+   "action": "Không áp dụng",
+   "allow_self_approval": 1,
+   "allowed": "System Manager",
+   "condition": null,
+   "next_state": "Not Applicable",
+   "state": "Under Review"
+  },
+  {
+   "action": "Lập báo cáo",
+   "allow_self_approval": 1,
+   "allowed": "Recall Manager",
+   "condition": null,
+   "next_state": "Reporting",
+   "state": "Active"
+  },
+  {
+   "action": "Lập báo cáo",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Reporting",
+   "state": "Active"
+  },
+  {
+   "action": "Lập báo cáo",
+   "allow_self_approval": 1,
+   "allowed": "System Manager",
+   "condition": null,
+   "next_state": "Reporting",
+   "state": "Active"
+  },
+  {
+   "action": "Đóng",
+   "allow_self_approval": 1,
+   "allowed": "Recall Manager",
+   "condition": null,
+   "next_state": "Closed",
+   "state": "Reporting"
+  },
+  {
+   "action": "Đóng",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Closed",
+   "state": "Reporting"
+  },
+  {
+   "action": "Đóng",
+   "allow_self_approval": 1,
+   "allowed": "System Manager",
+   "condition": null,
+   "next_state": "Closed",
+   "state": "Reporting"
+  }
+ ]
+}

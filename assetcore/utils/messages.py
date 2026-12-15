@@ -373,6 +373,40 @@ class MSG:
     IMM02_PLACEMENT_TERMS_MISSING = "IMM02-PLACEMENT-TERMS-MISSING"
     IMM02_PLACEMENT_TERM_TOO_LONG = "IMM02-PLACEMENT-TERM-TOO-LONG"
 
+    # ── P1-E8 — IMM-10 thu hồi đến từng thiết bị (BR-10-09…28) — docs/imm-10/05 §P1-E8 ──
+    IMM10_RECALL_NOT_FOUND = "IMM10-RECALL-NOT-FOUND"
+    IMM10_RECALL_ACTION_NOT_FOUND = "IMM10-RECALL-ACTION-NOT-FOUND"
+    IMM10_RECALL_FORBIDDEN = "IMM10-RECALL-FORBIDDEN"
+    IMM10_RECALL_NOT_EDITABLE = "IMM10-RECALL-NOT-EDITABLE"
+    IMM10_RECALL_BAD_STATE = "IMM10-RECALL-BAD-STATE"
+    IMM10_RECALL_INVALID_ACTION = "IMM10-RECALL-INVALID-ACTION"
+    IMM10_RECALL_MODELS_REQUIRED = "IMM10-RECALL-MODELS-REQUIRED"
+    IMM10_RECALL_MFG_RANGE_INVALID = "IMM10-RECALL-MFG-RANGE-INVALID"
+    IMM10_RECALL_MATCH_REQUIRED = "IMM10-RECALL-MATCH-REQUIRED"
+    IMM10_RECALL_REQUIRED_ACTION_MISSING = "IMM10-RECALL-REQUIRED-ACTION-MISSING"
+    IMM10_RECALL_NO_MATCH = "IMM10-RECALL-NO-MATCH"
+    IMM10_RECALL_NA_HAS_MATCH = "IMM10-RECALL-NA-HAS-MATCH"
+    IMM10_RECALL_NA_EVIDENCE_REQUIRED = "IMM10-RECALL-NA-EVIDENCE-REQUIRED"
+    IMM10_RECALL_OPEN_ACTIONS = "IMM10-RECALL-OPEN-ACTIONS"
+    IMM10_RECALL_REPORT_FILE_REQUIRED = "IMM10-RECALL-REPORT-FILE-REQUIRED"
+    IMM10_RECALL_DELETE_FORBIDDEN = "IMM10-RECALL-DELETE-FORBIDDEN"
+    IMM10_RECALL_ACTION_DUPLICATE = "IMM10-RECALL-ACTION-DUPLICATE"
+    IMM10_RECALL_ACTION_STATUS_INVALID = "IMM10-RECALL-ACTION-STATUS-INVALID"
+    IMM10_RECALL_EVIDENCE_REQUIRED = "IMM10-RECALL-EVIDENCE-REQUIRED"
+    IMM10_RECALL_INCIDENT_REQUIRED = "IMM10-RECALL-INCIDENT-REQUIRED"
+    IMM10_RECALL_REPAIR_REQUIRED = "IMM10-RECALL-REPAIR-REQUIRED"
+    IMM10_RECALL_BLOCK_NOT_ALLOWED = "IMM10-RECALL-BLOCK-NOT-ALLOWED"
+    IMM10_RECALL_REASON_REQUIRED = "IMM10-RECALL-REASON-REQUIRED"
+    IMM10_RECALL_ASSET_NOT_FOUND = "IMM10-RECALL-ASSET-NOT-FOUND"
+    IMM10_RECALL_ASSET_DECOMMISSIONED = "IMM10-RECALL-ASSET-DECOMMISSIONED"
+    IMM10_RECALL_CSV_INVALID = "IMM10-RECALL-CSV-INVALID"
+    IMM10_RECALL_CSV_TOO_LARGE = "IMM10-RECALL-CSV-TOO-LARGE"
+    IMM10_RECALL_IDENTITY_REQUIRED = "IMM10-RECALL-IDENTITY-REQUIRED"
+    IMM10_RECALL_ACTIVATED = "IMM10-RECALL-ACTIVATED"
+    IMM10_RECALL_ACTION_OVERDUE = "IMM10-RECALL-ACTION-OVERDUE"
+    IMM10_RECALL_REPORT_DUE = "IMM10-RECALL-REPORT-DUE"
+    IMM10_RECALL_MATCH_ON_INTAKE = "IMM10-RECALL-MATCH-ON-INTAKE"
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # REGISTRY — câu chữ tiếng Việt, biên tập theo §5 miyano-error-framework.md
@@ -2083,6 +2117,231 @@ MESSAGES: dict[str, MessageEntry] = {
         "action_hint": "Sửa thời hạn trong yêu cầu \"Thời hạn hợp đồng\".",
         "severity": "warning",
         "http_status": 422,
+    },
+    # ── IMM-10 thu hồi (P1-E8) ────────────────────────────────────────────────
+    MSG.IMM10_RECALL_NOT_FOUND: {
+        "title": "Không tìm thấy thông báo thu hồi",
+        "template": "Không tìm thấy thông báo thu hồi {name}.",
+        "action_hint": "Tải lại danh sách thông báo thu hồi.",
+        "severity": "error",
+        "http_status": 404,
+    },
+    MSG.IMM10_RECALL_ACTION_NOT_FOUND: {
+        "title": "Không tìm thấy dòng xử lý",
+        "template": "Không tìm thấy dòng xử lý thu hồi {name}.",
+        "action_hint": "Tải lại chi tiết thông báo thu hồi.",
+        "severity": "error",
+        "http_status": 404,
+    },
+    MSG.IMM10_RECALL_FORBIDDEN: {
+        "title": "Không có quyền thao tác thu hồi",
+        "template": "Bạn không có quyền thực hiện thao tác này trên thông báo hoặc dòng xử lý thu hồi.",
+        "action_hint": "Liên hệ Trưởng phòng VT-TTBYT nếu cần được phân quyền.",
+        "severity": "error",
+        "http_status": 403,
+    },
+    MSG.IMM10_RECALL_NOT_EDITABLE: {
+        "title": "Không sửa được phạm vi thu hồi",
+        "template": "Thông báo đang ở trạng thái \"{state}\" nên không sửa được phạm vi (model, serial, lô, ngày sản xuất, phần mềm, hành động yêu cầu).",
+        "action_hint": "Muốn đổi phạm vi, Trưởng phòng trả thông báo về Nháp trước khi kích hoạt.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM10_RECALL_BAD_STATE: {
+        "title": "Thông báo không ở trạng thái phù hợp",
+        "template": "Thông báo {name} đang ở trạng thái \"{state}\" nên không thực hiện được thao tác này.",
+        "action_hint": "Tải lại thông báo để xem trạng thái hiện tại.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM10_RECALL_INVALID_ACTION: {
+        "title": "Thao tác không hợp lệ",
+        "template": "Thao tác \"{action}\" không có trong quy trình thông báo thu hồi.",
+        "action_hint": "Chọn một nút thao tác hiển thị trên màn chi tiết.",
+        "severity": "error",
+        "http_status": 400,
+    },
+    MSG.IMM10_RECALL_MODELS_REQUIRED: {
+        "title": "Thiếu model bị ảnh hưởng",
+        "template": "Thông báo thu hồi phải có ít nhất một model thiết bị bị ảnh hưởng.",
+        "action_hint": "Thêm model vào mục \"Model bị ảnh hưởng\".",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM10_RECALL_MFG_RANGE_INVALID: {
+        "title": "Khoảng ngày sản xuất sai",
+        "template": "Ngày sản xuất \"từ\" phải trước hoặc bằng ngày sản xuất \"đến\".",
+        "action_hint": "Sửa lại khoảng ngày sản xuất.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM10_RECALL_MATCH_REQUIRED: {
+        "title": "Chưa đối chiếu thiết bị",
+        "template": "Phải chạy \"Đối chiếu thiết bị\" ít nhất một lần trước khi gửi duyệt phạm vi.",
+        "action_hint": "Bấm \"Đối chiếu thiết bị\" rồi gửi duyệt lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM10_RECALL_REQUIRED_ACTION_MISSING: {
+        "title": "Thiếu hành động yêu cầu",
+        "template": "Chọn hành động yêu cầu (ngừng sử dụng, cách ly, khắc phục tại chỗ…) trước khi gửi duyệt.",
+        "action_hint": "Chọn \"Hành động yêu cầu\" theo văn bản thu hồi.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM10_RECALL_NO_MATCH: {
+        "title": "Không có thiết bị bị ảnh hưởng",
+        "template": "Thông báo chưa có thiết bị nào bị ảnh hưởng nên không kích hoạt được.",
+        "action_hint": "Nếu bệnh viện không có thiết bị bị ảnh hưởng, chọn \"Không áp dụng\" và lưu bằng chứng đã kiểm tra.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM10_RECALL_NA_HAS_MATCH: {
+        "title": "Còn thiết bị bị ảnh hưởng",
+        "template": "Thông báo có thiết bị bị ảnh hưởng nên không chọn \"Không áp dụng\" được.",
+        "action_hint": "Kích hoạt thông báo để xử lý từng thiết bị.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM10_RECALL_NA_EVIDENCE_REQUIRED: {
+        "title": "Thiếu bằng chứng đã kiểm tra",
+        "template": "Chọn \"Không áp dụng\" phải ghi bằng chứng đã kiểm tra (mô tả hoặc tệp) — NĐ 98/2021 Đ33–Đ39.",
+        "action_hint": "Nhập bằng chứng đã kiểm tra rồi thử lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM10_RECALL_OPEN_ACTIONS: {
+        "title": "Còn thiết bị chưa xử lý xong",
+        "template": "Còn {count} thiết bị chưa xử lý xong (Chờ xử lý, Đã cách ly hoặc Đang khắc phục): {assets}. Chưa thể lập báo cáo hoặc đóng thông báo — NĐ 98/2021 Đ33–Đ39.",
+        "action_hint": "Xử lý xong các thiết bị trên rồi thử lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM10_RECALL_REPORT_FILE_REQUIRED: {
+        "title": "Thiếu báo cáo kết quả",
+        "template": "Thông báo có hạn báo cáo nên phải đính kèm báo cáo kết quả trước khi đóng — NĐ 98/2021 Đ33–Đ39.",
+        "action_hint": "Tải lên tệp báo cáo kết quả rồi đóng lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM10_RECALL_DELETE_FORBIDDEN: {
+        "title": "Không xoá được thông báo",
+        "template": "Chỉ xoá được thông báo thu hồi ở trạng thái Nháp.",
+        "action_hint": "Thông báo đã gửi duyệt phải đi hết quy trình (Không áp dụng hoặc Đóng).",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM10_RECALL_ACTION_DUPLICATE: {
+        "title": "Thiết bị đã có trong thông báo",
+        "template": "Thiết bị {asset} đã có dòng xử lý trong thông báo này.",
+        "action_hint": "Mở dòng xử lý đã có để cập nhật.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM10_RECALL_ACTION_STATUS_INVALID: {
+        "title": "Không chuyển được trạng thái xử lý",
+        "template": "Không chuyển được dòng xử lý từ \"{from_status}\" sang \"{to_status}\".",
+        "action_hint": "Dòng đã đóng không mở lại được; trạng thái chỉ đi tiếp, không lùi.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM10_RECALL_EVIDENCE_REQUIRED: {
+        "title": "Thiếu bằng chứng",
+        "template": "Chuyển sang \"{status}\" phải đính kèm bằng chứng (biên bản, ảnh, phiếu dịch vụ) — NĐ 98/2021 Đ33–Đ39.",
+        "action_hint": "Tải lên bằng chứng rồi lưu lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM10_RECALL_INCIDENT_REQUIRED: {
+        "title": "Thiếu báo cáo sự cố",
+        "template": "Đã đánh dấu có ảnh hưởng người bệnh nên phải liên kết báo cáo sự cố — NĐ 98/2021 Đ33–Đ39.",
+        "action_hint": "Chọn hoặc tạo báo cáo sự cố cho thiết bị này.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM10_RECALL_REPAIR_REQUIRED: {
+        "title": "Thiếu phiếu sửa chữa",
+        "template": "Khắc phục tại chỗ phải có phiếu sửa chữa liên kết.",
+        "action_hint": "Bấm \"Tạo phiếu sửa chữa\" hoặc chọn phiếu đã có.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM10_RECALL_BLOCK_NOT_ALLOWED: {
+        "title": "Không khoá tay được",
+        "template": "Không khoá tay được dòng {name}: thông báo phải đang hiệu lực, dòng còn mở và chưa bị khoá.",
+        "action_hint": "Hành động \"Ngừng sử dụng và trả lại\" hoặc \"Cách ly chờ khắc phục\" đã tự khoá khi kích hoạt.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM10_RECALL_REASON_REQUIRED: {
+        "title": "Thiếu lý do khoá",
+        "template": "Khoá tay thiết bị phải ghi lý do.",
+        "action_hint": "Nhập lý do khoá rồi thử lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM10_RECALL_ASSET_NOT_FOUND: {
+        "title": "Không tìm thấy thiết bị",
+        "template": "Không tìm thấy thiết bị {asset}.",
+        "action_hint": "Chọn thiết bị từ danh sách.",
+        "severity": "error",
+        "http_status": 404,
+    },
+    MSG.IMM10_RECALL_ASSET_DECOMMISSIONED: {
+        "title": "Thiết bị đã thanh lý",
+        "template": "Thiết bị {asset} đã thanh lý nên không thêm vào thông báo thu hồi.",
+        "action_hint": "Chọn thiết bị khác.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM10_RECALL_CSV_INVALID: {
+        "title": "Tệp serial không đọc được",
+        "template": "Không đọc được danh sách serial từ tệp đã chọn (CSV, cột đầu là serial).",
+        "action_hint": "Kiểm tra tệp CSV rồi tải lên lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM10_RECALL_CSV_TOO_LARGE: {
+        "title": "Tệp serial quá lớn",
+        "template": "Tệp serial vượt giới hạn {limit_kb} KB.",
+        "action_hint": "Tách tệp nhỏ hơn rồi nạp nhiều lần.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM10_RECALL_IDENTITY_REQUIRED: {
+        "title": "Thiếu dữ liệu định danh sản xuất",
+        "template": "Thiết bị loại {risk_class} phải có đủ số serial, số lô, ngày sản xuất, phiên bản phần mềm khi nghiệm thu để đối chiếu thu hồi (BR-10-17, NĐ 98/2021 Đ33–Đ39). Còn thiếu: {missing}.",
+        "action_hint": "Nhập các trường còn thiếu ở mục \"Định danh sản xuất\" của phiếu nghiệm thu.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM10_RECALL_ACTIVATED: {
+        "title": "Thiết bị của khoa bị thu hồi",
+        "template": "Thông báo thu hồi {notice} \"{title}\" đã có hiệu lực. Thiết bị bị ảnh hưởng tại khoa {department}: {assets}. Việc phải làm: {required_action}. Hạn xử lý: {deadline}.",
+        "action_hint": "Xác nhận cách ly hoặc bàn giao thiết bị cho phòng VT-TTBYT.",
+        "severity": "warning",
+        "http_status": 200,
+    },
+    MSG.IMM10_RECALL_ACTION_OVERDUE: {
+        "title": "Dòng thu hồi quá hạn xử lý",
+        "template": "Thiết bị {asset} trong thông báo thu hồi {notice} đã quá hạn xử lý (dòng {action}).",
+        "action_hint": "Cập nhật trạng thái xử lý của thiết bị.",
+        "severity": "warning",
+        "http_status": 200,
+    },
+    MSG.IMM10_RECALL_REPORT_DUE: {
+        "title": "Sắp đến hạn báo cáo thu hồi",
+        "template": "Thông báo thu hồi {notice} \"{title}\" đến hạn báo cáo kết quả ngày {due}.",
+        "action_hint": "Lập báo cáo kết quả và đính kèm trước hạn.",
+        "severity": "warning",
+        "http_status": 200,
+    },
+    MSG.IMM10_RECALL_MATCH_ON_INTAKE: {
+        "title": "Thiết bị thuộc diện thu hồi",
+        "template": "Thiết bị {asset} khớp thông báo thu hồi đang hiệu lực: {notices}. Hệ thống đã thêm dòng xử lý cho thiết bị này.",
+        "action_hint": "Xem thông báo thu hồi trước khi đưa thiết bị vào sử dụng.",
+        "severity": "warning",
+        "http_status": 200,
     },
 }
 

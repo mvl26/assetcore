@@ -144,6 +144,15 @@ _DOMAIN_DOCTYPES["Inspection"] = ["IMM Asset Inspection", "IMM Inspection Findin
                                   "IMM Inspection Regulation", "IMM Inspection Deadline Rule"]
 DOCTYPE_DOMAIN.update({dt: "Inspection" for dt in _DOMAIN_DOCTYPES["Inspection"]})
 
+# ── P1-E8 (IMM-10 Thu hồi) — IMM Recall Asset Action + DocPerm Recall Manager/User thật
+# ⇒ cap `recall.*` hiệu lực (bind DocType dòng xử lý: Vendor Engineer + trưởng khoa ghi
+# được dòng trong phạm vi của họ). Khối riêng để gộp song song với các epic P1 khác dễ.
+_DOMAIN_PRIMARY["Recall"] = PLANNED_DOMAIN_PRIMARY.pop("Recall")
+_DOMAIN_DOCTYPES["Recall"] = ["IMM Recall Notice", "IMM Recall Asset Action",
+                              "IMM Recall Affected Model"]
+DOCTYPE_DOMAIN.update({dt: "Recall" for dt in _DOMAIN_DOCTYPES["Recall"]})
+PROMOTED_P1_DOMAINS = PROMOTED_P1_DOMAINS + ("Recall",)
+
 CAPABILITY_MAP: dict[str, tuple[str, str]] = {}
 for _dom, _dt in _DOMAIN_PRIMARY.items():
     _prefix = _dom.lower()

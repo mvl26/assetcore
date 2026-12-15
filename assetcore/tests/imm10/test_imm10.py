@@ -51,9 +51,13 @@ class TestImm10Base(FrappeTestCase):
     def setUpClass(cls):
         frappe.set_user("Administrator")
         cls.model_a = _ensure_doc(
-            "IMM Device Model", {"model_name": "_Test Model IMM-10 A"}, {})
+            "IMM Device Model", {"model_name": "_Test Model IMM-10 A"},
+            {"byt_device_class": "B",
+             "classification_basis": "Test IMM-10 — NĐ 98/2021 Đ4"})
         cls.model_b = _ensure_doc(
-            "IMM Device Model", {"model_name": "_Test Model IMM-10 B"}, {})
+            "IMM Device Model", {"model_name": "_Test Model IMM-10 B"},
+            {"byt_device_class": "B",
+             "classification_basis": "Test IMM-10 — NĐ 98/2021 Đ4"})
         cls.asset = _ensure_doc(
             "AC Asset", {"asset_name": "_Test Asset IMM-10"}, {})
         cls.asset_no_model = _ensure_doc(
@@ -128,7 +132,13 @@ class TestImm10Base(FrappeTestCase):
             "reference_no": "FSCA-2026-001",
         }
         data.update(over)
+        # P1-E8: notice chạy qua IMM-10 Recall Workflow — chỉ insert được ở
+        # Draft; dựng trạng thái "legacy" (Active/Closed) như patch v3_3/001.
+        state = data.pop("status")
         doc = frappe.get_doc(data).insert(ignore_permissions=True)
+        frappe.db.set_value(_DT_RECALL, doc.name,
+                            {"status": state, "workflow_state": state},
+                            update_modified=False)
         frappe.db.commit()
         return doc.name
 
