@@ -1,0 +1,208 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "section_template",
+  "report_code",
+  "report_name",
+  "form_no",
+  "version",
+  "column_break_template",
+  "applies_to_regime",
+  "template_path",
+  "print_format",
+  "section_legal",
+  "legal_reference",
+  "column_break_legal",
+  "effective_from",
+  "effective_to",
+  "section_columns",
+  "columns",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "section_template",
+   "fieldtype": "Section Break",
+   "label": "Biểu mẫu"
+  },
+  {
+   "fieldname": "report_code",
+   "fieldtype": "Select",
+   "label": "Mã báo cáo",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "options": "STOCKTAKE_MINUTES\nSTOCKTAKE_DISCREPANCY\nBC15_PUBLIC_ASSET"
+  },
+  {
+   "fieldname": "report_name",
+   "fieldtype": "Data",
+   "label": "Tên biểu mẫu",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "form_no",
+   "fieldtype": "Data",
+   "label": "Số hiệu mẫu"
+  },
+  {
+   "fieldname": "version",
+   "fieldtype": "Data",
+   "label": "Phiên bản",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "column_break_template",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "applies_to_regime",
+   "fieldtype": "Select",
+   "label": "Áp dụng cho chế độ kế toán",
+   "reqd": 1,
+   "default": "Tất cả",
+   "options": "Tất cả\nTT 24/2024/TT-BTC (hành chính, sự nghiệp)\nTT 99/2025/TT-BTC (doanh nghiệp)\nKhác",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "template_path",
+   "fieldtype": "Data",
+   "label": "Mẫu in (Jinja trong app)"
+  },
+  {
+   "fieldname": "print_format",
+   "fieldtype": "Data",
+   "label": "Print Format (tuỳ chọn)"
+  },
+  {
+   "fieldname": "section_legal",
+   "fieldtype": "Section Break",
+   "label": "Căn cứ và hiệu lực"
+  },
+  {
+   "fieldname": "legal_reference",
+   "fieldtype": "Data",
+   "label": "Căn cứ pháp lý",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_legal",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "effective_from",
+   "fieldtype": "Date",
+   "label": "Hiệu lực từ",
+   "reqd": 1
+  },
+  {
+   "fieldname": "effective_to",
+   "fieldtype": "Date",
+   "label": "Hiệu lực đến"
+  },
+  {
+   "fieldname": "section_columns",
+   "fieldtype": "Section Break",
+   "label": "Cột báo cáo"
+  },
+  {
+   "fieldname": "columns",
+   "fieldtype": "Table",
+   "label": "Cột",
+   "options": "IMM Report Template Column"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Ghi chú"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Report Template",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "AssetCore Super Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Data Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Stocktake Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Stocktake User",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Asset Accountant",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore Auditor",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore System User",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "hash",
+ "naming_rule": "Random",
+ "track_changes": 1,
+ "title_field": "report_name",
+ "show_title_field_in_link": 1,
+ "search_fields": "report_code,version,applies_to_regime",
+ "description": "Biểu mẫu báo cáo theo phiên bản (COO §11.3): biên bản kiểm kê theo chế độ kế toán, báo cáo kê khai tài sản công BC-15. Đổi mẫu = thêm phiên bản, không sửa code."
+}

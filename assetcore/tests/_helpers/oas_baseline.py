@@ -193,21 +193,32 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   record_agreement_volume, transfer_agreement_to_hospital (+6). parse_json: list_placed_agreements.filters ·
   create_placed_agreement.payload · update_placed_agreement.payload · transfer_agreement_to_hospital.values
   (+4). Không guest; authed ⇒ typed==total GIỮ. Dùng lại tag IMM-03 ⇒ D9-TAGS GIỮ.
+2026-12-15 P1-E3-STOCKTAKE  557→578 / get 263→274 / post 294→304 / json_param 81→89 / typed 557→578:
+  +21 imm05 (kiểm kê + hồ sơ tài sản bị mất + BC-15, docs/imm-05/05 §P1-E3 S-01…S-13, L-01…L-04,
+  R-01…R-03): GET list_stocktakes, get_stocktake, list_stocktake_lines, get_stocktake_minutes,
+  export_stocktake_discrepancies, get_location_rate_trend, list_loss_cases, get_loss_case,
+  get_public_asset_report, export_public_asset_report, list_report_templates (+11); POST create_stocktake,
+  update_stocktake, transition_stocktake, scan_stocktake_asset, record_stocktake_surplus,
+  mark_unchecked_missing, resolve_stocktake_line, approve_line_adjustment, update_loss_case,
+  transition_loss_case (+10). parse_json: list_stocktakes.filters · create_stocktake.payload ·
+  update_stocktake.payload · list_stocktake_lines.filters · record_stocktake_surplus.payload ·
+  resolve_stocktake_line.payload · list_loss_cases.filters · update_loss_case.payload (+8).
+  Không guest; authed ⇒ typed==total GIỮ. Dùng lại tag IMM-05 ⇒ D9-TAGS GIỮ.
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 557
+BASELINE_TOTAL: int = 578
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
-BASELINE_GET: int = 263
+BASELINE_GET: int = 274
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
-BASELINE_POST: int = 294
+BASELINE_POST: int = 304
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.
 BASELINE_GUEST: int = 7
 # json_param operation-param dùng parse_json (JSON-string query param).
-BASELINE_JSON_PARAM: int = 81
+BASELINE_JSON_PARAM: int = 89
 # error_responses_typed_count == total: mọi op authed có ≥1 status 4xx (401/403)
 # + guest op có 403 → typed == total (bất biến "mọi op có error contract điển hình").
 BASELINE_TYPED: int = BASELINE_TOTAL

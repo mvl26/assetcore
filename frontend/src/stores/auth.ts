@@ -56,7 +56,9 @@ const CAP_DOC_APPROVE = 'doc.approve'
 // coi là stale ở MỌI lần khởi tạo store ⇒ refetch thừa mỗi lần tải trang.
 // P1-E2 (IMM-11 Kiểm định): +6 cap inspection.* → v105.b50a24e5f62f → v117.72fcf83313d3
 // (111 cap, đo trên bench sau migrate).
-export const CAP_SET_VERSION = 'v117.72fcf83313d3'
+// P1-E3 (IMM-05 Kiểm kê): +6 cap stocktake.* → v117.72fcf83313d3 → v123.4b78e830c3e3
+// (123 cap, đo trên bench).
+export const CAP_SET_VERSION = 'v123.4b78e830c3e3'
 
 /**
  * SSoT cho quyết định invalidate cache caps theo version-stamp (FE-2/AC4).

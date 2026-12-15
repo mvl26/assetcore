@@ -1,0 +1,15 @@
+{#- Biên bản kiểm kê TSCĐ — doanh nghiệp (TT 99/2025/TT-BTC). Mẫu: IMM Report Template. -#}
+<div class="ac-minutes">
+  <table style="width:100%"><tr>
+    <td>Đơn vị: ....................<br>Bộ phận: ....................</td>
+    <td style="text-align:right">Mẫu số: {{ template.form_no or "" }}<br><i>({{ template.report_name }} — phiên bản {{ template.version }})</i></td>
+  </tr></table>
+  <h2>BIÊN BẢN KIỂM KÊ TSCĐ</h2>
+  <p class="sub">{{ doc.title }} — {{ doc.name }}</p>
+  {% include "assetcore/templates/reports/stocktake_minutes_body.html" %}
+  <div class="sign">
+    <div><b>Kế toán trưởng</b><br><i>(Ký, họ tên)</i></div>
+    <div><b>Trưởng Ban kiểm kê</b><br><i>(Ký, họ tên)</i></div>
+    <div><b>Giám đốc</b><br><i>(Ý kiến giải quyết số chênh lệch — ký, họ tên, đóng dấu)</i></div>
+  </div>
+</div>

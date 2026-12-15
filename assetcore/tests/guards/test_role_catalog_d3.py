@@ -42,7 +42,7 @@ P1_DOMAINS = ("Inspection", "Stocktake", "Disposal", "Norm", "Donation", "Recall
 #: Miền P1 đã có DocType + DocPerm thật ⇒ đã chuyển PLANNED → _DOMAIN_PRIMARY (CHỈ THÊM).
 #: Inspection: P1-E2 (IMM Asset Inspection, docs/imm-11 §P1-E2).
 #: Norm: P1-E5 (IMM Equipment Norm, docs/imm-01 §P1-E5).
-PROMOTED_P1_DOMAINS = ("Inspection", "Norm")
+PROMOTED_P1_DOMAINS = ("Inspection", "Norm", "Stocktake")
 PLANNED_P1_DOMAINS = tuple(d for d in P1_DOMAINS if d not in PROMOTED_P1_DOMAINS)
 SPECIALISTS = ("Radiation Safety Officer", "Asset Accountant")
 
@@ -134,7 +134,7 @@ class TestPlannedCapabilitiesD3(unittest.TestCase):
     def test_planned_capability_names(self):
         caps = rbac.planned_capabilities()
         self.assertEqual(len(caps), len(PLANNED_P1_DOMAINS) * len(rbac._PTYPES))
-        self.assertIn("stocktake.read", caps)
+        self.assertIn("donation.read", caps)
         self.assertIn("recall.submit", caps)
         self.assertEqual(caps["disposal.read"],
                          (rbac.PLANNED_DOMAIN_PRIMARY["Disposal"], "read"))
