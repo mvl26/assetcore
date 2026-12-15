@@ -786,3 +786,138 @@ VR-05: Không cho phép thoát khỏi Archived (terminal). "Hết hạn" không 
 - [x] 7 nhóm NFR đủ
 - [x] Mỗi NFR có target đo được
 - [x] Compliance NĐ98 + WHO HTM + ISO 13485
+
+
+---
+
+# Phần P1-E1 — Phân loại TTBYT A/B/C/D theo NĐ98 (NT-05 sửa) · bổ sung 14/12/2026
+
+| Mục | Giá trị |
+|---|---|
+| Epic | **E1** — Phân loại A/B/C/D và điểm rủi ro EM (tài liệu COO 14/12/2026 §2) |
+| Mã yêu cầu | **NT-05 (sửa)** ở file này · NT-12 (điểm EM) ở [`../imm-08/02_Analysis_Design.md` §P1-E1](../imm-08/02_Analysis_Design.md) |
+| Đợt | **Đợt 1 (cấp tốc)**, 15–31/12/2026 theo `PLAN_trien_khai_16_yeu_cau_P1.md` §3 |
+| Nguồn | NĐ 98/2021/NĐ-CP Đ4–Đ7 (VBHN 08/VBHN-BYT 06/03/2026); tài liệu COO §2, §10.1, §10.3; PLAN D1–D4 |
+| Trạng thái | **Spec đã chốt nghiệp vụ, chưa code.** Điểm mở ở §P1-E1.9 đã chốt 15/12/2026 |
+| Ranh giới | Phần này chỉ đặc tả. KHÔNG sửa code cho tới khi BA/USER chốt các điểm mở (spec-before-code gate, P-DOC-1) |
+
+> **Vì sao để ở IMM-05.** Trong kế hoạch P1, E1 ánh xạ vào IMM-05/08. Trường phân loại nằm trên `IMM Device Model` và `AC Asset` (master IMM-00 / registry). IMM-05 giữ phần **phân loại pháp lý và hồ sơ căn cứ phân loại**; IMM-08 giữ phần **điểm EM và chu kỳ IPM**. Spec IMM-00 cần một dòng dẫn chiếu sang đây (việc của phiên Đợt 0; xem điểm mở OQ-E1-07).
+
+## P1-E1.1 Mục tiêu và căn cứ
+
+- Mỗi thiết bị và mỗi model mang **loại TTBYT A, B, C hoặc D** theo NĐ98 Đ4–Đ7, kèm số lưu hành và căn cứ phân loại.
+- Hiện có **ba cách phân loại lệch nhau**: `Class I/II/III` trên `IMM Device Model` và `AC Asset`; `A/B/C/D/Radiation` trên `Asset Commissioning.risk_class`; cộng thêm `risk_classification` (Low/Medium/High/Critical) suy ra từ Class I–III, dùng cho ma trận SLA.
+- Loại A–D (pháp lý, Bộ Y tế) và điểm EM (quản lý nội bộ, WHO) là **hai trục độc lập**. Không suy cái này từ cái kia (COO §2.1).
+
+## P1-E1.2 Tác nhân
+
+Theo quyết định **D3** (giữ quy ước role theo miền, persona là Role Profile):
+
+| Persona (COO) | Role Profile / role thực thi | Việc làm với E1 |
+|---|---|---|
+| Quản trị AssetCore | `AssetCore Super Admin` (+ role đang có quyền ghi `IMM Device Model`) | Duy trì loại A–D trên model, nhập căn cứ phân loại |
+| Kỹ sư thiết bị (Biomed Engineer) | Role Profile "Kỹ sư thiết bị" (D3) | Nhập/sửa phân loại model, đính kèm kết quả phân loại |
+| Trưởng phòng VT-TTBYT (HTM Manager) | Role Profile "Trưởng phòng VT-TTBYT" | Xem báo cáo danh mục theo loại A–D |
+| Mọi người dùng SPA | `AssetCore System User` | Xem loại A–D (chỉ đọc) trên tài sản |
+
+## P1-E1.3 Thay đổi dữ liệu (đặc tả nghiệp vụ, chi tiết kỹ thuật ở 04 §P1-E1)
+
+**a) `IMM Device Model` và `AC Asset`: thay `medical_device_class`**
+
+| Fieldname | Kiểu | Ghi chú (nguyên văn COO §2.3a) |
+|---|---|---|
+| `byt_device_class` | Select | `A`, `B`, `C`, `D`. Bắt buộc ở `IMM Device Model`. Ở `AC Asset` là Read Only, fetch từ model |
+| `classification_basis` | Small Text | Quy tắc phân loại đã áp (ví dụ: "Quy tắc 8, Phụ lục I NĐ98") |
+| `classification_doc` | Attach | Bản kết quả phân loại do chủ sở hữu số lưu hành cung cấp |
+| `is_ivd` | Check | Thiết bị chẩn đoán in vitro (quy tắc phân loại khác) |
+| `intl_class` | Select | `Class I`, `Class IIa`, `Class IIb`, `Class III`, `Khác`. Chỉ để tham khảo khi nhập khẩu, không dùng cho nghiệp vụ |
+
+**b) `Asset Commissioning.risk_class`:** bỏ giá trị `Radiation` (tính chất bức xạ đã có ở `is_radiation_device`); đổi sang fetch từ `byt_device_class` của model.
+
+**c) `IMM Device Model`: thêm `stores_patient_data` (Check)** — trường mới COO §5.4 quy tắc 7 (E4) nhắc tới; PLAN §1.2 xếp vào E1 vì cùng sửa model trong đợt này. Chỉ thêm trường, quy tắc dùng nó thuộc E4.
+
+## P1-E1.4 Quy tắc nghiệp vụ
+
+| Mã | Quy tắc | Nguồn |
+|---|---|---|
+| **BR-05-26** | `IMM Device Model.byt_device_class` bắt buộc, chỉ nhận `A`, `B`, `C`, `D`. | COO §2.3a; NĐ98 Đ4–Đ7 |
+| **BR-05-27** | `AC Asset.byt_device_class` là Read Only, luôn lấy từ model. Người dùng không sửa tay được ở mọi màn hình và mọi API ghi tài sản. | COO §2.3a, §2.8 tiêu chí 5 |
+| **BR-05-28** | `Asset Commissioning.risk_class` chỉ nhận `A/B/C/D`, fetch từ `byt_device_class` của model. Tính chất bức xạ chỉ đọc từ `is_radiation_device`. | COO §2.3a đoạn cuối |
+| **BR-05-29** | `intl_class` chỉ để tham khảo. Không quy tắc nghiệp vụ nào (SLA, PM, gate, báo cáo pháp lý) được đọc `intl_class` hay `medical_device_class` cũ. | COO §2.3a |
+| **BR-05-30** | Không tự động quy đổi `Class I–III` sang `A–D`. Bản ghi đã có phải được kỹ sư nhập lại theo hồ sơ số lưu hành. Trường cũ ẩn, giữ một phiên bản để đối chiếu rồi xoá. | COO §2.9 |
+| **BR-05-31** | Giao diện SPA không còn chỗ nào hiển thị `Class I/II/III` như phân loại chính. | COO §2.8 tiêu chí 6 |
+| **BR-05-32** | `classification_basis` và `classification_doc` lưu kèm loại A–D trên model. `classification_basis` bắt buộc với mọi loại; `classification_doc` bắt buộc khi loại là C hoặc D. `classification_doc` là Attach trên model ở Đợt 1, đồng bộ sang `Asset Document` ở đợt sau (OQ-E1-02, OQ-E1-04). | COO §2.1, §2.3a |
+| **BR-05-33** | Mọi thay đổi `byt_device_class` trên model ghi `IMM Audit Trail` (giá trị cũ → mới, người sửa, lý do). Tài sản fetch lại giá trị mới. | COO §0 quy ước; CLAUDE.md §12 |
+| **BR-05-34** | Báo cáo "Danh mục thiết bị theo loại A/B/C/D": số lượng, khoa phòng, số lưu hành, hạn số lưu hành. Số lưu hành và hạn lấy từ `Asset Document` loại "Giấy phép lưu hành" còn hiệu lực; model không có tài liệu đó thì đọc trường dự phòng `registration_no`, `registration_expiry` trên `IMM Device Model` (OQ-E1-03). | COO §2.7 |
+
+## P1-E1.5 Luồng chính (To-Be)
+
+```mermaid
+flowchart LR
+    A[Kỹ sư mở IMM Device Model] --> B[Chọn byt_device_class A/B/C/D<br/>+ căn cứ + file kết quả phân loại]
+    B --> C{Lưu model}
+    C -->|thiếu loại| X[Chặn BR-05-26]
+    C -->|đủ| D[Audit Trail BR-05-33]
+    D --> E[AC Asset của model fetch loại<br/>Read Only BR-05-27]
+    D --> F[Asset Commissioning.risk_class<br/>fetch loại BR-05-28]
+    E --> G[Báo cáo danh mục A/B/C/D BR-05-34]
+```
+
+## P1-E1.6 Phụ thuộc chéo
+
+| Bên | Phụ thuộc | Ghi chú |
+|---|---|---|
+| IMM-08 (E1 phần EM) | Quy tắc 5 COO §2.4: loại C, D có EM < 12 → cảnh báo | BR-08-26 đọc `byt_device_class` |
+| IMM-09 SLA | Ma trận SLA đang khoá theo `Class I/II/III` suy từ `risk_classification` (`services/imm09.py:720-736`) | Theo ADR-IMM05-08 (Accepted) |
+| IMM-04 | `Asset Commissioning.risk_class` → Clinical Hold (BR-04-05a) và mint tài sản (`services/imm04.py:94-99`, `:750-754`) | Spec IMM-04 cần cập nhật theo BR-05-28 (ngoài phạm vi phiên này) |
+| IMM-10 (E8) | BR-10-17: serial/lô/ngày SX/phần mềm bắt buộc khi nghiệm thu loại C, D | Đọc `byt_device_class` |
+| E2 (IMM-11) | Thiết bị loại C, D hoặc trong danh mục kiểm định | Đọc `byt_device_class` |
+
+## P1-E1.7 ADR
+
+### ADR-IMM05-08: Giữ `risk_classification` làm trục SLA nội bộ, suy từ `byt_device_class`
+- **Status**: Accepted (USER chốt OQ-E1-01 ngày 15/12/2026)
+- **Date**: 2026-12-14
+- **Context**: `risk_classification` (Low/Medium/High/Critical) hiện được tính từ `medical_device_class` + `is_radiation_device` (`imm_device_model.py:8-15`, `:90-97`) và là đầu vào ma trận SLA IMM-09 (`services/imm09.py:720-736`) cùng IMM-06 (`services/imm06.py:725-733`). Bỏ Class I–III làm trục này mất nguồn.
+- **Decision**: Giữ `risk_classification` như trục SLA nội bộ, đổi nguồn suy sang `byt_device_class` theo đúng bảng đã có ở `services/imm04.py:94-99` (A→Low, B→Medium, C→High, D→Critical). `is_radiation_device` **không** nâng mức rủi ro: bỏ quy tắc cũ (Class III + bức xạ → Critical ở `imm_device_model.py:8-15`). Bức xạ chỉ tác động gate riêng (Clinical Hold, giấy phép).
+- **Alternatives**: (1) Khoá SLA trực tiếp theo A–D — loại vì phải đổi `IMM SLA Policy.risk_class` và dữ liệu SLA đã seed. (2) Suy SLA từ EM — loại vì COO §2.1 cấm trộn hai trục.
+- **Consequences**: Ma trận SLA IMM-09 và `RiskClass` Class I–III phải chuyển sang khoá theo `risk_classification` hoặc A–D (việc BE Đợt 1). Không đổi dữ liệu `IMM SLA Policy`.
+
+### ADR-IMM05-09: Không có bảng quy đổi Class I–III → A–D
+- **Status**: Accepted (COO §2.9)
+- **Date**: 2026-12-14
+- **Context**: Hai hệ phân loại có quy tắc khác nhau; DB gần trống.
+- **Decision**: Migration chỉ thêm trường mới, ẩn trường cũ; bản ghi cũ để trống `byt_device_class` cho kỹ sư nhập lại. Model thiếu loại bị chặn lưu lần kế tiếp (BR-05-26).
+- **Alternatives**: Map I→A, II→B, III→C — loại vì sai pháp lý (COO §2.9).
+- **Consequences**: Seed/UAT (`scripts/seed/patch_uat_data.py`, `scripts/maintenance/hard_reset_assets.py`) phải đổi sang A–D. Patch migrate không được để model cũ chặn `bench migrate` (chỉ chặn khi người dùng lưu).
+
+## P1-E1.8 Gap so với code (`develop` @ a167a4c, đọc ngày 14/12/2026)
+
+| # | Hiện trạng code | Evidence | Việc phải làm |
+|---|---|---|---|
+| G-E1-01 | `IMM Device Model.medical_device_class` Select `Class I/II/III`, **reqd** | `imm_device_model.json` (section_class) | Thêm `byt_device_class` reqd + 4 trường; bỏ reqd và ẩn trường cũ |
+| G-E1-02 | `AC Asset.medical_device_class` fetch từ model, **không** read-only | `ac_asset.json` (fetch_from `device_model.medical_device_class`) | Thêm `byt_device_class` read-only fetch; ẩn trường cũ |
+| G-E1-03 | `risk_classification` suy từ Class I–III + bức xạ | `imm_device_model.py:8-15`, `:90-97` | Đổi nguồn theo ADR-IMM05-08 |
+| G-E1-04 | `Asset Commissioning.risk_class` = `A/B/C/D/Radiation`, nhập tay | `asset_commissioning.json` | Bỏ `Radiation`, fetch từ model |
+| G-E1-05 | Clinical Hold và cờ bức xạ đọc `risk_class='Radiation'` | `asset_commissioning.py:69-75`, `services/imm04.py:750-754` | Chỉ đọc `is_radiation_device` |
+| G-E1-06 | Mint tài sản quy đổi A–D → Class I–III | `services/imm04.py:85-99`, `:812-813` | Ghi `byt_device_class` từ model, bỏ quy đổi |
+| G-E1-07 | Ma trận SLA khoá theo `Class I/II/III` | `services/imm09.py:720-736`; `services/notifications.py:1135` | Theo ADR-IMM05-08 |
+| G-E1-08 | **Lỗi sẵn có**: IMM-06 so `risk_classification == "Class III"` nhưng trường chỉ có Low…Critical → không bao giờ đúng | `services/imm06.py:733`, `:786`, `:804` | **Sửa cùng đợt E1** (OQ-E1-08): so `risk_classification` ∈ {`High`, `Critical`} (tương đương Class III cũ) thay cho chuỗi `"Class III"` |
+| G-E1-09 | FE hiển thị/nhập Class I–III ở 6 chỗ | `constants/labels.ts:446-448`; `types/imm00.ts:10,79,257`; `types/imm04.ts:322`; `views/asset/AssetCreateView.vue:297-301`; `AssetEditView.vue:153-157`; `DeviceModelFormView.vue:33,266-268` | Thay bằng A–D (xem 06 §P1-E1) |
+| G-E1-10 | API master trả `medical_device_class` | `api/imm00.py:1615` | Trả thêm `byt_device_class` (+ `intl_class`) |
+| G-E1-11 | Seed dùng Class I–III | `scripts/seed/patch_uat_data.py:98-102`; `scripts/maintenance/hard_reset_assets.py:44-53` | Đổi seed sang A–D |
+| G-E1-12 | Chưa có `stores_patient_data`, `is_ivd`, `intl_class`, `classification_*` | `imm_device_model.json` | Thêm trường |
+| G-E1-20 | Chưa có trường số lưu hành trên model (chỉ `registration_required`) | `imm_device_model.json` | Thêm `registration_no` (Data), `registration_expiry` (Date) làm nguồn dự phòng cho BR-05-34 (OQ-E1-03) |
+
+## P1-E1.9 Điểm mở — đã chốt 15/12/2026
+
+**Quyết định đã chốt 15/12/2026** — USER trả lời "Chốt theo đề xuất" cho toàn bộ bảng dưới (chuyển qua phiên điều phối P1). Cột cuối là phương án đã chốt; mọi BR/gap/test trong module đã viết lại theo đó.
+
+| Mã | Câu hỏi | Quyết định (chốt 15/12/2026 theo đề xuất BA) |
+|---|---|---|
+| OQ-E1-01 | Giữ `risk_classification` làm trục SLA (suy từ A–D) hay khoá SLA thẳng theo A–D? Thiết bị bức xạ có nâng mức rủi ro không? | Giữ trục, suy A→Low…D→Critical, bỏ nâng mức do bức xạ (ADR-IMM05-08 Accepted) |
+| OQ-E1-02 | `classification_basis` / `classification_doc` có bắt buộc không? Bắt buộc với loại nào? | Bắt buộc `classification_basis` với mọi loại; `classification_doc` bắt buộc với C, D |
+| OQ-E1-03 | "Số lưu hành" và "hạn số lưu hành" cho báo cáo BR-05-34 lấy từ đâu? Hiện chưa có trường riêng trên model (chỉ có `registration_required`). | Lấy từ `Asset Document` loại "Giấy phép lưu hành" (IMM-05) còn hiệu lực; thêm `registration_no`, `registration_expiry` trên model làm nguồn dự phòng (BR-05-34, G-E1-20) |
+| OQ-E1-04 | `classification_doc` lưu dạng Attach trên model hay thành `Asset Document` (có workflow duyệt, cảnh báo hết hạn)? | Attach trên model ở Đợt 1; đồng bộ sang Asset Document ở đợt sau |
+| OQ-E1-07 | Spec IMM-00 (master `IMM Device Model`) do phiên Đợt 0 cập nhật có dẫn chiếu sang phần này không? | Có, một dòng dẫn chiếu. **Phụ thuộc:** phiên Đợt 0 (spec IMM-00) thêm dòng này — phiên S4 không sửa `docs/imm-00` |
+| OQ-E1-08 | Lỗi G-E1-08 (IMM-06 so sai giá trị) có sửa cùng Đợt 1 không? | Sửa cùng đợt E1 khi đổi trục rủi ro: `services/imm06.py:733,786,804` (G-E1-08). **Ghi cho phiên code E1** |

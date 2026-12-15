@@ -2119,3 +2119,42 @@ service. Cả hai **chưa có trên đĩa** ⇒ dán OAS + guard ngay bây giờ
 - [x] Side effects nêu rõ
 - [x] Pagination convention nhất quán
 - [x] Smoke test playbook
+
+
+---
+
+## §P1-E1 — API: `IMM EM Scoring` (NT-12) · bổ sung 14/12/2026
+
+> File API mới hoặc thêm vào `assetcore/api/imm08.py` (BE chọn theo skill `assetcore-structure`). Envelope và mã lỗi như §1 file này (`utils/response.py:ErrorCode`), không thêm mã mới. Trạng thái: **thiết kế, chưa code**. Shape chi tiết do BE chốt và cập nhật lại mục này.
+
+### §P1-E1.1 Endpoint mới
+
+| Endpoint | Verb | Quyền (D3) | Mô tả | BR / lỗi |
+|---|---|---|---|---|
+| `list_em_scorings` | GET | `PM User`, `PM Manager`, Auditor | Lọc `device_model`, `workflow_state`, `in_ipm_program` | — |
+| `get_em_scoring` | GET | như trên | Chi tiết + `allowed_actions` do server tính (server-driven CTA như IMM-05 §3.4) | — |
+| `create_em_scoring` | POST | `PM User` | Tạo `Draft`. Trả `em_number`, `in_ipm_program`, `suggested_ipm_months` đã tính | BR-08-21/22/23 · `VALIDATION` khi thiếu điểm |
+| `update_em_scoring` | POST | `PM User` (Draft), `PM Manager` (Pending Approval, chỉ `approved_ipm_months`, `deviation_reason`) | Sửa điểm / chu kỳ duyệt | BR-08-24 · `VALIDATION` khi thiếu `deviation_reason` |
+| `submit_em_scoring` | POST | `PM User` | Draft → Pending Approval | BR-08-29 · `BAD_STATE` |
+| `approve_em_scoring` | POST | `PM Manager` | Pending Approval → Approved; trả kèm `warnings` (BR-08-26) và số PM Schedule đã tính lại chu kỳ | BR-08-24/26/29/31 · `BAD_STATE`, `VALIDATION` |
+| `return_em_scoring` | POST | `PM Manager` | Pending Approval → Draft, bắt buộc `reason` | BR-08-29 |
+| `get_ipm_program_report` | GET | `PM Manager`, Auditor | Báo cáo "Chương trình IPM theo điểm EM": model, EM, trong chương trình, chu kỳ đề xuất/duyệt, độ lệch | COO §2.7 |
+| `get_pm_interval_preview` | GET | `PM User` | `asset` → chu kỳ resolver trả về và ứng viên nào thắng (giúp kỹ sư hiểu vì sao) | BR-08-25 |
+
+Không có endpoint xoá (BR-08-28).
+
+### §P1-E1.2 Endpoint sửa
+
+| Endpoint | Thay đổi | BR |
+|---|---|---|
+| `create_pm_schedule` (`api/imm08.py:225`) | Khi không truyền `pm_interval_days` → dùng resolver; tài sản `in_ipm_program = 0` → `BUSINESS_RULE` "Thiết bị không thuộc chương trình IPM (EM < 12)" | BR-08-25, BR-08-30 |
+| `apply_pm_template_to_category` (`:308`) | Dùng resolver; bỏ qua tài sản ngoài chương trình IPM và trả số bị bỏ qua | BR-08-25, BR-08-30 |
+| `get_asset` (IMM-00) | Trả thêm `em_number`, `in_ipm_program` | BR-08-31 |
+
+### §P1-E1.3 Thông báo (Notification contract §11)
+
+| Mã đề xuất | Khi nào | Người nhận |
+|---|---|---|
+| `MSG.IMM08_EM_DRAFT_SUGGESTED` | Job tháng tạo bản Draft mới | Kỹ sư thiết bị (`PM User`) |
+| `MSG.IMM08_EM_LOW_FOR_CLASS` | Duyệt bản EM < 12 cho thiết bị C/D/kiểm định | Người duyệt (cảnh báo, không chặn) |
+| `MSG.IMM08_EM_EXPIRING` | 30 ngày trước `valid_until` | `PM Manager` |

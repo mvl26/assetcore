@@ -631,3 +631,144 @@ stateDiagram-v2
 ### V. NFR
 - [x] 7 nhóm NFR với target số
 - [x] Compliance NĐ98 + WHO HTM
+
+
+---
+
+# Phần P1-E1 — Điểm EM và chương trình IPM (NT-12) · bổ sung 14/12/2026
+
+| Mục | Giá trị |
+|---|---|
+| Epic | **E1** — Phân loại A/B/C/D và điểm rủi ro EM (tài liệu COO 14/12/2026 §2) |
+| Mã yêu cầu | **NT-12 (mới)** ở file này · NT-05 (loại A–D) ở [`../imm-05/02_Analysis_Design.md` §P1-E1](../imm-05/02_Analysis_Design.md) |
+| Đợt | **Đợt 1 (cấp tốc)**, 15–31/12/2026 (PLAN §3) |
+| Nguồn | WHO *Medical equipment maintenance programme overview* (2011) Phụ lục A.1 (mô hình Fennigkoh–Smith); tài liệu COO §2.3b–§2.8 |
+| Trạng thái | **Spec đã chốt nghiệp vụ, chưa code.** Điểm mở ở §P1-E1.10 đã chốt 15/12/2026 |
+
+> Nguồn WHO trích theo tài liệu COO §2.3b–§2.4. BA chưa đối chiếu lại bản PDF gốc trong `docs/WHO/` → các ngưỡng 12 / 15 / 19 và bảng điểm thành phần ghi **theo COO**, cần QA đối chiếu Phụ lục A.1 trước khi code `[UNVERIFIED vs PDF]`.
+
+## P1-E1.1 Mục tiêu
+
+- Tính **điểm quản lý thiết bị (EM number)** cho từng model, dùng điểm đó quyết định thiết bị có vào **chương trình bảo trì dự phòng (IPM)** hay không, và chu kỳ bao lâu.
+- Thay ba đường tính chu kỳ PM hiện có (ba mặc định khác nhau 365 / 180 / 90 ngày) bằng **một resolver duy nhất**.
+- EM độc lập với loại A–D (COO §2.1).
+
+## P1-E1.2 Tác nhân
+
+| Persona (COO §2.2) | Thực thi theo D3 | Việc làm |
+|---|---|---|
+| Kỹ sư thiết bị (Biomed Engineer) | Role Profile "Kỹ sư thiết bị" → role miền `PM User` | Nhập chấm điểm EM cho model, đề xuất chu kỳ, gửi duyệt |
+| Trưởng phòng VT-TTBYT (HTM Manager) | Role Profile "Trưởng phòng VT-TTBYT" → role miền `PM Manager` | Duyệt bảng điểm EM và chu kỳ IPM |
+| Quản trị AssetCore | `AssetCore Super Admin` | Duy trì bảng điểm thành phần |
+| Hệ thống (scheduler) | — | Gợi ý `history_factor` hằng tháng, nhắc hạn đánh giá lại |
+
+> D3 không liệt kê cặp role riêng cho EM. **Đã chốt** dùng cặp `PM Manager` / `PM User` sẵn có của IMM-08 (OQ-E1-05).
+
+## P1-E1.3 Dữ liệu — DocType mới `IMM EM Scoring`
+
+Nguyên văn COO §2.3b (chi tiết kỹ thuật ở 04 §P1-E1):
+
+| Fieldname | Kiểu | Options / ghi chú |
+|---|---|---|
+| `device_model` | Link `IMM Device Model` | Bắt buộc |
+| `function_score` | Select | 10 Hỗ trợ sự sống; 9 Phẫu thuật và hồi sức; 8 Vật lý trị liệu và điều trị; 7 Theo dõi phẫu thuật, hồi sức; 6 Theo dõi sinh lý và chẩn đoán khác; 5 Xét nghiệm phân tích; 4 Phụ kiện xét nghiệm; 3 Máy tính và liên quan; 2 Liên quan người bệnh và khác |
+| `risk_score` | Select | 5 Có thể gây tử vong; 4 Có thể gây thương tích; 3 Điều trị sai hoặc chẩn đoán sai; 2 Hỏng thiết bị; 1 Không có rủi ro đáng kể |
+| `maintenance_score` | Select | 5 Rất nhiều (hiệu chuẩn, thay thế định kỳ); 4 Trên trung bình; 3 Trung bình (kiểm tra tính năng, an toàn); 2 Dưới trung bình; 1 Tối thiểu (kiểm tra bằng mắt) |
+| `history_factor` | Select | +2 hỏng hơn 1 lần/6 tháng; +1 một lần/6–9 tháng; 0 một lần/9–18 tháng; −1 một lần/18–30 tháng; −2 dưới 1 lần trong 30 tháng |
+| `em_number` | Int, Read Only | Tổng 4 trường trên |
+| `in_ipm_program` | Check, Read Only | = `em_number >= 12` |
+| `suggested_ipm_months` | Int, Read Only | Theo quy tắc BR-08-23 |
+| `approved_ipm_months` | Int | Người duyệt có thể chọn chu kỳ ngắn hơn, không được dài hơn đề xuất nếu không ghi lý do |
+| `deviation_reason` | Small Text | Bắt buộc khi `approved_ipm_months > suggested_ipm_months` |
+| `scored_by`, `approved_by`, `approved_on`, `valid_until` | Link User / Date | Đánh giá lại tối thiểu hằng năm |
+
+Trên `AC Asset` thêm Read Only `em_number`, `in_ipm_program`, lấy từ bản `IMM EM Scoring` **đã duyệt mới nhất** của model.
+
+## P1-E1.4 Quy tắc nghiệp vụ
+
+| Mã | Quy tắc | Nguồn |
+|---|---|---|
+| **BR-08-21** | `em_number = function_score + risk_score + maintenance_score + history_factor`. | COO §2.4.1; WHO Phụ lục A.1 |
+| **BR-08-22** | `em_number >= 12` → thiết bị vào chương trình IPM (`in_ipm_program = 1`). Dưới 12 → chỉ sửa khi hỏng (repair-only), vẫn nằm trong danh mục kiểm kê. | COO §2.4.2 |
+| **BR-08-23** | Chu kỳ đề xuất: `maintenance_score` 4 hoặc 5 → 6 tháng; 1–3 → 12 tháng. Sau đó áp mức chặt hơn: `em_number >= 15` → tối đa 6 tháng; `em_number >= 19` → 4 tháng. | COO §2.4.3 |
+| **BR-08-24** | `approved_ipm_months` mặc định bằng `suggested_ipm_months`. Lớn hơn đề xuất thì bắt buộc `deviation_reason`, thiếu thì chặn lưu. | COO §2.3b, §2.8 tiêu chí 4 |
+| **BR-08-25** | **Resolver chu kỳ PM duy nhất.** Lệnh tạo `PM Schedule` lấy chu kỳ từ `approved_ipm_months` của bản EM đã duyệt. Nếu `AC Asset` hoặc `AC Asset Category` có chu kỳ riêng, hoặc có chu kỳ của nhà sản xuất, lấy giá trị **ngắn nhất**. | COO §2.4.4; PLAN §3 Đợt 1 |
+| **BR-08-26** | Thiết bị loại C, D (BR-05-26) hoặc nằm trong danh mục kiểm định (E2) mà `em_number < 12` → cảnh báo người duyệt xem lại, **không chặn**. | COO §2.4.5 |
+| **BR-08-27** | `history_factor` đổi do dữ liệu sửa chữa thực tế → tạo bản chấm điểm mới ở `Draft`; bản cũ giữ nguyên để truy vết. | COO §2.4.6 |
+| **BR-08-28** | Không cho xoá bản chấm điểm đã duyệt (`Approved`, `Superseded`). | COO §2.4.7 |
+| **BR-08-29** | Workflow: `Draft` → `Pending Approval` → `Approved`, hoặc trả về `Draft`. `Approved` → `Superseded` tự động khi bản mới của cùng model được duyệt. Mỗi model tối đa một bản `Approved`. | COO §2.5 |
+| **BR-08-30** | `in_ipm_program = 0` → không sinh `PM Schedule` mới cho tài sản của model. | COO §2.8 tiêu chí 3 |
+| **BR-08-31** | `AC Asset.em_number` và `in_ipm_program` luôn phản ánh bản `Approved` mới nhất của model; model chưa có bản duyệt → để trống; PM vẫn sinh theo resolver (không có ứng viên EM) và tài sản/lịch hiện cảnh báo "Chưa chấm điểm EM" (OQ-E1-06). | COO §2.3b đoạn cuối |
+| **BR-08-32** | Hằng tháng, `suggest_history_factor` đếm `Asset Repair` **do hỏng thật** của mỗi model trong 30 tháng gần nhất (loại trừ phiếu sinh từ thu hồi E8 — tức phiếu là `linked_repair` của `IMM Recall Asset Action` — và phiếu liên quan lắp đặt; OQ-E1-10), quy ra số lần hỏng trung bình trên mỗi thiết bị, gợi ý `history_factor`. Khác bản đang dùng → tạo bản `Draft` (BR-08-27) và báo Kỹ sư thiết bị. | COO §2.6 |
+| **BR-08-33** | Cảnh báo 30 ngày trước `valid_until`. `valid_until` mặc định = `approved_on` + 12 tháng. | COO §2.3b, §2.6 |
+| **BR-08-34** | Mọi chuyển trạng thái `IMM EM Scoring` ghi `IMM Audit Trail`. **Không** thêm loại `Asset Lifecycle Event` cho EM (OQ-E1-09). Duyệt bản làm đổi chu kỳ `PM Schedule` → ghi `IMM Audit Trail` trên `PM Schedule` (giá trị cũ → mới, nguồn = bản EM). | COO §0, §10.1.4 |
+
+## P1-E1.5 State machine `IMM EM Scoring`
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draft: Kỹ sư tạo / scheduler gợi ý (BR-08-32)
+    Draft --> PendingApproval: Gửi duyệt (PM User)
+    PendingApproval --> Approved: Duyệt (PM Manager)
+    PendingApproval --> Draft: Trả lại (PM Manager)
+    Approved --> Superseded: Tự động khi bản mới cùng model được duyệt
+    Superseded --> [*]
+```
+
+## P1-E1.6 Resolver chu kỳ PM (BR-08-25) — thứ tự ứng viên
+
+| Ứng viên | Nguồn hiện có | Ghi chú |
+|---|---|---|
+| Chu kỳ EM đã duyệt | `IMM EM Scoring.approved_ipm_months` (mới) | Đơn vị tháng |
+| Chu kỳ riêng của tài sản | `AC Asset.pm_interval_days` | **Bỏ `fetch_from`** để thành giá trị riêng của tài sản (OQ-E1-12, G-E1-16) |
+| Chu kỳ danh mục | `AC Asset Category.default_pm_interval_days` | Đã có |
+| Chu kỳ nhà sản xuất | Trường mới `IMM Device Model.manufacturer_pm_interval_days` (Int, ngày) | OQ-E1-12 |
+
+Kết quả = **min** các ứng viên có giá trị > 0. Không ứng viên nào và `in_ipm_program = 1` → dùng `suggested_ipm_months`. `in_ipm_program = 0` → không tạo lịch (BR-08-30). Model chưa có bản EM duyệt → vẫn tính min các ứng viên còn lại và gắn cảnh báo "Chưa chấm điểm EM" (OQ-E1-06). `IMM Device Model.pm_interval_days` hiện có giữ vai trò ứng viên "chu kỳ model" tới khi dữ liệu chuyển sang `manufacturer_pm_interval_days`.
+
+## P1-E1.7 Báo cáo
+
+"Chương trình IPM theo điểm EM": model, EM, có trong chương trình hay không, chu kỳ đề xuất, chu kỳ đã duyệt, độ lệch (COO §2.7).
+
+## P1-E1.8 ADR
+
+### ADR-IMM08-E1-01: `IMM EM Scoring` là DocType riêng, không phải bảng con của model
+- **Status**: Accepted (15/12/2026)
+- **Date**: 2026-12-14
+- **Context**: COO §2.3b cho phép hai cách. BR-08-27/28/29 cần nhiều bản theo thời gian, mỗi bản có workflow, người duyệt và trạng thái `Superseded`.
+- **Decision**: DocType riêng có `device_model` Link, workflow riêng.
+- **Alternatives**: Bảng con của `IMM Device Model` — loại vì bảng con không có workflow riêng, và sửa model sẽ đụng lịch sử chấm điểm.
+- **Consequences**: Cần index `(device_model, workflow_state)`; FE có màn danh sách riêng và tab trên model.
+
+### ADR-IMM08-E1-02: Một resolver chu kỳ duy nhất, đơn vị lưu vẫn là ngày
+- **Status**: Accepted (15/12/2026, cùng OQ-E1-11, OQ-E1-12)
+- **Date**: 2026-12-14
+- **Context**: Ba đường tạo `PM Schedule` dùng ba mặc định khác nhau (365, 180, 90). `PM Schedule.pm_interval_days` tính theo ngày; EM tính theo tháng.
+- **Decision**: Thêm `resolve_pm_interval(asset)` ở service IMM-08, ba đường đều gọi nó. Quy tháng sang ngày bằng `round(months × 365 / 12)` (4 → 122, 6 → 183, 12 → 365). `compute_next_pm_date` giữ nguyên.
+- **Alternatives**: Đổi `PM Schedule` sang tháng — loại vì đụng `compute_next_pm_date` và dữ liệu lịch hiện có.
+- **Consequences**: Thêm giá trị `Tri-Annual` (4 tháng) vào `PM Schedule.pm_type` và bậc `(122, "Tri-Annual")` vào `_PM_TYPE_FROM_INTERVAL` (OQ-E1-11). Mặc định 90 trong `compute_next_pm_date` chỉ còn là lưới an toàn.
+
+## P1-E1.9 Gap so với code (`develop` @ a167a4c, đọc 14/12/2026)
+
+| # | Hiện trạng | Evidence | Việc phải làm |
+|---|---|---|---|
+| G-E1-13 | Chưa có DocType `IMM EM Scoring`, chưa có service `em_scoring` | `assetcore/assetcore/doctype/` (không có) | Tạo DocType + workflow + DocPerm khớp (D2) |
+| G-E1-14 | `PM Schedule` tạo qua 3 đường, 3 mặc định khác nhau | `services/imm08.py:2130` (180, từ category); `:2224-2236` (365, từ asset → model); `:2307` (365, từ model khi nghiệm thu); `:380-383` (90 trong `compute_next_pm_date`) | Gom về resolver BR-08-25 |
+| G-E1-15 | Không đường nào kiểm tra tài sản có thuộc chương trình IPM | `services/imm08.py:2208-2222` chỉ xét `is_pm_required` | Thêm điều kiện BR-08-30 |
+| G-E1-16 | `AC Asset.pm_interval_days` fetch từ model, nên "chu kỳ riêng của tài sản" chưa thật sự tồn tại | `ac_asset.json` (fetch_from `device_model.pm_interval_days`) | Bỏ `fetch_from`; patch giữ giá trị hiện tại làm giá trị riêng; thêm `manufacturer_pm_interval_days` trên model (OQ-E1-12) |
+| G-E1-17 | `pm_type` chỉ có `Quarterly / Semi-Annual / Annual / Ad-hoc`; khoảng 122 ngày (4 tháng) rơi vào `Semi-Annual` | `services/imm08.py:2188`; `pm_schedule.json` | Thêm `Tri-Annual` vào `pm_type` và bậc 122 ngày (OQ-E1-11) |
+| G-E1-18 | Chưa có `em_number`, `in_ipm_program` trên `AC Asset` | `ac_asset.json` | Thêm 2 trường Read Only |
+| G-E1-19 | `Asset Lifecycle Event.event_type` chưa có loại cho chấm điểm EM | `asset_lifecycle_event.json` (30 loại) | **Không làm** — không thêm loại sự kiện EM (OQ-E1-09). Gói S2 (Đợt 0) chỉ thêm 8 loại theo COO §10.1.4 |
+
+## P1-E1.10 Điểm mở — đã chốt 15/12/2026
+
+**Quyết định đã chốt 15/12/2026** — USER trả lời "Chốt theo đề xuất" cho toàn bộ bảng dưới (chuyển qua phiên điều phối P1). Cột cuối là phương án đã chốt; mọi BR/gap/test trong module đã viết lại theo đó.
+
+| Mã | Câu hỏi | Quyết định (chốt 15/12/2026 theo đề xuất BA) |
+|---|---|---|
+| OQ-E1-11 | Chu kỳ 4 tháng gán `pm_type` gì? | Thêm giá trị `Tri-Annual` vào `PM Schedule.pm_type` |
+| OQ-E1-12 | "Chu kỳ riêng của tài sản" và "chu kỳ nhà sản xuất" lấy từ trường nào? | Thêm `manufacturer_pm_interval_days` trên model; bỏ fetch `AC Asset.pm_interval_days` để thành giá trị riêng của tài sản |
+| OQ-E1-05 | Ai chấm và duyệt EM: `PM User` / `PM Manager`, hay thêm cặp `EM Scoring Manager/User`? | Dùng `PM User` / `PM Manager` (D3 không có cặp riêng) |
+| OQ-E1-06 | Model chưa có bản EM duyệt: vẫn sinh PM như hiện nay hay không sinh? | Vẫn sinh theo resolver (không có ứng viên EM) và hiện cảnh báo "chưa chấm EM"; nếu chặn thì toàn bộ PM hiện tại dừng sau migrate |
+| OQ-E1-09 | Có thêm loại sự kiện vòng đời cho EM (ví dụ `em_scoring_approved`) không? Danh sách 8 loại mới ở COO §10.1.4 không có | Không thêm loại sự kiện EM; ghi `IMM Audit Trail` (cả trên `PM Schedule` khi chu kỳ đổi). **Phụ thuộc:** gói S2 đang thêm đúng 8 loại COO §10.1.4, không thêm loại EM |
+| OQ-E1-10 | Số lần hỏng ở BR-08-32 đếm mọi `Asset Repair` hay chỉ phiếu sửa chữa do hỏng (loại trừ phiếu do thu hồi, do lắp đặt)? | Chỉ phiếu hỏng thật, loại trừ phiếu sinh từ thu hồi (E8) |

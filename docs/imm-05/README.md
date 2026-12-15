@@ -79,3 +79,17 @@ Source docs (cũ) đã archive tại `docs/architecture/archive/imm-05/`:
 ---
 
 *Module index — auto-generated khi migration. Khi update file thực tế, manual sync README này.*
+
+## Bổ sung P1 — Epic E1, phần NT-05 (14/12/2026)
+
+Spec phân loại TTBYT A/B/C/D theo NĐ98 Đ4–Đ7, viết theo tài liệu COO 14/12/2026 §2 và `PLAN_trien_khai_16_yeu_cau_P1.md` (Đợt 1). Trạng thái: **spec, chưa code**.
+
+| File | Mục |
+|---|---|
+| [02 Analysis & Design](./02_Analysis_Design.md) | Phần P1-E1: BR-05-26…34, ADR-IMM05-08/09 (Accepted), gap G-E1-01…12, 20, OQ-E1-01…04, 07, 08 đã chốt 15/12/2026 |
+| [04 Backend](./04_Backend_Design.md) | §P1-E1: trường DocType, controller/service, patch |
+| [05 API](./05_API_Specification.md) | §P1-E1: endpoint sửa + `get_device_class_register` |
+| [06 Frontend](./06_Frontend_Design.md) | §P1-E1: màn hình chạm tới, nhãn A–D, guard |
+| [07 Testing](./07_Testing_QA.md) | Phần P1-E1: 6 tiêu chí nghiệm thu E1 nguyên văn, TC-IMM05-E1-01…15 |
+
+Phần điểm EM (NT-12) của cùng epic: [`../imm-08/README.md`](../imm-08/README.md).

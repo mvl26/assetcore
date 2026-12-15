@@ -1227,3 +1227,36 @@ FE bắt tập trung ở `composables/useApi.ts` → `useNotify.fromError`.
 - [x] Webhook/realtime events table
 - [x] Rate limits
 - [x] Smoke test playbook
+
+
+---
+
+## §P1-E1 — API: phân loại A/B/C/D (NT-05) · bổ sung 14/12/2026
+
+> Envelope, mã lỗi giữ như §1 file này (`utils/response.py:ErrorCode`). Không thêm mã lỗi mới. Trạng thái: **thiết kế, chưa code**.
+
+### §P1-E1.1 Endpoint sửa (đã có, thuộc `assetcore/api/imm00.py`)
+
+| Endpoint | Verb | Thay đổi | BR |
+|---|---|---|---|
+| `list_device_models` (`api/imm00.py:1580`) | GET | Trả thêm `byt_device_class`; nhận filter `byt_device_class` | BR-05-26 |
+| `get_device_model` (`:1625`) | GET | Trả thêm `byt_device_class`, `classification_basis`, `classification_doc`, `is_ivd`, `intl_class`, `stores_patient_data`, `registration_no`, `registration_expiry`; **thôi trả** `medical_device_class` sau khi FE chuyển xong | BR-05-26, BR-05-31 |
+| `create_device_model` (`:1633`), `update_device_model` (`:1647`) | POST | Nhận các trường trên. Thiếu `byt_device_class` → `VALIDATION` kèm thông báo nêu NĐ98 Đ4–Đ7 | BR-05-26, BR-05-33 |
+| `upload_device_model_file` (`:1681`) | POST | Cho phép `fieldname = classification_doc` | BR-05-32 |
+| `list_assets` (`:335`), `get_asset` (`:483`) | GET | Trả thêm `byt_device_class`; `list_assets` nhận filter `byt_device_class` | BR-05-27, BR-05-34 |
+| `create_asset` (`:1057`), `update_asset` (`:1145`) | POST | **Bỏ qua / từ chối** `byt_device_class` trong payload (giá trị chỉ đến từ model) | BR-05-27 |
+
+Ghi `byt_device_class` vào `create_asset`/`update_asset`: **bỏ qua im lặng** và trả lại giá trị đúng từ model (FE cũ không vỡ).
+
+### §P1-E1.2 Endpoint mới
+
+| Endpoint | Verb | Quyền | Mô tả | BR |
+|---|---|---|---|---|
+| `get_device_class_register` | GET | Role đọc `AC Asset` | Báo cáo "Danh mục thiết bị theo loại A/B/C/D": nhóm theo loại × khoa, số lượng, số lưu hành, hạn số lưu hành. Filter: `department`, `byt_device_class` | BR-05-34 |
+
+Nguồn số lưu hành đã chốt (OQ-E1-03): `Asset Document` loại "Giấy phép lưu hành" còn hiệu lực, dự phòng `IMM Device Model.registration_no/registration_expiry`. Mỗi dòng trả về gồm tối thiểu: `byt_device_class`, `department`, `asset_count`, `registration_no`, `registration_expiry`, `registration_source` (`Asset Document` / `Device Model` / rỗng). Shape cuối do BE chốt rồi ghi lại đây.
+
+### §P1-E1.3 TypeScript (FE)
+
+- `types/imm00.ts`: thêm `export type BytDeviceClass = 'A' | 'B' | 'C' | 'D'`; thêm trường vào `DeviceModel`, `Asset`.
+- `types/imm04.ts:322`: `risk_class` của phiếu nghiệm thu thành `'A' | 'B' | 'C' | 'D' | ''`.

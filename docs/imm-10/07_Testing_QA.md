@@ -661,3 +661,95 @@ Gắn screenshot SonarQube + Lighthouse vào file `09_Release.md` §Release Note
 ---
 
 *Cập nhật: 2026-05-29. Planning skeleton theo template 07 — test ID chính thức (`TC-IMM-10-…`), coverage % thực tế, naming series, ErrorCode, DocType fieldname chốt khi scaffold Sprint Wave 3 (sau khi IMM-16 GA). Coverage target tuân thủ CONVENTIONS §6.*
+
+
+---
+
+# Phần P1-E8 — Kiểm thử thu hồi đến từng thiết bị (G7-05) · bổ sung 14/12/2026
+
+> BR ở [`02_Analysis_Design.md` §P1-E8](./02_Analysis_Design.md). Test viết **trước** code (TDD): mỗi tiêu chí nghiệm thu là một test service-layer RED. File đề xuất `assetcore/tests/imm10/test_recall_e8.py` (cạnh `test_imm10.py` sẵn có; tên chốt theo `assetcore-structure`).
+
+### P1-E8.A Tiêu chí nghiệm thu E8 — chép nguyên văn tài liệu COO §9.8
+
+> Nguồn: "AssetCore – Tài liệu phân tích nghiệp vụ 16 yêu cầu bắt buộc còn thiếu" (COO Miyano, 14/12/2026) §9.8. Chép **nguyên văn**. E8 chỉ xong khi đạt **toàn bộ** 5 tiêu chí (COO §0).
+
+| Mã AC | Tiêu chí (nguyên văn) | BR |
+|---|---|---|
+| AC-E8-01 | **Cho trước** 5 máy truyền dịch cùng model, trong đó 2 máy có serial thuộc danh sách thu hồi. **Khi** bấm "Đối chiếu thiết bị". **Thì** có đúng 2 dòng `match_basis = Serial`. | BR-10-09 |
+| AC-E8-02 | **Cho trước** 3 máy cùng model nhưng không có số serial trong hệ thống. **Thì** 3 dòng được tạo với `match_basis = Model (chưa đủ dữ liệu xác định)`. | BR-10-10 |
+| AC-E8-03 | **Cho trước** thông báo có `required_action = Cách ly chờ khắc phục` được chuyển Active. **Thì** các máy trong danh sách chuyển `Out of Service`, có sự kiện vòng đời, và trưởng khoa nhận thông báo. | BR-10-12, BR-10-18, BR-10-20 |
+| AC-E8-04 | **Cho trước** còn 1 dòng `Đang khắc phục`. **Khi** đóng thông báo. **Thì** bị chặn. | BR-10-16 |
+| AC-E8-05 | **Cho trước** thông báo Active cho model X. **Khi** nghiệm thu một máy model X mới có serial nằm trong danh sách. **Thì** hệ thống cảnh báo và tự thêm dòng xử lý cho máy đó. | BR-10-15 |
+
+Ghi chú đọc AC-E8-01: 3 máy còn lại **có** serial nhưng không thuộc danh sách → không tạo dòng (04 §P1-E8.3). Nếu 3 máy đó **không có** serial thì AC-E8-02 áp dụng và kết quả là 2 + 3 dòng; dữ liệu test phải tách bạch hai trường hợp.
+
+### P1-E8.B Test case
+
+| Mã TC | Tầng | Kịch bản | AC / BR |
+|---|---|---|---|
+| TC-IMM10-E8-01 | Integration | 5 máy cùng model đều có serial, 2 serial trong `serial_list` → đúng 2 dòng `Serial` | AC-E8-01, BR-10-09 |
+| TC-IMM10-E8-02 | Integration | 3 máy cùng model không có serial, thông báo có `serial_list` → 3 dòng `Model (chưa đủ dữ liệu xác định)` | AC-E8-02, BR-10-10 |
+| TC-IMM10-E8-03 | Integration | Khớp theo lô, theo khoảng ngày SX (biên: đúng ngày đầu/cuối, một đầu trống), theo phần mềm | BR-10-09 |
+| TC-IMM10-E8-04 | Integration | Chạy `match_assets` hai lần → không dòng trùng; dòng đã đóng không bị đổi | BR-10-11 |
+| TC-IMM10-E8-05 | Integration | Máy `Under Repair`, `Out of Service` được khớp; máy `Decommissioned` bị bỏ | BR-10-11 |
+| TC-IMM10-E8-06 | Integration | `Cách ly chờ khắc phục` → Active: máy chuyển `Out of Service`, `recall_block_use = 1`, có sự kiện `Recall Blocked`, trưởng khoa nhận thông báo | AC-E8-03, BR-10-12/18/20 |
+| TC-IMM10-E8-07 | Integration | `Tiếp tục sử dụng có lưu ý` → Active: máy **không** đổi trạng thái, `open_recall = 1` | BR-10-12 |
+| TC-IMM10-E8-08 | Integration | Dòng `Đã khắc phục` thiếu `evidence` → chặn; có `evidence` → máy về `Active`, sự kiện `Recall Cleared` | BR-10-13, BR-10-20 |
+| TC-IMM10-E8-09 | Integration | Máy bị khoá cả bởi thu hồi và nguồn khác (giả lập kiểm định quá hạn) → mở khoá thu hồi, máy vẫn `Out of Service` | BR-10-13 |
+| TC-IMM10-E8-10 | Integration | Dòng `Đã trả lại` → có `Asset Transfer` loại `Return`; tài sản không bị xoá/ghi giảm | BR-10-14 |
+| TC-IMM10-E8-11 | Integration | Còn 1 dòng `Đang khắc phục` → đóng/chuyển Reporting bị chặn, lỗi liệt kê thiết bị | AC-E8-04, BR-10-16 |
+| TC-IMM10-E8-12 | Integration | Thông báo Active model X; nghiệm thu máy model X có serial trong danh sách → cảnh báo + dòng mới | AC-E8-05, BR-10-15 |
+| TC-IMM10-E8-13 | Integration | Tạo `AC Asset` trực tiếp khớp thông báo Active → dòng mới | BR-10-15 |
+| TC-IMM10-E8-14 | Integration | Nghiệm thu loại C thiếu lô (hoặc ngày SX, phần mềm, serial) → chặn; loại A → không chặn | BR-10-17 |
+| TC-IMM10-E8-15 | Scheduler | Dòng quá `action_deadline` → nhắc; `report_due_date` còn 3 ngày → nhắc Recall Manager | BR-10-18 |
+| TC-IMM10-E8-16 | Integration | `RECALL-001` tính đúng tỷ lệ dòng xử lý đúng hạn (sau khi sửa evaluator IMM-16) | BR-10-19 |
+| TC-IMM10-E8-17 | Workflow | Mọi transition `IMM Recall Notice Workflow` thực thi được bằng đúng role (guard D2) | BR-10-21 |
+| TC-IMM10-E8-18 | Integration | Under Review, 0 thiết bị → Not Applicable, bằng chứng lưu lại; Active bị chặn khi `matched_count = 0` | BR-10-21 |
+| TC-IMM10-E8-19 | Integration | `patient_impact_reported = 1` thiếu `Incident Report` → chặn | BR-10-22 |
+| TC-IMM10-E8-20 | Audit | Đối chiếu 200 máy → 200 dòng audit, chuỗi băm verify pass (không rẽ nhánh) | BR-10-20 |
+| TC-IMM10-E8-21 | API mobile | `check_asset_recall` giữ nguyên shape; máy có serial không khớp sau đối chiếu → `has_recall = false`; thông báo Active chưa đối chiếu → `has_recall = true` theo model | ADR-IMM10-03, BR-10-28 |
+| TC-IMM10-E8-22 | RBAC | Trưởng khoa chỉ sửa dòng của khoa mình; Vendor Engineer chỉ thấy dòng của nhà cung cấp mình; `FORBIDDEN` ngoài phạm vi | 04 §P1-E8.1 |
+| TC-IMM10-E8-24 | Integration | `Tạm ngừng sử dụng` → Active: máy không tự khoá; Recall Manager khoá tay dòng → máy `Out of Service`, sự kiện `Recall Blocked` | BR-10-24 |
+| TC-IMM10-E8-25 | Integration | `report_due_date` có giá trị, thiếu `report_file` → đóng bị chặn; không có `report_due_date` → đóng được | BR-10-25 |
+| TC-IMM10-E8-26 | Integration | `serial_list` có 1 serial không thuộc tài sản nào → không tạo dòng, báo cáo kết quả liệt kê serial đó | BR-10-26 |
+| TC-IMM10-E8-27 | Integration | Nghiệm thu → `udi_code` không chứa mã QR nội bộ; FCR `Deployed` cập nhật `software_version`, đối chiếu theo phần mềm dùng giá trị mới | BR-10-27 |
+| TC-IMM10-E8-28 | DocType | Lưu `IMM Recall Notice` không có `action_required` → được (bỏ reqd) | G-E8-03 |
+| TC-IMM10-E8-23 | Performance | `match_assets` trên 10.000 tài sản, 1 model 500 máy | < 5 giây (NFR Phần V) |
+
+### P1-E8.C BR → Test
+
+| BR | Test |
+|---|---|
+| BR-10-09 | TC-IMM10-E8-01, -03 |
+| BR-10-10 | TC-IMM10-E8-02 |
+| BR-10-11 | TC-IMM10-E8-04, -05 |
+| BR-10-12 | TC-IMM10-E8-06, -07 |
+| BR-10-13 | TC-IMM10-E8-08, -09 |
+| BR-10-14 | TC-IMM10-E8-10 |
+| BR-10-15 | TC-IMM10-E8-12, -13 |
+| BR-10-16 | TC-IMM10-E8-11 |
+| BR-10-17 | TC-IMM10-E8-14 |
+| BR-10-18 | TC-IMM10-E8-06, -15 |
+| BR-10-19 | TC-IMM10-E8-16 |
+| BR-10-20 | TC-IMM10-E8-06, -08, -20 |
+| BR-10-21 | TC-IMM10-E8-17, -18 |
+| BR-10-22 | TC-IMM10-E8-19 |
+| BR-10-23 | *(gộp vào TC-IMM10-E8-08 dữ liệu khắc phục tại chỗ)* |
+| BR-10-24 | TC-IMM10-E8-24 |
+| BR-10-25 | TC-IMM10-E8-25 |
+| BR-10-26 | TC-IMM10-E8-26 |
+| BR-10-27 | TC-IMM10-E8-27 |
+| BR-10-28 | TC-IMM10-E8-21 |
+
+### P1-E8.D UAT
+
+| Mã | Kịch bản | Tài khoản |
+|---|---|---|
+| UAT-IMM10-E8-01 | Kỹ sư nhập thông báo FSN cho bơm truyền dịch, nạp CSV serial, đối chiếu, gửi duyệt; Trưởng phòng kích hoạt; trưởng khoa nhận thông báo và xác nhận cách ly | "Kỹ sư thiết bị", "Trưởng phòng VT-TTBYT", "Trưởng khoa lâm sàng" |
+| UAT-IMM10-E8-02 | Vendor cập nhật phần mềm tại chỗ, đính kèm phiếu dịch vụ; máy trở lại sử dụng | `Vendor Engineer`, "Kỹ sư thiết bị" |
+| UAT-IMM10-E8-03 | Trưởng phòng lập báo cáo kết quả, in, đóng thông báo | "Trưởng phòng VT-TTBYT" |
+| UAT-IMM10-E8-04 | Nghiệm thu máy mới thuộc diện thu hồi → thấy cảnh báo, có dòng xử lý | Role Profile có `Commissioning User` |
+
+### P1-E8.E Điểm còn mở ảnh hưởng test
+
+Mọi OQ-E8-01…10 **đã chốt 15/12/2026** (02 §P1-E8.11). TC-IMM10-E8-07/18/21/24…28 viết ngay theo phương án đã chốt. **Phụ thuộc:** role `Recall User` (gói S3) cần có trước TC-IMM10-E8-22.

@@ -1081,3 +1081,84 @@ Danh sách TC + 4 counter cần cộng **delta +9**: xem `05 §13.9`. **Đọc s
 > 🔴 **Mọi `run-tests` đặt `timeout` tool ≥ 600000ms** — kill giữa chừng = nhiễm DB, **không phải** bug sản phẩm.
 > 🔴 **KHÔNG curl** để chấm DoD (gunicorn `--preload` stale · phantom 417 — LL-DEPLOY-07) · **KHÔNG `bench migrate`** · **KHÔNG `npm run build`**.
 > 🔴 Con số "Trước" **có thể stale** (phiên khác land giữa spec↔exec) ⇒ **chấm theo DELTA**, không theo số tuyệt đối.
+
+
+---
+
+# Phần P1-E1 — Kiểm thử điểm EM và resolver chu kỳ PM (NT-12) · bổ sung 14/12/2026
+
+> BR ở [`02_Analysis_Design.md` §P1-E1](./02_Analysis_Design.md). Test viết **trước** code (TDD): mỗi tiêu chí là một test service-layer RED. Phần loại A–D ở [`../imm-05/07_Testing_QA.md` §P1-E1](../imm-05/07_Testing_QA.md).
+
+### §P1-E1.A Tiêu chí nghiệm thu E1 — chép nguyên văn tài liệu COO §2.8
+
+> Nguồn: "AssetCore – Tài liệu phân tích nghiệp vụ 16 yêu cầu bắt buộc còn thiếu" (COO Miyano, 14/12/2026) §2.8. Chép **nguyên văn**, không sửa câu chữ. Epic E1 chỉ được coi là xong khi đạt **toàn bộ** 6 tiêu chí (COO §0). Cột "Module chủ" cho biết file 07 nào sở hữu test; module còn lại chỉ dẫn chiếu.
+
+| Mã AC | Tiêu chí (nguyên văn) | BR | Module chủ |
+|---|---|---|---|
+| AC-E1-01 | **Cho trước** model có function 9, risk 4, maintenance 4, history 0. **Khi** lưu chấm điểm. **Thì** `em_number = 17`, `in_ipm_program = 1`, `suggested_ipm_months = 6`. | BR-08-21, BR-08-22, BR-08-23 | IMM-08 |
+| AC-E1-02 | **Cho trước** model có function 10, risk 5, maintenance 4, history 0 (EM 19). **Thì** `suggested_ipm_months = 4`. | BR-08-23 | IMM-08 |
+| AC-E1-03 | **Cho trước** model có function 2, risk 1, maintenance 1, history −2 (EM 2). **Thì** `in_ipm_program = 0` và không sinh `PM Schedule`. | BR-08-22, BR-08-30 | IMM-08 |
+| AC-E1-04 | **Cho trước** người duyệt nhập `approved_ipm_months = 12` khi đề xuất là 6. **Khi** không nhập `deviation_reason`. **Thì** hệ thống chặn lưu. | BR-08-24 | IMM-08 |
+| AC-E1-05 | **Cho trước** `AC Asset` tạo mới từ model có `byt_device_class = C`. **Thì** trường loại trên tài sản hiển thị C, không sửa được tay. | BR-05-26, BR-05-27 | IMM-05 |
+| AC-E1-06 | Không còn nơi nào trong giao diện SPA hiển thị `Class I/II/III` như phân loại chính. | BR-05-31 | IMM-05 |
+
+
+### §P1-E1.B Test case (IMM-08 sở hữu)
+
+File đề xuất: `assetcore/tests/imm08/test_em_scoring.py` (tên chốt theo skill `assetcore-structure`).
+
+| Mã TC | Tầng | Kịch bản | AC / BR |
+|---|---|---|---|
+| TC-IMM08-E1-01 | Unit (`compute_em`) | 9/4/4/0 → `em_number = 17`, `in_ipm_program = 1`, `suggested_ipm_months = 6` | AC-E1-01 |
+| TC-IMM08-E1-02 | Unit | 10/5/4/0 → `em_number = 19`, `suggested_ipm_months = 4` | AC-E1-02 |
+| TC-IMM08-E1-03 | Integration | 2/1/1/−2 → `em_number = 2`, `in_ipm_program = 0`; duyệt bản; tạo tài sản `is_pm_required = 1` của model → **không** có `PM Schedule` (cả 3 đường: tạo tài sản, nghiệm thu, áp template danh mục) | AC-E1-03, BR-08-30 |
+| TC-IMM08-E1-04 | Integration | Đề xuất 6, nhập `approved_ipm_months = 12`, bỏ trống `deviation_reason` → chặn lưu; có lý do → lưu được | AC-E1-04, BR-08-24 |
+| TC-IMM08-E1-05 | Unit (bảng biên) | Biên BR-08-22/23: EM 11 / 12 / 14 / 15 / 18 / 19; maintenance 3 / 4 | BR-08-22, BR-08-23 |
+| TC-IMM08-E1-06 | Integration | Duyệt bản mới cùng model → bản cũ `Superseded`, `superseded_by` đúng; chỉ 1 bản `Approved` | BR-08-29 |
+| TC-IMM08-E1-07 | Integration | Xoá bản `Approved` hoặc `Superseded` → bị chặn (mọi role) | BR-08-28 |
+| TC-IMM08-E1-08 | Integration | Duyệt EM → `AC Asset.em_number`, `in_ipm_program` của mọi tài sản model cập nhật | BR-08-31 |
+| TC-IMM08-E1-09 | Unit (resolver) | Ứng viên EM 6 th (183 ngày), category 180, model 365 → 180; chỉ có EM → 183; không ứng viên → `suggested` | BR-08-25 |
+| TC-IMM08-E1-10 | Integration | Duyệt EM < 12 cho model loại D → duyệt thành công, response có `warnings` | BR-08-26 |
+| TC-IMM08-E1-11 | Integration (scheduler) | Model có 3 tài sản, 6 `Asset Repair` trong 30 tháng → gợi ý khác bản đang dùng → sinh 1 bản `Draft`, bản cũ giữ nguyên; chạy lại không sinh trùng | BR-08-27, BR-08-32 |
+| TC-IMM08-E1-12 | Integration (scheduler) | Bản có `valid_until` sau 30 ngày → có thông báo; sau 31 ngày → không | BR-08-33 |
+| TC-IMM08-E1-13 | Workflow | Mọi transition của `IMM EM Scoring Workflow` thực thi được bằng đúng role (guard D2) | BR-08-29 |
+| TC-IMM08-E1-14 | Audit | Mỗi transition sinh 1 dòng `IMM Audit Trail`, chuỗi băm verify pass | BR-08-34 |
+| TC-IMM08-E1-15 | Regression | Ba đường tạo `PM Schedule` không còn mặc định cứng 180/365 (AST guard trên `services/imm08.py`) | BR-08-25 |
+| TC-IMM08-E1-16 | Integration | Model chưa có bản EM duyệt, `is_pm_required = 1` → vẫn tạo `PM Schedule` theo resolver, response/tài sản có cảnh báo "Chưa chấm điểm EM" | BR-08-31 |
+| TC-IMM08-E1-17 | Unit | Chu kỳ 4 tháng (EM ≥ 19) → 122 ngày, `pm_type = Tri-Annual` | BR-08-23, BR-08-25 |
+| TC-IMM08-E1-18 | Integration | `manufacturer_pm_interval_days = 90` thắng EM 183 ngày; đổi `pm_interval_days` trên model **không** đổi giá trị trên tài sản đã có | BR-08-25 |
+
+### §P1-E1.C BR → Test
+
+| BR | Test |
+|---|---|
+| BR-08-21 | TC-IMM08-E1-01, -02, -05 |
+| BR-08-22 | TC-IMM08-E1-01, -03, -05 |
+| BR-08-23 | TC-IMM08-E1-01, -02, -05 |
+| BR-08-24 | TC-IMM08-E1-04 |
+| BR-08-25 | TC-IMM08-E1-09, -15, -17, -18 |
+| BR-08-26 | TC-IMM08-E1-10 |
+| BR-08-27 | TC-IMM08-E1-11 |
+| BR-08-28 | TC-IMM08-E1-07 |
+| BR-08-29 | TC-IMM08-E1-06, -13 |
+| BR-08-30 | TC-IMM08-E1-03 |
+| BR-08-31 | TC-IMM08-E1-08, -16 |
+| BR-08-32 | TC-IMM08-E1-11 |
+| BR-08-33 | TC-IMM08-E1-12 |
+| BR-08-34 | TC-IMM08-E1-14 |
+
+### §P1-E1.D UAT
+
+| Mã | Kịch bản | Tài khoản |
+|---|---|---|
+| UAT-IMM08-E1-01 | Kỹ sư chấm điểm máy thở (9/4/4/0), thấy EM 17, chu kỳ đề xuất 6 tháng, gửi duyệt; Trưởng phòng duyệt; lịch PM của các máy thở đổi sang 183 ngày | "Kỹ sư thiết bị", "Trưởng phòng VT-TTBYT" |
+| UAT-IMM08-E1-02 | Trưởng phòng thử duyệt chu kỳ 12 tháng không ghi lý do → bị chặn; ghi lý do → được | "Trưởng phòng VT-TTBYT" |
+| UAT-IMM08-E1-03 | Mở báo cáo "Chương trình IPM theo điểm EM", kiểm cột độ lệch | "Trưởng phòng VT-TTBYT" |
+
+### §P1-E1.E Điểm còn mở ảnh hưởng test
+
+Các điểm dưới **đã chốt 15/12/2026** (02 §P1-E1.10); test viết theo phương án đã chốt:
+- OQ-E1-06: model chưa chấm EM vẫn sinh PM theo resolver, có cảnh báo → TC-IMM08-E1-16.
+- OQ-E1-10: chỉ đếm phiếu hỏng thật, loại phiếu từ thu hồi → dữ liệu mẫu TC-IMM08-E1-11 gồm 1 phiếu `linked_repair` của thu hồi không được đếm.
+- OQ-E1-11: chu kỳ 122 ngày → `pm_type = Tri-Annual` → TC-IMM08-E1-17.
+- OQ-E1-12: `manufacturer_pm_interval_days` là ứng viên; `AC Asset.pm_interval_days` không còn fetch → TC-IMM08-E1-18.

@@ -185,3 +185,45 @@ Ngược lại, IMM-10 consume từ IMM-16:
 ---
 
 *Cập nhật: 2026-05-10. Skeleton — endpoint shape sẽ lock khi scaffold Sprint Wave 3. Envelope tuân thủ CONVENTIONS §3.*
+
+
+---
+
+## P1-E8 — API thu hồi (G7-05) · bổ sung 14/12/2026
+
+> Envelope và mã lỗi như phần Conventions của file này (`utils/response.py:ErrorCode`, không thêm mã mới). Endpoint thêm vào `assetcore/api/imm10.py` (đã có `check_asset_recall`). Trạng thái: **thiết kế, chưa code**; shape chi tiết do BE chốt rồi ghi lại đây.
+
+### P1-E8.1 Endpoint mới
+
+| Endpoint | Verb | Quyền | Mô tả | BR / lỗi |
+|---|---|---|---|---|
+| `list_recall_notices` | GET | Recall Manager/User, Auditor | Lọc `workflow_state`, `notice_type`, `source`, model | — |
+| `get_recall_notice` | GET | như trên | Chi tiết + số đếm + `allowed_actions` do server tính | — |
+| `create_recall_notice` / `update_recall_notice` | POST | Recall User (Draft) | Tạo/sửa; nhận `affected_models[]`, `serial_list` | `VALIDATION` |
+| `import_recall_serials` | POST | Recall User | Nạp CSV serial từ file đính kèm vào `serial_list` | `VALIDATION`, `PAYLOAD_TOO_LARGE` |
+| `run_recall_match` | POST | Recall User | Chạy `match_assets`; trả `{matched, created, skipped}` | BR-10-09/10/11 · `BAD_STATE` (sau Active vẫn cho chạy để bổ sung, không xoá dòng) |
+| `transition_recall_notice` | POST | theo bảng workflow 04 §P1-E8.2 | `action` ∈ {submit, return, activate, not_applicable, start_reporting, close} | BR-10-12/16/21/25 · `BAD_STATE`, `BUSINESS_RULE` (liệt kê thiết bị còn mở; thiếu `report_file`) |
+| `list_recall_actions` | GET | Recall Manager/User; Trưởng khoa (khoa mình); Vendor (nhà cung cấp mình); Auditor | Lọc `recall_notice`, `department`, `action_status` | — |
+| `add_recall_action` | POST | Recall User | Thêm tay một thiết bị (`match_basis = Thêm tay`) | BR-10-11 · `DUPLICATE` |
+| `update_recall_action` | POST | Recall User; Trưởng khoa; Vendor Engineer | Đổi `action_status`, ghi `action_taken`, `evidence`, `linked_repair`, `incident_report` | BR-10-13/14/22/23 · `VALIDATION` (thiếu evidence), `FORBIDDEN` |
+| `get_recall_result_report` | GET | Recall Manager, Auditor | Báo cáo kết quả thực hiện thu hồi, gồm mục "Serial không tìm thấy trong sổ" | COO §9.7, BR-10-26 |
+| `block_recall_action` | POST | Recall Manager | Khoá tay một dòng (`reason` bắt buộc) khi hành động không tự khoá | BR-10-24 · `BAD_STATE` |
+| `get_open_recalls_widget` | GET | Recall Manager | Dữ liệu widget "Thông báo thu hồi đang mở" | COO §9.7 |
+
+### P1-E8.2 Endpoint sửa
+
+| Endpoint | Thay đổi | BR |
+|---|---|---|
+| `check_asset_recall` (`api/imm10.py:47`) | **Giữ shape** (contract mobile). Nguồn dữ liệu đổi theo 04 §P1-E8.5 | BR-10-28 |
+| `get_asset` (IMM-00) — UDI | Trả thêm `udi_di`, `udi_pi`, trường QR nội bộ; `udi_code` chỉ UDI nhà sản xuất | BR-10-27 |
+| `get_asset` (IMM-00) | Trả thêm `open_recall`, `recall_block_use`, `lot_no`, `manufacturing_date`, `software_version` | BR-10-12 |
+| Nghiệm thu IMM-04 (endpoint lưu phiếu) | Trả `VALIDATION` khi thiếu serial/lô/ngày SX/phần mềm với loại C, D; trả `warnings` khi khớp thu hồi Active | BR-10-15, BR-10-17 |
+
+### P1-E8.3 Thông báo (Notification contract)
+
+| Mã đề xuất | Khi nào | Người nhận |
+|---|---|---|
+| `MSG.IMM10_RECALL_ACTIVATED` | Thông báo chuyển Active | Trưởng khoa có thiết bị bị ảnh hưởng (kèm danh sách, việc phải làm) |
+| `MSG.IMM10_RECALL_ACTION_OVERDUE` | Dòng mở quá `action_deadline` | Recall User, trưởng khoa của dòng |
+| `MSG.IMM10_RECALL_REPORT_DUE` | 3 ngày trước `report_due_date` | Recall Manager |
+| `MSG.IMM10_RECALL_MATCH_ON_INTAKE` | Tạo tài sản / nghiệm thu khớp thu hồi Active | Người thao tác + Recall User |
