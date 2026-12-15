@@ -544,3 +544,33 @@ permission_query_conditions["IMM Asset Inspection"] = (
     "assetcore.permissions.imm_asset_inspection_query")
 has_permission["IMM Asset Inspection"] = (
     "assetcore.permissions.imm_asset_inspection_has_permission")
+
+
+# ──────────────────────────────────────────────
+# P1-E4 — IMM-14 Xử lý tài sản (docs/imm-14/04 §P1-E4.4). Khối riêng, CHỈ THÊM vào các
+# dict/list ở trên để gộp nhánh dễ (không sửa dòng có sẵn). Hook DocType đi qua controller
+# ``asset_decommission.py`` (uỷ quyền ``services/imm14``) — không lặp ở doc_events.
+# ──────────────────────────────────────────────
+for _fx in fixtures:
+    if _fx.get("dt") == "Workflow":
+        _fx["filters"][0][2].append("IMM-14 Asset Decommission Workflow")
+    elif _fx.get("dt") == "Workflow State":
+        _fx["filters"][0][2].extend([
+            "Technical Assessment", "Committee Review", "Proposal Submitted",
+            "Awaiting Superior Decision", "Decided", "Executing", "Radiation Clearance",
+            "Executed", "Written Off",
+        ])
+    elif _fx.get("dt") == "Workflow Action Master":
+        _fx["filters"][0][2].extend([
+            "Gửi đánh giá kỹ thuật", "Rút đề nghị", "Trình hội đồng", "Duyệt nội bộ",
+            "Trả lại đánh giá", "Không đề xuất xử lý", "Gửi hồ sơ đề nghị", "Ghi quyết định",
+            "Chuyển cấp trên quyết định", "Ghi quyết định cấp trên", "Rút hồ sơ",
+            "Kết thúc — không chấp thuận", "Bắt đầu thực hiện", "Chờ xác nhận bức xạ",
+            "Xác nhận đã thực hiện", "Xác nhận an toàn bức xạ", "Ghi giảm tài sản",
+            "Hoàn tất hồ sơ",
+        ])
+
+# BR-14-37 (daily) nhắc quá hạn 20/30/30; BR-14-38 (monthly) gợi ý lập hồ sơ.
+scheduler_events["daily"].append("assetcore.services.imm14_disposal.notify_disposal_deadlines")
+scheduler_events["monthly"].append(
+    "assetcore.services.imm14_disposal.suggest_disposal_candidates")

@@ -8,24 +8,90 @@
  "engine": "InnoDB",
  "is_submittable": 1,
  "track_changes": 1,
- "title_field": "asset",
+ "title_field": "asset_name_snapshot",
  "field_order": [
   "section_basic",
   "naming_series",
   "asset",
   "asset_name_snapshot",
+  "department",
   "column_break_basic",
   "risk_classification_snapshot",
   "workflow_state",
+  "procedure_type",
+  "dossier_no",
   "decommissioned_on",
   "section_disposal",
+  "disposal_type",
+  "liquidation_form",
+  "liquidation_ground",
+  "ground_note",
+  "destruction_ground",
+  "transfer_ref",
+  "column_break_disposal",
   "disposal_method",
   "decommission_reason",
+  "section_value",
+  "original_cost",
+  "accumulated_wear",
+  "net_book_value",
+  "reference_new_price",
+  "estimated_repair_cost",
+  "repair_cost_ratio",
+  "column_break_value",
+  "revalued_amount",
+  "valuation_file",
+  "sale_method",
+  "authority_level",
+  "authority_rule_ref",
+  "section_decision",
+  "committee_conclusion",
+  "committee_minutes_file",
+  "proposal_file",
+  "dossier_complete_date",
+  "decision_due_date",
+  "column_break_decision",
+  "decision_outcome",
+  "decision_no",
+  "decision_date",
+  "decision_file",
+  "section_execution",
+  "execution_due_date",
+  "execution_done_date",
+  "writeoff_due_date",
+  "writeoff_date",
+  "buyer",
+  "contract_ref",
+  "handover_minutes",
+  "column_break_execution",
+  "proceeds_amount",
+  "disposal_cost",
+  "proceeds_handling",
+  "decontaminated",
+  "decontamination_note",
+  "recovered_parts",
   "section_patient_data",
   "patient_data_sanitized",
   "sanitization_note",
+  "section_radiation",
+  "is_radiation_device",
+  "radiation_license_no",
+  "radiation_source_type",
+  "source_serial",
+  "source_activity",
+  "radiation_action",
+  "column_break_radiation",
+  "receiving_org",
+  "receiving_org_license_no",
+  "regulator_notification_date",
+  "regulator_notification_file",
+  "license_amendment_file",
+  "radiation_officer",
+  "radiation_cleared_on",
   "section_responsible",
   "responsible",
+  "cancel_reason",
+  "revocation_file",
   "amended_from"
  ],
  "fields": [
@@ -59,6 +125,15 @@
    "in_list_view": 1
   },
   {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Khoa",
+   "options": "AC Department",
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "no_copy": 1
+  },
+  {
    "fieldname": "column_break_basic",
    "fieldtype": "Column Break"
   },
@@ -70,18 +145,38 @@
   },
   {
    "fieldname": "workflow_state",
-   "fieldtype": "Select",
+   "fieldtype": "Link",
    "label": "Trạng thái",
-   "options": "Draft\nApproved\nCancelled",
-   "default": "Draft",
+   "options": "Workflow State",
    "read_only": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "allow_on_submit": 1,
+   "in_standard_filter": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "procedure_type",
+   "fieldtype": "Select",
+   "label": "Thủ tục",
+   "options": "Tài sản công (NĐ 186/2025)\nDuyệt nội bộ",
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "dossier_no",
+   "fieldtype": "Data",
+   "label": "Số hồ sơ gom",
+   "in_standard_filter": 1,
+   "description": "Gom nhiều thiết bị vào một văn bản đề nghị (mẫu 01/TSC-XLTS)"
   },
   {
    "fieldname": "decommissioned_on",
    "fieldtype": "Datetime",
    "label": "Ngày giải nhiệm",
-   "read_only": 1
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "section_disposal",
@@ -89,18 +184,294 @@
    "label": "Phương thức xử lý"
   },
   {
+   "fieldname": "disposal_type",
+   "fieldtype": "Select",
+   "label": "Hình thức xử lý",
+   "options": "Thanh lý\nTiêu hủy\nBán\nĐiều chuyển\nChuyển giao nguồn bức xạ",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "liquidation_form",
+   "fieldtype": "Select",
+   "label": "Hình thức thanh lý",
+   "options": "\nPhá dỡ, hủy bỏ\nBán",
+   "depends_on": "eval:doc.disposal_type=='Thanh lý'"
+  },
+  {
+   "fieldname": "liquidation_ground",
+   "fieldtype": "Select",
+   "label": "Căn cứ thanh lý",
+   "options": "\nHết thời gian sử dụng theo chế độ\nHư hỏng, chi phí sửa > 30% nguyên giá\nKhác theo quy định",
+   "depends_on": "eval:doc.disposal_type=='Thanh lý'"
+  },
+  {
+   "fieldname": "ground_note",
+   "fieldtype": "Small Text",
+   "label": "Giải trình căn cứ"
+  },
+  {
+   "fieldname": "destruction_ground",
+   "fieldtype": "Select",
+   "label": "Căn cứ tiêu hủy",
+   "options": "\nTheo quy định về môi trường\nTheo quy định về bí mật nhà nước\nKhác theo quy định chuyên ngành",
+   "depends_on": "eval:doc.disposal_type=='Tiêu hủy'"
+  },
+  {
+   "fieldname": "transfer_ref",
+   "fieldtype": "Link",
+   "label": "Phiếu điều chuyển",
+   "options": "Asset Transfer",
+   "depends_on": "eval:doc.disposal_type=='Điều chuyển'"
+  },
+  {
+   "fieldname": "column_break_disposal",
+   "fieldtype": "Column Break"
+  },
+  {
    "fieldname": "disposal_method",
    "fieldtype": "Select",
-   "label": "Phương thức xử lý",
+   "label": "Phương thức (cũ — thay bằng Hình thức xử lý)",
    "options": "Huỷ\nĐiều chuyển/Donation\nBán/Trade-in\nLưu trữ",
-   "reqd": 1,
-   "in_list_view": 1
+   "reqd": 0,
+   "hidden": 1,
+   "read_only": 1
   },
   {
    "fieldname": "decommission_reason",
    "fieldtype": "Small Text",
    "label": "Lý do giải nhiệm",
    "reqd": 1
+  },
+  {
+   "fieldname": "section_value",
+   "fieldtype": "Section Break",
+   "label": "Giá trị và căn cứ"
+  },
+  {
+   "fieldname": "original_cost",
+   "fieldtype": "Currency",
+   "label": "Nguyên giá",
+   "read_only": 1
+  },
+  {
+   "fieldname": "accumulated_wear",
+   "fieldtype": "Currency",
+   "label": "Hao mòn lũy kế",
+   "read_only": 1
+  },
+  {
+   "fieldname": "net_book_value",
+   "fieldtype": "Currency",
+   "label": "Giá trị còn lại",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reference_new_price",
+   "fieldtype": "Currency",
+   "label": "Giá thiết bị mới tương đương",
+   "description": "Dùng khi không xác định được nguyên giá (NĐ 186/2025 Đ28)"
+  },
+  {
+   "fieldname": "estimated_repair_cost",
+   "fieldtype": "Currency",
+   "label": "Chi phí sửa chữa ước tính"
+  },
+  {
+   "fieldname": "repair_cost_ratio",
+   "fieldtype": "Percent",
+   "label": "Tỷ lệ chi phí sửa / nguyên giá",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_value",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "revalued_amount",
+   "fieldtype": "Currency",
+   "label": "Giá trị đánh giá lại"
+  },
+  {
+   "fieldname": "valuation_file",
+   "fieldtype": "Attach",
+   "label": "Hồ sơ đánh giá lại / thẩm định giá"
+  },
+  {
+   "fieldname": "sale_method",
+   "fieldtype": "Select",
+   "label": "Phương thức bán",
+   "options": "\nĐấu giá\nNiêm yết giá\nBán chỉ định",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "authority_level",
+   "fieldtype": "Select",
+   "label": "Thẩm quyền quyết định",
+   "options": "\nThủ trưởng đơn vị\nCơ quan quản lý cấp trên\nBộ trưởng / Chủ tịch UBND tỉnh",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "authority_rule_ref",
+   "fieldtype": "Data",
+   "label": "Căn cứ phân cấp",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "section_decision",
+   "fieldtype": "Section Break",
+   "label": "Hội đồng và quyết định"
+  },
+  {
+   "fieldname": "committee_conclusion",
+   "fieldtype": "Small Text",
+   "label": "Kết luận hội đồng"
+  },
+  {
+   "fieldname": "committee_minutes_file",
+   "fieldtype": "Attach",
+   "label": "Biên bản họp hội đồng"
+  },
+  {
+   "fieldname": "proposal_file",
+   "fieldtype": "Attach",
+   "label": "Văn bản đề nghị (mẫu 01/TSC-XLTS)"
+  },
+  {
+   "fieldname": "dossier_complete_date",
+   "fieldtype": "Date",
+   "label": "Ngày cấp có thẩm quyền nhận đủ hồ sơ"
+  },
+  {
+   "fieldname": "decision_due_date",
+   "fieldtype": "Date",
+   "label": "Hạn quyết định (20 ngày làm việc)",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_decision",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "decision_outcome",
+   "fieldtype": "Select",
+   "label": "Kết quả quyết định",
+   "options": "\nChấp thuận\nKhông chấp thuận"
+  },
+  {
+   "fieldname": "decision_no",
+   "fieldtype": "Data",
+   "label": "Số quyết định"
+  },
+  {
+   "fieldname": "decision_date",
+   "fieldtype": "Date",
+   "label": "Ngày quyết định"
+  },
+  {
+   "fieldname": "decision_file",
+   "fieldtype": "Attach",
+   "label": "Tệp quyết định"
+  },
+  {
+   "fieldname": "section_execution",
+   "fieldtype": "Section Break",
+   "label": "Thực hiện xử lý"
+  },
+  {
+   "fieldname": "execution_due_date",
+   "fieldtype": "Date",
+   "label": "Hạn thực hiện (30 ngày)",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "execution_done_date",
+   "fieldtype": "Date",
+   "label": "Ngày thực hiện xong",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "writeoff_due_date",
+   "fieldtype": "Date",
+   "label": "Hạn ghi giảm (30 ngày)",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "writeoff_date",
+   "fieldtype": "Date",
+   "label": "Ngày ghi giảm",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "buyer",
+   "fieldtype": "Data",
+   "label": "Bên mua / bên nhận",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "contract_ref",
+   "fieldtype": "Data",
+   "label": "Gói thầu / hợp đồng liên quan",
+   "description": "Đổi cũ lấy mới: gói thầu mua thiết bị thay thế",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "handover_minutes",
+   "fieldtype": "Attach",
+   "label": "Biên bản bàn giao (mẫu 02/TSC-BBGN)",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "column_break_execution",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "proceeds_amount",
+   "fieldtype": "Currency",
+   "label": "Tiền thu",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "disposal_cost",
+   "fieldtype": "Currency",
+   "label": "Chi phí xử lý",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "proceeds_handling",
+   "fieldtype": "Select",
+   "label": "Xử lý tiền thu",
+   "options": "\nNộp NSNN\nBổ sung quỹ phát triển hoạt động sự nghiệp\nKhác theo quyết định",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "decontaminated",
+   "fieldtype": "Check",
+   "label": "Đã khử nhiễm",
+   "default": "0",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "decontamination_note",
+   "fieldtype": "Small Text",
+   "label": "Ghi chú khử nhiễm",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "recovered_parts",
+   "fieldtype": "Table",
+   "label": "Phụ tùng thu hồi",
+   "options": "IMM Disposal Recovered Part",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "section_patient_data",
@@ -111,12 +482,112 @@
    "fieldname": "patient_data_sanitized",
    "fieldtype": "Check",
    "label": "Đã xử lý dữ liệu bệnh nhân",
-   "default": "0"
+   "default": "0",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "sanitization_note",
    "fieldtype": "Small Text",
-   "label": "Ghi chú xử lý dữ liệu"
+   "label": "Ghi chú xử lý dữ liệu",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "section_radiation",
+   "fieldtype": "Section Break",
+   "label": "Thiết bị bức xạ",
+   "depends_on": "eval:doc.is_radiation_device"
+  },
+  {
+   "fieldname": "is_radiation_device",
+   "fieldtype": "Check",
+   "label": "Thiết bị bức xạ",
+   "read_only": 1,
+   "default": "0",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "radiation_license_no",
+   "fieldtype": "Data",
+   "label": "Số giấy phép tiến hành công việc bức xạ",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "radiation_source_type",
+   "fieldtype": "Select",
+   "label": "Loại nguồn",
+   "options": "\nThiết bị phát tia X\nNguồn phóng xạ kín\nNguồn phóng xạ hở",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "source_serial",
+   "fieldtype": "Data",
+   "label": "Số serial nguồn",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "source_activity",
+   "fieldtype": "Data",
+   "label": "Hoạt độ nguồn",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "radiation_action",
+   "fieldtype": "Select",
+   "label": "Biện pháp xử lý nguồn",
+   "options": "\nTrả nhà cung cấp\nChuyển giao cho tổ chức có giấy phép\nLưu giữ chờ xử lý\nTháo bỏ bộ phận phát tia",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "column_break_radiation",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "receiving_org",
+   "fieldtype": "Data",
+   "label": "Tổ chức nhận",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "receiving_org_license_no",
+   "fieldtype": "Data",
+   "label": "Số giấy phép của tổ chức nhận",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "regulator_notification_date",
+   "fieldtype": "Date",
+   "label": "Ngày thông báo cơ quan quản lý",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "regulator_notification_file",
+   "fieldtype": "Attach",
+   "label": "Văn bản thông báo cơ quan quản lý an toàn bức xạ",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "license_amendment_file",
+   "fieldtype": "Attach",
+   "label": "Văn bản điều chỉnh / chấm dứt giấy phép",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "radiation_officer",
+   "fieldtype": "Link",
+   "label": "Người phụ trách an toàn bức xạ xác nhận",
+   "options": "User",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "radiation_cleared_on",
+   "fieldtype": "Date",
+   "label": "Ngày xác nhận an toàn bức xạ",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "section_responsible",
@@ -131,6 +602,20 @@
    "reqd": 1
   },
   {
+   "fieldname": "cancel_reason",
+   "fieldtype": "Small Text",
+   "label": "Lý do rút / huỷ",
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "revocation_file",
+   "fieldtype": "Attach",
+   "label": "Văn bản thu hồi quyết định",
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
    "fieldname": "amended_from",
    "fieldtype": "Link",
    "label": "Amended From",
@@ -141,7 +626,7 @@
   }
  ],
  "links": [],
- "modified": "2026-06-04 11:00:00.000000",
+ "modified": "2026-12-15 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "AssetCore",
  "name": "Asset Decommission",
@@ -164,13 +649,13 @@
    "share": 1
   },
   {
-   "role": "Commissioning Manager",
+   "role": "Disposal Manager",
    "read": 1,
    "write": 1,
    "create": 1,
    "submit": 1,
    "cancel": 1,
-   "delete": 0,
+   "delete": 1,
    "amend": 1,
    "report": 1,
    "export": 1,
@@ -179,65 +664,37 @@
    "share": 1
   },
   {
-   "role": "Compliance Manager",
+   "role": "Disposal User",
    "read": 1,
    "write": 1,
    "create": 1,
-   "submit": 1,
-   "cancel": 1,
-   "delete": 0,
-   "amend": 0,
    "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
+   "print": 1
   },
   {
-   "role": "Commissioning User",
+   "role": "Radiation Safety Officer",
    "read": 1,
    "write": 1,
-   "create": 1,
-   "submit": 0,
-   "cancel": 0,
-   "delete": 0,
-   "amend": 0,
    "report": 1,
-   "export": 0,
+   "print": 1
+  },
+  {
+   "role": "Asset Accountant",
+   "read": 1,
+   "write": 1,
+   "report": 1,
    "print": 1,
-   "email": 1,
-   "share": 1
+   "export": 1
   },
   {
    "role": "AssetCore Auditor",
    "read": 1,
-   "write": 0,
-   "create": 0,
-   "submit": 0,
-   "cancel": 0,
-   "delete": 0,
-   "amend": 0,
    "report": 1,
-   "export": 1,
    "print": 1,
-   "email": 0,
-   "share": 0
+   "export": 1
   }
  ],
  "sort_field": "modified",
  "sort_order": "DESC",
- "states": [
-  {
-   "color": "Gray",
-   "title": "Draft"
-  },
-  {
-   "color": "Green",
-   "title": "Approved"
-  },
-  {
-   "color": "Red",
-   "title": "Cancelled"
-  }
- ]
+ "states": []
 }

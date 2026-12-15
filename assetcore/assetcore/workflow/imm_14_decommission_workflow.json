@@ -1,0 +1,516 @@
+{
+ "creation": "2026-12-15 00:00:00.000000",
+ "document_type": "Asset Decommission",
+ "doctype": "Workflow",
+ "is_active": 1,
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "name": "IMM-14 Asset Decommission Workflow",
+ "owner": "Administrator",
+ "override_status": 0,
+ "send_email_alert": 0,
+ "workflow_name": "IMM-14 Asset Decommission Workflow",
+ "workflow_state_field": "workflow_state",
+ "states": [
+  {
+   "allow_edit": "Disposal User",
+   "doc_status": "0",
+   "state": "Draft",
+   "type": "Warning"
+  },
+  {
+   "allow_edit": "Disposal User",
+   "doc_status": "0",
+   "state": "Technical Assessment",
+   "type": "Info"
+  },
+  {
+   "allow_edit": "Disposal Manager",
+   "doc_status": "0",
+   "state": "Committee Review",
+   "type": "Info"
+  },
+  {
+   "allow_edit": "Disposal Manager",
+   "doc_status": "0",
+   "state": "Proposal Submitted",
+   "type": "Warning"
+  },
+  {
+   "allow_edit": "Disposal Manager",
+   "doc_status": "0",
+   "state": "Awaiting Superior Decision",
+   "type": "Warning"
+  },
+  {
+   "allow_edit": "Disposal Manager",
+   "doc_status": "1",
+   "state": "Decided",
+   "type": "Primary"
+  },
+  {
+   "allow_edit": "Disposal Manager",
+   "doc_status": "1",
+   "state": "Approved",
+   "type": "Primary"
+  },
+  {
+   "allow_edit": "Disposal User",
+   "doc_status": "1",
+   "state": "Executing",
+   "type": "Info"
+  },
+  {
+   "allow_edit": "Radiation Safety Officer",
+   "doc_status": "1",
+   "state": "Radiation Clearance",
+   "type": "Warning"
+  },
+  {
+   "allow_edit": "Asset Accountant",
+   "doc_status": "1",
+   "state": "Executed",
+   "type": "Info"
+  },
+  {
+   "allow_edit": "Disposal Manager",
+   "doc_status": "1",
+   "state": "Written Off",
+   "type": "Info"
+  },
+  {
+   "allow_edit": "Disposal Manager",
+   "doc_status": "1",
+   "state": "Completed",
+   "type": "Success"
+  },
+  {
+   "allow_edit": "Disposal Manager",
+   "doc_status": "1",
+   "state": "Rejected",
+   "type": "Danger"
+  },
+  {
+   "allow_edit": "Disposal Manager",
+   "doc_status": "0",
+   "state": "Withdrawn",
+   "type": "Danger"
+  },
+  {
+   "allow_edit": "Disposal Manager",
+   "doc_status": "2",
+   "state": "Cancelled",
+   "type": "Danger"
+  }
+ ],
+ "transitions": [
+  {
+   "action": "Gửi đánh giá kỹ thuật",
+   "allow_self_approval": 1,
+   "allowed": "Disposal User",
+   "condition": null,
+   "next_state": "Technical Assessment",
+   "state": "Draft"
+  },
+  {
+   "action": "Gửi đánh giá kỹ thuật",
+   "allow_self_approval": 1,
+   "allowed": "Disposal Manager",
+   "condition": null,
+   "next_state": "Technical Assessment",
+   "state": "Draft"
+  },
+  {
+   "action": "Gửi đánh giá kỹ thuật",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Technical Assessment",
+   "state": "Draft"
+  },
+  {
+   "action": "Rút đề nghị",
+   "allow_self_approval": 1,
+   "allowed": "Disposal User",
+   "condition": null,
+   "next_state": "Withdrawn",
+   "state": "Draft"
+  },
+  {
+   "action": "Rút đề nghị",
+   "allow_self_approval": 1,
+   "allowed": "Disposal Manager",
+   "condition": null,
+   "next_state": "Withdrawn",
+   "state": "Draft"
+  },
+  {
+   "action": "Rút đề nghị",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Withdrawn",
+   "state": "Draft"
+  },
+  {
+   "action": "Trình hội đồng",
+   "allow_self_approval": 1,
+   "allowed": "Disposal User",
+   "condition": "doc.procedure_type == \"Tài sản công (NĐ 186/2025)\"",
+   "next_state": "Committee Review",
+   "state": "Technical Assessment"
+  },
+  {
+   "action": "Trình hội đồng",
+   "allow_self_approval": 1,
+   "allowed": "Disposal Manager",
+   "condition": "doc.procedure_type == \"Tài sản công (NĐ 186/2025)\"",
+   "next_state": "Committee Review",
+   "state": "Technical Assessment"
+  },
+  {
+   "action": "Trình hội đồng",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": "doc.procedure_type == \"Tài sản công (NĐ 186/2025)\"",
+   "next_state": "Committee Review",
+   "state": "Technical Assessment"
+  },
+  {
+   "action": "Duyệt nội bộ",
+   "allow_self_approval": 1,
+   "allowed": "Disposal Manager",
+   "condition": "doc.procedure_type != \"Tài sản công (NĐ 186/2025)\"",
+   "next_state": "Approved",
+   "state": "Technical Assessment"
+  },
+  {
+   "action": "Duyệt nội bộ",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": "doc.procedure_type != \"Tài sản công (NĐ 186/2025)\"",
+   "next_state": "Approved",
+   "state": "Technical Assessment"
+  },
+  {
+   "action": "Rút đề nghị",
+   "allow_self_approval": 1,
+   "allowed": "Disposal Manager",
+   "condition": null,
+   "next_state": "Withdrawn",
+   "state": "Technical Assessment"
+  },
+  {
+   "action": "Rút đề nghị",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Withdrawn",
+   "state": "Technical Assessment"
+  },
+  {
+   "action": "Trả lại đánh giá",
+   "allow_self_approval": 1,
+   "allowed": "Disposal Manager",
+   "condition": null,
+   "next_state": "Technical Assessment",
+   "state": "Committee Review"
+  },
+  {
+   "action": "Trả lại đánh giá",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Technical Assessment",
+   "state": "Committee Review"
+  },
+  {
+   "action": "Không đề xuất xử lý",
+   "allow_self_approval": 1,
+   "allowed": "Disposal Manager",
+   "condition": null,
+   "next_state": "Rejected",
+   "state": "Committee Review"
+  },
+  {
+   "action": "Không đề xuất xử lý",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Rejected",
+   "state": "Committee Review"
+  },
+  {
+   "action": "Gửi hồ sơ đề nghị",
+   "allow_self_approval": 1,
+   "allowed": "Disposal Manager",
+   "condition": "doc.procedure_type == \"Tài sản công (NĐ 186/2025)\"",
+   "next_state": "Proposal Submitted",
+   "state": "Committee Review"
+  },
+  {
+   "action": "Gửi hồ sơ đề nghị",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": "doc.procedure_type == \"Tài sản công (NĐ 186/2025)\"",
+   "next_state": "Proposal Submitted",
+   "state": "Committee Review"
+  },
+  {
+   "action": "Ghi quyết định",
+   "allow_self_approval": 1,
+   "allowed": "Disposal Manager",
+   "condition": "doc.authority_level == \"Thủ trưởng đơn vị\"",
+   "next_state": "Decided",
+   "state": "Proposal Submitted"
+  },
+  {
+   "action": "Ghi quyết định",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": "doc.authority_level == \"Thủ trưởng đơn vị\"",
+   "next_state": "Decided",
+   "state": "Proposal Submitted"
+  },
+  {
+   "action": "Chuyển cấp trên quyết định",
+   "allow_self_approval": 1,
+   "allowed": "Disposal Manager",
+   "condition": "doc.authority_level != \"Thủ trưởng đơn vị\"",
+   "next_state": "Awaiting Superior Decision",
+   "state": "Proposal Submitted"
+  },
+  {
+   "action": "Chuyển cấp trên quyết định",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": "doc.authority_level != \"Thủ trưởng đơn vị\"",
+   "next_state": "Awaiting Superior Decision",
+   "state": "Proposal Submitted"
+  },
+  {
+   "action": "Ghi quyết định cấp trên",
+   "allow_self_approval": 1,
+   "allowed": "Disposal Manager",
+   "condition": null,
+   "next_state": "Decided",
+   "state": "Awaiting Superior Decision"
+  },
+  {
+   "action": "Ghi quyết định cấp trên",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Decided",
+   "state": "Awaiting Superior Decision"
+  },
+  {
+   "action": "Rút hồ sơ",
+   "allow_self_approval": 1,
+   "allowed": "Disposal Manager",
+   "condition": null,
+   "next_state": "Withdrawn",
+   "state": "Proposal Submitted"
+  },
+  {
+   "action": "Rút hồ sơ",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Withdrawn",
+   "state": "Proposal Submitted"
+  },
+  {
+   "action": "Rút hồ sơ",
+   "allow_self_approval": 1,
+   "allowed": "Disposal Manager",
+   "condition": null,
+   "next_state": "Withdrawn",
+   "state": "Awaiting Superior Decision"
+  },
+  {
+   "action": "Rút hồ sơ",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Withdrawn",
+   "state": "Awaiting Superior Decision"
+  },
+  {
+   "action": "Kết thúc — không chấp thuận",
+   "allow_self_approval": 1,
+   "allowed": "Disposal Manager",
+   "condition": "doc.decision_outcome == \"Không chấp thuận\"",
+   "next_state": "Rejected",
+   "state": "Decided"
+  },
+  {
+   "action": "Kết thúc — không chấp thuận",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": "doc.decision_outcome == \"Không chấp thuận\"",
+   "next_state": "Rejected",
+   "state": "Decided"
+  },
+  {
+   "action": "Bắt đầu thực hiện",
+   "allow_self_approval": 1,
+   "allowed": "Disposal Manager",
+   "condition": "doc.decision_outcome == \"Chấp thuận\"",
+   "next_state": "Executing",
+   "state": "Decided"
+  },
+  {
+   "action": "Bắt đầu thực hiện",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": "doc.decision_outcome == \"Chấp thuận\"",
+   "next_state": "Executing",
+   "state": "Decided"
+  },
+  {
+   "action": "Chờ xác nhận bức xạ",
+   "allow_self_approval": 1,
+   "allowed": "Disposal Manager",
+   "condition": "doc.is_radiation_device",
+   "next_state": "Radiation Clearance",
+   "state": "Executing"
+  },
+  {
+   "action": "Chờ xác nhận bức xạ",
+   "allow_self_approval": 1,
+   "allowed": "Disposal User",
+   "condition": "doc.is_radiation_device",
+   "next_state": "Radiation Clearance",
+   "state": "Executing"
+  },
+  {
+   "action": "Chờ xác nhận bức xạ",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": "doc.is_radiation_device",
+   "next_state": "Radiation Clearance",
+   "state": "Executing"
+  },
+  {
+   "action": "Chờ xác nhận bức xạ",
+   "allow_self_approval": 1,
+   "allowed": "Disposal Manager",
+   "condition": "doc.is_radiation_device",
+   "next_state": "Radiation Clearance",
+   "state": "Approved"
+  },
+  {
+   "action": "Chờ xác nhận bức xạ",
+   "allow_self_approval": 1,
+   "allowed": "Disposal User",
+   "condition": "doc.is_radiation_device",
+   "next_state": "Radiation Clearance",
+   "state": "Approved"
+  },
+  {
+   "action": "Chờ xác nhận bức xạ",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": "doc.is_radiation_device",
+   "next_state": "Radiation Clearance",
+   "state": "Approved"
+  },
+  {
+   "action": "Xác nhận đã thực hiện",
+   "allow_self_approval": 1,
+   "allowed": "Disposal Manager",
+   "condition": "not doc.is_radiation_device",
+   "next_state": "Executed",
+   "state": "Executing"
+  },
+  {
+   "action": "Xác nhận đã thực hiện",
+   "allow_self_approval": 1,
+   "allowed": "Disposal User",
+   "condition": "not doc.is_radiation_device",
+   "next_state": "Executed",
+   "state": "Executing"
+  },
+  {
+   "action": "Xác nhận đã thực hiện",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": "not doc.is_radiation_device",
+   "next_state": "Executed",
+   "state": "Executing"
+  },
+  {
+   "action": "Xác nhận đã thực hiện",
+   "allow_self_approval": 1,
+   "allowed": "Disposal Manager",
+   "condition": "not doc.is_radiation_device",
+   "next_state": "Executed",
+   "state": "Approved"
+  },
+  {
+   "action": "Xác nhận đã thực hiện",
+   "allow_self_approval": 1,
+   "allowed": "Disposal User",
+   "condition": "not doc.is_radiation_device",
+   "next_state": "Executed",
+   "state": "Approved"
+  },
+  {
+   "action": "Xác nhận đã thực hiện",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": "not doc.is_radiation_device",
+   "next_state": "Executed",
+   "state": "Approved"
+  },
+  {
+   "action": "Xác nhận an toàn bức xạ",
+   "allow_self_approval": 1,
+   "allowed": "Radiation Safety Officer",
+   "condition": "doc.is_radiation_device",
+   "next_state": "Executed",
+   "state": "Radiation Clearance"
+  },
+  {
+   "action": "Xác nhận an toàn bức xạ",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": "doc.is_radiation_device",
+   "next_state": "Executed",
+   "state": "Radiation Clearance"
+  },
+  {
+   "action": "Ghi giảm tài sản",
+   "allow_self_approval": 1,
+   "allowed": "Asset Accountant",
+   "condition": null,
+   "next_state": "Written Off",
+   "state": "Executed"
+  },
+  {
+   "action": "Ghi giảm tài sản",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Written Off",
+   "state": "Executed"
+  },
+  {
+   "action": "Hoàn tất hồ sơ",
+   "allow_self_approval": 1,
+   "allowed": "Disposal Manager",
+   "condition": null,
+   "next_state": "Completed",
+   "state": "Written Off"
+  },
+  {
+   "action": "Hoàn tất hồ sơ",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Completed",
+   "state": "Written Off"
+  }
+ ]
+}
