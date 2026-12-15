@@ -266,3 +266,213 @@ Vấn đề: rời rạc, không có timer, dễ sót, không reproducible.
 ---
 
 *Cập nhật: 2026-05-10. Trạng thái: planning — chờ BE scaffold Sprint Wave 3.*
+
+
+---
+
+# Phần P1-E8 — Thu hồi TBYT đến từng thiết bị (G7-05) · bổ sung 14/12/2026
+
+| Mục | Giá trị |
+|---|---|
+| Epic | **E8** — Thu hồi TBYT đến từng thiết bị (tài liệu COO 14/12/2026 §9) |
+| Mã yêu cầu | **G7-05** |
+| Đợt | **Đợt 2**, 01–02/2027 (PLAN §3). IMM-10 chuyển từ PLANNED sang LIVE cho phần thu hồi |
+| Nguồn | NĐ 98/2021 Đ33–Đ39 (theo dõi sau bán hàng, sự cố, thu hồi); WHO *Medical device inventory and maintenance* (2025) §6.4 (W-IMM25); W-CMMS §3; UDI tách DI/PI (W-Inventory 2025) — theo trích dẫn COO §9.1 |
+| Trạng thái | **Spec đã chốt nghiệp vụ, chưa code.** Điểm mở ở §P1-E8.11 đã chốt 15/12/2026 |
+| Quan hệ với Phần I–V file này | Phần I–V (2026-05) thiết kế `IMM Compliance Case` cho cả Recall/FSCA/PMS. E8 làm thu hồi trên DocType **đã có** `IMM Recall Notice`. Cách hai thiết kế sống chung: ADR-IMM10-01 |
+
+## P1-E8.1 Mục tiêu
+
+- Khi có thông báo thu hồi hoặc cảnh báo an toàn (FSN) từ nhà sản xuất, chủ sở hữu số lưu hành, Bộ Y tế hay cơ quan nước ngoài, hệ thống phải **xác định được từng thiết bị bị ảnh hưởng** (theo model, số serial, lô, khoảng ngày sản xuất, phiên bản phần mềm), giao việc xử lý, theo dõi đến khi đóng và lưu bằng chứng.
+- Hiện `IMM Recall Notice` chỉ dừng ở mức model (`device_model`, `scope_note` chữ tự do): chưa có danh sách thiết bị bị ảnh hưởng, chưa có việc cho từng thiết bị, chưa chặn sử dụng (COO §9.1).
+
+## P1-E8.2 Tác nhân
+
+Theo D3 (role theo miền, persona là Role Profile). Cặp role mới **`Recall Manager` / `Recall User`** (PLAN D3).
+
+| Persona (COO §9.2) | Thực thi | Việc làm |
+|---|---|---|
+| Kỹ sư thiết bị (Biomed Engineer) | Role Profile "Kỹ sư thiết bị" → `Recall User` | Nhập thông báo, chạy đối chiếu, thực hiện hành động trên từng thiết bị |
+| Trưởng phòng VT-TTBYT (HTM Manager) | Role Profile "Trưởng phòng VT-TTBYT" → `Recall Manager` | Duyệt phạm vi, quyết định ngừng sử dụng, đóng thông báo |
+| Trưởng khoa | Role Profile "Trưởng khoa lâm sàng" **+ `Recall User`**, chỉ ghi dòng của khoa mình (OQ-E8-03) | Nhận thông báo, xác nhận đã cách ly hoặc đã nhận lại thiết bị |
+| Nhà cung cấp | `Vendor Engineer` (đã có, cô lập theo nhà cung cấp ở `permissions.py:46,90`) | Cập nhật việc khắc phục tại chỗ (thay linh kiện, cập nhật phần mềm) |
+| Hệ thống | scheduler | Nhắc quá hạn, nhắc hạn báo cáo |
+
+## P1-E8.3 Dữ liệu
+
+**a) Mở rộng `IMM Recall Notice`** (nguyên văn COO §9.3a)
+
+| Fieldname | Kiểu | Ghi chú |
+|---|---|---|
+| `source` | Select | Thêm `Chủ sở hữu số lưu hành`, `Cơ quan quản lý nước ngoài` vào danh sách hiện có |
+| `notice_type` | Select | `Thu hồi`, `Cảnh báo an toàn (FSN)`, `Khắc phục tại chỗ`, `Tạm ngừng sử dụng` |
+| `recall_level` | Select | Mức độ theo văn bản thu hồi (giữ `severity` Class I–III hiện có cho nguồn nước ngoài) |
+| `byt_decision_no`, `byt_decision_file` | Data / Attach | Văn bản của Bộ Y tế nếu có |
+| `affected_models` | Table: `device_model`, `udi_di` | Cho phép nhiều model |
+| `serial_list` | Long Text / Attach CSV | Danh sách serial bị ảnh hưởng |
+| `lot_list` | Small Text |  |
+| `mfg_date_from`, `mfg_date_to` | Date |  |
+| `software_versions` | Small Text |  |
+| `required_action` | Select | `Ngừng sử dụng và trả lại`, `Cách ly chờ khắc phục`, `Khắc phục tại chỗ`, `Tiếp tục sử dụng có lưu ý`, `Kiểm tra và báo cáo` |
+| `action_deadline` | Date |  |
+| `match_run_on`, `matched_count`, `closed_count` | Datetime / Int, Read Only |  |
+| `report_due_date`, `report_file` | Date / Attach | Báo cáo kết quả gửi chủ sở hữu số lưu hành hoặc cơ quan quản lý |
+
+**b) DocType mới `IMM Recall Asset Action`** — một dòng cho mỗi thiết bị bị ảnh hưởng (nguyên văn COO §9.3b)
+
+| Fieldname | Kiểu | Ghi chú |
+|---|---|---|
+| `recall_notice` | Link `IMM Recall Notice` |  |
+| `asset` | Link `AC Asset` |  |
+| `match_basis` | Select | `Serial`, `Lô`, `Khoảng ngày sản xuất`, `Phiên bản phần mềm`, `Model (chưa đủ dữ liệu xác định)`, `Thêm tay` |
+| `department`, `location` | Read Only | Lấy từ tài sản lúc đối chiếu |
+| `action_status` | Select | `Chờ xử lý`, `Đã cách ly`, `Đang khắc phục`, `Đã khắc phục`, `Đã trả lại`, `Không bị ảnh hưởng (đã kiểm tra)` |
+| `action_taken`, `performed_by`, `performed_on` | Small Text / Link User / Date |  |
+| `evidence` | Attach | Biên bản, ảnh, phiếu dịch vụ |
+| `linked_repair` | Link `Asset Repair` | Khi khắc phục tại chỗ |
+| `patient_impact_reported` | Check | Nếu có, liên kết `Incident Report` |
+
+**c) `AC Asset`:** thêm cờ Read Only `open_recall` (Check) và `recall_block_use` (Check).
+
+**d) Dữ liệu định danh để đối chiếu** (COO §9.4 quy tắc 7): số serial, lô, ngày sản xuất, phiên bản phần mềm trên `AC Asset` và `Asset Commissioning` (chi tiết ở 04 §P1-E8.1).
+
+## P1-E8.4 Quy tắc nghiệp vụ
+
+| Mã | Quy tắc (giữ ý nguyên văn COO §9.4–§9.6) | Nguồn |
+|---|---|---|
+| **BR-10-09** | Nút **"Đối chiếu thiết bị"** chạy `assetcore.services.recall.match_assets(notice)`: lọc `AC Asset` theo model trong `affected_models`, rồi theo serial, lô, khoảng ngày sản xuất, phiên bản phần mềm nếu có nhập. Mỗi tài sản khớp tạo một dòng `IMM Recall Asset Action` với `match_basis` là tiêu chí cụ thể nhất đã khớp. | COO §9.4.1 |
+| **BR-10-10** | Thiết bị chỉ khớp theo model (thiếu dữ liệu serial hay ngày sản xuất) vẫn được tạo dòng với `match_basis = Model (chưa đủ dữ liệu xác định)` để kỹ sư kiểm tra tay. | COO §9.4.1 |
+| **BR-10-11** | Đối chiếu gồm cả thiết bị đặt, mượn (E6) và thiết bị đang `Under Repair`, `Out of Service`; bỏ qua `Decommissioned`. Chạy lại không tạo dòng trùng (khoá duy nhất `recall_notice` + `asset`). | COO §9.4.2 |
+| **BR-10-12** | `required_action` là `Ngừng sử dụng và trả lại` hoặc `Cách ly chờ khắc phục`: khi thông báo chuyển `Active`, mọi thiết bị trong danh sách có `recall_block_use = 1`, chuyển `lifecycle_status = Out of Service` với lý do "Thu hồi" và ghi `Asset Lifecycle Event`. | COO §9.4.3; §10.1.1–2 |
+| **BR-10-13** | Thiết bị bị khoá vì thu hồi chỉ được trở lại `Active` khi dòng của nó là `Đã khắc phục` hoặc `Không bị ảnh hưởng (đã kiểm tra)` **và** có `evidence`. Mở khoá chỉ gỡ lý do "Thu hồi"; nếu thiết bị còn bị khoá bởi nguồn khác (kiểm định E2, hỏng) thì vẫn `Out of Service`. | COO §9.4.3; PLAN §1.3.3 |
+| **BR-10-14** | Thiết bị trả lại theo thu hồi: tạo `Asset Transfer` loại `Return`; nếu là tài sản công thì sau đó phải đi theo E4 (xử lý tài sản), **không** xoá khỏi sổ chỉ vì đã trả. | COO §9.4.4 |
+| **BR-10-15** | Khi tạo `AC Asset` mới hoặc nghiệm thu (`Asset Commissioning`) một thiết bị khớp với thông báo thu hồi đang `Active`, hệ thống cảnh báo và tự thêm dòng `IMM Recall Asset Action`. | COO §9.4.5 |
+| **BR-10-16** | Không cho đóng thông báo (`Closed`) khi còn dòng ở `Chờ xử lý`, `Đã cách ly` hoặc `Đang khắc phục`. | COO §9.4.6 |
+| **BR-10-17** | Số serial, lô, ngày sản xuất, phiên bản phần mềm là dữ liệu **bắt buộc** khi nghiệm thu thiết bị loại C, D (BR-05-26), vì không có chúng thì không đối chiếu thu hồi chính xác được. | COO §9.4.7 |
+| **BR-10-18** | Khi chuyển `Active`: gửi thông báo cho trưởng khoa có thiết bị bị ảnh hưởng, kèm danh sách và việc phải làm. Hằng ngày: nhắc dòng còn mở quá `action_deadline`; nhắc Recall Manager trước `report_due_date` 3 ngày. | COO §9.6 |
+| **BR-10-19** | Thêm `IMM Compliance Rule` mã `RECALL-001` (category `Safety`): tỷ lệ dòng thu hồi được xử lý đúng hạn. | COO §9.6 |
+| **BR-10-20** | Mọi chuyển trạng thái thông báo và dòng xử lý ghi `IMM Audit Trail`. Khoá và mở khoá thiết bị ghi `Asset Lifecycle Event` loại `Recall Blocked` / `Recall Cleared` (2 loại mới trong COO §10.1.4). | COO §0, §10.1.4 |
+| **BR-10-21** | Nhánh `Not Applicable`: bệnh viện không có thiết bị bị ảnh hưởng; vẫn lưu bằng chứng đã kiểm tra (kết quả đối chiếu = 0 dòng, người kiểm, thời điểm). | COO §9.5 |
+| **BR-10-22** | `patient_impact_reported = 1` bắt buộc có liên kết `Incident Report`. | COO §9.3b |
+| **BR-10-23** | `action_status = Đang khắc phục` với `required_action = Khắc phục tại chỗ` → có `linked_repair` (tạo `Asset Repair` từ dòng). | COO §9.3b |
+| **BR-10-24** | `required_action` là `Tạm ngừng sử dụng`, `Khắc phục tại chỗ`, `Tiếp tục sử dụng có lưu ý` hoặc `Kiểm tra và báo cáo`: **không** khoá tự động. Recall Manager có thể khoá tay từng dòng (cùng cơ chế BR-10-12, ghi `Recall Blocked`). | OQ-E8-09 |
+| **BR-10-25** | Chuyển `Closed` bắt buộc `report_file` khi `report_due_date` có giá trị (nguồn Bộ Y tế hoặc chủ sở hữu số lưu hành có yêu cầu báo cáo). | OQ-E8-05 |
+| **BR-10-26** | Serial trong `serial_list` không khớp tài sản nào trong sổ được liệt kê ở báo cáo kết quả dưới mục "Serial không tìm thấy trong sổ"; không tạo dòng `IMM Recall Asset Action`. | OQ-E8-10 |
+| **BR-10-27** | `udi_code` trên `AC Asset` chỉ chứa UDI của nhà sản xuất; tách `udi_di`, `udi_pi`; mã QR nội bộ để ở trường riêng. Phiên bản phần mềm hiện hành lưu ở `AC Asset.software_version`, `Firmware Change Request` chuyển `Deployed` ghi đè giá trị này. | OQ-E8-06, OQ-E8-08 |
+| **BR-10-28** | API mobile `check_asset_recall` chỉ báo `has_recall` khi tài sản có dòng xử lý **mở** của chính nó, hoặc có thông báo `Active` theo model **chưa** chạy đối chiếu. Máy đã đối chiếu mà không khớp → không cảnh báo. | OQ-E8-07 |
+
+## P1-E8.5 Workflow `IMM Recall Notice`
+
+Nguyên văn COO §9.5: Draft → Under Review (HTM Manager duyệt phạm vi) → Active (đã đối chiếu và gửi thông báo) → Reporting (mọi dòng đã xử lý, đang lập báo cáo) → Closed. Nhánh: Under Review → Not Applicable (bệnh viện không có thiết bị bị ảnh hưởng, vẫn lưu bằng chứng đã kiểm tra).
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draft: Recall User nhập thông báo
+    Draft --> UnderReview: Gửi duyệt phạm vi (đã chạy đối chiếu)
+    UnderReview --> Draft: Trả lại (Recall Manager)
+    UnderReview --> Active: Duyệt phạm vi — khoá thiết bị BR-10-12, gửi thông báo BR-10-18
+    UnderReview --> NotApplicable: 0 thiết bị bị ảnh hưởng (BR-10-21)
+    Active --> Reporting: Mọi dòng đã xử lý (BR-10-16)
+    Reporting --> Closed: Có report_file khi report_due_date có giá trị (BR-10-25)
+    NotApplicable --> [*]
+    Closed --> [*]
+```
+
+Trạng thái dòng `IMM Recall Asset Action` (`action_status`): `Chờ xử lý` → `Đã cách ly` → `Đang khắc phục` → `Đã khắc phục`; hoặc → `Đã trả lại`; hoặc → `Không bị ảnh hưởng (đã kiểm tra)`. Ba trạng thái cuối là trạng thái đóng.
+
+## P1-E8.6 Use case bổ sung
+
+| UC | Tên | Actor chính |
+|---|---|---|
+| UC-10-13 | Nhập thông báo thu hồi / FSN (nhiều model, serial CSV) | Kỹ sư thiết bị |
+| UC-10-14 | Đối chiếu thiết bị (BR-10-09/10/11) | Kỹ sư thiết bị |
+| UC-10-15 | Duyệt phạm vi, kích hoạt thông báo, khoá thiết bị | Trưởng phòng VT-TTBYT |
+| UC-10-16 | Xác nhận cách ly / nhận lại thiết bị tại khoa | Trưởng khoa |
+| UC-10-17 | Khắc phục tại chỗ, đính kèm bằng chứng | Vendor Engineer / Kỹ sư |
+| UC-10-18 | Trả thiết bị theo thu hồi (`Asset Transfer` Return) | Kỹ sư thiết bị |
+| UC-10-19 | Lập báo cáo kết quả, đóng thông báo | Trưởng phòng VT-TTBYT |
+| UC-10-20 | Cảnh báo khi nghiệm thu / tạo tài sản khớp thu hồi đang Active (BR-10-15) | Hệ thống |
+
+## P1-E8.7 Báo cáo và mẫu in (COO §9.7)
+
+- "Danh sách thiết bị bị ảnh hưởng" theo thông báo, theo khoa (print format để gửi khoa).
+- "Báo cáo kết quả thực hiện thu hồi": số thiết bị bị ảnh hưởng, đã cách ly, đã khắc phục, đã trả lại, thời gian xử lý; dùng gửi chủ sở hữu số lưu hành hoặc Sở Y tế, Bộ Y tế khi được yêu cầu.
+- "Thông báo thu hồi đang mở" trên dashboard của Trưởng phòng VT-TTBYT.
+
+## P1-E8.8 Phụ thuộc chéo
+
+| Phụ thuộc | Vì sao | Trạng thái |
+|---|---|---|
+| Đợt 0 — `out_of_service_reason` / mô hình khoá nhiều nguồn | BR-10-12/13 mở khoá đúng nguồn | Chưa có (PLAN §1.3.3) |
+| Đợt 0 — 8 loại sự kiện mới (`Recall Blocked`, `Recall Cleared`…) | BR-10-20 | Chưa có (`asset_lifecycle_event.json`: 30 loại) |
+| Đợt 0 — chuỗi băm audit có khoá dòng | Đối chiếu hàng loạt ghi nhiều audit cùng lúc | Chưa có (PLAN §1.3.1) |
+| Đợt 0 — T17 gộp trạng thái `AC Asset` về `lifecycle_status` | Khoá dùng chỉ đổi `lifecycle_status` (COO §10.1.1) | Chưa có |
+| E1 — `byt_device_class` | BR-10-17 bắt buộc dữ liệu với loại C, D | Đợt 1 |
+| E6b — `ownership` thiết bị đặt/mượn | BR-10-11 gồm thiết bị đặt, mượn | Cùng Đợt 2 |
+| IMM-16 — evaluator Compliance Rule | BR-10-19 cần filter theo trường (PLAN §1.3.2: `imm16.py:917` chỉ `count(doctype)`) | Chưa sửa |
+| IMM-04 — `Asset Commissioning` | BR-10-15, BR-10-17 thêm validate | Spec IMM-04 cần cập nhật (ngoài phạm vi phiên này) |
+
+## P1-E8.9 ADR
+
+### ADR-IMM10-01: E8 làm trên `IMM Recall Notice` sẵn có; `IMM Compliance Case` giữ ở roadmap
+- **Status**: Accepted (USER chốt OQ-E8-01 ngày 15/12/2026)
+- **Date**: 2026-12-14
+- **Context**: Phần I–V file này (2026-05) thiết kế `IMM Compliance Case` (chưa code) gộp Recall/FSCA/PMS. Code đã có `IMM Recall Notice` và API mobile `check_asset_recall` (`api/imm10.py:47`, `services/imm10.py:55`) đọc nó. Tài liệu COO §9 và PLAN chọn mở rộng `IMM Recall Notice`.
+- **Decision**: Thu hồi/FSN đi trên `IMM Recall Notice` + `IMM Recall Asset Action`. `IMM Compliance Case` thu hẹp còn tín hiệu PMS nội bộ và CAPA tracker, vẫn ở roadmap Đợt 3. BR-10-01…08 áp cho Compliance Case; BR-10-09…23 áp cho thu hồi.
+- **Alternatives**: Dựng `IMM Compliance Case` cho thu hồi — loại vì phải bỏ DocType và API mobile đang chạy, và chặn trên IMM-16 chưa sẵn sàng.
+- **Consequences**: `IMM Affected Asset` (bảng con dự kiến ở 04 Phần I) bị thay bằng `IMM Recall Asset Action` (DocType riêng). Khi làm Compliance Case sau này, nó liên kết tới Recall Notice thay vì sao chép phạm vi.
+
+### ADR-IMM10-02: `IMM Recall Asset Action` là DocType riêng, không phải bảng con
+- **Status**: Accepted (15/12/2026)
+- **Date**: 2026-12-14
+- **Context**: Mỗi dòng có trạng thái riêng, bằng chứng, người làm khác nhau (kỹ sư, trưởng khoa, vendor), quyền theo khoa và theo nhà cung cấp. Một thông báo có thể có hàng trăm thiết bị.
+- **Decision**: DocType riêng có Link `recall_notice`, khoá duy nhất (`recall_notice`, `asset`).
+- **Alternatives**: Bảng con — loại vì không phân quyền theo dòng được, và nhiều người sửa cùng lúc sẽ ghi đè cả tài liệu cha.
+- **Consequences**: `matched_count`, `closed_count` trên thông báo là số tổng hợp, cập nhật khi dòng đổi trạng thái.
+
+### ADR-IMM10-03: Trạng thái thông báo do Workflow điều khiển trên `workflow_state`; `status` cũ thành trường tổng hợp
+- **Status**: Accepted (USER chốt OQ-E8-02 ngày 15/12/2026)
+- **Date**: 2026-12-14
+- **Context**: `status` hiện là Select `Active/Closed`, API mobile lọc `status = "Active"` (contract đã đóng băng theo controller `imm_recall_notice.py:6-8`). ADR-CORE-01: workflow là nguồn sự thật.
+- **Decision**: Thêm `workflow_state` 6 trạng thái do Workflow điều khiển. `status` Read Only, options `Draft` / `Active` / `Closed`, suy ra: `Draft` khi `workflow_state` ∈ {Draft, Under Review}; `Active` khi ∈ {Active, Reporting}; `Closed` khi ∈ {Closed, Not Applicable}. API mobile giữ nguyên shape.
+- **Alternatives**: Mở rộng thẳng Select `status` thành 6 giá trị — loại vì mobile hiểu sai `Under Review`/`Reporting`.
+- **Consequences**: `check_asset_recall` phải đổi cách khớp sang dòng `IMM Recall Asset Action` của chính tài sản (G-E8-08), không đổi shape trả về.
+
+## P1-E8.10 Gap so với code (`develop` @ a167a4c, đọc 14/12/2026)
+
+| # | Hiện trạng | Evidence | Việc phải làm |
+|---|---|---|---|
+| G-E8-01 | `IMM Recall Notice` không submittable, không có Workflow, controller rỗng | `imm_recall_notice.json` (`is_submittable` 0); `imm_recall_notice.py:13-14` | Workflow 6 trạng thái + controller theo BR |
+| G-E8-02 | Chỉ một `device_model` (reqd), `scope_note` chữ tự do | `imm_recall_notice.json` | Thêm `affected_models`, serial/lô/ngày SX/phần mềm |
+| G-E8-03 | `source` thiếu 2 giá trị; chưa có `notice_type`, `recall_level`, `required_action` dạng Select (hiện `action_required` là Text), hạn xử lý, hạn báo cáo | `imm_recall_notice.json` | Thêm trường theo §P1-E8.3a; `action_required` cũ giữ làm mô tả chi tiết, **bỏ reqd** (OQ-E8-04) |
+| G-E8-04 | DocPerm dùng role miền IMM-05 (`Document Manager/User`) | `imm_recall_notice.json` permissions | Chuyển sang `Recall Manager/User` (D3) + Auditor; quyền dòng cho trưởng khoa, vendor |
+| G-E8-05 | Chưa có `IMM Recall Asset Action`, chưa có `services/recall.py` / `match_assets` | thư mục `doctype/`, `services/` | Tạo mới |
+| G-E8-06 | `AC Asset` có `manufacturer_sn`, `udi_code`; **không có** lô, ngày sản xuất, phiên bản phần mềm, `open_recall`, `recall_block_use` | `ac_asset.json` | Thêm trường |
+| G-E8-07 | `udi_code` khi mint lấy từ **mã QR nội bộ** (`internal_tag_qr`), không phải UDI của nhà sản xuất | `services/imm04.py:810` | Thêm `udi_di`, `udi_pi`, trường riêng cho mã QR nội bộ; `udi_code` chỉ chứa UDI nhà sản xuất; sửa mint ở `services/imm04.py:810` (BR-10-27) |
+| G-E8-08 | `check_asset_recall` khớp **theo model** (cố ý "over-warn") | `services/imm10.py:55-91` | Đổi theo BR-10-28: dòng mở của chính tài sản + thông báo theo model chưa đối chiếu; giữ shape |
+| G-E8-09 | `Asset Commissioning` chỉ có `vendor_serial_no`; không có lô, ngày SX, phần mềm; không validate theo loại | `asset_commissioning.json` | Thêm trường + BR-10-17 |
+| G-E8-10 | Phiên bản phần mềm chỉ có ở `Firmware Change Request.version_after` | `firmware_change_request.json` | Thêm `AC Asset.software_version`; FCR `Deployed` ghi đè (BR-10-27) |
+| G-E8-11 | Chưa có `out_of_service_reason`; lý do suy từ sự kiện gần nhất | PLAN §1.3.3 | Phụ thuộc Đợt 0 |
+| G-E8-12 | `event_type` chưa có `Recall Blocked`, `Recall Cleared` | `asset_lifecycle_event.json` | Phụ thuộc Đợt 0 |
+| G-E8-13 | Evaluator compliance chỉ đếm theo DocType | `services/imm16.py:917` | Sửa trước khi thêm `RECALL-001` |
+| G-E8-14 | Không có màn SPA nào cho thu hồi; chỉ có API mobile đọc | `frontend/src/views/` (không có) | Màn danh sách, chi tiết, dòng xử lý (06 §P1-E8) |
+| G-E8-15 | Chưa có print format nào trong app | PLAN §1.3.6 | 2 mẫu in §P1-E8.7 |
+| G-E8-16 | `Asset Transfer.transfer_type` đã có `Return` | `asset_transfer.json` | Dùng lại (BR-10-14) |
+| G-E8-17 | `Incident Report` có `asset` | `incident_report.json` | Dùng lại (BR-10-22) |
+
+## P1-E8.11 Điểm mở — đã chốt 15/12/2026
+
+**Quyết định đã chốt 15/12/2026** — USER trả lời "Chốt theo đề xuất" cho toàn bộ bảng dưới (chuyển qua phiên điều phối P1). Cột cuối là phương án đã chốt; mọi BR/gap/test trong module đã viết lại theo đó.
+
+| Mã | Câu hỏi | Quyết định (chốt 15/12/2026 theo đề xuất BA) |
+|---|---|---|
+| OQ-E8-01 | Chấp nhận ADR-IMM10-01 (thu hồi trên Recall Notice, Compliance Case lùi roadmap)? | Chấp nhận |
+| OQ-E8-02 | `status` cũ: giữ làm trường tổng hợp cho mobile (ADR-IMM10-03) hay mở rộng thành 6 giá trị? | Giữ tổng hợp |
+| OQ-E8-03 | Trưởng khoa xác nhận cách ly bằng quyền gì? Role Profile "Trưởng khoa lâm sàng" hiện chỉ có `Corrective Manager/User` | Thêm `Recall User` vào profile "Trưởng khoa lâm sàng", giới hạn ghi theo khoa của người dùng. **Phụ thuộc:** role `Recall User` do gói S3 tạo — code E8 chờ S3 |
+| OQ-E8-04 | Trường `action_required` (Text, reqd) hiện có: đổi thành mô tả chi tiết bên cạnh `required_action` (Select), hay bỏ? | Giữ làm mô tả chi tiết, bỏ reqd |
+| OQ-E8-05 | Đóng thông báo có bắt buộc `report_file` không? Khi nào bắt buộc? | Bắt buộc khi `source` là Bộ Y tế hoặc chủ sở hữu số lưu hành có yêu cầu báo cáo (`report_due_date` có giá trị) |
+| OQ-E8-06 | UDI: thêm `udi_di` + `udi_pi` (hoặc lô/serial/ngày SX như thành phần PI) và tách khỏi mã QR nội bộ? | Có. Mã QR nội bộ giữ ở trường riêng; `udi_code` chỉ chứa UDI nhà sản xuất |
+| OQ-E8-07 | Mobile `check_asset_recall`: sau khi đối chiếu, máy **không** khớp serial có còn hiện cảnh báo theo model không? | Không. Chỉ hiện khi có dòng xử lý mở của chính máy, hoặc thông báo Active chưa đối chiếu |
+| OQ-E8-08 | Phiên bản phần mềm hiện hành của thiết bị: thêm trường trên `AC Asset` (cập nhật khi FCR triển khai) hay suy từ FCR mới nhất? | Thêm trường `software_version` trên tài sản, FCR `Deployed` ghi đè |
+| OQ-E8-09 | Thông báo `Tạm ngừng sử dụng` / `Khắc phục tại chỗ` có khoá thiết bị không? BR-10-12 chỉ nêu 2 loại hành động | Không khoá tự động; Recall Manager có thể khoá tay từng dòng |
+| OQ-E8-10 | Thiết bị không có trong hệ thống nhưng có trong danh sách serial (đã thanh lý, chưa nhập) có cần ghi nhận không? | Ghi vào báo cáo kết quả dạng "serial không tìm thấy trong sổ", không tạo dòng |

@@ -196,3 +196,73 @@ imm10:
 ---
 
 *Cập nhật: 2026-05-10. Skeleton — wireframe + i18n đầy đủ ship Sprint Wave 3. Stack: Vue 3 + Pinia + TanStack Query (refer `assetcore-fe-module`).*
+
+
+---
+
+## P1-E8 — Frontend thu hồi (G7-05) · bổ sung 14/12/2026
+
+> BR ở [`02_Analysis_Design.md` §P1-E8](./02_Analysis_Design.md). Hiện **không có** màn SPA nào cho thu hồi (G-E8-14); chỉ có API mobile đọc. Trạng thái: **thiết kế, chưa code**. Tên file và route chốt theo skill `assetcore-structure`.
+
+### P1-E8.1 Sitemap
+
+| Route đề xuất | View đề xuất | Ai dùng |
+|---|---|---|
+| `/recalls` | `views/compliance/RecallNoticeListView.vue` | Recall Manager/User, Auditor |
+| `/recalls/new` | `views/compliance/RecallNoticeFormView.vue` | Recall User |
+| `/recalls/:id` | `views/compliance/RecallNoticeDetailView.vue` | như danh sách |
+| `/recalls/my-department` | `views/compliance/RecallDepartmentActionsView.vue` | Trưởng khoa |
+
+Sidebar nhóm "Tuân thủ": thêm "Thu hồi thiết bị". Dashboard Trưởng phòng VT-TTBYT: widget "Thông báo thu hồi đang mở".
+
+### P1-E8.2 Chi tiết thông báo (mockup chữ)
+
+```
+┌ RCL-2027-00012 · Thu hồi · Đang hiệu lực ─────────────────────────────┐
+│ Nguồn: Chủ sở hữu số lưu hành · QĐ BYT: 123/QĐ-BYT [tệp]              │
+│ Model: Bơm truyền dịch X (UDI-DI …) · Hành động: Cách ly chờ khắc phục │
+│ Hạn xử lý: 15/02/2027 · Hạn báo cáo: 28/02/2027                        │
+│ Khớp: 12 thiết bị · Đã đóng: 7                [Đối chiếu lại] [Lập BC] │
+├─ Thiết bị bị ảnh hưởng ───────────────────────────────────────────────┤
+│ Mã TS     Khoa       Căn cứ khớp            Trạng thái       Bằng chứng │
+│ TS-0012   Hồi sức    Serial                 Đã cách ly        —         │
+│ TS-0031   Nội        Model (chưa đủ dữ liệu) Chờ xử lý         —         │
+│ …                                                       [Thêm thiết bị]│
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+- Nút theo `allowed_actions` server trả (Gửi duyệt / Trả lại / Kích hoạt / Không áp dụng / Lập báo cáo / Đóng).
+- Dòng `Model (chưa đủ dữ liệu xác định)` có nhãn vàng "Cần kiểm tra tay" (BR-10-10).
+- Đóng bị chặn → hiện danh sách thiết bị còn mở từ lỗi `BUSINESS_RULE` (BR-10-16); ô "Báo cáo kết quả (tệp)" bắt buộc khi có hạn báo cáo (BR-10-25).
+- Thông báo có hành động không tự khoá: mỗi dòng có nút "Khoá sử dụng" cho Recall Manager (BR-10-24).
+- Tab "Serial không tìm thấy trong sổ" (BR-10-26).
+- Trưởng khoa (Role Profile "Trưởng khoa lâm sàng" + `Recall User`) chỉ thấy và sửa dòng của khoa mình (OQ-E8-03).
+- Form cập nhật dòng: chọn trạng thái; `evidence` bắt buộc khi chọn `Đã khắc phục` / `Không bị ảnh hưởng (đã kiểm tra)` (BR-10-13); `Đang khắc phục` + khắc phục tại chỗ → nút "Tạo phiếu sửa chữa" (BR-10-23); tick "Có ảnh hưởng người bệnh" → bắt chọn/tạo `Incident Report` (BR-10-22).
+
+### P1-E8.3 Màn khác chạm tới
+
+| Màn hình | Thay đổi | BR |
+|---|---|---|
+| `views/asset/AssetDetailView.vue` | Banner đỏ "Đang bị thu hồi — tạm ngừng sử dụng" khi `recall_block_use`; banner vàng khi `open_recall`; liên kết tới dòng xử lý | BR-10-12 |
+| `views/asset/AssetEditView.vue`, `AssetCreateView.vue` | Thêm "Số lô", "Ngày sản xuất", "Phiên bản phần mềm"; tách "UDI-DI", "UDI-PI" khỏi "Mã QR nội bộ" | BR-10-17, BR-10-27 |
+| `views/commissioning/CommissioningCreateView.vue` | Ba trường trên + serial; bắt buộc khi loại C, D; hiện cảnh báo khi khớp thu hồi Active | BR-10-15, BR-10-17 |
+| `views/asset/AssetScanInfoView.vue` | Hiện cảnh báo thu hồi theo dòng của chính máy (dữ liệu từ `check_asset_recall`) | BR-10-28 |
+
+### P1-E8.4 Nhãn
+
+| Giá trị `workflow_state` | Nhãn |
+|---|---|
+| `Draft` | Nháp |
+| `Under Review` | Chờ duyệt phạm vi |
+| `Active` | Đang hiệu lực |
+| `Reporting` | Đang lập báo cáo |
+| `Closed` | Đã đóng |
+| `Not Applicable` | Không áp dụng |
+
+Giá trị `action_status`, `match_basis`, `required_action`, `notice_type` đã là tiếng Việt — đưa vào SSoT nhãn nguyên văn.
+
+### P1-E8.5 Mẫu in
+
+- "Danh sách thiết bị bị ảnh hưởng" theo khoa (gửi khoa).
+- "Báo cáo kết quả thực hiện thu hồi".
+Cách làm print format chốt một lần cho cả P1 (PLAN §1.3.6).

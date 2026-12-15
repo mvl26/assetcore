@@ -83,3 +83,19 @@ IMM-10 **phụ thuộc mạnh** vào IMM-16 (compliance) — IMM-16 cung cấp C
 ---
 
 *Phiên bản: 0.1 (planning). Trạng thái docs: In Progress. Đợt triển khai: 3.*
+
+## Bổ sung P1 — Epic E8 thu hồi đến từng thiết bị (14/12/2026)
+
+> Bảng metadata ở đầu file ghi "Đợt 3 / BE chưa scaffold" (2026-05). Theo `PLAN_trien_khai_16_yeu_cau_P1.md`, phần **thu hồi** của IMM-10 lên **Đợt 2** (01–02/2027). Code đã có `IMM Recall Notice` và API mobile `check_asset_recall` (`assetcore/api/imm10.py`, `assetcore/services/imm10.py`). OQ-E8-01 đã chốt 15/12/2026 (ADR-IMM10-01 Accepted); bảng metadata đầu file vẫn giữ nguyên, phần thu hồi theo Đợt 2.
+
+Spec viết theo tài liệu COO 14/12/2026 §9 (G7-05). Trạng thái: **spec, chưa code**.
+
+| File | Mục |
+|---|---|
+| [02 Analysis & Design](./02_Analysis_Design.md) | Phần P1-E8: BR-10-09…28, workflow, UC-10-13…20, ADR-IMM10-01/02/03 (Accepted), gap G-E8-01…17, OQ-E8-01…10 đã chốt 15/12/2026 |
+| [04 Backend](./04_Backend_Design.md) | P1-E8: sửa `IMM Recall Notice`, mới `IMM Recall Asset Action`, `services/recall.py` |
+| [05 API](./05_API_Specification.md) | P1-E8: 11 endpoint mới, giữ shape `check_asset_recall` |
+| [06 Frontend](./06_Frontend_Design.md) | P1-E8: màn thu hồi, banner trên tài sản, trường nghiệm thu |
+| [07 Testing](./07_Testing_QA.md) | Phần P1-E8: 5 tiêu chí nghiệm thu E8 nguyên văn, TC-IMM10-E8-01…28 |
+
+Quan hệ với thiết kế `IMM Compliance Case` ở các Phần I–V: xem ADR-IMM10-01.
