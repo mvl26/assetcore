@@ -27,7 +27,8 @@
   "gmdn_term",
   "column_break_reg",
   "has_radiation",
-  "is_active"
+  "is_active",
+  "wear_rate_rule"
  ],
  "fields": [
   {
@@ -121,13 +122,13 @@
    "label": "Tỉ lệ giá trị thu hồi (%)",
    "description": "Phần còn lại khi hết khấu hao, ví dụ 5%"
   },
- {
-  "fieldname": "default_equipment_type",
-  "fieldtype": "Link",
-  "label": "Chủng loại định mức mặc định",
-  "options": "IMM Equipment Type",
-  "description": "Dự phòng khi model thiết bị chưa gán chủng loại (ADR-IMM01-E5-01)."
- },
+  {
+   "fieldname": "default_equipment_type",
+   "fieldtype": "Link",
+   "label": "Chủng loại định mức mặc định",
+   "options": "IMM Equipment Type",
+   "description": "Dự phòng khi model thiết bị chưa gán chủng loại (ADR-IMM01-E5-01)."
+  },
   {
    "fieldname": "section_reg",
    "fieldtype": "Section Break",
@@ -161,6 +162,13 @@
    "fieldname": "is_active",
    "fieldtype": "Check",
    "label": "Đang hoạt động"
+  },
+  {
+   "fieldname": "wear_rate_rule",
+   "fieldtype": "Link",
+   "label": "Luật hao mòn (TT 141/2025)",
+   "options": "IMM Wear Rate Rule",
+   "description": "Áp cho bệnh viện chế độ TT 24/2024 (BR-00-72)."
   }
  ],
  "links": [],

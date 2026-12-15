@@ -26,7 +26,10 @@
   "section_holidays",
   "holidays",
   "section_finance_e5",
-  "norm_check_enabled"
+  "norm_check_enabled",
+  "wear_posting_frequency",
+  "pause_wear_when_out_of_service",
+  "erpnext_posting_enabled"
  ],
  "fields": [
   {
@@ -96,6 +99,25 @@
    "label": "Kiểm tra định mức TT 10/2026 khi lập đề xuất",
    "default": "0",
    "description": "Mặc định theo \"Áp dụng quy định tài sản công\" (OQ-E5-03). Bật: đề xuất thiếu hoặc vượt định mức bị chặn; tắt: vẫn hiện số liệu, chỉ cảnh báo."
+  },
+  {
+   "fieldname": "wear_posting_frequency",
+   "fieldtype": "Select",
+   "label": "Tần suất ghi sổ hao mòn",
+   "options": "Tháng\nNăm",
+   "description": "Để trống = theo chế độ kế toán (TT 24/2024: Năm; khác: Tháng)."
+  },
+  {
+   "fieldname": "pause_wear_when_out_of_service",
+   "fieldtype": "Check",
+   "label": "Dừng tính hao mòn khi ngừng sử dụng",
+   "description": "OQ-E5-12: mặc định tắt với TT 24/2024, bật với chế độ khác."
+  },
+  {
+   "fieldname": "erpnext_posting_enabled",
+   "fieldtype": "Check",
+   "label": "Bật bút toán sang ERPNext",
+   "default": "0"
   }
  ],
  "permissions": [

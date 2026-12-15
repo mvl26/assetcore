@@ -117,15 +117,15 @@ class ACAsset(Document):
         # Default frequency = Monthly so generate_schedule() không skip.
         if gross > 0 and not (self.depreciation_frequency or "").strip():
             self.depreciation_frequency = "Monthly"
-        # Default start date (L-06): ngày vào sử dụng / commission / mua / today.
-        # purchase_date đứng trước nowdate() để asset chỉ có ngày mua không bị
-        # lấy ngày tạo bản ghi làm mốc khấu hao (audit L-06).
+        # Default start date (L-06, P1-E5 BR-00-73): ngày vào sử dụng / nghiệm thu /
+        # mua. KHÔNG còn fallback "hôm nay": thiếu cả ba thì để trống ⇒ không sinh lịch
+        # (generate_schedule trả DEP-START-DATE-MISSING) thay vì lấy ngày tạo bản ghi.
         if gross > 0 and not self.depreciation_start_date:
             self.depreciation_start_date = (
                 self.in_service_date
                 or self.commissioning_date
                 or self.purchase_date
-                or nowdate()
+                or None
             )
 
     def _apply_default_depreciation_method(self) -> None:

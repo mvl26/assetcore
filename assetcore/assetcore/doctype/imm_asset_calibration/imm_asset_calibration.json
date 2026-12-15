@@ -48,7 +48,10 @@
   "section_notes",
   "technician_notes",
   "amendment_reason",
-  "workflow_state"
+  "workflow_state",
+  "section_cost_e5",
+  "calibration_cost",
+  "cost_bearer"
  ],
  "fields": [
   {
@@ -297,6 +300,25 @@
    "options": "Workflow State",
    "read_only": 1,
    "hidden": 1
+  },
+  {
+   "fieldname": "section_cost_e5",
+   "fieldtype": "Section Break",
+   "label": "Chi phí (P1-E5)",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "calibration_cost",
+   "fieldtype": "Currency",
+   "label": "Chi phí hiệu chuẩn",
+   "options": "VND"
+  },
+  {
+   "fieldname": "cost_bearer",
+   "fieldtype": "Select",
+   "label": "Bên chịu chi phí",
+   "options": "Bệnh viện\nNhà cung cấp\nTheo hợp đồng dịch vụ",
+   "default": "Bệnh viện"
   }
  ],
  "is_submittable": 1,

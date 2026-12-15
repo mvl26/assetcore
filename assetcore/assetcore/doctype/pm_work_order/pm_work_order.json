@@ -30,7 +30,14 @@
   "checklist_results",
   "section_cm",
   "source_pm_wo",
-  "workflow_state"
+  "workflow_state",
+  "section_cost_e5",
+  "labor_cost",
+  "parts_cost",
+  "external_service_cost",
+  "column_break_cost_e5",
+  "total_cost",
+  "cost_bearer"
  ],
  "fields": [
   {
@@ -187,6 +194,48 @@
    "options": "Workflow State",
    "read_only": 1,
    "hidden": 1
+  },
+  {
+   "fieldname": "section_cost_e5",
+   "fieldtype": "Section Break",
+   "label": "Chi phí (P1-E5)",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "labor_cost",
+   "fieldtype": "Currency",
+   "label": "Chi phí nhân công",
+   "options": "VND"
+  },
+  {
+   "fieldname": "parts_cost",
+   "fieldtype": "Currency",
+   "label": "Chi phí phụ tùng, vật tư",
+   "options": "VND"
+  },
+  {
+   "fieldname": "external_service_cost",
+   "fieldtype": "Currency",
+   "label": "Chi phí thuê ngoài",
+   "options": "VND"
+  },
+  {
+   "fieldname": "column_break_cost_e5",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "total_cost",
+   "fieldtype": "Currency",
+   "label": "Tổng chi phí",
+   "options": "VND",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cost_bearer",
+   "fieldtype": "Select",
+   "label": "Bên chịu chi phí",
+   "options": "Bệnh viện\nNhà cung cấp\nTheo hợp đồng dịch vụ",
+   "default": "Bệnh viện"
   }
  ],
  "is_submittable": 1,
