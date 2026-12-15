@@ -9,6 +9,7 @@ import SkeletonLoader from '@/components/common/SkeletonLoader.vue'
 import SmartSelect from '@/components/common/SmartSelect.vue'
 import DateInput from '@/components/common/DateInput.vue'
 import { formatCurrency } from '@/utils/formatters'
+import { toCsv } from '@/utils/csv'
 
 const store = useFinanceStore()
 const groupBy = ref<'asset' | 'device_model' | 'department'>('asset')
@@ -40,8 +41,7 @@ function exportCsv(): void {
   const head = [groupLabel, 'Nguyên giá', ...columns.value, 'Tổng chi phí', 'Chi phí vận hành, bảo trì / nguyên giá (%)']
   const rows = r.rows.map(x => [x.label || x.key || '(không xác định)', x.gross,
     ...columns.value.map(t => x.by_cost_type[t] ?? 0), x.total, x.cosr_pct ?? ''])
-  const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
-  const csv = '﻿' + [head, ...rows].map(row => row.map(esc).join(',')).join('\r\n')
+  const csv = toCsv([head, ...rows])
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
   const a = document.createElement('a')
   a.href = url

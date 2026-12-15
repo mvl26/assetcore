@@ -9,6 +9,7 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import SkeletonLoader from '@/components/common/SkeletonLoader.vue'
 import SmartSelect from '@/components/common/SmartSelect.vue'
 import { formatCurrency, formatDate } from '@/utils/formatters'
+import { toCsv } from '@/utils/csv'
 
 const store = useFinanceStore()
 const year = ref<number>(new Date().getFullYear())
@@ -27,8 +28,7 @@ function exportCsv(): void {
   const body = rows.map(r => [r.asset_code || r.name, r.asset_name, r.asset_category, r.department, r.asset_origin,
     r.funding_source, formatDate(r.commissioning_date), r.gross_purchase_amount ?? 0, r.accumulated_depreciation ?? 0,
     r.current_book_value ?? 0, r.annual_wear_rate ?? '', r.national_db_code])
-  const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
-  const csv = '﻿' + [head, ...body].map(row => row.map(esc).join(',')).join('\r\n')
+  const csv = toCsv([head, ...body])
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
   const a = document.createElement('a')
   a.href = url
