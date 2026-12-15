@@ -156,11 +156,11 @@ async function handleLogin() {
             <input
               id="login-email"
               v-model="email"
-              type="email"
+              type="text"
               class="form-input"
               :class="{ 'border-red-400 focus:ring-red-400': errorType === 'credential' }"
               placeholder="admin@hospital.vn"
-              autocomplete="email"
+              autocomplete="username"
               :disabled="auth.loading"
             />
           </div>
