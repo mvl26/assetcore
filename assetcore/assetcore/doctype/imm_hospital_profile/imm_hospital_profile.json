@@ -1,0 +1,124 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Hospital Profile",
+ "owner": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "issingle": 1,
+ "track_changes": 1,
+ "description": "Hồ sơ bệnh viện (P1 Đợt 0, quyết định D1): cấu hình loại hình sở hữu, chế độ kế toán, cơ quan chủ quản để các epic áp đúng quy định. Một bản ghi duy nhất mỗi site.",
+ "field_order": [
+  "section_ownership",
+  "ownership_type",
+  "public_asset_rules_apply",
+  "column_break_ownership",
+  "governing_body",
+  "accounting_regime",
+  "company",
+  "section_holidays",
+  "holidays"
+ ],
+ "fields": [
+  {
+   "fieldname": "section_ownership",
+   "fieldtype": "Section Break",
+   "label": "Loại hình bệnh viện"
+  },
+  {
+   "fieldname": "ownership_type",
+   "fieldtype": "Select",
+   "label": "Loại hình sở hữu",
+   "reqd": 1,
+   "options": "\nCông lập\nNgoài công lập\nCông lập liên doanh liên kết",
+   "description": "Quyết định quy trình áp dụng cho thanh lý, kê khai, tiếp nhận tài trợ."
+  },
+  {
+   "fieldname": "public_asset_rules_apply",
+   "fieldtype": "Check",
+   "label": "Áp dụng quy định tài sản công (NĐ 186/2025)",
+   "default": "0",
+   "description": "Tự bật khi chọn Công lập, tắt khi chọn loại hình khác; có thể chỉnh tay sau đó. Bật thì thanh lý, kê khai, tài trợ theo thủ tục tài sản công; tắt thì dùng quy trình duyệt nội bộ."
+  },
+  {
+   "fieldname": "column_break_ownership",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "governing_body",
+   "fieldtype": "Data",
+   "label": "Cơ quan chủ quản",
+   "reqd": 1,
+   "description": "Ví dụ: Bộ Y tế, Sở Y tế tỉnh X, Tập đoàn Y."
+  },
+  {
+   "fieldname": "accounting_regime",
+   "fieldtype": "Select",
+   "label": "Chế độ kế toán",
+   "reqd": 1,
+   "options": "\nTT 24/2024/TT-BTC (hành chính, sự nghiệp)\nTT 99/2025/TT-BTC (doanh nghiệp)\nKhác"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Data",
+   "label": "Công ty kế toán (ERPNext)",
+   "description": "Tuỳ chọn. Chỉ dùng khi nối sổ kế toán ERPNext; tên phải trùng một Company đã có. Để trống nếu không dùng ERPNext."
+  },
+  {
+   "fieldname": "section_holidays",
+   "fieldtype": "Section Break",
+   "label": "Ngày nghỉ lễ",
+   "description": "Dùng để tính hạn theo ngày làm việc (nghỉ Thứ Bảy, Chủ nhật và các ngày dưới đây)."
+  },
+  {
+   "fieldname": "holidays",
+   "fieldtype": "Table",
+   "label": "Ngày nghỉ lễ",
+   "options": "IMM Hospital Holiday"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "AssetCore Super Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Data Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore System User",
+   "read": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore Auditor",
+   "read": 1,
+   "print": 1
+  }
+ ]
+}

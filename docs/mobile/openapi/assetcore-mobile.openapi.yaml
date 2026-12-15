@@ -610,7 +610,7 @@ components:
       required: false
       description: >
         Lọc theo IMM role (resolve qua child table Has Role). Bỏ trống = không lọc role. enum =
-        _IMM_ROLES canonical (assetcore.services.shared.constants.Roles.ALL — 4 System + 26 Domain).
+        _IMM_ROLES canonical (assetcore.services.shared.constants.Roles.ALL — 4 System + 38 Domain + 2 Specialist).
         user.py:290-300.
       schema:
         type: string
@@ -646,6 +646,20 @@ components:
           - Inventory User
           - Compliance Manager
           - Compliance User
+          - Inspection Manager
+          - Inspection User
+          - Stocktake Manager
+          - Stocktake User
+          - Disposal Manager
+          - Disposal User
+          - Norm Manager
+          - Norm User
+          - Donation Manager
+          - Donation User
+          - Recall Manager
+          - Recall User
+          - Radiation Safety Officer
+          - Asset Accountant
     UserApprovalStatus:
       name: approval_status
       in: query

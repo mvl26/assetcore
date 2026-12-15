@@ -17,7 +17,7 @@ app_license = "MIT"
 app_docs_url = ""
 
 # ──────────────────────────────────────────────
-# Fixtures — RBAC module-based (4 System + 26 Domain = 30 role)
+# Fixtures — RBAC module-based (4 System + 38 Domain + 2 Specialist = 44 role)
 # ──────────────────────────────────────────────
 from assetcore.services.shared.constants import Roles as _Roles
 

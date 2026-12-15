@@ -15,7 +15,9 @@ _DOMAIN_DOCTYPES: dict[str, list[str]] = {
     "Data": ["AC Asset Category", "AC Department", "AC Location", "AC Supplier",
         "AC UOM", "AC UOM Conversion", "IMM Device Model", "IMM Device Spare Part",
         "AC Authorized Technician", "Service Contract", "Service Contract Asset",
-        "Required Document Type", "IMM SLA Policy"],
+        "Required Document Type", "IMM SLA Policy",
+        # P1 Đợt 0 — hồ sơ bệnh viện (Single) + bảng ngày lễ (child)
+        "IMM Hospital Profile", "IMM Hospital Holiday"],
     "Needs": ["IMM Needs Request", "Needs Priority Scoring", "IMM Demand Forecast",
         "Forecast Driver", "Budget Estimate Line", "IMM Procurement Plan",
         "Procurement Plan Line"],
@@ -96,6 +98,33 @@ _DOMAIN_PRIMARY: dict[str, str] = {
 }
 
 _PTYPES = ("read", "write", "create", "delete", "submit", "cancel")
+
+# ── D3 (P1 Đợt 0) — miền mới CHƯA có DocType nghiệp vụ / DocPerm thật ────────────
+# Capability CHỈ KHAI BÁO: DocType chính dự kiến của từng miền. KHÔNG đưa vào
+# CAPABILITY_MAP vì (1) `frappe.has_permission` trên DocType chưa tồn tại sẽ lỗi,
+# (2) gắn cap vào DocType chưa cấp DocPerm cho `<Domain> *` = dead-gate (luôn False),
+# (3) cap-set version mobile đang đóng băng (tests/guards/test_mobile_capability_map).
+# Khi epic tạo DocType + DocPerm cho `<Domain> Manager/User` ⇒ CHUYỂN dòng tương ứng
+# sang `_DOMAIN_PRIMARY` (guard tests/guards/test_role_catalog_d3 tự ĐỎ để nhắc).
+# Disposal: `Asset Decommission` đã có nhưng DocPerm thuộc miền Commissioning — E4
+# viết lại và cấp quyền Disposal.
+PLANNED_DOMAIN_PRIMARY: dict[str, str] = {
+    "Inspection": "IMM Asset Inspection",       # E2 — IMM-11 (phân hệ Kiểm định)
+    "Stocktake":  "IMM Asset Stocktake",        # E3 — IMM-05 (phân hệ Kiểm kê)
+    "Disposal":   "Asset Decommission",         # E4 — IMM-14
+    "Norm":       "IMM Equipment Norm",         # E5 — IMM-01
+    "Donation":   "IMM Donation Offer",         # E7 — IMM-04
+    "Recall":     "IMM Recall Asset Action",    # E8 — IMM-10
+}
+
+
+def planned_capabilities() -> dict[str, tuple[str, str]]:
+    """Cap dự kiến của các miền P1 (chưa hiệu lực — ``can()`` KHÔNG tra bảng này)."""
+    return {
+        f"{dom.lower()}.{pt}": (dt, pt)
+        for dom, dt in PLANNED_DOMAIN_PRIMARY.items()
+        for pt in _PTYPES
+    }
 
 CAPABILITY_MAP: dict[str, tuple[str, str]] = {}
 for _dom, _dt in _DOMAIN_PRIMARY.items():

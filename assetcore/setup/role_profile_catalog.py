@@ -31,6 +31,17 @@ from assetcore.services.shared.constants import Roles
 # Role nền mọi Role Profile — đăng nhập + đọc shared-core.
 BASE_ROLE = Roles.SYSTEM_USER
 
+# ── D3 (P1 Đợt 0) — role miền mới gộp vào Role Profile hiện có ────────────────
+# Bảng ánh xạ tác nhân BA → Role Profile: docs/imm-00/02_Analysis_Design.md §I.4a.
+# Role chuyên trách (Radiation Safety Officer, Asset Accountant) KHÔNG nằm trong
+# profile nào: gán trực tiếp cho người được giao (user không khoá profile).
+_P1_DOMAINS = ("Inspection", "Stocktake", "Disposal", "Norm", "Donation", "Recall")
+_P1_MANAGER_ROLES = tuple(f"{d} Manager" for d in _P1_DOMAINS)
+_P1_BIOMED_ROLES = tuple(
+    f"{d} User" for d in ("Inspection", "Stocktake", "Disposal", "Donation", "Recall")
+)
+_P1_DEPARTMENT_ROLES = tuple(f"{d} User" for d in ("Stocktake", "Disposal", "Recall"))
+
 # Role Profile name (VI thuần) -> [domain roles ngoài BASE_ROLE].
 # Bộ role bất biến vs §7.quater.2 (chỉ đổi KHOÁ catalog từ persona_code -> tên
 # Role Profile). FE map persona -> các tên dưới đây (personas.ts §7.quinquies.3).
@@ -67,14 +78,22 @@ ROLE_PROFILE_CATALOG: dict[str, list[str]] = {
         # Commissioning Manager đều đã ở đây) — đúng tiền lệ 'Spec User', và VT-TTBYT
         # là persona SOẠN đề xuất + hồ sơ mua sắm + nghiệm thu lắp đặt.
         "Needs User", "Procurement User", "Commissioning User",
+        # D3 (P1 Đợt 0) — "HTM Manager" của tài liệu BA = profile này: duyệt mọi miền
+        # P1 (kiểm định, kiểm kê, thanh lý, định mức, tài trợ, thu hồi).
+        *_P1_MANAGER_ROLES,
     ],
     "Trưởng xưởng kỹ thuật": [
         "PM Manager", "Repair Manager",
         "Calibration Manager", "Corrective Manager",
+        # D3 — kỹ sư thiết bị trưởng nhóm cũng làm việc kỹ thuật của các miền P1.
+        *_P1_BIOMED_ROLES,
     ],
     "Kỹ thuật viên": [
         "PM User", "Repair User",
         "Calibration User", "Corrective User",
+        # D3 — "Biomed Engineer" của tài liệu BA: thực hiện kiểm định, quét kiểm kê,
+        # đánh giá kỹ thuật thanh lý / tài trợ, xử lý thu hồi.
+        *_P1_BIOMED_ROLES,
     ],
     "Cán bộ QA / Kiểm toán": [
         "Compliance Manager", "Compliance User", Roles.AUDITOR,
@@ -90,7 +109,18 @@ ROLE_PROFILE_CATALOG: dict[str, list[str]] = {
     ],
     "Trưởng khoa lâm sàng": [
         "Corrective Manager", "Corrective User",
+        # D3 — "Department Head": kiểm kê tại khoa, đề nghị thanh lý, xác nhận cách ly
+        # thiết bị bị thu hồi.
+        *_P1_DEPARTMENT_ROLES,
     ],
+}
+
+# Tác nhân trong tài liệu BA 16 yêu cầu → Role Profile hiện có (D3: KHÔNG tạo role
+# "IMM Biomed Engineer"/"IMM HTM Manager"/"IMM Department Head"). Chỉ để tra cứu/doc.
+BA_ACTOR_ROLE_PROFILES: dict[str, tuple[str, ...]] = {
+    "Biomed Engineer": ("Kỹ thuật viên", "Trưởng xưởng kỹ thuật"),
+    "HTM Manager": ("Trưởng phòng VT-TTBYT",),
+    "Department Head": ("Trưởng khoa lâm sàng",),
 }
 
 # Tên 8 Role Profile (dùng cho fixtures filter + API whitelist + cleanup guard).
