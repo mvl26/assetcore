@@ -137,10 +137,11 @@ export const useCommissioningStore = defineStore('commissioning', () => {
     ).length
   })
 
-  /** Thiết bị nguy cơ cao (C/D/Radiation) */
+  /** Thiết bị nguy cơ cao: loại C/D (NĐ98) hoặc thiết bị bức xạ (P1-E1 — cờ riêng). */
   const isHighRisk = computed(() =>
-    currentDoc.value?.risk_class != null &&
-    ['C', 'D', 'Radiation'].includes(currentDoc.value.risk_class),
+    (currentDoc.value?.risk_class != null &&
+      ['C', 'D'].includes(currentDoc.value.risk_class)) ||
+    currentDoc.value?.is_radiation_device === 1,
   )
 
   /** Số baseline test Fail */

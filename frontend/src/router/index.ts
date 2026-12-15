@@ -343,6 +343,37 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/pm/PmTemplateListView.vue'),
     meta: { requiresAuth: true, title: 'Mẫu Bảng kiểm Bảo trì', requiredCapabilities: ['pm.write'] },
   },
+  // P1-E1 / NT-12 — chấm điểm EM + chương trình IPM (docs/imm-08 06 §P1-E1.1).
+  {
+    path: '/pm/em-scorings',
+    name: 'EmScoringList',
+    component: () => import('@/views/pm/EmScoringListView.vue'),
+    meta: { requiresAuth: true, title: 'Chấm điểm EM', requiredCapabilities: ['pm.read'] },
+  },
+  {
+    path: '/pm/em-scorings/new',
+    name: 'EmScoringCreate',
+    component: () => import('@/views/pm/EmScoringFormView.vue'),
+    meta: { requiresAuth: true, title: 'Chấm điểm EM mới', requiredCapabilities: ['pm.write'] },
+  },
+  {
+    path: '/pm/em-scorings/:id/edit',
+    name: 'EmScoringEdit',
+    component: () => import('@/views/pm/EmScoringFormView.vue'),
+    meta: { requiresAuth: true, title: 'Sửa chấm điểm EM', requiredCapabilities: ['pm.write'] },
+  },
+  {
+    path: '/pm/em-scorings/:id',
+    name: 'EmScoringDetail',
+    component: () => import('@/views/pm/EmScoringDetailView.vue'),
+    meta: { requiresAuth: true, title: 'Chi tiết chấm điểm EM', requiredCapabilities: ['pm.read'] },
+  },
+  {
+    path: '/pm/ipm-program',
+    name: 'IpmProgramReport',
+    component: () => import('@/views/pm/IpmProgramReportView.vue'),
+    meta: { requiresAuth: true, title: 'Chương trình IPM', requiredCapabilities: ['pm.read'] },
+  },
 
   // ─── 6. IMM-09 — Corrective Maintenance ───────────────────────────────────
   { path: '/cm', redirect: '/cm/dashboard' },

@@ -10,6 +10,9 @@ import type { ImmDeviceModel, AcAssetCategory } from '@/types/imm00'
 import { useFormDraft } from '@/composables/useFormDraft'
 import { translateDepreciationMethod } from '@/utils/formatters'
 import { useCapabilities } from '@/composables/useCapabilities'
+import {
+  BYT_DEVICE_CLASS_LABEL, BYT_DEVICE_CLASS_OPTIONS, bytClassNeedsDoc, RISK_CLASSIFICATION_LABEL,
+} from '@/constants/labels'
 
 const { can } = useCapabilities()
 const route = useRoute()
@@ -30,8 +33,15 @@ const form = ref<Partial<ImmDeviceModel> & Record<string, unknown>>({
   country_of_origin: '',
   power_supply: '',
   expected_lifespan_years: 10,
-  medical_device_class: 'Class II',
-  risk_classification: 'Medium',
+  byt_device_class: '',
+  classification_basis: '',
+  classification_doc: '',
+  is_ivd: 0,
+  intl_class: '',
+  registration_no: '',
+  registration_expiry: '',
+  stores_patient_data: 0,
+  manufacturer_pm_interval_days: 0,
   gmdn_code: '',
   registration_required: 1,
   is_radiation_device: 0,
@@ -64,12 +74,18 @@ const uploadingImage   = ref(false)
 const uploadingCatalog = ref(false)
 const uploadImageError = ref('')
 const uploadCatalogError = ref('')
+const uploadingClassDoc = ref(false)
+const uploadClassDocError = ref('')
+/** P1-E1 BR-05-29 — mức rủi ro SLA suy từ loại A–D (server ghi; FE chỉ xem trước). */
+const RISK_BY_CLASS: Record<string, string> = { A: 'Low', B: 'Medium', C: 'High', D: 'Critical' }
+const derivedRisk = computed(() => RISK_BY_CLASS[form.value.byt_device_class || ''] || '')
+const needsClassDoc = computed(() => bytClassNeedsDoc(form.value.byt_device_class))
 
 const MAX_IMAGE_MB   = 5
 const MAX_CATALOG_MB = 20
 
 async function uploadFile(
-  file: File, fieldname: 'model_image' | 'catalog_file', maxMB: number,
+  file: File, fieldname: 'model_image' | 'catalog_file' | 'classification_doc', maxMB: number,
 ): Promise<string> {
   if (file.size > maxMB * 1024 * 1024) {
     throw new Error(`File quá lớn. Tối đa ${maxMB}MB.`)
@@ -117,6 +133,22 @@ async function onCatalogChange(e: Event) {
     uploadCatalogError.value = (ex as Error).message || 'Upload thất bại'
   } finally {
     uploadingCatalog.value = false
+    target.value = ''
+  }
+}
+
+async function onClassDocChange(e: Event) {
+  const target = e.target as HTMLInputElement
+  const file = target.files?.[0]
+  if (!file) return
+  uploadingClassDoc.value = true
+  uploadClassDocError.value = ''
+  try {
+    form.value.classification_doc = await uploadFile(file, 'classification_doc', MAX_CATALOG_MB)
+  } catch (ex) {
+    uploadClassDocError.value = (ex as Error).message || 'Upload thất bại'
+  } finally {
+    uploadingClassDoc.value = false
     target.value = ''
   }
 }
@@ -262,21 +294,61 @@ onMounted(load)
           <input v-model.number="form.expected_lifespan_years" type="number" min="0" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" />
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Phân loại thiết bị y tế <span class="text-red-500">*</span></label>
-          <select v-model="form.medical_device_class" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
-            <option value="Class I">Loại I — Rủi ro thấp</option>
-            <option value="Class II">Loại II — Rủi ro trung bình</option>
-            <option value="Class III">Loại III — Rủi ro cao</option>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Loại TTBYT (NĐ 98/2021) <span class="text-red-500">*</span></label>
+          <select v-model="form.byt_device_class" data-testid="model-byt-class" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+            <option value="">— Chọn loại theo kết quả phân loại —</option>
+            <option v-for="c in BYT_DEVICE_CLASS_OPTIONS" :key="c" :value="c">{{ BYT_DEVICE_CLASS_LABEL[c] }}</option>
           </select>
+          <p class="text-xs text-gray-500 mt-1">Theo hồ sơ số lưu hành (Đ4–Đ7). Không quy đổi từ Class I–III.</p>
         </div>
         <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">Phân loại rủi ro</label>
-          <select v-model="form.risk_classification" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
-            <option value="Low">Thấp</option>
-            <option value="Medium">Trung bình</option>
-            <option value="High">Cao</option>
-            <option value="Critical">Nghiêm trọng</option>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Mức rủi ro (SLA)</label>
+          <div class="w-full border border-gray-200 bg-gray-50 rounded-lg px-3 py-2 text-sm text-gray-700">
+            {{ derivedRisk ? (RISK_CLASSIFICATION_LABEL[derivedRisk] || derivedRisk) : '— Suy từ loại TTBYT —' }}
+          </div>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-sm font-medium text-gray-700 mb-1">Căn cứ phân loại <span class="text-red-500">*</span></label>
+          <textarea v-model="form.classification_basis" rows="2" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Quy tắc phân loại áp dụng / số văn bản kết quả phân loại" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-sm font-medium text-gray-700 mb-1">
+            Tệp kết quả phân loại <span v-if="needsClassDoc" class="text-red-500">* (bắt buộc với loại C, D)</span>
+          </label>
+          <div class="flex items-center gap-3">
+            <input type="file" accept=".pdf,.png,.jpg,.jpeg" class="text-sm" :disabled="uploadingClassDoc" @change="onClassDocChange" />
+            <a v-if="form.classification_doc" :href="String(form.classification_doc)" target="_blank" class="text-sm text-blue-600 hover:underline truncate">{{ fileNameFromUrl(String(form.classification_doc)) }}</a>
+            <span v-if="uploadingClassDoc" class="text-xs text-gray-500">Đang tải lên...</span>
+          </div>
+          <p v-if="uploadClassDocError" class="text-xs text-red-600 mt-1">{{ uploadClassDocError }}</p>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Số lưu hành</label>
+          <input v-model="form.registration_no" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Hạn số lưu hành</label>
+          <input v-model="form.registration_expiry" type="date" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Phân loại quốc tế (tham chiếu)</label>
+          <select v-model="form.intl_class" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+            <option value="">— Không —</option>
+            <option value="Class I">I</option>
+            <option value="Class IIa">IIa</option>
+            <option value="Class IIb">IIb</option>
+            <option value="Class III">III</option>
+            <option value="Khác">Khác</option>
           </select>
+          <p class="text-xs text-gray-500 mt-1">Chỉ để tham chiếu — không dùng cho quy tắc nghiệp vụ.</p>
+        </div>
+        <div class="flex flex-col gap-2 pt-6">
+          <label class="flex items-center gap-2 text-sm">
+            <input v-model="form.is_ivd" type="checkbox" :true-value="1" :false-value="0" /> Thiết bị chẩn đoán in vitro (IVD)
+          </label>
+          <label class="flex items-center gap-2 text-sm">
+            <input v-model="form.stores_patient_data" type="checkbox" :true-value="1" :false-value="0" /> Lưu dữ liệu người bệnh
+          </label>
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">Mã GMDN</label>
@@ -302,6 +374,11 @@ onMounted(load)
           <div>
             <label class="block text-xs font-medium text-gray-700 mb-1">Cảnh báo bảo trì trước (ngày)</label>
             <input v-model.number="form.pm_alert_days" type="number" min="0" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-700 mb-1">Chu kỳ nhà sản xuất khuyến cáo (ngày)</label>
+            <input v-model.number="form.manufacturer_pm_interval_days" type="number" min="0" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+            <p class="text-xs text-gray-500 mt-1">Chu kỳ PM thực tế = ngắn nhất giữa EM đã duyệt, thiết bị, danh mục, nhà sản xuất.</p>
           </div>
         </div>
         <label class="flex items-center gap-2 text-sm">

@@ -441,7 +441,84 @@ export function vendorTypeLabel(v?: string | null) {
   return v ? (VENDOR_TYPE_LABEL[v] ?? v) : '—'
 }
 
-// ─── Medical device class ─────────────────────────────────────────────────────
+// ─── Loại TTBYT theo NĐ 98/2021 (P1-E1, BR-05-26) ─────────────────────────────
+// SSoT nhãn A–D — guard BE `test_import_enum_labels` đối chiếu từng chữ với
+// `utils/import_helpers.ENUM_DISPLAY_BY_DOCTYPE['IMM Device Model']['byt_device_class']`.
+export const BYT_DEVICE_CLASS_LABEL: Record<string, string> = {
+  A: 'Loại A — Rủi ro thấp',
+  B: 'Loại B — Rủi ro trung bình thấp',
+  C: 'Loại C — Rủi ro trung bình cao',
+  D: 'Loại D — Rủi ro cao',
+}
+export const BYT_DEVICE_CLASS_OPTIONS = ['A', 'B', 'C', 'D'] as const
+export const BYT_DEVICE_CLASS_COLOR: Record<string, string> = {
+  A: 'bg-green-100 text-green-700',
+  B: 'bg-yellow-100 text-yellow-700',
+  C: 'bg-orange-100 text-orange-700',
+  D: 'bg-red-100 text-red-700',
+}
+export function bytDeviceClassLabel(v?: string | null) {
+  return v ? (BYT_DEVICE_CLASS_LABEL[v] ?? v) : 'Chưa phân loại'
+}
+/** Loại C, D bắt buộc tệp kết quả phân loại (BR-05-27). */
+export function bytClassNeedsDoc(v?: string | null) { return v === 'C' || v === 'D' }
+
+// ─── Chấm điểm EM / chương trình IPM (P1-E1, IMM-08 BR-08-21…34) ──────────────
+export const EM_STATE_LABEL: Record<string, string> = {
+  'Draft':            'Nháp',
+  'Pending Approval': 'Chờ duyệt',
+  'Approved':         'Đã duyệt',
+  'Superseded':       'Đã thay thế',
+}
+export const EM_STATE_CLASS: Record<string, string> = {
+  'Draft':            'bg-gray-100 text-gray-700',
+  'Pending Approval': 'bg-amber-100 text-amber-700',
+  'Approved':         'bg-green-100 text-green-700',
+  'Superseded':       'bg-slate-100 text-slate-500',
+}
+export function emStateLabel(v?: string | null) { return v ? (EM_STATE_LABEL[v] ?? v) : '—' }
+export const EM_FUNCTION_SCORE_LABEL: Record<string, string> = {
+  '10': '10 — Hỗ trợ sự sống',
+  '9':  '9 — Phẫu thuật và hồi sức',
+  '8':  '8 — Vật lý trị liệu và điều trị',
+  '7':  '7 — Theo dõi phẫu thuật, hồi sức',
+  '6':  '6 — Theo dõi sinh lý và chẩn đoán khác',
+  '5':  '5 — Xét nghiệm phân tích',
+  '4':  '4 — Phụ kiện xét nghiệm',
+  '3':  '3 — Máy tính và liên quan',
+  '2':  '2 — Liên quan người bệnh và khác',
+}
+export const EM_RISK_SCORE_LABEL: Record<string, string> = {
+  '5': '5 — Có thể gây tử vong',
+  '4': '4 — Có thể gây thương tích',
+  '3': '3 — Điều trị sai hoặc chẩn đoán sai',
+  '2': '2 — Hỏng thiết bị',
+  '1': '1 — Không có rủi ro đáng kể',
+}
+export const EM_MAINTENANCE_SCORE_LABEL: Record<string, string> = {
+  '5': '5 — Rất nhiều (hiệu chuẩn, thay thế định kỳ)',
+  '4': '4 — Trên trung bình',
+  '3': '3 — Trung bình (kiểm tra tính năng, an toàn)',
+  '2': '2 — Dưới trung bình',
+  '1': '1 — Tối thiểu (kiểm tra bằng mắt)',
+}
+export const EM_HISTORY_FACTOR_LABEL: Record<string, string> = {
+  '2':  '+2 — Hỏng hơn 1 lần / 6 tháng',
+  '1':  '+1 — Một lần / 6–9 tháng',
+  '0':  '0 — Một lần / 9–18 tháng',
+  '-1': '−1 — Một lần / 18–30 tháng',
+  '-2': '−2 — Dưới 1 lần / 30 tháng',
+}
+export const PM_INTERVAL_SOURCE_LABEL: Record<string, string> = {
+  em:           'Điểm EM đã duyệt',
+  asset:        'Chu kỳ riêng của thiết bị',
+  category:     'Danh mục tài sản',
+  manufacturer: 'Khuyến cáo nhà sản xuất',
+  model:        'Chu kỳ của model',
+  default:      'Mặc định hệ thống',
+}
+
+// ─── Medical device class (Class I–III quốc tế — CHỈ tham chiếu, đã ẩn) ──────
 export const MEDICAL_DEVICE_CLASS_LABEL: Record<string, string> = {
   'Class I':   'Loại I — Rủi ro thấp',
   'Class II':  'Loại II — Rủi ro trung bình',
@@ -761,6 +838,7 @@ export function overallResultLabel(v?: string | null) { return v ? (OVERALL_RESU
 // Loại PM (pm_schedule / pm_work_order.pm_type).
 export const PM_TYPE_LABEL: Record<string, string> = {
   'Quarterly': 'Hàng quý',
+  'Tri-Annual': '4 tháng/lần',
   'Semi-Annual': 'Nửa năm',
   'Annual': 'Hàng năm',
   'Ad-hoc': 'Đột xuất',
@@ -820,6 +898,7 @@ export function formatStatus(v: string | undefined | null): string {
     LIFECYCLE_STATUS_LABEL, CALIBRATION_STATUS_LABEL,
     INCIDENT_SEVERITY_LABEL, CAPA_STATUS_LABEL,
     TRANSFER_TYPE_LABEL, CONTRACT_TYPE_LABEL, MEDICAL_DEVICE_CLASS_LABEL,
+    EM_STATE_LABEL,
     // R24: phủ thêm các state máy chưa có trong formatStatus (chống raw "Open"
     // leak ở RecordHistory dùng chung).
     INCIDENT_STATUS_LABEL, RCA_STATUS_LABEL, CAPA_WORKFLOW_LABEL,

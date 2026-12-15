@@ -34,6 +34,7 @@ import type {
   AssetLifecycleEvent, AssetKpi, ChainVerifyResult, LifecycleStatus, PaginatedResponse,
 } from '@/types/imm00'
 import { translateFrequency, translateDepreciationMethod, translateLifecycleEvent, translateStatus } from '@/utils/formatters'
+import { bytDeviceClassLabel } from '@/constants/labels'
 import { useCapabilities } from '@/composables/useCapabilities'
 import { useNotify } from '@/composables/useNotify'
 import { useToast } from '@/composables/useToast'
@@ -808,6 +809,17 @@ onMounted(loadAsset)
             <div class="flex justify-between"><dt class="text-slate-400">Số serial NSX</dt><dd class="text-slate-800 font-mono text-xs">{{ store.currentAsset.manufacturer_sn || '—' }}</dd></div>
             <div class="flex justify-between"><dt class="text-slate-400">Mã UDI</dt><dd class="text-slate-800 font-mono text-xs">{{ store.currentAsset.udi_code || '—' }}</dd></div>
             <div class="flex justify-between"><dt class="text-slate-400">GMDN</dt><dd class="text-slate-800">{{ store.currentAsset.gmdn_code || '—' }}</dd></div>
+            <!-- P1-E1: loại TTBYT (BR-05-28, theo model) + điểm EM/IPM (BR-08-31) — chỉ đọc. -->
+            <div class="flex justify-between"><dt class="text-slate-400">Loại TTBYT (NĐ98)</dt><dd class="text-slate-800" data-testid="asset-detail-byt-class">{{ bytDeviceClassLabel(store.currentAsset.byt_device_class) }}</dd></div>
+            <div class="flex justify-between">
+              <dt class="text-slate-400">Điểm EM</dt>
+              <dd class="text-slate-800" data-testid="asset-detail-em">
+                <template v-if="store.currentAsset.em_number">
+                  {{ store.currentAsset.em_number }} · {{ store.currentAsset.in_ipm_program ? 'Thuộc chương trình IPM' : 'Chỉ sửa khi hỏng' }}
+                </template>
+                <span v-else class="text-amber-600">Chưa chấm điểm EM</span>
+              </dd>
+            </div>
             <div class="flex justify-between items-center">
               <dt class="text-slate-400 shrink-0">Phiếu nghiệm thu</dt>
               <dd class="text-right">

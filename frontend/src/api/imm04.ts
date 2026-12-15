@@ -372,8 +372,8 @@ export interface GateStatus {
   /**
    * Additive (AC-CR-85) — cổng G04 CÓ áp dụng cho phiếu này hay không, tính bằng
    * CHÍNH predicate mà validator VR-07 dùng để chặn
-   * (`services/imm04.py::gate_g04_applies` = phiếu bức xạ **hoặc**
-   * `risk_class == 'Radiation'`).
+   * (`services/imm04.py::gate_g04_applies` = phiếu bức xạ — `is_radiation_device`;
+   * P1-E1 bỏ giá trị `risk_class='Radiation'`).
    *
    * `false` ⇒ hiển thị «Không áp dụng», TUYỆT ĐỐI không hiển thị «Đạt» và không
    * tính vào các cổng đang chặn. `undefined` = backend chưa nạp phiên bản mới ⇒

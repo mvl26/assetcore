@@ -11,6 +11,7 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import { useFormDraft } from '@/composables/useFormDraft'
 import { notFutureError, dateOrderError, nonNegativeError, firstError } from '@/utils/formValidation'
 import type { AcAsset } from '@/types/imm00'
+import { bytDeviceClassLabel } from '@/constants/labels'
 
 const router = useRouter()
 
@@ -33,8 +34,11 @@ const form = ref<Partial<AcAsset>>({
 })
 
 const { clear: clearDraft } = useFormDraft('asset-create', form)
+/** Loại TTBYT của model đã chọn — chỉ hiển thị (P1-E1). */
+const modelBytClass = ref('')
 
-// BR-00-FE-02: khi chọn model → auto-fill PM/Cal + gmdn_code + medical_device_class
+// BR-00-FE-02: khi chọn model → auto-fill PM/Cal + gmdn_code; loại TTBYT (A–D) chỉ HIỂN THỊ
+// theo model (P1-E1 BR-05-28: tài sản không tự khai loại, BE fetch từ model).
 watch(() => form.value.device_model, async (modelName) => {
   if (!modelName) return
   try {
@@ -44,7 +48,7 @@ watch(() => form.value.device_model, async (modelName) => {
     form.value.pm_interval_days = model.pm_interval_days
     form.value.is_calibration_required = model.is_calibration_required ?? 0
     form.value.calibration_interval_days = model.calibration_interval_days
-    if (model.medical_device_class) form.value.medical_device_class = model.medical_device_class
+    modelBytClass.value = model.byt_device_class || ''
     if (!form.value.gmdn_code && model.gmdn_code) form.value.gmdn_code = model.gmdn_code
   } catch {
     // silent — user có thể điền tay
@@ -60,7 +64,7 @@ async function onCategoryChange() {
   form.value.pm_interval_days = undefined
   form.value.is_calibration_required = 0
   form.value.calibration_interval_days = undefined
-  form.value.medical_device_class = undefined
+  modelBytClass.value = ''
   form.value.gmdn_code = ''
   // L-08: kế thừa default PM/Hiệu chuẩn từ Danh mục làm baseline (default_*).
   // Chọn Device Model sau đó sẽ GHI ĐÈ (model cụ thể hơn — watch ở trên).
@@ -293,13 +297,13 @@ async function submit() {
             <input v-model="form.gmdn_code" type="text" class="form-input w-full" placeholder="Kế thừa từ Model thiết bị" />
           </div>
           <div>
-            <label class="form-label">Phân loại y tế</label>
-            <select v-model="form.medical_device_class" class="form-select w-full">
-              <option value="">— Chọn mức phân loại —</option>
-              <option value="Class I">Loại I — Rủi ro thấp</option>
-              <option value="Class II">Loại II — Rủi ro trung bình</option>
-              <option value="Class III">Loại III — Rủi ro cao</option>
-            </select>
+            <label class="form-label">
+              Loại TTBYT (NĐ98)
+              <span class="ml-1 text-[10px] font-normal text-blue-500">(theo model — chỉ đọc)</span>
+            </label>
+            <div class="form-input w-full bg-gray-50 text-gray-700" data-testid="asset-byt-class">
+              {{ bytDeviceClassLabel(modelBytClass) }}
+            </div>
           </div>
           <div>
             <label class="form-label">Số đăng ký Bộ Y tế</label>

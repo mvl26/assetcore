@@ -11,7 +11,7 @@ import LinkInfoCard from '@/components/common/LinkInfoCard.vue'
 import type { DeviceModelDetails } from '@/types/imm04'
 import type { MasterItem } from '@/stores/masterData'
 import PageHeader from '@/components/common/PageHeader.vue'
-import { measurementTypeLabel } from '@/constants/labels'
+import { bytDeviceClassLabel, measurementTypeLabel } from '@/constants/labels'
 
 const router = useRouter()
 const store  = useCommissioningStore()
@@ -40,13 +40,13 @@ const form = ref({
   commissioned_by:            '',
   is_radiation_device:        0 as 0 | 1,
   doa_incident:               0 as 0 | 1,
-  risk_class:                 '' as '' | 'A' | 'B' | 'C' | 'D' | 'Radiation',
+  risk_class:                 '' as '' | 'A' | 'B' | 'C' | 'D',
 })
 
 const { clear: clearDraft } = useFormDraft('commissioning-create', form)
 
 const RISK_COLOR: Record<string, string> = {
-  A: '#059669', B: '#2563eb', C: '#d97706', D: '#dc2626', Radiation: '#7c3aed',
+  A: '#059669', B: '#2563eb', C: '#d97706', D: '#dc2626',
 }
 const riskColor = computed(() => RISK_COLOR[form.value.risk_class] ?? '#64748b')
 
@@ -148,16 +148,10 @@ async function onDeviceModelSelect(item: MasterItem) {
   const model = await fetchDeviceModelDetails(item.id)
   if (!model) return
   deviceModelInfo.value = model
-  // Map WHO class → NĐ98 risk_class
-  const classMap: Record<string, typeof form.value.risk_class> = {
-    'Class I': 'A', 'Class II': 'B', 'Class III': 'C',
-  }
-  if (!form.value.risk_class) {
-    form.value.risk_class = model.is_radiation_device
-      ? 'Radiation'
-      : (classMap[model.medical_device_class] ?? '')
-  }
-  if (model.is_radiation_device) form.value.is_radiation_device = 1
+  // P1-E1 (BR-05-29): risk_class = loại A–D của model (server cũng fetch lại khi lưu);
+  // bức xạ là cờ riêng, KHÔNG còn nâng risk_class.
+  form.value.risk_class = model.byt_device_class || ''
+  form.value.is_radiation_device = model.is_radiation_device ? 1 : 0
   // Auto-suggest asset_description from model_name if empty
   if (!form.value.asset_description && model.model_name) {
     form.value.asset_description = `${model.model_name} (${model.manufacturer})`
@@ -311,7 +305,7 @@ stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               :fields="[
                 { label: 'Mẫu máy', value: deviceModelInfo.model_name },
                 { label: 'Hãng sản xuất', value: deviceModelInfo.manufacturer },
-                { label: 'Phân loại WHO', value: deviceModelInfo.medical_device_class, type: 'badge' },
+                { label: 'Loại TTBYT (NĐ98)', value: bytDeviceClassLabel(deviceModelInfo.byt_device_class), type: 'badge' },
                 { label: 'Mức rủi ro', value: deviceModelInfo.risk_classification, type: 'badge' },
                 { label: 'Bức xạ', value: deviceModelInfo.is_radiation_device ? 'Có' : 'Không' },
                 { label: 'Bảo trì định kỳ', value: deviceModelInfo.is_pm_required ? `${deviceModelInfo.pm_interval_days} ngày` : 'Không yêu cầu' },

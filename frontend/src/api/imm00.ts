@@ -1123,7 +1123,7 @@ export interface DeviceModelFileUploadResult {
 
 export async function uploadDeviceModelFile(
   file: File,
-  fieldname: 'model_image' | 'catalog_file',
+  fieldname: 'model_image' | 'catalog_file' | 'classification_doc',
   model_name = '',
 ): Promise<DeviceModelFileUploadResult> {
   const form = new FormData()

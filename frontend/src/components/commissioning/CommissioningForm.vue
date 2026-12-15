@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import DateInput from '@/components/common/DateInput.vue'
+import { bytDeviceClassLabel } from '@/constants/labels'
 import { ref, computed, watch, reactive } from 'vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import WorkflowActions from '@/components/commissioning/WorkflowActions.vue'
@@ -307,7 +308,7 @@ const showRadiationWarning = computed(
 const showDOAAlert = computed(() => props.doc.doa_incident)
 
 const isHighRisk = computed(() =>
-  ['C', 'D', 'Radiation'].includes(props.doc?.risk_class ?? '') ||
+  ['C', 'D'].includes(props.doc?.risk_class ?? '') ||
   props.doc?.is_radiation_device === 1
 )
 
@@ -652,20 +653,11 @@ Xem đơn hàng →
       <!-- Phân loại rủi ro -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
         <div class="form-row">
-          <label class="form-label">Phân loại rủi ro</label>
-          <select
-            :value="doc.risk_class || ''"
-            :disabled="isReadonly"
-            class="form-select"
-            @change="trackChange('risk_class', ($event.target as HTMLSelectElement).value)"
-          >
-            <option value="">-- Chọn --</option>
-            <option value="A">A — Rủi ro thấp</option>
-            <option value="B">B — Rủi ro trung bình</option>
-            <option value="C">C — Rủi ro cao</option>
-            <option value="D">D — Rủi ro rất cao</option>
-            <option value="Radiation">Phóng xạ</option>
-          </select>
+          <label class="form-label">Loại TTBYT (NĐ98) <span class="text-xs font-normal text-gray-400">— theo model, chỉ đọc</span></label>
+          <!-- P1-E1 BR-05-28/29: suy từ IMM Device Model.byt_device_class; bức xạ do cờ riêng. -->
+          <div class="form-input bg-gray-50 text-gray-700" data-testid="commissioning-risk-class">
+            {{ bytDeviceClassLabel(doc.risk_class) }}
+          </div>
         </div>
       </div>
 
@@ -674,15 +666,8 @@ Xem đơn hàng →
         <label class="flex items-center gap-2 cursor-default">
           <input type="checkbox" :checked="Boolean(doc.is_radiation_device)" disabled class="rounded text-yellow-600" />
           <span class="text-sm text-gray-700">Thiết bị phát bức xạ / tia X</span>
-          <!-- AC-CR-85: ô này lấy theo model thiết bị. Cổng G04 còn áp dụng khi phân
-               loại rủi ro là «Phóng xạ» ⇒ nói rõ lý do thay vì để người dùng đoán. -->
-          <span
-            v-if="g04Applicable && !doc.is_radiation_device"
-            data-test="g04-applies-by-risk-class"
-            class="text-xs text-amber-700"
-          >
-            (cổng giấy phép an toàn bức xạ vẫn áp dụng do phân loại rủi ro «Phóng xạ»)
-          </span>
+          <!-- AC-CR-85 + P1-E1 (BR-05-29): ô này lấy theo model thiết bị và là nguồn DUY
+               NHẤT của cổng G04 — `risk_class` không còn giá trị «Phóng xạ». -->
         </label>
         <label class="flex items-center gap-2 cursor-default">
           <input type="checkbox" :checked="Boolean(doc.doa_incident)" disabled class="rounded text-red-600" />

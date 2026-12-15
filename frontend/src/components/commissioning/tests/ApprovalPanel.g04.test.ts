@@ -88,7 +88,7 @@ describe('ApprovalPanel — cổng G04 đọc `g04_applicable` (AC-CR-85)', () =
   // TC-FE-G04-02
   it('g04_applicable=true + g04_radiation=true ⇒ «Đã có giấy phép an toàn bức xạ»', () => {
     const wrapper = mountPanel(
-      makeDoc({ risk_class: 'Radiation', qa_license_doc: '/files/gp.pdf' } as Partial<CommissioningDoc>),
+      makeDoc({ risk_class: 'B', is_radiation_device: 1, qa_license_doc: '/files/gp.pdf' } as Partial<CommissioningDoc>),
       makeGate({ g04_applicable: true, g04_radiation: true }),
     )
     const card = g04Card(wrapper)
@@ -101,7 +101,7 @@ describe('ApprovalPanel — cổng G04 đọc `g04_applicable` (AC-CR-85)', () =
   // TC-FE-G04-03
   it('g04_applicable=true + g04_radiation=false ⇒ «Chưa có giấy phép» + tính là cổng chặn', () => {
     const wrapper = mountPanel(
-      makeDoc({ risk_class: 'Radiation' } as Partial<CommissioningDoc>),
+      makeDoc({ risk_class: 'B', is_radiation_device: 1 } as Partial<CommissioningDoc>),
       makeGate({ g04_applicable: true, g04_radiation: false }),
     )
     const card = g04Card(wrapper)

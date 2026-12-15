@@ -8,6 +8,7 @@ import SmartSelect from '@/components/common/SmartSelect.vue'
 import ApproverSelect from '@/components/commissioning/ApproverSelect.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import type { AcAsset } from '@/types/imm00'
+import { bytDeviceClassLabel } from '@/constants/labels'
 
 const props = defineProps<{ id: string }>()
 const router = useRouter()
@@ -149,13 +150,13 @@ onMounted(load)
             <input v-model="form.gmdn_code" type="text" class="form-input w-full" />
           </div>
           <div>
-            <label class="form-label">Phân loại y tế</label>
-            <select v-model="form.medical_device_class" class="form-select w-full">
-              <option value="">— Chọn loại —</option>
-              <option value="Class I">Loại I — Rủi ro thấp</option>
-              <option value="Class II">Loại II — Rủi ro trung bình</option>
-              <option value="Class III">Loại III — Rủi ro cao</option>
-            </select>
+            <label class="form-label">
+              Loại TTBYT (NĐ98)
+              <span class="ml-1 text-[10px] font-normal text-blue-500">(theo model — chỉ đọc)</span>
+            </label>
+            <div class="form-input w-full bg-gray-50 text-gray-700" data-testid="asset-byt-class">
+              {{ bytDeviceClassLabel(form.byt_device_class) }}
+            </div>
           </div>
           <div>
             <label class="form-label">Số đăng ký Bộ Y tế</label>

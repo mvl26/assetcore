@@ -56,12 +56,12 @@ describe('CommissioningForm — cảnh báo giấy phép bức xạ (AC-CR-85)',
 
   it('phiếu bức xạ chưa có giấy phép (g04_applicable=true) ⇒ VẪN cảnh báo', () => {
     const wrapper = mountForm(
-      makeDoc({ risk_class: 'Radiation', is_radiation_device: 0 } as Partial<CommissioningDoc>),
+      makeDoc({ risk_class: 'B', is_radiation_device: 1 } as Partial<CommissioningDoc>),
       true,
     )
     expect(wrapper.find('[data-test="g04-license-required"]').exists()).toBe(true)
-    // giải thích vì sao cổng áp dụng dù ô «thiết bị phát bức xạ» không tích
-    expect(wrapper.find('[data-test="g04-applies-by-risk-class"]').exists()).toBe(true)
+    // P1-E1 (BR-05-29): không còn phân loại «Phóng xạ» — cổng chỉ do cờ bức xạ.
+    expect(wrapper.find('[data-test="g04-applies-by-risk-class"]').exists()).toBe(false)
   })
 
   it('đã có giấy phép ⇒ hết cảnh báo đỏ', () => {
