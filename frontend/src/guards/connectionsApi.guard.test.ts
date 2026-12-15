@@ -417,9 +417,10 @@ describe('createTarget', () => {
 
   it('route chưa hỗ trợ prefill ⇒ chỉ path (thà không điền còn hơn hứa suông)', () => {
     expect(createTarget(repair({
-      doctype: 'Asset Transfer', label_vi: 'Phiếu điều chuyển',
-      create_route_hint: '/asset-transfers/new', create_prefill: { asset: 'A1' },
-    }))).toEqual({ path: '/asset-transfers/new' })
+      // P1-E6b: /asset-transfers/new đã đọc asset/type ⇒ lấy ví dụ route CHƯA đọc query.
+      doctype: 'AC Purchase', label_vi: 'Đơn mua hàng',
+      create_route_hint: '/purchases/new', create_prefill: { asset: 'A1' },
+    }))).toEqual({ path: '/purchases/new' })
   })
 
   // AC-CR-105: cùng quy ước dấu phẩy với `listTarget` (ADR §D7). Điền một TẬP vào ô Link

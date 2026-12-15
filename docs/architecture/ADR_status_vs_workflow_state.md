@@ -73,6 +73,7 @@ khác giá trị là HỢP LỆ (vd CAPA `workflow_state=Investigating` ⇒ `sta
 | IMM Internal Audit | IMM-16 | `workflow_state` | rollup |
 | IMM Management Review | IMM-16 | `workflow_state` | rollup |
 | IMM Equipment Norm | IMM-01 (P1-E5) | `workflow_state` | rollup qua `shared.state.rollup_status` (thêm Published/Expired theo hiệu lực) |
+| IMM Placed Equipment Agreement | IMM-03 (P1-E6b) | `workflow_state` | rollup (đọc `workflow_state` trước, `status` chỉ dự phòng) |
 | IMM RCA Record | IMM-12 | `status` (đồng bộ) | — *(service ghi cả 2, giữ khớp)* |
 | IMM Stock Cycle Count | IMM-15 | `workflow_state` | rollup |
 
