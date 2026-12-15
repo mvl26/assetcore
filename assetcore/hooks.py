@@ -31,6 +31,8 @@ fixtures = [
     # Provisioning chuyển HẲN sang setup_role_profiles.run() (catalog SSOT, idempotent)
     # ở after_install (đồng bộ) + after_migrate (guarded). Xem setup/role_profile_catalog.py.
     {"dt": "IMM SLA Policy"},
+    # Cấu hình pháp lý — Phụ lục TT 57/2025/TT-BYT (9 cơ quan tham chiếu, E6a P1).
+    {"dt": "IMM TT57 Reference Authority"},
     {"dt": "Workspace", "filters": [["name", "in", ["IMM Operations"]]]},
     {"dt": "Workflow", "filters": [["name", "in", [
         "AC Asset Lifecycle",

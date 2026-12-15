@@ -1,0 +1,97 @@
+{
+ "actions": [],
+ "creation": "2026-12-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "device_model",
+  "item_description",
+  "quantity",
+  "contract_model",
+  "column_break_tt57",
+  "tt57_group",
+  "standard_evidence_type",
+  "technical_standards",
+  "group_justification",
+  "grouping_doc"
+ ],
+ "fields": [
+  {
+   "fieldname": "device_model",
+   "fieldtype": "Link",
+   "options": "IMM Device Model",
+   "label": "Model thiết bị",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "item_description",
+   "fieldtype": "Data",
+   "label": "Mô tả hàng hoá",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "quantity",
+   "fieldtype": "Int",
+   "label": "Số lượng",
+   "default": "1",
+   "non_negative": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "contract_model",
+   "fieldtype": "Select",
+   "label": "Hình thức hợp đồng",
+   "options": "Mua đứt\nĐặt thiết bị\nHợp đồng theo khối lượng dịch vụ\nThuê",
+   "default": "Mua đứt"
+  },
+  {
+   "fieldname": "column_break_tt57",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tt57_group",
+   "fieldtype": "Select",
+   "label": "Nhóm TT 57/2025",
+   "options": "\nNhóm 1\nNhóm 2\nNhóm 3\nNhóm 4\nNhóm 5\nNhóm 6\nKhông phân nhóm",
+   "in_list_view": 1,
+   "description": "Bắt buộc với gói thầu có kế hoạch LCNT duyệt từ 01/01/2027 (TT 57/2025/TT-BYT Đ6 k2)."
+  },
+  {
+   "fieldname": "standard_evidence_type",
+   "fieldtype": "Select",
+   "label": "Căn cứ tiêu chuẩn kỹ thuật",
+   "options": "\nChứng nhận hợp chuẩn\nKết quả đánh giá sự phù hợp\nTài liệu của chủ sở hữu",
+   "description": "TT 57/2025 Đ4: nhóm 1–2 chỉ nhận chứng nhận hợp chuẩn; nhóm 3–4 nhận thêm kết quả đánh giá sự phù hợp; nhóm 5–6 nhận cả tài liệu của chủ sở hữu."
+  },
+  {
+   "fieldname": "technical_standards",
+   "fieldtype": "Small Text",
+   "label": "Tiêu chuẩn kỹ thuật áp dụng",
+   "description": "Ví dụ: ISO 13485, IEC 60601-1"
+  },
+  {
+   "fieldname": "group_justification",
+   "fieldtype": "Small Text",
+   "label": "Lý do chọn nhóm"
+  },
+  {
+   "fieldname": "grouping_doc",
+   "fieldtype": "Attach",
+   "label": "Văn bản phân nhóm được duyệt"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-14 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Procurement Item",
+ "owner": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1,
+ "track_changes": 1,
+ "permissions": []
+}

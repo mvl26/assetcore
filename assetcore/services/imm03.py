@@ -21,6 +21,9 @@ from frappe.utils import today, now_datetime, add_years, getdate, add_months
 from frappe.model.document import Document
 
 from assetcore.services.shared import ErrorCode, ServiceError
+from assetcore.utils.messages import MSG
+from assetcore.utils.lifecycle import log_audit_event
+from assetcore.utils.notify import nthrow, nthrow_in_hook
 
 # ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -419,6 +422,129 @@ def validate_decision(doc: Document) -> None:
     _validate_gate_g04_method(doc)
     _vr04_envelope_check(doc)
     _vr07_unique_decision_per_spec(doc)
+    _validate_tt57_grouping(doc)
+
+
+# ─── TT 57/2025/TT-BYT — phân nhóm TBYT khi đấu thầu (E6a, kế hoạch P1 D4) ────
+#
+# Mốc áp dụng (Đ6 k2): gói thầu có kế hoạch LCNT phê duyệt từ 01/01/2027. Mốc là
+# CẤU HÌNH (site_config `assetcore_tt57_effective_from`), không viết cứng luật —
+# Đợt 0 sẽ chuyển sang helper `services/shared/legal_config` dùng chung.
+# Ngoài phạm vi hotfix: kiểm tra `meets_group` theo giấy phép lưu hành (Đợt 2).
+
+TT57_DEFAULT_EFFECTIVE_FROM = "2027-01-01"
+TT57_UNGROUPED = "Không phân nhóm"
+
+# TT 57/2025 Đ4: căn cứ tiêu chuẩn kỹ thuật được chấp nhận theo cặp nhóm.
+_TT57_EVIDENCE_BY_GROUP: dict[str, frozenset[str]] = {
+    **dict.fromkeys(("Nhóm 1", "Nhóm 2"), frozenset({"Chứng nhận hợp chuẩn"})),
+    **dict.fromkeys(("Nhóm 3", "Nhóm 4"), frozenset({
+        "Chứng nhận hợp chuẩn", "Kết quả đánh giá sự phù hợp"})),
+    **dict.fromkeys(("Nhóm 5", "Nhóm 6"), frozenset({
+        "Chứng nhận hợp chuẩn", "Kết quả đánh giá sự phù hợp", "Tài liệu của chủ sở hữu"})),
+}
+
+
+def _tt57_effective_from():
+    """Ngày bắt đầu áp dụng phân nhóm (cấu hình được qua site_config)."""
+    return getdate(frappe.conf.get("assetcore_tt57_effective_from") or TT57_DEFAULT_EFFECTIVE_FROM)
+
+
+def _tt57_reference_date(doc: Document):
+    """Ngày phê duyệt kế hoạch LCNT của gói; không có ⇒ hôm nay (bảo thủ)."""
+    plan_ref = getattr(doc, "plan_ref", None)
+    if plan_ref:
+        approved = frappe.db.get_value(_DT_PP, plan_ref, "approved_date")
+        if approved:
+            return getdate(approved)
+    return getdate(today())
+
+
+def tt57_grouping_applies(doc: Document) -> bool:
+    """True khi gói thầu thuộc diện phải phân nhóm theo TT 57/2025."""
+    return _tt57_reference_date(doc) >= _tt57_effective_from()
+
+
+def tt57_evidence_admissible(group: str, evidence: str) -> bool:
+    """Căn cứ tiêu chuẩn `evidence` có được chấp nhận cho `group` không (Đ4)."""
+    return evidence in _TT57_EVIDENCE_BY_GROUP.get(group, frozenset())
+
+
+#: Field của `IMM Procurement Item` cho phép ghi qua API (`grouping_doc` là
+#: Attach — giữ nguyên giá trị của dòng cũ cùng `name`, không nhận từ client).
+_PROCUREMENT_ITEM_FIELDS = (
+    "device_model", "item_description", "quantity", "contract_model",
+    "tt57_group", "standard_evidence_type", "technical_standards",
+    "group_justification",
+)
+_MAX_PROCUREMENT_ITEMS = 200
+
+
+def save_decision_items(name: str, items: list) -> dict:
+    """Thay toàn bộ dòng hàng hoá của Decision còn nháp (docstatus 0).
+
+    Luật TT 57 chạy trong `validate()` khi save. Lỗi nghiệp vụ từ hook nổi lên
+    dạng ValidationError (HTTP 417, kèm message_code) — không bắt ở đây.
+    """
+    if not isinstance(items, list) or len(items) > _MAX_PROCUREMENT_ITEMS \
+            or not all(isinstance(r, dict) for r in items):
+        nthrow(MSG.VAL_INVALID_PARAMS, field="items")
+    if not frappe.db.exists(_DT_PD, name):
+        nthrow(MSG.BIZ_NOT_FOUND, entity="Quyết định mua sắm", name=name)
+    doc = frappe.get_doc(_DT_PD, name)
+    if doc.docstatus != 0:
+        nthrow(MSG.BIZ_BAD_STATE, entity="quyết định mua sắm",
+               state=doc.workflow_state or "")
+    kept_docs = {r.name: r.grouping_doc for r in (doc.items or [])}
+    rows = []
+    for raw in items:
+        row = {k: raw.get(k) for k in _PROCUREMENT_ITEM_FIELDS}
+        row["grouping_doc"] = kept_docs.get(raw.get("name"))
+        rows.append(row)
+    doc.set("items", rows)
+    doc.save()
+    try:
+        # asset="" — sự kiện không gắn tài sản (field `asset` Link AC Asset; truyền
+        # mã Decision sẽ lỗi LinkValidationError và audit bị nuốt). Pattern imm16.
+        log_audit_event(
+            asset="", event_type="imm03_decision_items_saved",
+            ref_doctype=_DT_PD, ref_name=doc.name,
+            change_summary=f"Cập nhật {len(rows)} dòng hàng hoá (phân nhóm TT 57/2025)",
+        )
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), "IMM-03 audit trail failed")
+    return {"name": doc.name, "items": [r.as_dict() for r in doc.items]}
+
+
+def _validate_tt57_grouping(doc: Document) -> None:
+    """BR-03-TT57: mỗi dòng hàng hoá phải có nhóm, căn cứ tiêu chuẩn và lý do.
+
+    - Draft được phép chưa có dòng; rời Draft thì phải có ≥ 1 dòng.
+    - 'Không phân nhóm' (hàng hoá không phải TBYT) chỉ cần lý do.
+    """
+    if not tt57_grouping_applies(doc):
+        return
+    effective_from = frappe.utils.formatdate(_tt57_effective_from(), "dd/MM/yyyy")
+    items = list(getattr(doc, "items", None) or [])
+    if not items:
+        if (doc.workflow_state or "Draft") != "Draft":
+            nthrow_in_hook(MSG.IMM03_TT57_ITEMS_REQUIRED,
+                           decision=doc.name or "", effective_from=effective_from)
+        return
+    for row in items:
+        ctx = {"row": row.idx, "item": row.item_description or "—",
+               "group": row.tt57_group or "", "effective_from": effective_from}
+        if not row.tt57_group:
+            nthrow_in_hook(MSG.IMM03_TT57_GROUP_REQUIRED, **ctx)
+        if not (row.group_justification or "").strip():
+            nthrow_in_hook(MSG.IMM03_TT57_JUSTIFICATION_REQUIRED, **ctx)
+        if row.tt57_group == TT57_UNGROUPED:
+            continue
+        if not row.standard_evidence_type:
+            nthrow_in_hook(MSG.IMM03_TT57_EVIDENCE_REQUIRED, **ctx)
+        if not tt57_evidence_admissible(row.tt57_group, row.standard_evidence_type):
+            nthrow_in_hook(MSG.IMM03_TT57_EVIDENCE_NOT_ADMISSIBLE,
+                           evidence=row.standard_evidence_type, **ctx)
 
 
 def before_submit_decision(doc: Document) -> None:

@@ -1,0 +1,127 @@
+{
+ "actions": [],
+ "creation": "2026-12-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "authority_code",
+  "authority_name",
+  "country_or_region",
+  "authority_type",
+  "column_break_legal",
+  "in_appendix",
+  "legal_reference",
+  "effective_from",
+  "effective_to"
+ ],
+ "fields": [
+  {
+   "fieldname": "authority_code",
+   "fieldtype": "Data",
+   "label": "Mã",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "authority_name",
+   "fieldtype": "Data",
+   "label": "Cơ quan, tổ chức",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "country_or_region",
+   "fieldtype": "Data",
+   "label": "Nước, vùng lãnh thổ",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "authority_type",
+   "fieldtype": "Select",
+   "label": "Loại",
+   "options": "Cơ quan quản lý\nTổ chức chứng nhận",
+   "default": "Cơ quan quản lý"
+  },
+  {
+   "fieldname": "column_break_legal",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "in_appendix",
+   "fieldtype": "Check",
+   "label": "Thuộc Phụ lục TT 57/2025",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "legal_reference",
+   "fieldtype": "Data",
+   "label": "Căn cứ pháp lý",
+   "reqd": 1
+  },
+  {
+   "fieldname": "effective_from",
+   "fieldtype": "Date",
+   "label": "Hiệu lực từ",
+   "reqd": 1
+  },
+  {
+   "fieldname": "effective_to",
+   "fieldtype": "Date",
+   "label": "Hiệu lực đến"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-14 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM TT57 Reference Authority",
+ "owner": "Administrator",
+ "sort_field": "authority_code",
+ "sort_order": "ASC",
+ "states": [],
+ "autoname": "field:authority_code",
+ "naming_rule": "By fieldname",
+ "title_field": "authority_name",
+ "search_fields": "authority_name,country_or_region",
+ "show_title_field_in_link": 1,
+ "track_changes": 1,
+ "permissions": [
+  {
+   "role": "AssetCore Super Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Procurement Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Procurement User",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore Auditor",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ]
+}

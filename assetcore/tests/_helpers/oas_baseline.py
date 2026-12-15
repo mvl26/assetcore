@@ -145,21 +145,30 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   introspect-được PHẢI chạy LẠI MỌI suite assert nó).
   RE-VERIFY @source 2026-07-28 (generate_spec() LIVE trên site miyano):
   total=514 get=241 post=273 guest=7 typed=514 json_param=64.
+2026-12-14 IMM03-SAVE-DECISION-ITEMS 514→515 / post 273→274 / json_param 64→65 / typed 514→515:
+  +1 POST imm03.save_decision_items (BR-03-TT57, hotfix E6a — phân nhóm TBYT theo TT 57/2025/TT-BYT
+  cho gói thầu có kế hoạch LCNT duyệt từ 01/01/2027). POST-only @frappe.whitelist(methods=["POST"]),
+  allow_guest=False; param `items` qua parse_json ⇒ json_param +1; `name` str. Cap-gate
+  `rbac.require("procurement.write")` ở handler. authed → responses {200,401,403,default} ⇒
+  typed==total GIỮ. Dùng lại tag IMM-03 ⇒ D9-TAGS không đổi. Endpoint LEGIT: BE api/imm03.py →
+  services/imm03.save_decision_items · tests/imm03/test_imm03_tt57.py · docs/imm-03/04 §VII.2.0.
+  RE-VERIFY @source 2026-12-14 (generate_spec() LIVE trên site assetcore-p1.localhost):
+  total=515 get=241 post=274 guest=7 typed=515 json_param=65.
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 514
+BASELINE_TOTAL: int = 515
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
 BASELINE_GET: int = 241
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
-BASELINE_POST: int = 273
+BASELINE_POST: int = 274
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.
 BASELINE_GUEST: int = 7
 # json_param operation-param dùng parse_json (JSON-string query param).
-BASELINE_JSON_PARAM: int = 64
+BASELINE_JSON_PARAM: int = 65
 # error_responses_typed_count == total: mọi op authed có ≥1 status 4xx (401/403)
 # + guest op có 403 → typed == total (bất biến "mọi op có error contract điển hình").
 BASELINE_TYPED: int = BASELINE_TOTAL

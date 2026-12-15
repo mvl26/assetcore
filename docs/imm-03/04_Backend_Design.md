@@ -538,6 +538,26 @@ Workflow file: `imm_03_decision_workflow.json` (SoT = `fixtures/workflow.json` e
 
 > **⚠️ Self-Correction (drift action-label ↔ fixture — load-bearing cho server-driven CTA §VII.2.a).** Bảng cũ ghi 3 nhãn action **KHÔNG khớp** `fixtures/workflow.json`: `"Phê duyệt & Award"` → thực tế `"Phê duyệt trúng thầu"`; `"Ký hợp đồng"` → `"Ký HĐ"`; `"Bắt đầu thương lượng"` → `"Bắt đầu thương thảo"`. Ngoài ra cạnh huỷ **KHÔNG** phải "bất kỳ (trước Awarded)" — fixture chỉ khai **một** cạnh huỷ: `Pending Approval --[Huỷ Decision]--> Cancelled` (role `Procurement Manager`, `AssetCore Super Admin`, `System Manager`). Vì `allowed_transitions` (§VII.2.a) và invariant test khớp EXACT chuỗi action của fixture, mọi nhãn ở đây đã sửa về đúng SoT. Bảng canonical action+role cho 8 transition ở **07 §III.4** (đã đúng từ trước — dùng làm tham chiếu). Cột `Role` ở bảng này là **persona nghiệp vụ** (mapping người-dùng), khác `allowed` trong fixture là **Frappe workflow role** (`Procurement Manager`/`Commissioning Manager`/`Needs Manager` + `AssetCore Super Admin`/`System Manager`) — hai lớp, không lẫn.
 
+### VII.2.0 Phân nhóm TBYT theo TT 57/2025/TT-BYT (BR-03-TT57 — hotfix E6a, 14/12/2026)
+
+**Căn cứ:** NĐ 214/2025 Đ146; TT 57/2025/TT-BYT Đ4 (tiêu chí 6 nhóm), Đ6 k2 (áp dụng cho gói thầu có kế hoạch LCNT duyệt từ 01/01/2027), Phụ lục (9 cơ quan tham chiếu). Kế hoạch: `docs/PLAN_trien_khai_16_yeu_cau_P1.md` (D4).
+
+**Schema delta**
+- `IMM Procurement Decision.items` → Table `IMM Procurement Item` (mục "Hàng hoá và phân nhóm TT 57/2025").
+- `IMM Procurement Item` (child): `device_model`, `item_description` (reqd), `quantity`, `contract_model` (Mua đứt / Đặt thiết bị / Hợp đồng theo khối lượng dịch vụ / Thuê), `tt57_group` (Nhóm 1–6 / Không phân nhóm), `standard_evidence_type`, `technical_standards`, `group_justification`, `grouping_doc` (Attach).
+- `IMM TT57 Reference Authority` (cấu hình, fixture 9 dòng): `authority_code`, `authority_name`, `country_or_region`, `authority_type`, `in_appendix`, `legal_reference`, `effective_from`, `effective_to`.
+
+**Luật** (`services/imm03._validate_tt57_grouping`, gọi trong `validate_decision`):
+1. Áp dụng khi `IMM Procurement Plan.approved_date` của `plan_ref` ≥ mốc hiệu lực; không có kế hoạch duyệt thì lấy hôm nay. Mốc đọc từ site_config `assetcore_tt57_effective_from`, mặc định `2027-01-01`.
+2. Rời `Draft` mà không có dòng nào → `IMM03-TT57-ITEMS-REQUIRED`.
+3. Mỗi dòng: thiếu nhóm → `IMM03-TT57-GROUP-REQUIRED`; thiếu lý do → `IMM03-TT57-JUSTIFICATION-REQUIRED`.
+4. Nhóm 1–6: thiếu căn cứ tiêu chuẩn → `IMM03-TT57-EVIDENCE-REQUIRED`; căn cứ không hợp lệ cho nhóm → `IMM03-TT57-EVIDENCE-NOT-ADMISSIBLE` (nhóm 1–2: chỉ chứng nhận hợp chuẩn; 3–4: thêm kết quả đánh giá sự phù hợp; 5–6: thêm tài liệu của chủ sở hữu).
+5. `Không phân nhóm` (hàng không phải TBYT): chỉ cần lý do.
+
+**API ghi dòng hàng hoá:** `POST assetcore.api.imm03.save_decision_items(name, items)` → `services.imm03.save_decision_items`. Gate `rbac.require("procurement.write")`; chỉ khi Decision `docstatus = 0` (đã submit → `BIZ-BAD-STATE`); `items` là danh sách JSON tối đa 200 dòng (sai kiểu → `VAL-INVALID-PARAMS`). Thay toàn bộ bảng `items`, chỉ nhận các field nghiệp vụ (whitelist), `grouping_doc` giữ theo `name` dòng cũ (không nhận từ client). Luật TT 57 chạy trong `validate()` khi save. Ghi audit `imm03_decision_items_saved`. Đọc qua `get_decision` (khoá `items`). FE: `components/procurement/DecisionItemsTable.vue` trên `DecisionDetailView`.
+
+**Chưa làm (Đợt 2):** `meets_group` theo giấy phép lưu hành của hàng trúng thầu (đối chiếu `in_appendix`), chặn nghiệm thu khi không đạt nhóm; tải `grouping_doc` theo từng dòng trên SPA. **Test:** `tests/imm03/test_imm03_tt57.py`.
+
 ### VII.2.a Server-driven CTA — `_DECISION_VALID_TRANSITIONS` + enrich `get_decision` (GATE-8 / LL-FE-51)
 
 > **Bối cảnh lỗi thiết kế gốc (Self-Correction — desync client-map).** `DecisionDetailView.vue` gate nút CTA bằng hằng **client-side** `TRANSITIONS_BY_STATE` (5 key: Draft/Method Selected/Negotiation/Award Recommended/Contract Signed) + hardcode `workflow_state === 'Pending Approval'` (canAward) / `=== 'Awarded'` (canRecordContract). Client-map **THIẾU HẲN** nhánh `Pending Approval → ['Phê duyệt trúng thầu','Huỷ Decision']` và `Awarded → ['Ký HĐ']`. Hệ quả: ở **Pending Approval**, `availableActions` = `[]` → **KHÔNG render nút "Huỷ Decision"** dù fixture CẤP quyền huỷ cho `Procurement Manager`/`AssetCore Super Admin`/`System Manager` (QTV) → **QTV/Procurement Manager không huỷ được Decision**. Đây là anti-pattern dead-gate (cùng họ GATE-8/LL-FE-51 đã áp cho các màn *Detail khác) + drift (sửa fixture mà quên sửa FE map).

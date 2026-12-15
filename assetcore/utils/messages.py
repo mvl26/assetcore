@@ -87,6 +87,13 @@ class MSG:
     UI_UNSAVED_CHANGES = "UI-UNSAVED-CHANGES"
     UI_FORM_HAS_ERRORS = "UI-FORM-HAS-ERRORS"
 
+    # ── IMM-03 Procurement Decision — phân nhóm TT 57/2025 ─────────────────────
+    IMM03_TT57_ITEMS_REQUIRED = "IMM03-TT57-ITEMS-REQUIRED"
+    IMM03_TT57_GROUP_REQUIRED = "IMM03-TT57-GROUP-REQUIRED"
+    IMM03_TT57_EVIDENCE_REQUIRED = "IMM03-TT57-EVIDENCE-REQUIRED"
+    IMM03_TT57_EVIDENCE_NOT_ADMISSIBLE = "IMM03-TT57-EVIDENCE-NOT-ADMISSIBLE"
+    IMM03_TT57_JUSTIFICATION_REQUIRED = "IMM03-TT57-JUSTIFICATION-REQUIRED"
+
     # ── IMM-04 Commissioning ───────────────────────────────────────────────────
     IMM04_NOT_FOUND = "IMM04-NOT-FOUND"
     IMM04_BAD_STATE = "IMM04-BAD-STATE"
@@ -458,6 +465,48 @@ MESSAGES: dict[str, MessageEntry] = {
         "title": "Biểu mẫu có lỗi",
         "template": "Có {count} trường chưa hợp lệ.",
         "action_hint": "Vui lòng kiểm tra các ô được tô đỏ và sửa trước khi tiếp tục.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+
+    # ── IMM-03 Procurement Decision — phân nhóm TT 57/2025 ───────────────────
+    MSG.IMM03_TT57_ITEMS_REQUIRED: {
+        "title": "Thiếu dòng hàng hoá",
+        "template": "Quyết định mua sắm {decision} chưa có dòng hàng hoá nào. "
+                    "Gói thầu có kế hoạch LCNT duyệt từ {effective_from} phải phân nhóm "
+                    "từng dòng theo TT 57/2025/TT-BYT.",
+        "action_hint": "Thêm dòng hàng hoá ở mục 'Hàng hoá và phân nhóm TT 57/2025' trước khi chuyển bước.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM03_TT57_GROUP_REQUIRED: {
+        "title": "Chưa phân nhóm TT 57/2025",
+        "template": "Dòng {row} ({item}) chưa chọn nhóm. Gói thầu có kế hoạch LCNT duyệt từ "
+                    "{effective_from} bắt buộc phân nhóm theo TT 57/2025/TT-BYT (Điều 4, Điều 6 khoản 2).",
+        "action_hint": "Chọn Nhóm 1–6, hoặc 'Không phân nhóm' kèm lý do nếu hàng hoá không phải TBYT.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM03_TT57_EVIDENCE_REQUIRED: {
+        "title": "Thiếu căn cứ tiêu chuẩn kỹ thuật",
+        "template": "Dòng {row} ({item}) chọn {group} nhưng chưa có căn cứ tiêu chuẩn kỹ thuật "
+                    "(TT 57/2025/TT-BYT Điều 4).",
+        "action_hint": "Chọn loại căn cứ: chứng nhận hợp chuẩn, kết quả đánh giá sự phù hợp, hoặc tài liệu của chủ sở hữu.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM03_TT57_EVIDENCE_NOT_ADMISSIBLE: {
+        "title": "Căn cứ tiêu chuẩn không hợp lệ với nhóm",
+        "template": "Dòng {row} ({item}): {group} không chấp nhận căn cứ '{evidence}' "
+                    "(TT 57/2025/TT-BYT Điều 4).",
+        "action_hint": "Nhóm 1–2 chỉ nhận chứng nhận hợp chuẩn; nhóm 3–4 nhận thêm kết quả đánh giá sự phù hợp; nhóm 5–6 nhận cả tài liệu của chủ sở hữu.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM03_TT57_JUSTIFICATION_REQUIRED: {
+        "title": "Thiếu lý do chọn nhóm",
+        "template": "Dòng {row} ({item}) chọn {group} nhưng chưa ghi lý do.",
+        "action_hint": "Ghi lý do chọn nhóm (nhu cầu chuyên môn, tiêu chuẩn kỹ thuật yêu cầu) vào cột 'Lý do chọn nhóm'.",
         "severity": "warning",
         "http_status": 422,
     },

@@ -46,6 +46,7 @@ from assetcore.api import openapi_overrides as ovr
 from assetcore.tests._helpers.oas_baseline import (
     BASELINE_GET,
     BASELINE_GUEST,
+    BASELINE_JSON_PARAM,
     BASELINE_POST,
     BASELINE_TOTAL,
     BASELINE_TYPED,
@@ -526,7 +527,7 @@ class TestOasD16Invariant(unittest.TestCase):
         )
         self.assertEqual(stats["enriched_count"], expected_enriched)
         self.assertEqual(stats["error_responses_typed_count"], BASELINE_TYPED)
-        self.assertEqual(stats["json_param_count"], 64)  # +imm14.list_decommissions.filters (parse_json JSON-string param)
+        self.assertEqual(stats["json_param_count"], BASELINE_JSON_PARAM)  # SSoT oas_baseline (ledger)
         self.assertTrue(stats["cap_set_version"], "cap_set_version non-empty.")
         self.assertTrue(stats["generated_app_version"], "generated_app_version non-empty.")
 

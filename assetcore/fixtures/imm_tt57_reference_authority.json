@@ -1,0 +1,110 @@
+[
+ {
+  "doctype": "IMM TT57 Reference Authority",
+  "name": "TT57-01",
+  "authority_code": "TT57-01",
+  "authority_name": "Cục Quản lý Thực phẩm và Dược phẩm (FDA)",
+  "country_or_region": "Hoa Kỳ",
+  "authority_type": "Cơ quan quản lý",
+  "in_appendix": 1,
+  "legal_reference": "TT 57/2025/TT-BYT, Phụ lục",
+  "effective_from": "2026-02-15",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM TT57 Reference Authority",
+  "name": "TT57-02",
+  "authority_code": "TT57-02",
+  "authority_name": "Cơ quan Quản lý Hàng hoá Trị liệu (TGA)",
+  "country_or_region": "Úc",
+  "authority_type": "Cơ quan quản lý",
+  "in_appendix": 1,
+  "legal_reference": "TT 57/2025/TT-BYT, Phụ lục",
+  "effective_from": "2026-02-15",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM TT57 Reference Authority",
+  "name": "TT57-03",
+  "authority_code": "TT57-03",
+  "authority_name": "Bộ Y tế Canada (Health Canada)",
+  "country_or_region": "Canada",
+  "authority_type": "Cơ quan quản lý",
+  "in_appendix": 1,
+  "legal_reference": "TT 57/2025/TT-BYT, Phụ lục",
+  "effective_from": "2026-02-15",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM TT57 Reference Authority",
+  "name": "TT57-04",
+  "authority_code": "TT57-04",
+  "authority_name": "Bộ Y tế, Lao động và Phúc lợi (MHLW) / Cơ quan Dược phẩm và Thiết bị y tế (PMDA)",
+  "country_or_region": "Nhật Bản",
+  "authority_type": "Cơ quan quản lý",
+  "in_appendix": 1,
+  "legal_reference": "TT 57/2025/TT-BYT, Phụ lục",
+  "effective_from": "2026-02-15",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM TT57 Reference Authority",
+  "name": "TT57-05",
+  "authority_code": "TT57-05",
+  "authority_name": "Các nước thành viên Liên minh châu Âu (EU)",
+  "country_or_region": "Liên minh châu Âu",
+  "authority_type": "Cơ quan quản lý",
+  "in_appendix": 1,
+  "legal_reference": "TT 57/2025/TT-BYT, Phụ lục",
+  "effective_from": "2026-02-15",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM TT57 Reference Authority",
+  "name": "TT57-06",
+  "authority_code": "TT57-06",
+  "authority_name": "Vương quốc Anh",
+  "country_or_region": "Vương quốc Anh",
+  "authority_type": "Cơ quan quản lý",
+  "in_appendix": 1,
+  "legal_reference": "TT 57/2025/TT-BYT, Phụ lục",
+  "effective_from": "2026-02-15",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM TT57 Reference Authority",
+  "name": "TT57-07",
+  "authority_code": "TT57-07",
+  "authority_name": "Thụy Sỹ",
+  "country_or_region": "Thụy Sỹ",
+  "authority_type": "Cơ quan quản lý",
+  "in_appendix": 1,
+  "legal_reference": "TT 57/2025/TT-BYT, Phụ lục",
+  "effective_from": "2026-02-15",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM TT57 Reference Authority",
+  "name": "TT57-08",
+  "authority_code": "TT57-08",
+  "authority_name": "Cục Quản lý Sản phẩm Y tế Quốc gia (NMPA)",
+  "country_or_region": "Trung Quốc",
+  "authority_type": "Cơ quan quản lý",
+  "in_appendix": 1,
+  "legal_reference": "TT 57/2025/TT-BYT, Phụ lục",
+  "effective_from": "2026-02-15",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM TT57 Reference Authority",
+  "name": "TT57-09",
+  "authority_code": "TT57-09",
+  "authority_name": "Bộ An toàn Thực phẩm và Dược phẩm (MFDS) / Viện An toàn Thực phẩm và Dược phẩm Quốc gia (NIDS)",
+  "country_or_region": "Hàn Quốc",
+  "authority_type": "Cơ quan quản lý",
+  "in_appendix": 1,
+  "legal_reference": "TT 57/2025/TT-BYT, Phụ lục",
+  "effective_from": "2026-02-15",
+  "effective_to": null
+ }
+]

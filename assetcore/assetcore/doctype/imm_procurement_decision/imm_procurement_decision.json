@@ -18,6 +18,8 @@
   "section_method",
   "procurement_method",
   "method_legal_basis",
+  "section_items",
+  "items",
   "section_winner",
   "winner_supplier",
   "awarded_price",
@@ -106,6 +108,18 @@
    "fieldname": "method_legal_basis",
    "fieldtype": "Long Text",
    "label": "Cơ sở pháp lý"
+  },
+  {
+   "fieldname": "section_items",
+   "fieldtype": "Section Break",
+   "label": "Hàng hoá và phân nhóm TT 57/2025"
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "options": "IMM Procurement Item",
+   "label": "Dòng hàng hoá",
+   "description": "Gói thầu có kế hoạch LCNT duyệt từ 01/01/2027 phải phân nhóm từng dòng theo TT 57/2025/TT-BYT."
   },
   {
    "fieldname": "section_winner",
@@ -223,7 +237,7 @@
   }
  ],
  "links": [],
- "modified": "2026-04-29 00:00:00.000000",
+ "modified": "2026-12-14 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "AssetCore",
  "name": "IMM Procurement Decision",

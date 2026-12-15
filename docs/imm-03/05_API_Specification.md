@@ -942,6 +942,18 @@ POST /api/method/assetcore.api.imm03.transition_decision_workflow
 
 ---
 
+### 3.25 `save_decision_items` ✅ LIVE (BR-03-TT57, 14/12/2026)
+
+```
+POST /api/method/assetcore.api.imm03.save_decision_items
+```
+
+**Gate:** `rbac.require("procurement.write")`. **Request:** `name`, `items` (JSON list, tối đa 200 dòng; mỗi dòng: `name?`, `device_model?`, `item_description`, `quantity?`, `contract_model?`, `tt57_group`, `standard_evidence_type?`, `technical_standards?`, `group_justification`). Field khác bị bỏ qua; `grouping_doc` giữ theo `name` dòng cũ.
+**Response:** `{"name": "PD-26-00045", "items": [...]}`. Thay toàn bộ bảng `items` rồi `save()` ⇒ luật TT 57 trong `validate_decision` áp dụng. Ghi audit `imm03_decision_items_saved`.
+**Lỗi:** `VAL-INVALID-PARAMS` (sai kiểu/quá 200 dòng) · `BIZ-NOT-FOUND` · `BIZ-BAD-STATE` (Decision đã submit) · `IMM03-TT57-*` (thiếu nhóm, căn cứ, tài liệu chứng minh, hoặc tài liệu không phù hợp nhóm).
+
+---
+
 ## 3.A `AC Purchase` (Đơn mua hàng) — RBAC-hardened (02 §IV.12, ADR-IMM-03-05/06)
 
 Namespace `assetcore.api.purchase`. Mọi endpoint ghi/đổi-trạng-thái gọi `rbac.require('purchase.<ptype>')` (capability bind DocPerm `AC Purchase`) là câu lệnh ĐẦU. **2 loại 403 (DONE-gate LL-BE-42..49):**

@@ -8,8 +8,9 @@ import frappe
 from frappe import _
 
 from assetcore.services import imm03 as svc
-from assetcore.services.shared import ErrorCode, ServiceError
+from assetcore.services.shared import ErrorCode, ServiceError, rbac
 from assetcore.services.shared.filters import count_with_or, pop_search
+from assetcore.utils.api_handler import handle, parse_json
 from assetcore.utils.helpers import _ok, _err
 from assetcore.utils.lifecycle import log_audit_event as _audit
 
@@ -699,6 +700,13 @@ def get_decision(name: str) -> dict:
             doc.get("workflow_state"), [])
         return doc
     return _handle(_get, name)
+
+
+@frappe.whitelist(methods=["POST"])
+def save_decision_items(name: str, items: str = "") -> dict:
+    """Ghi dòng hàng hoá + phân nhóm TT 57/2025 cho Decision còn nháp."""
+    rbac.require("procurement.write")
+    return handle(svc.save_decision_items, name, parse_json(items, default=[]))
 
 
 @frappe.whitelist()
