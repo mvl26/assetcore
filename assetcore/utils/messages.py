@@ -290,6 +290,11 @@ class MSG:
     # cho 3 path đóng: close_capa (legacy), advance_capa_state, capa_record_validate.
     FIN_CAPA_NOT_EFFECTIVE = "FIN-007"
 
+    # ── IMM-16 — Chuỗi audit có khoá (BR-16-AUD-04, Đợt 0 P1) ───────────────
+    # utils.lifecycle._acquire_chain_lock: không lấy được named lock của chuỗi
+    # audit trong _LOCK_TIMEOUT_S giây (một giao dịch khác đang ghi cùng chuỗi).
+    IMM16_AUDIT_CHAIN_BUSY = "IMM16-AUDIT-CHAIN-BUSY"
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # REGISTRY — câu chữ tiếng Việt, biên tập theo §5 miyano-error-framework.md
@@ -1398,6 +1403,14 @@ MESSAGES: dict[str, MessageEntry] = {
         "action_hint": "Thực hiện xác minh hiệu quả và đạt kết quả \"Hiệu quả\" trước khi đóng (VR-06/VR-07).",
         "severity": "warning",
         "http_status": 422,
+    },
+    # ── IMM-16 — Chuỗi audit có khoá (BR-16-AUD-04) ──────────────────────────
+    MSG.IMM16_AUDIT_CHAIN_BUSY: {
+        "title": "Nhật ký kiểm toán đang bận",
+        "template": "Hệ thống đang ghi nhật ký kiểm toán cho {asset} từ một thao tác khác — thao tác của bạn chưa được lưu.",
+        "action_hint": "Đợi vài giây rồi thực hiện lại.",
+        "severity": "warning",
+        "http_status": 409,
     },
 
     # ── IMM-14 Giải nhiệm thiết bị (Decommission Closure Gate) ───────────────

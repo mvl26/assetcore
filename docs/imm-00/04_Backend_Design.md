@@ -2177,6 +2177,10 @@ Quy tắc: Model `gmdn_inherited=0` (override cố ý) **không bao giờ bị c
 
 **Controller rule:** `validate()` throws nếu `not is_new()` — record không thể sửa (BR-00-03).
 
+### II.4a. Chuỗi hash có khoá + hash v2 (Đợt 0 P1)
+
+Field mới: `hash_version` (Int, read-only) — `2` cho dòng ghi từ Đợt 0 P1; `0`/NULL là dòng cũ (v1). `asset` không bắt buộc: sự kiện không gắn tài sản ghi `asset=""` và đi chung một chuỗi. `log_audit_event` giữ named lock MariaDB theo chuỗi tới hết transaction, đọc dòng cuối bằng `FOR UPDATE`, rồi tính hash v2 phủ đủ trường nghiệp vụ; `verify_audit_chain` kiểm từng dòng theo đúng phiên bản. `event_type` phải thuộc Select options (guard `tests/guards/test_audit_event_type_options.py`). Đặc tả đầy đủ: [`../imm-16/04_Backend_Design.md`](../imm-16/04_Backend_Design.md) Phần VIII (BR-16-AUD-01…05).
+
 ## II.5. IMM CAPA Record
 
 **Autoname:** `CAPA-.YYYY.-.#####` · **is_submittable:** 1
@@ -2280,6 +2284,23 @@ def assert_capa_effectiveness_gate(doc) -> None:
 | `qr_regenerated` | **Rotate** (sinh-lại) `qr_token` — vô hiệu hoá token cũ + cấp token mới | `emit_qr_regenerated` qua `regenerate_asset_qr_token` (**KHÔNG nuốt lỗi** — sự kiện bảo mật) | `AC Asset` / `<asset name>` | **B-2** |
 
 > Nguồn: [`../imm-04/ADR-001-asset-qr.md`](../imm-04/ADR-001-asset-qr.md) D3. Helper: `create_lifecycle_event(...)` (`utils/lifecycle.py:72`). `get_asset_label_data[_batch]` (GET preview) **KHÔNG** emit `label_printed` — chỉ `mark_label_printed` (POST, người dùng thực sự in) ghi. Xem §II.1.8b. `qr_regenerated` ghi **1 event / lần rotate**, `change_summary`/`notes` **KHÔNG chứa token thô** (xem §II.1.8d). Xem §II.1.8d.
+
+### II.6a. 8 loại sự kiện cho các epic P1 (Đợt 0)
+
+Thêm 8 option vào `Asset Lifecycle Event.event_type` theo tài liệu BA 16 yêu cầu §10.1 mục 4 (enum từ 30 lên 38 loại). Slug theo quy ước snake_case sẵn có (tài liệu BA ghi dạng nhãn `Inspection Passed`…). Đợt 0 chỉ thêm schema; nơi phát do từng epic làm.
+
+| event_type | Nghĩa | Epic phát |
+|---|---|---|
+| `inspection_passed` | Kiểm định đạt | E2 |
+| `inspection_failed` | Kiểm định không đạt (thiết bị chuyển Out of Service) | E2 |
+| `stocktake_found` | Kiểm kê: thiết bị có mặt | E3 |
+| `stocktake_missing` | Kiểm kê: thiết bị thiếu | E3 |
+| `recall_blocked` | Khoá sử dụng do thu hồi | E8 |
+| `recall_cleared` | Gỡ khoá thu hồi (đã khắc phục / không bị ảnh hưởng) | E8 |
+| `donation_received` | Tiếp nhận thiết bị tài trợ, viện trợ, tặng cho | E7 |
+| `disposal_decided` | Có quyết định thanh lý / tiêu huỷ | E4 |
+
+Test: `tests/imm00/test_imm00_lifecycle_event_types.py` (JSON + meta sau migrate). Nhãn tiếng Việt trên timeline thêm khi epic bắt đầu phát sự kiện.
 
 ## II.7. Incident Report
 

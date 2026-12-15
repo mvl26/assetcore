@@ -26,7 +26,8 @@
   "ip_address",
   "section_hash",
   "hash_sha256",
-  "prev_hash"
+  "prev_hash",
+  "hash_version"
  ],
  "fields": [
   {
@@ -56,7 +57,7 @@
    "fieldname": "event_type",
    "fieldtype": "Select",
    "label": "Loại sự kiện",
-   "options": "State Change\nCAPA\nMaintenance\nCalibration\nDocument\nIncident\nAudit\nSystem\nTransfer\naudit_started\naudit_checklist_completed\naudit_closed\ncompetency_signoff\ncompetency_revoked\ncompetency_recertified\ncompetency_suspended\ncompetency_restored\ncompetency_auto_expired\ncycle_count_posted\nallocation_created\nallocation_approved\nallocation_issued\nallocation_returned\nallocation_cancelled\nimm03_decision_items_saved",
+   "options": "State Change\nCAPA\nMaintenance\nCalibration\nDocument\nIncident\nAudit\nSystem\nTransfer\naudit_started\naudit_checklist_completed\naudit_closed\ncompetency_signoff\ncompetency_revoked\ncompetency_recertified\ncompetency_suspended\ncompetency_restored\ncompetency_auto_expired\ncycle_count_posted\nallocation_created\nallocation_approved\nallocation_issued\nallocation_returned\nallocation_cancelled\nimm03_decision_items_saved\nvendor_cert_added\nimm02_workflow_transition\nimm02_spec_locked\nimm02_spec_withdrawn\nimm03_eval_workflow_transition\nimm03_decision_workflow_transition\nimm03_decision_awarded\nimm03_contract_signed\nchronic_failure_detected\ncompliance_finding_created\ncompliance_finding_closed\naudit_findings_submitted\ninternal_audit_closed",
    "reqd": 1,
    "in_list_view": 1,
    "read_only": 1,
@@ -162,10 +163,18 @@
    "read_only": 1,
    "length": 64,
    "no_copy": 1
+  },
+  {
+   "fieldname": "hash_version",
+   "fieldtype": "Int",
+   "label": "Phiên bản hash",
+   "description": "2 = hash v2 (phủ đủ trường nghiệp vụ). 0/1 = bản ghi cũ (v1).",
+   "read_only": 1,
+   "no_copy": 1
   }
  ],
  "links": [],
- "modified": "2026-04-18 00:00:00.000000",
+ "modified": "2026-12-15 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "AssetCore",
  "name": "IMM Audit Trail",

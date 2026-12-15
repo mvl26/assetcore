@@ -257,7 +257,7 @@ def _transition_workflow(name: str, action: str) -> dict:
     doc = frappe.get_doc(_DT_TS, name)
     try:
         _audit(
-            asset=doc.name,
+            asset="",  # không gắn AC Asset — truy vết qua ref_doctype/ref_name
             event_type="imm02_workflow_transition",
             ref_doctype=_DT_TS,
             ref_name=doc.name,
@@ -298,7 +298,7 @@ def _lock_spec(name: str, approver: str, remarks: str) -> dict:
     doc.submit()
     try:
         _audit(
-            asset=doc.name,
+            asset="",  # không gắn AC Asset — truy vết qua ref_doctype/ref_name
             event_type="imm02_spec_locked",
             ref_doctype=_DT_TS,
             ref_name=doc.name,
@@ -333,7 +333,7 @@ def _withdraw_spec(name: str, withdrawal_reason: str) -> dict:
         doc.submit()
     try:
         _audit(
-            asset=doc.name,
+            asset="",  # không gắn AC Asset — truy vết qua ref_doctype/ref_name
             event_type="imm02_spec_withdrawn",
             ref_doctype=_DT_TS,
             ref_name=doc.name,
