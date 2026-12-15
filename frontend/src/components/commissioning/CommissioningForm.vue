@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import DateInput from '@/components/common/DateInput.vue'
-import { bytDeviceClassLabel } from '@/constants/labels'
+import { bytDeviceClassLabel, COMMISSIONING_SOURCE_DONATION } from '@/constants/labels'
 import { ref, computed, watch, reactive } from 'vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import WorkflowActions from '@/components/commissioning/WorkflowActions.vue'
@@ -453,7 +453,21 @@ const canRecordBaseline = computed(
       <h3 class="text-base font-semibold text-gray-900 pb-2 border-b">Thông tin Mua sắm & Lắp đặt</h3>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div>
+        <div v-if="doc.source_type === COMMISSIONING_SOURCE_DONATION">
+          <label class="form-label">Nguồn</label>
+          <div class="form-input bg-slate-50 flex items-center gap-2" data-testid="commissioning-form-donation-source">
+            <span class="text-sm text-slate-700">Tài trợ, viện trợ, tặng cho</span>
+            <router-link
+              v-if="doc.donation_offer"
+              :to="{ name: 'DonationOfferDetail', params: { id: doc.donation_offer } }"
+              class="ml-auto text-xs text-blue-600 hover:underline shrink-0"
+              @click.stop
+            >
+Xem đề nghị tài trợ →
+</router-link>
+          </div>
+        </div>
+        <div v-else>
           <label class="form-label">Đơn hàng mua (AC Purchase)</label>
           <div class="form-input bg-slate-50 flex items-center gap-2">
             <span class="font-mono text-sm text-slate-700">{{ doc.po_reference || '—' }}</span>
@@ -487,7 +501,7 @@ Xem đơn hàng →
             placeholder="Tìm theo tên nhà cung cấp"
             @update:model-value="trackChange('vendor', $event)"
           />
-          <input v-else type="text" :value="doc.vendor_name || doc.vendor" :title="doc.vendor" class="form-input" readonly />
+          <input v-else type="text" :value="doc.vendor_name || doc.vendor || '—'" :title="doc.vendor" class="form-input" readonly />
         </div>
         <div>
           <label class="form-label">Khoa / Phòng nhận</label>

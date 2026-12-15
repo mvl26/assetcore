@@ -1143,3 +1143,82 @@ export const PLACED_RESPONSIBILITIES = ['Nhà cung cấp', 'Bệnh viện', 'Chi
 export const PLACED_END_OF_TERM = ['Trả lại', 'Chuyển giao cho bệnh viện', 'Gia hạn'] as const
 /** Chủ sở hữu tài sản (AC Asset.ownership). */
 export const OWNERSHIP_THIRD_PARTY = 'Đặt, mượn, thuê của bên thứ ba'
+
+// ─── IMM-04 · Tiếp nhận thiết bị tài trợ, viện trợ, tặng cho (P1-E7) ──────────
+// Key = `workflow_state` của «IMM-04 Donation Offer Workflow» (services/donation.py
+// `DonState`); nhãn = `_STATE_LABELS` BE (docs/imm-04/06 §P1-E7.5). Select khác
+// (loại bên tặng, hình thức, tình trạng, kết luận, cách định giá): value BE đã là tiếng Việt.
+export const DONATION_STATE_LABEL: Readonly<Record<string, string>> = {
+  Received: 'Đã ghi nhận',
+  'Technical Assessment': 'Đánh giá kỹ thuật',
+  'Committee Review': 'Hội đồng xem xét',
+  'Pending Decision': 'Chờ quyết định tiếp nhận',
+  Accepted: 'Đã chấp nhận',
+  'Received in Hospital': 'Đã bàn giao',
+  Closed: 'Hoàn tất',
+  Declined: 'Từ chối',
+  Withdrawn: 'Bên tặng rút',
+  Cancelled: 'Đã huỷ',
+}
+const DONATION_STATE_CLASS: Readonly<Record<string, string>> = {
+  Received: 'bg-gray-100 text-gray-700',
+  'Technical Assessment': 'bg-sky-100 text-sky-800',
+  'Committee Review': 'bg-amber-100 text-amber-800',
+  'Pending Decision': 'bg-orange-100 text-orange-800',
+  Accepted: 'bg-emerald-100 text-emerald-800',
+  'Received in Hospital': 'bg-teal-100 text-teal-800',
+  Closed: 'bg-slate-200 text-slate-700',
+  Declined: 'bg-red-100 text-red-700',
+  Withdrawn: 'bg-slate-200 text-slate-700',
+  Cancelled: 'bg-red-100 text-red-700',
+}
+export function donationStateLabel(v?: string | null): string {
+  return v ? (DONATION_STATE_LABEL[v] ?? v) : '—'
+}
+export function donationStateClass(v?: string | null): string {
+  return (v && DONATION_STATE_CLASS[v]) || 'bg-gray-100 text-gray-600'
+}
+/** Options select — value = chuỗi BE (DocType `IMM Donation Offer` / `Item` Select). */
+export const DONOR_TYPES = [
+  'Tổ chức trong nước', 'Tổ chức nước ngoài', 'Cá nhân', 'Doanh nghiệp',
+  'Nhà thầu (tặng kèm hợp đồng)',
+] as const
+export const DONOR_TYPE_FOREIGN = 'Tổ chức nước ngoài'
+export const DONOR_TYPE_CONTRACTOR = 'Nhà thầu (tặng kèm hợp đồng)'
+export const DONATION_FORMS = [
+  'Tặng cho', 'Viện trợ không hoàn lại', 'Tài trợ theo chương trình, dự án',
+] as const
+export const DONATION_FORM_PROGRAM = 'Tài trợ theo chương trình, dự án'
+export const DONATION_ITEM_CONDITIONS = ['Mới', 'Đã qua sử dụng'] as const
+export const DONATION_CONDITION_USED = 'Đã qua sử dụng'
+export const DONATION_ANSWERS = ['Đạt', 'Không đạt', 'Không áp dụng'] as const
+export const DONATION_ANSWER_NA = 'Không áp dụng'
+export const DONATION_ANSWER_FAIL = 'Không đạt'
+export const DONATION_CONCLUSIONS = ['Chấp nhận', 'Chấp nhận có điều kiện', 'Từ chối'] as const
+export const DONATION_CONCLUSION_ACCEPT = 'Chấp nhận'
+export const DONATION_CONCLUSION_CONDITIONAL = 'Chấp nhận có điều kiện'
+export const DONATION_CONCLUSION_DECLINE = 'Từ chối'
+export const DONATION_VALUATION_METHODS = [
+  'Giá trị ghi trên hồ sơ tặng', 'Giá thị trường tương đương', 'Thẩm định giá', 'Hội đồng đánh giá',
+] as const
+/** Cách định giá bắt buộc kèm tệp thẩm định / biên bản (services/donation.py `VALUATION_NEEDS_FILE`). */
+export const DONATION_VALUATION_NEEDS_FILE: readonly string[] = ['Thẩm định giá', 'Hội đồng đánh giá']
+export const DONATION_COST_TYPES = ['Vận chuyển', 'Lắp đặt', 'Đào tạo', 'Khác'] as const
+/** 8 nhóm tiêu chí theo thứ tự hiển thị (services/donation.py `CRITERION_GROUPS`). */
+export const DONATION_CRITERION_GROUPS = [
+  'Nhu cầu và phù hợp với kế hoạch',
+  'Chất lượng, an toàn và tình trạng thiết bị',
+  'Pháp lý lưu hành',
+  'Hạ tầng và điều kiện lắp đặt',
+  'Vật tư tiêu hao và phụ tùng',
+  'Tài liệu, đào tạo',
+  'Bảo trì, hỗ trợ kỹ thuật',
+  'Chi phí vận hành và xử lý cuối đời',
+] as const
+/** Nguồn phiếu nghiệm thu (`Asset Commissioning.source_type`, ADR-IMM04-E7-02). */
+export const COMMISSIONING_SOURCE_PURCHASE = 'Mua sắm'
+export const COMMISSIONING_SOURCE_DONATION = 'Tài trợ, viện trợ, tặng cho'
+export const COMMISSIONING_SOURCES = [COMMISSIONING_SOURCE_PURCHASE, COMMISSIONING_SOURCE_DONATION] as const
+export function commissioningSourceLabel(v?: string | null): string {
+  return v === COMMISSIONING_SOURCE_DONATION ? 'Tài trợ' : 'Mua sắm'
+}

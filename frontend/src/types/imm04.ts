@@ -144,6 +144,13 @@ export interface CommissioningDoc {
   amend_reason: string
   amended_from: string
 
+  // Nguồn (P1-E7, ADR-IMM04-E7-02) — BE `_serialize_commissioning`. Phiếu nguồn tài trợ
+  // không có đơn mua / nhà cung cấp (po_reference, vendor rỗng) mà trỏ đề nghị tài trợ.
+  source_type?: 'Mua sắm' | 'Tài trợ, viện trợ, tặng cho' | string
+  donation_offer?: string
+  /** `workflow_state` của đề nghị tài trợ (rỗng khi nguồn mua sắm). */
+  donation_offer_state?: string
+
   // Meta
   modified: string
   owner: string
@@ -182,6 +189,9 @@ export interface CommissioningListItem {
   vendor_name?: string
   clinical_dept_name?: string
   commissioning_date?: string
+  /** P1-E7 — `_LIST_FIELDS` BE: nguồn phiếu + đề nghị tài trợ (rỗng khi mua sắm). */
+  source_type?: string
+  donation_offer?: string
 }
 
 export interface Pagination {
@@ -349,6 +359,8 @@ export interface CommissioningFilters {
   final_asset?: string
   /** Virtual flag (BR-04-10): khi bật, BE AND thêm SoT overdue filter (quá hạn SLA). */
   overdue?: boolean
+  /** P1-E7 — `Mua sắm` | `Tài trợ, viện trợ, tặng cho` (BE `_ALLOWED_FILTER_KEYS`). */
+  source_type?: string
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -261,6 +261,27 @@ export const routes: RouteRecordRaw[] = [
     props: true,
     meta: { requiresAuth: true, title: 'Lịch sử vòng đời' },
   },
+  // P1-E7 — Tiếp nhận thiết bị tài trợ, viện trợ, tặng cho (docs/imm-04/06 §P1-E7.1). Đầu ra là
+  // phiếu nghiệm thu IMM-04 ⇒ cùng nhóm. Đọc = donation.read; ghi nhận = donation.create (khớp BE).
+  {
+    path: '/donations',
+    name: 'DonationOfferList',
+    component: () => import('@/views/commissioning/DonationOfferListView.vue'),
+    meta: { requiresAuth: true, title: 'Tiếp nhận thiết bị tài trợ', requiredCapabilities: ['donation.read'] },
+  },
+  {
+    path: '/donations/new',
+    name: 'DonationOfferCreate',
+    component: () => import('@/views/commissioning/DonationOfferFormView.vue'),
+    meta: { requiresAuth: true, title: 'Ghi nhận đề nghị tài trợ', requiredCapabilities: ['donation.create'] },
+  },
+  {
+    path: '/donations/:id',
+    name: 'DonationOfferDetail',
+    component: () => import('@/views/commissioning/DonationOfferDetailView.vue'),
+    props: true,
+    meta: { requiresAuth: true, title: 'Chi tiết đề nghị tài trợ', requiredCapabilities: ['donation.read'] },
+  },
 
   // ─── 4. IMM-05 — Document Repository ───────────────────────────────────────
   {
@@ -1217,6 +1238,7 @@ const MODULE_RULES: Array<[RegExp, string]> = [
   [/^\/procurement\//,          'imm03'],   // P1-E6b placed-agreements / placed-equipment-report
   // Khối 2 — Triển khai & Lắp đặt
   [/^\/commissioning/,         'imm04'],
+  [/^\/donations/,             'imm04'],   // P1-E7 tiếp nhận tài trợ
   [/^\/documents/,             'imm05'],
   [/^\/imm06/,                 'imm06'],
   // Khối 3 — Vận hành & Bảo trì
