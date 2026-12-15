@@ -826,5 +826,14 @@
   "name": "Draft",
   "style": "",
   "workflow_state_name": "Draft"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "icon": "",
+  "modified": "2026-12-15 00:00:00.000000",
+  "name": "Performed",
+  "style": "Primary",
+  "workflow_state_name": "Performed"
  }
 ]

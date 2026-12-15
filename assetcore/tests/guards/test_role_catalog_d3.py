@@ -39,6 +39,10 @@ from assetcore.tests._helpers.paths import (
 )
 
 P1_DOMAINS = ("Inspection", "Stocktake", "Disposal", "Norm", "Donation", "Recall")
+#: Miền P1 đã có DocType + DocPerm thật ⇒ đã chuyển PLANNED → _DOMAIN_PRIMARY (CHỈ THÊM).
+#: Inspection: P1-E2 (IMM Asset Inspection, docs/imm-11 §P1-E2).
+PROMOTED_P1_DOMAINS = ("Inspection",)
+PLANNED_P1_DOMAINS = tuple(d for d in P1_DOMAINS if d not in PROMOTED_P1_DOMAINS)
 SPECIALISTS = ("Radiation Safety Officer", "Asset Accountant")
 
 
@@ -108,19 +112,27 @@ class TestPlannedCapabilitiesD3(unittest.TestCase):
     """Capability miền P1: chỉ khai báo cho tới khi có DocType + DocPerm thật."""
 
     def test_planned_domains_cover_p1(self):
-        self.assertEqual(set(rbac.PLANNED_DOMAIN_PRIMARY), set(P1_DOMAINS))
+        self.assertEqual(set(rbac.PLANNED_DOMAIN_PRIMARY), set(PLANNED_P1_DOMAINS))
+
+    def test_promoted_domains_in_capability_map(self):
+        """Miền đã chuyển: có trong _DOMAIN_PRIMARY + đủ cap theo _PTYPES, rời PLANNED."""
+        for d in PROMOTED_P1_DOMAINS:
+            self.assertIn(d, rbac._DOMAIN_PRIMARY)
+            self.assertNotIn(d, rbac.PLANNED_DOMAIN_PRIMARY)
+            for pt in rbac._PTYPES:
+                self.assertIn(f"{d.lower()}.{pt}", rbac.CAPABILITY_MAP)
 
     def test_planned_caps_not_in_capability_map(self):
         prefixes = {k.split(".", 1)[0] for k in rbac.CAPABILITY_MAP}
-        for d in P1_DOMAINS:
+        for d in PLANNED_P1_DOMAINS:
             self.assertNotIn(d.lower(), prefixes,
                              f"Cap '{d.lower()}.*' vào CAPABILITY_MAP khi chưa có DocPerm thật")
             self.assertNotIn(d, rbac._DOMAIN_PRIMARY)
 
     def test_planned_capability_names(self):
         caps = rbac.planned_capabilities()
-        self.assertEqual(len(caps), len(P1_DOMAINS) * len(rbac._PTYPES))
-        self.assertIn("inspection.read", caps)
+        self.assertEqual(len(caps), len(PLANNED_P1_DOMAINS) * len(rbac._PTYPES))
+        self.assertIn("stocktake.read", caps)
         self.assertIn("recall.submit", caps)
         self.assertEqual(caps["disposal.read"],
                          (rbac.PLANNED_DOMAIN_PRIMARY["Disposal"], "read"))

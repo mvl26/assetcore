@@ -56,8 +56,9 @@ from assetcore.tests._helpers.paths import WORKFLOW_DIR
 # mirror `setup/backfill_workflow_admin.ADMIN_ROLES` (SoT sync live) + test_workflows.
 _ADMIN_OVERRIDE = frozenset({"AssetCore Super Admin", "System Manager"})
 
-# 22 AssetCore Workflow (Wave 1 + Wave 2) — nguồn seed fresh-install ⇄ fixtures.
-_EXPECTED_WORKFLOW_COUNT = 22
+# 23 AssetCore Workflow (Wave 1 + Wave 2 + P1-E2 "IMM-11 Inspection Workflow") — nguồn seed
+# fresh-install ⇄ fixtures.
+_EXPECTED_WORKFLOW_COUNT = 23
 
 # WF-level Check field: export-fixtures ghi 0, source hand-authored để None →
 # normalize None->0 để tránh false-RED (đã phát hiện override_status src=None

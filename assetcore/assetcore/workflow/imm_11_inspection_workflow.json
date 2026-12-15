@@ -1,0 +1,262 @@
+{
+ "creation": "2026-12-15 00:00:00.000000",
+ "document_type": "IMM Asset Inspection",
+ "doctype": "Workflow",
+ "is_active": 1,
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "name": "IMM-11 Inspection Workflow",
+ "owner": "Administrator",
+ "override_status": 0,
+ "send_email_alert": 0,
+ "workflow_name": "IMM-11 Inspection Workflow",
+ "workflow_state_field": "workflow_state",
+ "states": [
+  {
+   "allow_edit": "Inspection User",
+   "doc_status": "0",
+   "state": "Planned",
+   "type": "Warning"
+  },
+  {
+   "allow_edit": "Inspection User",
+   "doc_status": "0",
+   "state": "Scheduled",
+   "type": "Info"
+  },
+  {
+   "allow_edit": "Inspection User",
+   "doc_status": "0",
+   "state": "Performed",
+   "type": "Primary"
+  },
+  {
+   "allow_edit": "Inspection User",
+   "doc_status": "0",
+   "state": "Rejected",
+   "type": "Danger"
+  },
+  {
+   "allow_edit": "Inspection Manager",
+   "doc_status": "1",
+   "state": "Verified",
+   "type": "Success"
+  },
+  {
+   "allow_edit": "Inspection Manager",
+   "doc_status": "0",
+   "state": "Cancelled",
+   "type": "Inverse"
+  }
+ ],
+ "transitions": [
+  {
+   "action": "Đặt lịch",
+   "allow_self_approval": 1,
+   "allowed": "Inspection User",
+   "condition": null,
+   "next_state": "Scheduled",
+   "state": "Planned"
+  },
+  {
+   "action": "Đặt lịch",
+   "allow_self_approval": 1,
+   "allowed": "Inspection Manager",
+   "condition": null,
+   "next_state": "Scheduled",
+   "state": "Planned"
+  },
+  {
+   "action": "Đặt lịch",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Scheduled",
+   "state": "Planned"
+  },
+  {
+   "action": "Đặt lịch",
+   "allow_self_approval": 1,
+   "allowed": "System Manager",
+   "condition": null,
+   "next_state": "Scheduled",
+   "state": "Planned"
+  },
+  {
+   "action": "Nhập kết quả",
+   "allow_self_approval": 1,
+   "allowed": "Inspection User",
+   "condition": null,
+   "next_state": "Performed",
+   "state": "Scheduled"
+  },
+  {
+   "action": "Nhập kết quả",
+   "allow_self_approval": 1,
+   "allowed": "Inspection Manager",
+   "condition": null,
+   "next_state": "Performed",
+   "state": "Scheduled"
+  },
+  {
+   "action": "Nhập kết quả",
+   "allow_self_approval": 1,
+   "allowed": "Radiation Safety Officer",
+   "condition": null,
+   "next_state": "Performed",
+   "state": "Scheduled"
+  },
+  {
+   "action": "Nhập kết quả",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Performed",
+   "state": "Scheduled"
+  },
+  {
+   "action": "Nhập kết quả",
+   "allow_self_approval": 1,
+   "allowed": "System Manager",
+   "condition": null,
+   "next_state": "Performed",
+   "state": "Scheduled"
+  },
+  {
+   "action": "Xác nhận",
+   "allow_self_approval": 1,
+   "allowed": "Inspection Manager",
+   "condition": "doc.regime != \"Bức xạ (NLNT)\"",
+   "next_state": "Verified",
+   "state": "Performed"
+  },
+  {
+   "action": "Xác nhận",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Verified",
+   "state": "Performed"
+  },
+  {
+   "action": "Xác nhận",
+   "allow_self_approval": 1,
+   "allowed": "System Manager",
+   "condition": null,
+   "next_state": "Verified",
+   "state": "Performed"
+  },
+  {
+   "action": "Xác nhận",
+   "allow_self_approval": 1,
+   "allowed": "Radiation Safety Officer",
+   "condition": "doc.regime == \"Bức xạ (NLNT)\"",
+   "next_state": "Verified",
+   "state": "Performed"
+  },
+  {
+   "action": "Trả lại",
+   "allow_self_approval": 1,
+   "allowed": "Inspection Manager",
+   "condition": null,
+   "next_state": "Rejected",
+   "state": "Performed"
+  },
+  {
+   "action": "Trả lại",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Rejected",
+   "state": "Performed"
+  },
+  {
+   "action": "Trả lại",
+   "allow_self_approval": 1,
+   "allowed": "System Manager",
+   "condition": null,
+   "next_state": "Rejected",
+   "state": "Performed"
+  },
+  {
+   "action": "Mở lại",
+   "allow_self_approval": 1,
+   "allowed": "Inspection User",
+   "condition": null,
+   "next_state": "Planned",
+   "state": "Rejected"
+  },
+  {
+   "action": "Mở lại",
+   "allow_self_approval": 1,
+   "allowed": "Inspection Manager",
+   "condition": null,
+   "next_state": "Planned",
+   "state": "Rejected"
+  },
+  {
+   "action": "Mở lại",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Planned",
+   "state": "Rejected"
+  },
+  {
+   "action": "Mở lại",
+   "allow_self_approval": 1,
+   "allowed": "System Manager",
+   "condition": null,
+   "next_state": "Planned",
+   "state": "Rejected"
+  },
+  {
+   "action": "Huỷ",
+   "allow_self_approval": 1,
+   "allowed": "Inspection Manager",
+   "condition": null,
+   "next_state": "Cancelled",
+   "state": "Planned"
+  },
+  {
+   "action": "Huỷ",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Cancelled",
+   "state": "Planned"
+  },
+  {
+   "action": "Huỷ",
+   "allow_self_approval": 1,
+   "allowed": "System Manager",
+   "condition": null,
+   "next_state": "Cancelled",
+   "state": "Planned"
+  },
+  {
+   "action": "Huỷ",
+   "allow_self_approval": 1,
+   "allowed": "Inspection Manager",
+   "condition": null,
+   "next_state": "Cancelled",
+   "state": "Scheduled"
+  },
+  {
+   "action": "Huỷ",
+   "allow_self_approval": 1,
+   "allowed": "AssetCore Super Admin",
+   "condition": null,
+   "next_state": "Cancelled",
+   "state": "Scheduled"
+  },
+  {
+   "action": "Huỷ",
+   "allow_self_approval": 1,
+   "allowed": "System Manager",
+   "condition": null,
+   "next_state": "Cancelled",
+   "state": "Scheduled"
+  }
+ ]
+}

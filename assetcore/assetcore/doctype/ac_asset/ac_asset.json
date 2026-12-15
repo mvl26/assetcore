@@ -82,7 +82,15 @@
   "notes",
   "amended_from",
   "section_depreciation_schedule",
-  "depreciation_schedule"
+  "depreciation_schedule",
+  "section_inspection",
+  "requires_inspection",
+  "inspection_status",
+  "purchase_date_basis",
+  "column_break_inspection",
+  "last_inspection_date",
+  "next_inspection_due",
+  "inspection_legal_deadline"
  ],
  "fields": [
   {
@@ -560,6 +568,61 @@
    "fieldtype": "Table",
    "label": "Lịch khấu hao theo kỳ",
    "options": "AC Asset Depreciation Schedule",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "section_inspection",
+   "fieldtype": "Section Break",
+   "label": "Kiểm định (pháp lý)"
+  },
+  {
+   "default": "0",
+   "fieldname": "requires_inspection",
+   "fieldtype": "Check",
+   "label": "Thuộc danh mục phải kiểm định",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "inspection_status",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Trạng thái kiểm định",
+   "no_copy": 1,
+   "options": "\nChưa kiểm định\nĐạt\nKhông đạt\nQuá hạn\nKhông áp dụng",
+   "read_only": 1
+  },
+  {
+   "fieldname": "purchase_date_basis",
+   "fieldtype": "Date",
+   "label": "Ngày nghiệm thu (mốc lộ trình)",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_inspection",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "last_inspection_date",
+   "fieldtype": "Date",
+   "label": "Ngày kiểm định gần nhất",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "next_inspection_due",
+   "fieldtype": "Date",
+   "label": "Hạn kiểm định",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "inspection_legal_deadline",
+   "fieldtype": "Date",
+   "label": "Mốc lộ trình kiểm định",
+   "no_copy": 1,
    "read_only": 1
   }
  ],

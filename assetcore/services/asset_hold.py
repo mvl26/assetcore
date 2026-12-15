@@ -44,6 +44,8 @@ SOURCE_LABELS: dict[str, str] = {
     "PM Work Order": "Bảo trì (IMM-08)",
     "IMM Asset Calibration": "Hiệu chuẩn (IMM-11)",
     "AC Asset": "Khoá thủ công",
+    # P1-E2 (ADR-IMM11-14): nguồn QUẢN TRỊ/pháp lý — KHÔNG thêm vào _OPERATIONAL_SOURCE_OPEN.
+    "IMM Asset Inspection": "Kiểm định (IMM-11)",
 }
 
 # Phiếu PM / sửa chữa được coi là đã giải quyết khi ở các trạng thái này. "Cannot Repair"

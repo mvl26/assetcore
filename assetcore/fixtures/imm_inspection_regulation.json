@@ -1,0 +1,260 @@
+[
+ {
+  "code": "TT05-D5-01",
+  "cycle_months": null,
+  "cycle_source": null,
+  "deadline_rule": [
+   {
+    "deadline_type": "Trước khi đưa vào sử dụng",
+    "fixed_deadline": null,
+    "legal_reference": "TT 05/2022/TT-BYT Đ8 sửa đổi bởi TT 24/2026/TT-BYT",
+    "parent": "TT05-D5-01",
+    "parentfield": "deadline_rule",
+    "parenttype": "IMM Inspection Regulation",
+    "purchased_from": "2027-07-01",
+    "purchased_to": null,
+    "idx": 1
+   },
+   {
+    "deadline_type": "Trước ngày cố định",
+    "fixed_deadline": "2028-01-01",
+    "legal_reference": "TT 05/2022/TT-BYT Đ8 sửa đổi bởi TT 24/2026/TT-BYT",
+    "parent": "TT05-D5-01",
+    "parentfield": "deadline_rule",
+    "parenttype": "IMM Inspection Regulation",
+    "purchased_from": null,
+    "purchased_to": "2027-06-30",
+    "idx": 2
+   }
+  ],
+  "device_type_name": "Máy thở",
+  "docstatus": 0,
+  "doctype": "IMM Inspection Regulation",
+  "effective_from": "2026-07-01",
+  "effective_to": null,
+  "inspection_procedure_ref": null,
+  "legal_reference": "TT 05/2022/TT-BYT Đ5, sửa bởi TT 24/2026/TT-BYT",
+  "modified": "2026-12-15 00:00:00.000000",
+  "name": "TT05-D5-01",
+  "plan_lead_days": 60,
+  "regime": "TTBYT (TT05)",
+  "reminder_days": "60,30,7",
+  "required_after_major_repair": 1,
+  "required_before_first_use": 1
+ },
+ {
+  "code": "TT05-D5-02",
+  "cycle_months": null,
+  "cycle_source": null,
+  "deadline_rule": [
+   {
+    "deadline_type": "Trước khi đưa vào sử dụng",
+    "fixed_deadline": null,
+    "legal_reference": "TT 05/2022/TT-BYT Đ8 sửa đổi bởi TT 24/2026/TT-BYT",
+    "parent": "TT05-D5-02",
+    "parentfield": "deadline_rule",
+    "parenttype": "IMM Inspection Regulation",
+    "purchased_from": "2027-07-01",
+    "purchased_to": null,
+    "idx": 1
+   },
+   {
+    "deadline_type": "Trước ngày cố định",
+    "fixed_deadline": "2028-01-01",
+    "legal_reference": "TT 05/2022/TT-BYT Đ8 sửa đổi bởi TT 24/2026/TT-BYT",
+    "parent": "TT05-D5-02",
+    "parentfield": "deadline_rule",
+    "parenttype": "IMM Inspection Regulation",
+    "purchased_from": null,
+    "purchased_to": "2027-06-30",
+    "idx": 2
+   }
+  ],
+  "device_type_name": "Máy gây mê kèm chức năng thở",
+  "docstatus": 0,
+  "doctype": "IMM Inspection Regulation",
+  "effective_from": "2026-07-01",
+  "effective_to": null,
+  "inspection_procedure_ref": null,
+  "legal_reference": "TT 05/2022/TT-BYT Đ5, sửa bởi TT 24/2026/TT-BYT",
+  "modified": "2026-12-15 00:00:00.000000",
+  "name": "TT05-D5-02",
+  "plan_lead_days": 60,
+  "regime": "TTBYT (TT05)",
+  "reminder_days": "60,30,7",
+  "required_after_major_repair": 1,
+  "required_before_first_use": 1
+ },
+ {
+  "code": "TT05-D5-03",
+  "cycle_months": null,
+  "cycle_source": null,
+  "deadline_rule": [
+   {
+    "deadline_type": "Trước khi đưa vào sử dụng",
+    "fixed_deadline": null,
+    "legal_reference": "TT 05/2022/TT-BYT Đ8 sửa đổi bởi TT 24/2026/TT-BYT",
+    "parent": "TT05-D5-03",
+    "parentfield": "deadline_rule",
+    "parenttype": "IMM Inspection Regulation",
+    "purchased_from": "2027-07-01",
+    "purchased_to": null,
+    "idx": 1
+   },
+   {
+    "deadline_type": "Trước ngày cố định",
+    "fixed_deadline": "2028-01-01",
+    "legal_reference": "TT 05/2022/TT-BYT Đ8 sửa đổi bởi TT 24/2026/TT-BYT",
+    "parent": "TT05-D5-03",
+    "parentfield": "deadline_rule",
+    "parenttype": "IMM Inspection Regulation",
+    "purchased_from": null,
+    "purchased_to": "2027-06-30",
+    "idx": 2
+   }
+  ],
+  "device_type_name": "Dao mổ điện",
+  "docstatus": 0,
+  "doctype": "IMM Inspection Regulation",
+  "effective_from": "2026-07-01",
+  "effective_to": null,
+  "inspection_procedure_ref": null,
+  "legal_reference": "TT 05/2022/TT-BYT Đ5, sửa bởi TT 24/2026/TT-BYT",
+  "modified": "2026-12-15 00:00:00.000000",
+  "name": "TT05-D5-03",
+  "plan_lead_days": 60,
+  "regime": "TTBYT (TT05)",
+  "reminder_days": "60,30,7",
+  "required_after_major_repair": 1,
+  "required_before_first_use": 1
+ },
+ {
+  "code": "TT05-D5-04",
+  "cycle_months": null,
+  "cycle_source": null,
+  "deadline_rule": [
+   {
+    "deadline_type": "Trước khi đưa vào sử dụng",
+    "fixed_deadline": null,
+    "legal_reference": "TT 05/2022/TT-BYT Đ8 sửa đổi bởi TT 24/2026/TT-BYT",
+    "parent": "TT05-D5-04",
+    "parentfield": "deadline_rule",
+    "parenttype": "IMM Inspection Regulation",
+    "purchased_from": "2027-07-01",
+    "purchased_to": null,
+    "idx": 1
+   },
+   {
+    "deadline_type": "Trước ngày cố định",
+    "fixed_deadline": "2028-01-01",
+    "legal_reference": "TT 05/2022/TT-BYT Đ8 sửa đổi bởi TT 24/2026/TT-BYT",
+    "parent": "TT05-D5-04",
+    "parentfield": "deadline_rule",
+    "parenttype": "IMM Inspection Regulation",
+    "purchased_from": null,
+    "purchased_to": "2027-06-30",
+    "idx": 2
+   }
+  ],
+  "device_type_name": "Lồng ấp trẻ sơ sinh",
+  "docstatus": 0,
+  "doctype": "IMM Inspection Regulation",
+  "effective_from": "2026-07-01",
+  "effective_to": null,
+  "inspection_procedure_ref": null,
+  "legal_reference": "TT 05/2022/TT-BYT Đ5, sửa bởi TT 24/2026/TT-BYT",
+  "modified": "2026-12-15 00:00:00.000000",
+  "name": "TT05-D5-04",
+  "plan_lead_days": 60,
+  "regime": "TTBYT (TT05)",
+  "reminder_days": "60,30,7",
+  "required_after_major_repair": 1,
+  "required_before_first_use": 1
+ },
+ {
+  "code": "TT05-D5-05",
+  "cycle_months": null,
+  "cycle_source": null,
+  "deadline_rule": [
+   {
+    "deadline_type": "Trước khi đưa vào sử dụng",
+    "fixed_deadline": null,
+    "legal_reference": "TT 05/2022/TT-BYT Đ8 sửa đổi bởi TT 24/2026/TT-BYT",
+    "parent": "TT05-D5-05",
+    "parentfield": "deadline_rule",
+    "parenttype": "IMM Inspection Regulation",
+    "purchased_from": "2027-07-01",
+    "purchased_to": null,
+    "idx": 1
+   },
+   {
+    "deadline_type": "Trước ngày cố định",
+    "fixed_deadline": "2028-01-01",
+    "legal_reference": "TT 05/2022/TT-BYT Đ8 sửa đổi bởi TT 24/2026/TT-BYT",
+    "parent": "TT05-D5-05",
+    "parentfield": "deadline_rule",
+    "parenttype": "IMM Inspection Regulation",
+    "purchased_from": null,
+    "purchased_to": "2027-06-30",
+    "idx": 2
+   }
+  ],
+  "device_type_name": "Máy phá rung tim",
+  "docstatus": 0,
+  "doctype": "IMM Inspection Regulation",
+  "effective_from": "2026-07-01",
+  "effective_to": null,
+  "inspection_procedure_ref": null,
+  "legal_reference": "TT 05/2022/TT-BYT Đ5, sửa bởi TT 24/2026/TT-BYT",
+  "modified": "2026-12-15 00:00:00.000000",
+  "name": "TT05-D5-05",
+  "plan_lead_days": 60,
+  "regime": "TTBYT (TT05)",
+  "reminder_days": "60,30,7",
+  "required_after_major_repair": 1,
+  "required_before_first_use": 1
+ },
+ {
+  "code": "TT05-D5-06",
+  "cycle_months": null,
+  "cycle_source": null,
+  "deadline_rule": [
+   {
+    "deadline_type": "Trước khi đưa vào sử dụng",
+    "fixed_deadline": null,
+    "legal_reference": "TT 05/2022/TT-BYT Đ8 sửa đổi bởi TT 24/2026/TT-BYT",
+    "parent": "TT05-D5-06",
+    "parentfield": "deadline_rule",
+    "parenttype": "IMM Inspection Regulation",
+    "purchased_from": "2027-07-01",
+    "purchased_to": null,
+    "idx": 1
+   },
+   {
+    "deadline_type": "Trước ngày cố định",
+    "fixed_deadline": "2028-01-01",
+    "legal_reference": "TT 05/2022/TT-BYT Đ8 sửa đổi bởi TT 24/2026/TT-BYT",
+    "parent": "TT05-D5-06",
+    "parentfield": "deadline_rule",
+    "parenttype": "IMM Inspection Regulation",
+    "purchased_from": null,
+    "purchased_to": "2027-06-30",
+    "idx": 2
+   }
+  ],
+  "device_type_name": "Máy chạy thận nhân tạo",
+  "docstatus": 0,
+  "doctype": "IMM Inspection Regulation",
+  "effective_from": "2026-07-01",
+  "effective_to": null,
+  "inspection_procedure_ref": null,
+  "legal_reference": "TT 05/2022/TT-BYT Đ5, sửa bởi TT 24/2026/TT-BYT",
+  "modified": "2026-12-15 00:00:00.000000",
+  "name": "TT05-D5-06",
+  "plan_lead_days": 60,
+  "regime": "TTBYT (TT05)",
+  "reminder_days": "60,30,7",
+  "required_after_major_repair": 1,
+  "required_before_first_use": 1
+ }
+]

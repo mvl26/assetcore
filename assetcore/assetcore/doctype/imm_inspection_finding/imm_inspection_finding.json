@@ -1,0 +1,63 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "item",
+  "measured_value",
+  "limit_value",
+  "unit",
+  "passed",
+  "note"
+ ],
+ "fields": [
+  {
+   "fieldname": "item",
+   "fieldtype": "Data",
+   "label": "Hạng mục",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "measured_value",
+   "fieldtype": "Data",
+   "label": "Giá trị đo",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "limit_value",
+   "fieldtype": "Data",
+   "label": "Giới hạn",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "unit",
+   "fieldtype": "Data",
+   "label": "Đơn vị",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "passed",
+   "fieldtype": "Check",
+   "label": "Đạt",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Ghi chú"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Inspection Finding",
+ "owner": "Administrator",
+ "states": [],
+ "permissions": [],
+ "istable": 1,
+ "editable_grid": 1
+}

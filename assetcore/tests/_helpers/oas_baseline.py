@@ -154,21 +154,31 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   services/imm03.save_decision_items · tests/imm03/test_imm03_tt57.py · docs/imm-03/04 §VII.2.0.
   RE-VERIFY @source 2026-12-14 (generate_spec() LIVE trên site assetcore-p1.localhost):
   total=515 get=241 post=274 guest=7 typed=515 json_param=65.
+2026-12-15 P1-E2-INSPECTION 515→527 / get 241→248 / post 274→279 / json_param 65→69 / typed 515→527:
+  +12 endpoint IMM-11 Kiểm định (docs/imm-11/04 §P1-E2.6): GET list_inspections · get_inspection ·
+  get_asset_inspection_status · list_regulations · get_inspection_plan · get_roadmap_progress ·
+  get_inspection_kpis (+7) · POST create_inspection · update_inspection · transition_inspection ·
+  cancel_inspection · save_regulation (+5). parse_json: list_inspections.filters ·
+  update_inspection.data · transition_inspection.data · save_regulation.data (+4). Không guest;
+  authed → responses {200,401,403,default} ⇒ typed==total GIỮ. Dùng lại tag IMM-11 ⇒ D9-TAGS GIỮ.
+  BE api/imm11.py → services/inspection.py · tests/imm11/test_imm11_inspection*.py.
+  RE-VERIFY @source 2026-12-15 (generate_spec() LIVE trên site assetcore-s3.localhost):
+  total=527 get=248 post=279 guest=7 typed=527 json_param=69.
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 515
+BASELINE_TOTAL: int = 527
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
-BASELINE_GET: int = 241
+BASELINE_GET: int = 248
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
-BASELINE_POST: int = 274
+BASELINE_POST: int = 279
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.
 BASELINE_GUEST: int = 7
 # json_param operation-param dùng parse_json (JSON-string query param).
-BASELINE_JSON_PARAM: int = 65
+BASELINE_JSON_PARAM: int = 69
 # error_responses_typed_count == total: mọi op authed có ≥1 status 4xx (401/403)
 # + guest op có 403 → typed == total (bất biến "mọi op có error contract điển hình").
 BASELINE_TYPED: int = BASELINE_TOTAL

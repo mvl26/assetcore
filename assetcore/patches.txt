@@ -49,3 +49,5 @@ assetcore.patches.v3_2.011_backfill_workflow_state
 assetcore.patches.v3_2.012_ac_asset_status_rollup
 # ── BR-00-59 ── Khoá ngừng hoạt động nhiều nguồn: dựng khoá cho thiết bị đang OoS
 assetcore.patches.v3_2.013_backfill_asset_service_hold
+# ── P1-E2 IMM-11 Kiểm định ── DocType + trường kiểm định + rule INSP-001
+assetcore.patches.v3_2.014_inspection_setup

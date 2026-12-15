@@ -304,6 +304,29 @@ class MSG:
     IMM00_LEGAL_CONFIG_RANGE_INVALID = "IMM00-LEGAL-CONFIG-RANGE-INVALID"
     IMM00_LEGAL_CONFIG_OVERLAP = "IMM00-LEGAL-CONFIG-OVERLAP"
 
+    # ── IMM-11 Kiểm định (P1-E2, BR-11-21…38) — docs/imm-11/05 §P1-E2.6 ──────
+    IMM11_INSP_NOT_FOUND = "IMM11-INSP-NOT-FOUND"
+    IMM11_INSP_FORBIDDEN = "IMM11-INSP-FORBIDDEN"
+    IMM11_INSP_NOT_APPLICABLE = "IMM11-INSP-NOT-APPLICABLE"
+    IMM11_INSP_CERT_REQUIRED = "IMM11-INSP-CERT-REQUIRED"
+    IMM11_INSP_VALID_UNTIL_REQUIRED = "IMM11-INSP-VALID-UNTIL-REQUIRED"
+    IMM11_INSP_VALID_UNTIL_INVALID = "IMM11-INSP-VALID-UNTIL-INVALID"
+    IMM11_INSP_REPAIR_REQUIRED = "IMM11-INSP-REPAIR-REQUIRED"
+    IMM11_INSP_CANCEL_NEWER_EXISTS = "IMM11-INSP-CANCEL-NEWER-EXISTS"
+    IMM11_INSP_SELF_APPROVAL = "IMM11-INSP-SELF-APPROVAL"
+    IMM11_INSP_RSO_ONLY_RADIATION = "IMM11-INSP-RSO-ONLY-RADIATION"
+    IMM11_INSP_DEADLINE_RULE_OVERLAP = "IMM11-INSP-DEADLINE-RULE-OVERLAP"
+    IMM11_INSP_DEADLINE_RULE_FIXED_DATE = "IMM11-INSP-DEADLINE-RULE-FIXED-DATE"
+    IMM11_INSP_MAJOR_REPAIR_LOCKED = "IMM11-INSP-MAJOR-REPAIR-LOCKED"
+    IMM11_INSP_STATE_FIELDS_REQUIRED = "IMM11-INSP-STATE-FIELDS-REQUIRED"
+    IMM11_INSP_REASON_REQUIRED = "IMM11-INSP-REASON-REQUIRED"
+    IMM11_INSP_DATE_IN_FUTURE = "IMM11-INSP-DATE-IN-FUTURE"
+    IMM11_INSP_INVALID_ACTION = "IMM11-INSP-INVALID-ACTION"
+    IMM11_INSP_NOT_EDITABLE = "IMM11-INSP-NOT-EDITABLE"
+    IMM11_INSP_CYCLE_INVALID = "IMM11-INSP-CYCLE-INVALID"
+    IMM11_INSP_REMINDER_DAYS_INVALID = "IMM11-INSP-REMINDER-DAYS-INVALID"
+    IMM11_INSP_REGULATION_FORBIDDEN = "IMM11-INSP-REGULATION-FORBIDDEN"
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # REGISTRY — câu chữ tiếng Việt, biên tập theo §5 miyano-error-framework.md
@@ -1571,6 +1594,154 @@ MESSAGES: dict[str, MessageEntry] = {
         "action_hint": "Đặt \"Hiệu lực đến\" cho dòng cũ trước ngày dòng mới bắt đầu.",
         "severity": "warning",
         "http_status": 422,
+    },
+    # ── IMM-11 Kiểm định (P1-E2) ─────────────────────────────────────────────
+    MSG.IMM11_INSP_NOT_FOUND: {
+        "title": "Không tìm thấy phiếu kiểm định",
+        "template": "Không tìm thấy phiếu kiểm định {name}.",
+        "action_hint": "Kiểm tra lại mã phiếu hoặc tải lại danh sách.",
+        "severity": "error",
+        "http_status": 404,
+    },
+    MSG.IMM11_INSP_FORBIDDEN: {
+        "title": "Không có quyền xem phiếu kiểm định",
+        "template": "Bạn không có quyền xem phiếu kiểm định này.",
+        "action_hint": "Liên hệ phòng Vật tư - TTBYT nếu cần xem hồ sơ kiểm định.",
+        "severity": "error",
+        "http_status": 403,
+    },
+    MSG.IMM11_INSP_NOT_APPLICABLE: {
+        "title": "Thiết bị không thuộc danh mục phải kiểm định",
+        "template": "Thiết bị {asset} không thuộc danh mục phải kiểm định đang có hiệu lực.",
+        "action_hint": "Kiểm tra \"Loại thiết bị phải kiểm định\" trên model của thiết bị.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM11_INSP_CERT_REQUIRED: {
+        "title": "Thiếu giấy chứng nhận kiểm định",
+        "template": "Kết quả Đạt phải có số giấy chứng nhận và file giấy chứng nhận kiểm định.",
+        "action_hint": "Nhập số giấy chứng nhận và tải lên file giấy chứng nhận trước khi xác nhận.",
+        "severity": "error",
+        "http_status": 422,
+    },
+    MSG.IMM11_INSP_VALID_UNTIL_REQUIRED: {
+        "title": "Thiếu hạn kiểm định",
+        "template": "Kết quả Đạt phải có ngày hết hạn kiểm định (theo giấy chứng nhận).",
+        "action_hint": "Nhập \"Hạn kiểm định\" đúng ngày ghi trên giấy chứng nhận.",
+        "severity": "error",
+        "http_status": 422,
+    },
+    MSG.IMM11_INSP_VALID_UNTIL_INVALID: {
+        "title": "Hạn kiểm định không hợp lệ",
+        "template": "Hạn kiểm định {valid_until} phải sau ngày kiểm định {inspection_date}.",
+        "action_hint": "Sửa \"Hạn kiểm định\" theo giấy chứng nhận.",
+        "severity": "error",
+        "http_status": 422,
+    },
+    MSG.IMM11_INSP_REPAIR_REQUIRED: {
+        "title": "Thiếu phiếu sửa chữa",
+        "template": "Kiểm định sau sửa chữa phải liên kết phiếu sửa chữa.",
+        "action_hint": "Chọn phiếu sửa chữa liên quan.",
+        "severity": "error",
+        "http_status": 422,
+    },
+    MSG.IMM11_INSP_CANCEL_NEWER_EXISTS: {
+        "title": "Không thể huỷ kết quả kiểm định",
+        "template": "Không thể huỷ: thiết bị đã có kết quả kiểm định mới hơn ({newer}).",
+        "action_hint": "Chỉ huỷ được kết quả kiểm định mới nhất của thiết bị.",
+        "severity": "error",
+        "http_status": 409,
+    },
+    MSG.IMM11_INSP_SELF_APPROVAL: {
+        "title": "Không được tự xác nhận",
+        "template": "Người nhập kết quả không được tự xác nhận.",
+        "action_hint": "Nhờ Trưởng phòng VT-TTBYT khác xác nhận kết quả.",
+        "severity": "error",
+        "http_status": 403,
+    },
+    MSG.IMM11_INSP_RSO_ONLY_RADIATION: {
+        "title": "Ngoài phạm vi an toàn bức xạ",
+        "template": "Cán bộ an toàn bức xạ chỉ xác nhận kiểm định thiết bị bức xạ.",
+        "action_hint": "Kết quả này do Trưởng phòng VT-TTBYT xác nhận.",
+        "severity": "error",
+        "http_status": 403,
+    },
+    MSG.IMM11_INSP_DEADLINE_RULE_OVERLAP: {
+        "title": "Lộ trình giao nhau",
+        "template": "Các dòng lộ trình có khoảng ngày nghiệm thu giao nhau.",
+        "action_hint": "Sửa \"Nghiệm thu từ/đến ngày\" để các dòng không chồng lên nhau.",
+        "severity": "error",
+        "http_status": 422,
+    },
+    MSG.IMM11_INSP_DEADLINE_RULE_FIXED_DATE: {
+        "title": "Thiếu hạn cố định",
+        "template": "Dòng lộ trình loại \"Trước ngày cố định\" phải có hạn cố định (dòng {row}).",
+        "action_hint": "Nhập \"Hạn cố định\" theo văn bản lộ trình.",
+        "severity": "error",
+        "http_status": 422,
+    },
+    MSG.IMM11_INSP_MAJOR_REPAIR_LOCKED: {
+        "title": "Không bỏ được đánh dấu sửa chữa lớn",
+        "template": "Phiếu sửa đã hoàn tất, không bỏ được đánh dấu sửa chữa lớn.",
+        "action_hint": "Thiết bị phải kiểm định sau sửa chữa trước khi dùng lại.",
+        "severity": "error",
+        "http_status": 422,
+    },
+    MSG.IMM11_INSP_STATE_FIELDS_REQUIRED: {
+        "title": "Thiếu thông tin kiểm định",
+        "template": "Cần nhập {missing} trước khi chuyển sang \"{state}\".",
+        "action_hint": "Bổ sung các ô được đánh dấu rồi thử lại.",
+        "severity": "error",
+        "http_status": 422,
+    },
+    MSG.IMM11_INSP_REASON_REQUIRED: {
+        "title": "Thiếu lý do",
+        "template": "Phải nhập lý do (ít nhất 5 ký tự) để {action}.",
+        "action_hint": "Ghi rõ lý do để lưu vào hồ sơ kiểm định.",
+        "severity": "error",
+        "http_status": 422,
+    },
+    MSG.IMM11_INSP_DATE_IN_FUTURE: {
+        "title": "Ngày kiểm định không hợp lệ",
+        "template": "Ngày kiểm định {inspection_date} không được sau hôm nay.",
+        "action_hint": "Nhập đúng ngày ghi trên biên bản kiểm định.",
+        "severity": "error",
+        "http_status": 422,
+    },
+    MSG.IMM11_INSP_INVALID_ACTION: {
+        "title": "Thao tác không hợp lệ",
+        "template": "Không thể thực hiện \"{action}\" với phiếu kiểm định ở trạng thái hiện tại.",
+        "action_hint": "Tải lại phiếu để xem các thao tác được phép.",
+        "severity": "error",
+        "http_status": 409,
+    },
+    MSG.IMM11_INSP_NOT_EDITABLE: {
+        "title": "Phiếu kiểm định đã chốt",
+        "template": "Phiếu kiểm định {name} đã xác nhận hoặc đã huỷ, không sửa được.",
+        "action_hint": "Huỷ kết quả (nếu là bản mới nhất) rồi lập phiếu mới.",
+        "severity": "error",
+        "http_status": 409,
+    },
+    MSG.IMM11_INSP_CYCLE_INVALID: {
+        "title": "Chu kỳ kiểm định không hợp lệ",
+        "template": "Chu kỳ kiểm định phải là số tháng ≥ 1 và có căn cứ chu kỳ.",
+        "action_hint": "Nhập chu kỳ theo quy trình kiểm định do Bộ Y tế ban hành kèm số quyết định.",
+        "severity": "error",
+        "http_status": 422,
+    },
+    MSG.IMM11_INSP_REMINDER_DAYS_INVALID: {
+        "title": "Mốc nhắc không hợp lệ",
+        "template": "Mốc nhắc trước hạn phải là các số ngày dương, cách nhau bằng dấu phẩy (ví dụ 60,30,7).",
+        "action_hint": "Sửa \"Mốc nhắc trước hạn\".",
+        "severity": "error",
+        "http_status": 422,
+    },
+    MSG.IMM11_INSP_REGULATION_FORBIDDEN: {
+        "title": "Không có quyền sửa danh mục",
+        "template": "Chỉ Trưởng phòng VT-TTBYT được sửa danh mục thiết bị phải kiểm định.",
+        "action_hint": "Liên hệ Trưởng phòng VT-TTBYT.",
+        "severity": "error",
+        "http_status": 403,
     },
 }
 
