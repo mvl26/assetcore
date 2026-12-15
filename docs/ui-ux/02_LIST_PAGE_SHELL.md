@@ -1244,7 +1244,7 @@ vừa in banner lỗi vừa in khối «Chưa có dữ liệu» và vẫn đư�
 |---|---|---|---|
 | Sổ `AC-UX` lớn nhất | `grep -rhoE "AC-UX-[0-9]{3}" docs/ \| sort -u \| tail -1` | **AC-UX-069** (69 mục) | **AC-UX-070** (70 mục) |
 | `*ListView.vue` CHƯA áp khuôn | `cd frontend/src && grep -L ListPageShell views/*/*ListView.vue \| wc -l` | **12** | **0** |
-| `*ListView.vue` ĐÃ áp khuôn | `grep -l …` | **28** / 45 | **45** / 45 |
+| `*ListView.vue` ĐÃ áp khuôn | `grep -l …` | **28** / 46 | **46** / 46 |
 | File `*ListStates.test.ts` | `ls frontend/src/views/*/*ListStates.test.ts \| wc -l` | **28** | **40** |
 | File test FE | `find frontend/src -name '*.test.ts' \| wc -l` | **363** → **364** sau bước BA (+1 guard `AC-UX-070`) | **≥ 376** |
 | `Test Files` do `npx vitest run` công bố | đọc bằng mắt cuối output | **365** sau bước BA *(364 `.test.ts` + 1 `.spec.ts` — vitest đếm cả hai, đừng so thẳng với `find`)* | **≥ 377** |
