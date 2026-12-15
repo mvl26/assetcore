@@ -544,3 +544,39 @@ permission_query_conditions["IMM Asset Inspection"] = (
     "assetcore.permissions.imm_asset_inspection_query")
 has_permission["IMM Asset Inspection"] = (
     "assetcore.permissions.imm_asset_inspection_has_permission")
+
+
+# ──────────────────────────────────────────────
+# P1-E6b — IMM-03 Thiết bị đặt, mượn, thuê (docs/imm-03/04 §P1-E6b). Khối riêng, CHỈ THÊM
+# vào các dict/list ở trên để gộp nhánh dễ (không sửa dòng có sẵn). Workflow
+# "IMM-03 Placed Agreement Workflow" + 3 Workflow State + 5 Workflow Action Master mới nằm
+# trong fixture RIÊNG fixtures/imm_placed_equipment_agreement_workflow.json (cùng cách
+# P1-E5 làm với workflow định mức) — sync_fixtures nạp mọi file *.json trong fixtures/.
+# ──────────────────────────────────────────────
+_E6B = "assetcore.services.imm03_placed"
+# OQ-E6b-04: mint từ nghiệm thu mang chủ sở hữu + hợp đồng sang AC Asset.
+_ac_before_insert = doc_events["AC Asset"].get("before_insert") or []
+doc_events["AC Asset"]["before_insert"] = (
+    [_ac_before_insert] if isinstance(_ac_before_insert, str) else list(_ac_before_insert)
+) + [f"{_E6B}.apply_commissioning_ownership"]
+doc_events["AC Asset"]["after_insert"].append(f"{_E6B}.bind_minted_asset")
+# 04 §P1-E6b.8 Never: ownership/placed_agreement chỉ đổi qua hợp đồng.
+doc_events["AC Asset"]["validate"].append(f"{_E6B}.protect_ownership_fields")
+_ac_comm_validate = doc_events["Asset Commissioning"].get("validate") or []
+doc_events["Asset Commissioning"]["validate"] = (
+    [_ac_comm_validate] if isinstance(_ac_comm_validate, str) else list(_ac_comm_validate)
+) + [f"{_E6B}.validate_commissioning_ownership"]
+# BR-03-18: phiếu Return đã nhận (sửa qua form) ⇒ trả chủ sở hữu. Đường API
+# (imm00.confirm_receipt ghi db.set_value) gọi thẳng service — hàm idempotent.
+_at_on_update = doc_events.setdefault("Asset Transfer", {}).get("on_update") or []
+doc_events["Asset Transfer"]["on_update"] = (
+    [_at_on_update] if isinstance(_at_on_update, str) else list(_at_on_update)
+) + [f"{_E6B}.on_return_received"]
+# BR-03-23 (nhắc hạn, Expiring/Expired) + BR-03-24 (lệch khối lượng).
+scheduler_events["daily"].append(f"{_E6B}.daily_agreement_jobs")
+scheduler_events["monthly"].append(f"{_E6B}.monthly_volume_check")
+# BR-03-25: Vendor Engineer chỉ đọc hợp đồng của NCC mình.
+permission_query_conditions["IMM Placed Equipment Agreement"] = (
+    "assetcore.permissions.placed_agreement_query")
+has_permission["IMM Placed Equipment Agreement"] = (
+    "assetcore.permissions.placed_agreement_has_permission")

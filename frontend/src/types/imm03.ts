@@ -151,3 +151,144 @@ export interface DashboardKpis {
   avl_active: number
   avl_expiring_30d: number
 }
+
+// ─── P1-E6b — Thiết bị đặt, mượn, thuê (docs/imm-03/05 §P1-E6b) ───────────────
+// Giá trị enum = chuỗi BE (services/imm03_placed.py) — nhãn hiển thị ở constants/labels.ts.
+
+export type PlacedAgreementState =
+  | 'Draft' | 'Pending Approval' | 'Active' | 'Expiring' | 'Expired'
+  | 'Returned' | 'Transferred' | 'Renewed' | 'Terminated'
+
+export interface PlacedTransition { action: string; next_state: PlacedAgreementState }
+
+export interface PlacedAgreementListItem {
+  name: string
+  agreement_type: string
+  supplier: string
+  supplier_name: string
+  contract_no: string
+  department?: string | null
+  department_name?: string | null
+  start_date?: string | null
+  end_date?: string | null
+  status: PlacedAgreementState
+  asset_count: number
+  days_to_end?: number | null
+  maintenance_responsibility?: string | null
+}
+
+export interface PlacedAgreementAssetLine {
+  name: string
+  idx: number
+  asset: string
+  asset_name?: string | null
+  lifecycle_status?: string | null
+  serial_snapshot?: string | null
+  received_date?: string | null
+  line_status: string
+  return_transfer?: string | null
+  handover_value?: number | null
+}
+
+export interface PlacedConsumableLine {
+  name?: string
+  idx?: number
+  item_code?: string | null
+  description?: string | null
+  uom?: string | null
+  committed_qty?: number | null
+}
+
+export interface PlacedVolumeLine { name: string; period: string; used_volume: number; note?: string | null }
+
+export interface PlacedVolumeSummary {
+  committed_volume: number
+  used_volume: number
+  elapsed_ratio: number
+  expected_volume: number
+  deviation_pct: number | null
+}
+
+export interface PlacedTermWarning { code: string; message: string }
+
+export interface PlacedAgreementDoc {
+  name: string
+  docstatus: 0 | 1 | 2
+  workflow_state?: PlacedAgreementState
+  status?: PlacedAgreementState
+  agreement_type: string
+  supplier: string
+  supplier_name: string
+  contract_no: string
+  sign_date?: string | null
+  department?: string | null
+  department_name?: string | null
+  procurement_decision?: string | null
+  tender_package_ref?: string | null
+  contract_file?: string | null
+  start_date?: string | null
+  end_date?: string | null
+  max_term_years?: number | null
+  original_start_date?: string | null
+  term_warning_reason?: string | null
+  committed_volume?: number | null
+  volume_uom?: string | null
+  maintenance_responsibility?: string | null
+  calibration_inspection_responsibility?: string | null
+  insurance_responsibility?: string | null
+  end_of_term_action?: string | null
+  jv_approval_file?: string | null
+  handover_date?: string | null
+  handover_value?: number | null
+  handover_minutes?: string | null
+  termination_reason?: string | null
+  amended_from?: string | null
+  assets: PlacedAgreementAssetLine[]
+  linked_consumables: PlacedConsumableLine[]
+  volume_log: PlacedVolumeLine[]
+  allowed_transitions: PlacedTransition[]
+  can_edit: 0 | 1
+  can_attach_asset: 0 | 1
+  can_record_volume: 0 | 1
+  can_transfer_to_hospital: 0 | 1
+  warnings: PlacedTermWarning[]
+  volume_summary: PlacedVolumeSummary
+  days_to_end?: number | null
+  renewed_to?: string | null
+}
+
+export interface PlacedEquipmentReportRow {
+  agreement: string
+  contract_no: string
+  agreement_type: string
+  supplier: string
+  supplier_name: string
+  department?: string | null
+  department_name?: string | null
+  end_date?: string | null
+  days_to_end?: number | null
+  status: PlacedAgreementState
+  maintenance_responsibility?: string | null
+  calibration_inspection_responsibility?: string | null
+  asset: string
+  asset_name?: string | null
+  serial?: string | null
+  lifecycle_status?: string | null
+  inspection_status?: string | null
+  next_inspection_due?: string | null
+  next_calibration_date?: string | null
+}
+
+export interface PlacedHandoverValue { asset: string; handover_value: number }
+
+/** Khoá bổ sung trong `imm00.get_asset` (05 §P1-E6b — `asset_ownership_payload`). */
+export interface AssetOwnershipInfo {
+  ownership?: string
+  placed_agreement?: string | null
+  placed_agreement_status?: PlacedAgreementState | null
+  placed_agreement_end_date?: string | null
+  placed_agreement_contract_no?: string | null
+  placed_agreement_supplier_name?: string | null
+  can_create_decommission?: 0 | 1
+  can_create_return?: 0 | 1
+}

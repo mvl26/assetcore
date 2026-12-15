@@ -1092,6 +1092,33 @@ export const routes: RouteRecordRaw[] = [
     props: true,
     meta: { requiresAuth: true, title: 'Chi tiết Hồ sơ NCC', requiredCapabilities: ['procurement.read'] },
   },
+  // P1-E6b — Hợp đồng đặt, mượn, thuê thiết bị (docs/imm-03/06 §P1-E6b). Đọc = procurement.read
+  // (Vendor Engineer: BE lọc theo NCC); soạn = procurement.create (khớp BE create_agreement).
+  {
+    path: '/procurement/placed-agreements',
+    name: 'PlacedAgreementList',
+    component: () => import('@/views/procurement/PlacedAgreementListView.vue'),
+    meta: { requiresAuth: true, title: 'Hợp đồng đặt, mượn thiết bị', requiredCapabilities: ['procurement.read'] },
+  },
+  {
+    path: '/procurement/placed-agreements/new',
+    name: 'PlacedAgreementCreate',
+    component: () => import('@/views/procurement/PlacedAgreementDetailView.vue'),
+    meta: { requiresAuth: true, title: 'Soạn hợp đồng đặt, mượn thiết bị', requiredCapabilities: ['procurement.create'] },
+  },
+  {
+    path: '/procurement/placed-agreements/:id',
+    name: 'PlacedAgreementDetail',
+    component: () => import('@/views/procurement/PlacedAgreementDetailView.vue'),
+    props: true,
+    meta: { requiresAuth: true, title: 'Chi tiết hợp đồng đặt, mượn', requiredCapabilities: ['procurement.read'] },
+  },
+  {
+    path: '/procurement/placed-equipment-report',
+    name: 'PlacedEquipmentReport',
+    component: () => import('@/views/procurement/PlacedEquipmentReportView.vue'),
+    meta: { requiresAuth: true, title: 'Thiết bị đặt, mượn đang sử dụng', requiredCapabilities: ['procurement.read'] },
+  },
 
   // ─── IMM-06 — Training & Competency ────────────────────────────────────────
   { path: '/imm06', redirect: '/imm06/programs' },
@@ -1187,6 +1214,7 @@ const MODULE_RULES: Array<[RegExp, string]> = [
   [/^\/vendor-profiles/,       'imm03'],
   [/^\/purchases/,             'imm03'],
   [/^\/purchase-orders/,       'imm03'],
+  [/^\/procurement\//,          'imm03'],   // P1-E6b placed-agreements / placed-equipment-report
   // Khối 2 — Triển khai & Lắp đặt
   [/^\/commissioning/,         'imm04'],
   [/^\/documents/,             'imm05'],

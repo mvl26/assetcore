@@ -550,6 +550,9 @@ def get_asset(name: str):
     doc["allowed_transitions"] = (
         asset_allowed_transitions(_status or "") if rbac.can("asset.write") else []
     )
+    # P1-E6b (05 §P1-E6b): chủ sở hữu + hợp đồng + cờ CTA thanh lý/trả lại (fail-closed).
+    from assetcore.services.imm03_placed import asset_ownership_payload
+    doc.update(asset_ownership_payload(doc))
     # No-raw-token (ADR-001 §D4 rule 9): qr_token là khóa tra cứu MỜ nội bộ —
     # KHÔNG surface thô qua endpoint đọc asset (deep-link dùng qr_url server-side).
     # as_dict() leak nguyên field dù hidden/read_only → pop qua SSoT trước return.

@@ -577,24 +577,24 @@ Theo **tên file view** (`00 §3.1` cột 3):
 
 | Nhóm | Luật | Số route |
 |---|---|---|
-| **Danh sách** | tên file kết thúc `ListView.vue` | 44 |
-| **Chi tiết** | kết thúc `DetailView.vue` | 38 |
+| **Danh sách** | tên file kết thúc `ListView.vue` | 45 |
+| **Chi tiết** | kết thúc `DetailView.vue` | 40 |
 | **Biểu mẫu** | kết thúc `CreateView.vue` / `EditView.vue` / `FormView.vue` | 26 |
 | **Bảng điều khiển** | kết thúc `DashboardView.vue`, hoặc tên chứa `Calendar` / `Heatmap` | 8 |
-| **Khác** | phần còn lại (xác thực, công cụ, bước quy trình, màn hệ thống) | 36 |
-| | **Tổng** | **152** |
+| **Khác** | phần còn lại (xác thực, công cụ, bước quy trình, màn hệ thống) | 37 |
+| | **Tổng** | **156** |
 
-13 route `redirect` **không có giao diện riêng** ⇒ ngoài phạm vi (mẫu số **135** đến vòng 10; **152** từ 2026-12-15 sau 3 nhánh P1: E1 +5 route chấm điểm EM / IPM — dòng 41–45 của §11 · E2 +7 route kiểm định `/inspection*` — dòng 61–67 · E5 +5 route định mức `/equipment-norms*` + `/equipment-types` — dòng 127–131). `InspectionDashboard.vue` không kết thúc `DashboardView.vue` ⇒ theo luật tất định rơi vào *Khác*.
+13 route `redirect` **không có giao diện riêng** ⇒ ngoài phạm vi (mẫu số **135** đến vòng 10; **156** từ 2026-12-15 sau 4 nhánh P1: E1 +5 route chấm điểm EM / IPM — dòng 41–45 của §11 · E2 +7 route kiểm định `/inspection*` — dòng 61–67 · E5 +5 route định mức `/equipment-norms*` + `/equipment-types` — dòng 127–131 · E6b +4 route thiết bị đặt `/procurement/placed-agreements*` + `/procurement/placed-equipment-report` — dòng 142–145). `InspectionDashboard.vue` không kết thúc `DashboardView.vue` ⇒ theo luật tất định rơi vào *Khác*.
 
 ### 9.3 Luật gán đợt
 
 | Đợt | Nội dung | Số route |
 |---|---|---|
 | **A** | **Mọi route mức đau P0**, bất kể nhóm — làn ưu tiên | 11 |
-| **B** | Nhóm *Danh sách* còn lại (khuôn `ListPageShell` đã có ⇒ rẻ nhất) | 44 |
-| **C** | Nhóm *Chi tiết* còn lại (khuôn `DetailPageShell` đã có) | 36 |
+| **B** | Nhóm *Danh sách* còn lại (khuôn `ListPageShell` đã có ⇒ rẻ nhất) | 45 |
+| **C** | Nhóm *Chi tiết* còn lại (khuôn `DetailPageShell` đã có) | 38 |
 | **D** | Nhóm *Biểu mẫu* còn lại (**phải dựng `FormField` + `IconButton` trước** — AC-UX-039) | 22 |
-| **E** | *Bảng điều khiển* + *Khác* còn lại (phần lớn chưa có khuôn) | 39 |
+| **E** | *Bảng điều khiển* + *Khác* còn lại (phần lớn chưa có khuôn) | 40 |
 
 **Bất biến:** `đợt == 'A'` ⟺ `đau == 'P0'` (guard §12 kiểm tra 2 chiều).
 
@@ -686,13 +686,15 @@ Phân lớp con để chia lô (không phải nhóm riêng — guard chỉ biế
 
 ---
 
-## §11. Bảng phân hoạch 152 route (nguồn của guard §12)
+## §11. Bảng phân hoạch 156 route (nguồn của guard §12)
 
 > 2026-12-15 P1-E1: +5 route chấm điểm EM / chương trình IPM (#41–#45), đánh số lại phía sau.
 >
 > 2026-12-15 P1-E2: +7 route kiểm định pháp lý `/inspection*` (#61–#67) — ô *Đau*/*Nợ* = bộ dò đo LIVE, nhóm/đợt theo luật §9.2–§9.3.
 >
 > 2026-12-15 P1-E5: +5 route định mức `/equipment-norms*` + `/equipment-types` (#127–#131), đánh số lại phía sau.
+>
+> 2026-12-15 P1-E6b: +4 route thiết bị đặt, mượn, thuê `/procurement/placed-agreements*` + `/procurement/placed-equipment-report` (#142–#145), đánh số lại phía sau.
 
 Cột *Nợ* = các tiêu chí đang ❌ (Tải · Xương · Rỗng · Lỗi · RWD · VI · A11y), đo 2026-07-31 bằng `ui-audit-inventory.mjs`.
 
@@ -847,19 +849,25 @@ Cột *Nợ* = các tiêu chí đang ❌ (Tải · Xương · Rỗng · Lỗi ·
 | 139 | `/procurement-decisions/:id` | `frontend/src/views/procurement/DecisionDetailView.vue` | Chi tiết | C | P1 | Xương Lỗi A11y |
 | 140 | `/vendor-profiles` | `frontend/src/views/procurement/VendorProfileListView.vue` | Danh sách | B | P2 | — |
 | 141 | `/vendor-profiles/:id` | `frontend/src/views/procurement/VendorProfileDetailView.vue` | Chi tiết | A | P0 | Xương Rỗng Lỗi RWD A11y |
-| 142 | `/imm06/programs` | `frontend/src/views/training/ProgramListView.vue` | Danh sách | B | P2 | A11y |
-| 143 | `/imm06/programs/new` | `frontend/src/views/training/ProgramDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
-| 144 | `/imm06/programs/:name` | `frontend/src/views/training/ProgramDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
-| 145 | `/imm06/sessions` | `frontend/src/views/training/SessionListView.vue` | Danh sách | B | P2 | A11y |
-| 146 | `/imm06/sessions/new` | `frontend/src/views/training/SessionDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
-| 147 | `/imm06/sessions/:name` | `frontend/src/views/training/SessionDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
-| 148 | `/imm06/dashboard` | `frontend/src/views/training/TrainingDashboardView.vue` | Bảng điều khiển | E | P2 | Rỗng |
-| 149 | `/imm06/competencies` | `frontend/src/views/training/CompetencyListView.vue` | Danh sách | B | P2 | A11y |
-| 150 | `/imm06/competencies/:name` | `frontend/src/views/training/CompetencyDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
-| 151 | `/debug/asset-dashboard` | `frontend/src/components/commissioning/AssetDashboard.vue` | Khác | E | P1 | Tải Xương Rỗng |
-| 152 | `/:pathMatch(.*)*` | `frontend/src/views/system/NotFoundView.vue` | Khác | E | P2 | — |
+| 142 | `/procurement/placed-agreements` | `frontend/src/views/procurement/PlacedAgreementListView.vue` | Danh sách | B | P2 | Xương |
+| 143 | `/procurement/placed-agreements/new` | `frontend/src/views/procurement/PlacedAgreementDetailView.vue` | Chi tiết | C | P2 | Rỗng |
+| 144 | `/procurement/placed-agreements/:id` | `frontend/src/views/procurement/PlacedAgreementDetailView.vue` | Chi tiết | C | P2 | Rỗng |
+| 145 | `/procurement/placed-equipment-report` | `frontend/src/views/procurement/PlacedEquipmentReportView.vue` | Khác | E | P2 | — |
+| 146 | `/imm06/programs` | `frontend/src/views/training/ProgramListView.vue` | Danh sách | B | P2 | A11y |
+| 147 | `/imm06/programs/new` | `frontend/src/views/training/ProgramDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
+| 148 | `/imm06/programs/:name` | `frontend/src/views/training/ProgramDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
+| 149 | `/imm06/sessions` | `frontend/src/views/training/SessionListView.vue` | Danh sách | B | P2 | A11y |
+| 150 | `/imm06/sessions/new` | `frontend/src/views/training/SessionDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
+| 151 | `/imm06/sessions/:name` | `frontend/src/views/training/SessionDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
+| 152 | `/imm06/dashboard` | `frontend/src/views/training/TrainingDashboardView.vue` | Bảng điều khiển | E | P2 | Rỗng |
+| 153 | `/imm06/competencies` | `frontend/src/views/training/CompetencyListView.vue` | Danh sách | B | P2 | A11y |
+| 154 | `/imm06/competencies/:name` | `frontend/src/views/training/CompetencyDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
+| 155 | `/debug/asset-dashboard` | `frontend/src/components/commissioning/AssetDashboard.vue` | Khác | E | P1 | Tải Xương Rỗng |
+| 156 | `/:pathMatch(.*)*` | `frontend/src/views/system/NotFoundView.vue` | Khác | E | P2 | — |
 
-**Tổng: 152 route có view — Danh sách 44 · Chi tiết 38 · Biểu mẫu 26 · Bảng điều khiển 8 · Khác 36. Đợt A 11 · B 44 · C 36 · D 22 · E 39.**
+**Tổng: 156 route có view — Danh sách 45 · Chi tiết 40 · Biểu mẫu 26 · Bảng điều khiển 8 · Khác 37. Đợt A 11 · B 45 · C 38 · D 22 · E 40.**
+
+> 2026-12-15 P1-E6b: +4 route thiết bị đặt, mượn, thuê (#142–#145: `/procurement/placed-agreements*`, `/procurement/placed-equipment-report`).
 
 ---
 

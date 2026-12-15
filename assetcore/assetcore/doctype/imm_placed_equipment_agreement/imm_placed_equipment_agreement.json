@@ -1,0 +1,443 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Placed Equipment Agreement",
+ "owner": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "naming_series:",
+ "naming_rule": "By \"Naming Series\" field",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "title_field": "contract_no",
+ "search_fields": "contract_no,supplier,status",
+ "show_title_field_in_link": 1,
+ "description": "Hợp đồng đặt, mượn, thuê thiết bị y tế của bên thứ ba (Luật Đấu thầu 60/2026/QH16 Đ35; NĐ 186/2025 Đ55). P1-E6b, BR-03-10…26.",
+ "permissions": [
+  {
+   "role": "AssetCore Super Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Procurement Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Procurement User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Commissioning Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Commissioning User",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Asset Accountant",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Vendor Engineer",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore Auditor",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore System User",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  }
+ ],
+ "field_order": [
+  "naming_series",
+  "section_contract",
+  "agreement_type",
+  "supplier",
+  "contract_no",
+  "sign_date",
+  "column_break_contract",
+  "department",
+  "procurement_decision",
+  "tender_package_ref",
+  "contract_file",
+  "status",
+  "section_term",
+  "start_date",
+  "end_date",
+  "max_term_years",
+  "column_break_term",
+  "original_start_date",
+  "term_warning_reason",
+  "section_volume",
+  "committed_volume",
+  "column_break_volume",
+  "volume_uom",
+  "section_consumables",
+  "linked_consumables",
+  "section_responsibility",
+  "maintenance_responsibility",
+  "calibration_inspection_responsibility",
+  "insurance_responsibility",
+  "column_break_responsibility",
+  "end_of_term_action",
+  "jv_approval_file",
+  "section_assets",
+  "assets",
+  "section_volume_log",
+  "volume_log",
+  "section_closing",
+  "handover_date",
+  "handover_value",
+  "handover_minutes",
+  "column_break_closing",
+  "termination_reason",
+  "workflow_state",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "PEA-.YYYY.-.####",
+   "default": "PEA-.YYYY.-.####",
+   "reqd": 1,
+   "hidden": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "section_contract",
+   "fieldtype": "Section Break",
+   "label": "Thông tin hợp đồng"
+  },
+  {
+   "fieldname": "agreement_type",
+   "fieldtype": "Select",
+   "label": "Loại hợp đồng",
+   "options": "Đặt máy theo hợp đồng hóa chất, vật tư\nHợp đồng theo khối lượng dịch vụ\nMượn\nThuê\nLiên doanh, liên kết",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "supplier",
+   "fieldtype": "Link",
+   "label": "Chủ sở hữu thiết bị (nhà cung cấp)",
+   "options": "AC Supplier",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "contract_no",
+   "fieldtype": "Data",
+   "label": "Số hợp đồng",
+   "reqd": 1,
+   "in_list_view": 1,
+   "bold": 1
+  },
+  {
+   "fieldname": "sign_date",
+   "fieldtype": "Date",
+   "label": "Ngày ký"
+  },
+  {
+   "fieldname": "column_break_contract",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Khoa sử dụng chính",
+   "options": "AC Department",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "procurement_decision",
+   "fieldtype": "Link",
+   "label": "Quyết định mua sắm (nguồn)",
+   "options": "IMM Procurement Decision"
+  },
+  {
+   "fieldname": "tender_package_ref",
+   "fieldtype": "Data",
+   "label": "Gói thầu"
+  },
+  {
+   "fieldname": "contract_file",
+   "fieldtype": "Attach",
+   "label": "Tệp hợp đồng"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Trạng thái",
+   "options": "Draft\nPending Approval\nActive\nExpiring\nExpired\nReturned\nTransferred\nRenewed\nTerminated",
+   "default": "Draft",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "section_term",
+   "fieldtype": "Section Break",
+   "label": "Thời hạn"
+  },
+  {
+   "fieldname": "start_date",
+   "fieldtype": "Date",
+   "label": "Ngày bắt đầu",
+   "reqd": 1
+  },
+  {
+   "fieldname": "end_date",
+   "fieldtype": "Date",
+   "label": "Ngày kết thúc",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "max_term_years",
+   "fieldtype": "Int",
+   "label": "Thời hạn tối đa (năm)",
+   "description": "Hợp đồng theo khối lượng dịch vụ: mặc định và không vượt SERVICE_VOLUME_CONTRACT_MAX_YEARS (Luật Đấu thầu 60/2026/QH16 Đ35)."
+  },
+  {
+   "fieldname": "column_break_term",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "original_start_date",
+   "fieldtype": "Date",
+   "label": "Ngày bắt đầu ban đầu (gia hạn)",
+   "read_only": 1,
+   "description": "Ngày bắt đầu của hợp đồng gốc khi gia hạn — tính trần thời hạn trên tổng thời gian (BR-03-22)."
+  },
+  {
+   "fieldname": "term_warning_reason",
+   "fieldtype": "Small Text",
+   "label": "Lý do ký trước khi Luật 60/2026 có hiệu lực",
+   "description": "Bắt buộc với hợp đồng theo khối lượng dịch vụ ký trước ngày Luật Đấu thầu 60/2026/QH16 có hiệu lực (BR-03-11)."
+  },
+  {
+   "fieldname": "section_volume",
+   "fieldtype": "Section Break",
+   "label": "Khối lượng cam kết"
+  },
+  {
+   "fieldname": "committed_volume",
+   "fieldtype": "Float",
+   "label": "Khối lượng cam kết"
+  },
+  {
+   "fieldname": "column_break_volume",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "volume_uom",
+   "fieldtype": "Link",
+   "label": "Đơn vị khối lượng",
+   "options": "AC UOM"
+  },
+  {
+   "fieldname": "section_consumables",
+   "fieldtype": "Section Break",
+   "label": "Vật tư, hoá chất ràng buộc"
+  },
+  {
+   "fieldname": "linked_consumables",
+   "fieldtype": "Table",
+   "label": "Vật tư, hoá chất ràng buộc",
+   "options": "IMM Placed Agreement Consumable"
+  },
+  {
+   "fieldname": "section_responsibility",
+   "fieldtype": "Section Break",
+   "label": "Trách nhiệm và xử lý khi hết hạn"
+  },
+  {
+   "fieldname": "maintenance_responsibility",
+   "fieldtype": "Select",
+   "label": "Trách nhiệm bảo trì",
+   "options": "Nhà cung cấp\nBệnh viện\nChia sẻ",
+   "reqd": 1
+  },
+  {
+   "fieldname": "calibration_inspection_responsibility",
+   "fieldtype": "Select",
+   "label": "Trách nhiệm hiệu chuẩn, kiểm định",
+   "options": "Nhà cung cấp\nBệnh viện\nChia sẻ",
+   "reqd": 1
+  },
+  {
+   "fieldname": "insurance_responsibility",
+   "fieldtype": "Select",
+   "label": "Trách nhiệm bảo hiểm",
+   "options": "Nhà cung cấp\nBệnh viện\nChia sẻ"
+  },
+  {
+   "fieldname": "column_break_responsibility",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "end_of_term_action",
+   "fieldtype": "Select",
+   "label": "Xử lý khi hết hạn",
+   "options": "Trả lại\nChuyển giao cho bệnh viện\nGia hạn",
+   "reqd": 1
+  },
+  {
+   "fieldname": "jv_approval_file",
+   "fieldtype": "Attach",
+   "label": "Đề án liên doanh, liên kết được duyệt",
+   "description": "Bắt buộc với loại Liên doanh, liên kết khi bệnh viện áp dụng quy định tài sản công (NĐ 186/2025 Đ55)."
+  },
+  {
+   "fieldname": "section_assets",
+   "fieldtype": "Section Break",
+   "label": "Thiết bị thuộc hợp đồng"
+  },
+  {
+   "fieldname": "assets",
+   "fieldtype": "Table",
+   "label": "Thiết bị",
+   "options": "IMM Placed Agreement Asset",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "section_volume_log",
+   "fieldtype": "Section Break",
+   "label": "Khối lượng thực tế theo tháng"
+  },
+  {
+   "fieldname": "volume_log",
+   "fieldtype": "Table",
+   "label": "Nhật ký khối lượng",
+   "options": "IMM Placed Agreement Volume Log",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "section_closing",
+   "fieldtype": "Section Break",
+   "label": "Kết thúc hợp đồng"
+  },
+  {
+   "fieldname": "handover_date",
+   "fieldtype": "Date",
+   "label": "Ngày biên bản chuyển giao",
+   "allow_on_submit": 1,
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "handover_value",
+   "fieldtype": "Currency",
+   "label": "Tổng giá trị chuyển giao",
+   "allow_on_submit": 1,
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "handover_minutes",
+   "fieldtype": "Attach",
+   "label": "Biên bản chuyển giao",
+   "allow_on_submit": 1,
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_closing",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "termination_reason",
+   "fieldtype": "Small Text",
+   "label": "Lý do chấm dứt trước hạn",
+   "allow_on_submit": 1,
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "workflow_state",
+   "fieldtype": "Link",
+   "label": "Workflow State",
+   "options": "Workflow State",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Gia hạn từ hợp đồng",
+   "options": "IMM Placed Equipment Agreement",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  }
+ ]
+}

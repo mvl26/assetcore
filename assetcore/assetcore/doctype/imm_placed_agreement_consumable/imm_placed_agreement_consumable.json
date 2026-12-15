@@ -1,0 +1,53 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Placed Agreement Consumable",
+ "owner": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1,
+ "description": "Vật tư, hoá chất ràng buộc theo hợp đồng đặt máy (P1-E6b).",
+ "field_order": [
+  "item_code",
+  "description",
+  "uom",
+  "committed_qty"
+ ],
+ "fields": [
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Data",
+   "label": "Mã vật tư",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Data",
+   "label": "Mô tả",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Link",
+   "label": "Đơn vị",
+   "options": "AC UOM",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "committed_qty",
+   "fieldtype": "Float",
+   "label": "Số lượng cam kết",
+   "in_list_view": 1
+  }
+ ],
+ "permissions": []
+}

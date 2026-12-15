@@ -414,7 +414,7 @@ export const CREATE_PREFILL_QUERY_KEYS: Record<string, readonly string[]> = {
   '/calibration/new': ['asset', 'schedule'],
   '/documents/new': ['asset'],
   // Chưa đọc query nào — xem `connectionsCreateParity.test.ts` (backlog FE).
-  '/asset-transfers/new': [],
+  '/asset-transfers/new': ['asset', 'type'],   // P1-E6b: «Lập phiếu trả lại» (type=Return)
   '/purchases/new': [],
   '/service-contracts/new': [],
 }

@@ -62,7 +62,11 @@
   "final_asset",
   "lifecycle_events_section",
   "lifecycle_events",
-  "amended_from"
+  "amended_from",
+  "section_ownership_e6b",
+  "ownership",
+  "column_break_ownership_e6b",
+  "placed_agreement"
  ],
  "fields": [
   {
@@ -444,6 +448,30 @@
    "options": "Asset Commissioning",
    "read_only": 1,
    "print_hide": 1
+  },
+  {
+   "fieldname": "section_ownership_e6b",
+   "fieldtype": "Section Break",
+   "label": "Chủ sở hữu thiết bị"
+  },
+  {
+   "fieldname": "ownership",
+   "fieldtype": "Select",
+   "label": "Chủ sở hữu",
+   "options": "Sở hữu của bệnh viện\nĐặt, mượn, thuê của bên thứ ba",
+   "default": "Sở hữu của bệnh viện",
+   "description": "Thiết bị đặt, mượn, thuê của bên thứ ba phải chọn hợp đồng (OQ-E6b-04)."
+  },
+  {
+   "fieldname": "column_break_ownership_e6b",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "placed_agreement",
+   "fieldtype": "Link",
+   "label": "Hợp đồng đặt, mượn",
+   "options": "IMM Placed Equipment Agreement",
+   "depends_on": "eval:doc.ownership=='Đặt, mượn, thuê của bên thứ ba'"
   }
  ],
  "is_submittable": 1,

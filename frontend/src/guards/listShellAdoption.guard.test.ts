@@ -47,7 +47,8 @@ const NON_ADOPTER_BUDGET: readonly string[] = []
 // 2026-12-15 P1-E1: +1 `views/pm/EmScoringListView.vue` (áp khuôn ngay khi sinh) — docs/ui-ux/02 §14.1.
 // 2026-12-15 P1-E5: +2 `needs/EquipmentNormListView` + `needs/EquipmentTypeListView` ⇒ 43.
 // 2026-12-15 P1-E2: +1 `inspection/InspectionListView` (+ `.states.test.ts` khi gộp) ⇒ 44.
-const TOTAL_LIST_VIEWS = 44
+// 44 → 45 (P1-E6b, 2026-12-15): `procurement/PlacedAgreementListView` áp khuôn + `.states.test.ts`.
+const TOTAL_LIST_VIEWS = 45
 
 function listViewFiles(dir = VIEWS, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
