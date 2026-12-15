@@ -159,18 +159,20 @@ không "sửa" nhầm bên nào:
 > ⇒ Quy ước tạm thời: **mọi DELTA của vòng 3–4 chấm bằng BỘ DÒ** (chạy TRƯỚC/SAU, so số), **không** chấm bằng
 > bảng tay. Bảng tay giữ nguyên làm ảnh chụp vòng 1.
 
-### 2.2 Phân bố mức đau (153 route)
+### 2.2 Phân bố mức đau (158 route)
 | Mức | Số route | Ghi chú |
 |---|---|---|
 | P0 | **11** | dồn ở màn tạo/sửa (form) và 2 màn quản trị |
-| P1 | **53** | +2 `/assets`, `/assets/:id` · −1 `/compliance/heatmap` (§3.4) · +4 P1-E1 (`/pm/em-scorings`, `/new`, `/:id/edit`, `/pm/ipm-program`) |
+| P1 | **58** | +2 `/assets`, `/assets/:id` · −1 `/compliance/heatmap` (§3.4) · +4 P1-E1 (`/pm/em-scorings`, `/new`, `/:id/edit`, `/pm/ipm-program`) · +5 P1-E8 (`/recalls*`) |
 | P2 | **89** | gồm 13 route redirect (mặc định P2) · +1 P1-E1 `/pm/em-scorings/:id` |
 
 > 2026-12-15 P1-E1: router 148 → **153** route (+5 chấm điểm EM / chương trình IPM, §3.1 #46–#50). Ô của 5 dòng mới = bộ dò đo LIVE; token nợ cột *Lỗi+Thử lại* (sổ AC-UX-047) **không đổi** (cả 5 màn có lối «Thử lại»).
 
+> 2026-12-15 P1-E8: router 153 → **158** route (+5 thu hồi thiết bị `/recalls*`, §3.1 #154–#158 — khai báo cuối bảng route). Ô = bộ dò đo LIVE.
+
 ---
 
-## §3. Bảng hiện trạng — 153 route × 7 tiêu chí
+## §3. Bảng hiện trạng — 158 route × 7 tiêu chí
 
 Đọc bảng: `✅` đạt · `❌` nợ · `n/a` không áp dụng (§1.3). Cột *view file* là đường dẫn
 tương đối repo, đã kiểm tra tồn tại trên đĩa. Dòng `— (redirect)` là route chuyển hướng,
@@ -361,6 +363,11 @@ không có giao diện riêng. Thứ tự dòng = thứ tự khai báo trong `fr
 | 151 | `/imm06/competencies/:name` | `frontend/src/views/training/CompetencyDetailView.vue` | ✅ | ❌ | n/a | ✅ | ✅ | ✅ | ❌ | P2 |
 | 152 | `/debug/asset-dashboard` | `frontend/src/components/commissioning/AssetDashboard.vue` | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | n/a | P1 |
 | 153 | `/:pathMatch(.*)*` | `frontend/src/views/system/NotFoundView.vue` | n/a | n/a | n/a | n/a | ✅ | ✅ | n/a | P2 |
+| 154 | `/recalls` | `frontend/src/views/compliance/RecallNoticeListView.vue` | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | P1 |
+| 155 | `/recalls/new` | `frontend/src/views/compliance/RecallNoticeFormView.vue` | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | P1 |
+| 156 | `/recalls/my-department` | `frontend/src/views/compliance/RecallDepartmentActionsView.vue` | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 157 | `/recalls/:id/edit` | `frontend/src/views/compliance/RecallNoticeFormView.vue` | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | P1 |
+| 158 | `/recalls/:id` | `frontend/src/views/compliance/RecallNoticeDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
 
 ### 3.2 Bằng chứng đo — 11 route P0
 

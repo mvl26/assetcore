@@ -135,6 +135,8 @@ EXPECTED_WORKFLOWS = {
     "IMM-16 CAPA Workflow": {"doctype": "IMM CAPA Record", "min_states": 7, "min_transitions": 7},
     "IMM-16 Internal Audit Workflow": {"doctype": "IMM Internal Audit", "min_states": 4, "min_transitions": 3},
     "IMM-16 Management Review Workflow": {"doctype": "IMM Management Review", "min_states": 4, "min_transitions": 3},
+    # P1-E8 — IMM-10 Thu hồi thiết bị (đếm từ assetcore/workflow/imm_10_recall_workflow.json)
+    "IMM-10 Recall Workflow": {"doctype": "IMM Recall Notice", "min_states": 6, "min_transitions": 19},
 }
 
 

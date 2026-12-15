@@ -579,10 +579,10 @@ Theo **tên file view** (`00 §3.1` cột 3):
 |---|---|---|
 | **Danh sách** | tên file kết thúc `ListView.vue` | 42 |
 | **Chi tiết** | kết thúc `DetailView.vue` | 36 |
-| **Biểu mẫu** | kết thúc `CreateView.vue` / `EditView.vue` / `FormView.vue` | 23 |
+| **Biểu mẫu** | kết thúc `CreateView.vue` / `EditView.vue` / `FormView.vue` | 27 |
 | **Bảng điều khiển** | kết thúc `DashboardView.vue`, hoặc tên chứa `Calendar` / `Heatmap` | 8 |
-| **Khác** | phần còn lại (xác thực, công cụ, bước quy trình, màn hệ thống) | 31 |
-| | **Tổng** | **140** |
+| **Khác** | phần còn lại (xác thực, công cụ, bước quy trình, màn hệ thống) | 32 |
+| | **Tổng** | **145** |
 
 13 route `redirect` **không có giao diện riêng** ⇒ ngoài phạm vi (mẫu số **135** đến vòng 10; **140** từ 2026-12-15 khi P1-E5 thêm 5 route định mức `/equipment-norms*` + `/equipment-types` — dòng 115–119 của §11).
 
@@ -591,10 +591,10 @@ Theo **tên file view** (`00 §3.1` cột 3):
 | Đợt | Nội dung | Số route |
 |---|---|---|
 | **A** | **Mọi route mức đau P0**, bất kể nhóm — làn ưu tiên | 11 |
-| **B** | Nhóm *Danh sách* còn lại (khuôn `ListPageShell` đã có ⇒ rẻ nhất) | 40 |
-| **C** | Nhóm *Chi tiết* còn lại (khuôn `DetailPageShell` đã có) | 32 |
-| **D** | Nhóm *Biểu mẫu* còn lại (**phải dựng `FormField` + `IconButton` trước** — AC-UX-039) | 19 |
-| **E** | *Bảng điều khiển* + *Khác* còn lại (phần lớn chưa có khuôn) | 33 |
+| **B** | Nhóm *Danh sách* còn lại (khuôn `ListPageShell` đã có ⇒ rẻ nhất) | 42 |
+| **C** | Nhóm *Chi tiết* còn lại (khuôn `DetailPageShell` đã có) | 34 |
+| **D** | Nhóm *Biểu mẫu* còn lại (**phải dựng `FormField` + `IconButton` trước** — AC-UX-039) | 23 |
+| **E** | *Bảng điều khiển* + *Khác* còn lại (phần lớn chưa có khuôn) | 35 |
 
 **Bất biến:** `đợt == 'A'` ⟺ `đau == 'P0'` (guard §12 kiểm tra 2 chiều).
 
@@ -686,9 +686,11 @@ Phân lớp con để chia lô (không phải nhóm riêng — guard chỉ biế
 
 ---
 
-## §11. Bảng phân hoạch 140 route (nguồn của guard §12)
+## §11. Bảng phân hoạch 145 route (nguồn của guard §12)
 
 > 2026-12-15 P1-E1: +5 route chấm điểm EM / chương trình IPM (#41–#45), đánh số lại phía sau.
+
+> 2026-12-15 P1-E8: +5 route thu hồi thiết bị `/recalls*` (#141–#145, cuối bảng — khai báo cuối router).
 
 Cột *Nợ* = các tiêu chí đang ❌ (Tải · Xương · Rỗng · Lỗi · RWD · VI · A11y), đo 2026-07-31 bằng `ui-audit-inventory.mjs`.
 
@@ -842,8 +844,13 @@ Cột *Nợ* = các tiêu chí đang ❌ (Tải · Xương · Rỗng · Lỗi ·
 | 138 | `/imm06/competencies/:name` | `frontend/src/views/training/CompetencyDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
 | 139 | `/debug/asset-dashboard` | `frontend/src/components/commissioning/AssetDashboard.vue` | Khác | E | P1 | Tải Xương Rỗng |
 | 140 | `/:pathMatch(.*)*` | `frontend/src/views/system/NotFoundView.vue` | Khác | E | P2 | — |
+| 141 | `/recalls` | `frontend/src/views/compliance/RecallNoticeListView.vue` | Danh sách | B | P1 | Xương Rỗng RWD |
+| 142 | `/recalls/new` | `frontend/src/views/compliance/RecallNoticeFormView.vue` | Biểu mẫu | D | P1 | Xương Rỗng Lỗi A11y |
+| 143 | `/recalls/my-department` | `frontend/src/views/compliance/RecallDepartmentActionsView.vue` | Khác | E | P1 | Xương Rỗng RWD A11y |
+| 144 | `/recalls/:id/edit` | `frontend/src/views/compliance/RecallNoticeFormView.vue` | Biểu mẫu | D | P1 | Xương Rỗng Lỗi A11y |
+| 145 | `/recalls/:id` | `frontend/src/views/compliance/RecallNoticeDetailView.vue` | Chi tiết | C | P1 | Xương RWD A11y |
 
-**Tổng: 140 route có view — Danh sách 41 · Chi tiết 35 · Biểu mẫu 25 · Bảng điều khiển 8 · Khác 31. Đợt A 11 · B 41 · C 33 · D 21 · E 34.**
+**Tổng: 145 route có view — Danh sách 42 · Chi tiết 36 · Biểu mẫu 27 · Bảng điều khiển 8 · Khác 32. Đợt A 11 · B 42 · C 34 · D 23 · E 35.**
 
 ---
 

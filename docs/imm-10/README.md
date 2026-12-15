@@ -88,7 +88,7 @@ IMM-10 **phụ thuộc mạnh** vào IMM-16 (compliance) — IMM-16 cung cấp C
 
 > Bảng metadata ở đầu file ghi "Đợt 3 / BE chưa scaffold" (2026-05). Theo `PLAN_trien_khai_16_yeu_cau_P1.md`, phần **thu hồi** của IMM-10 lên **Đợt 2** (01–02/2027). Code đã có `IMM Recall Notice` và API mobile `check_asset_recall` (`assetcore/api/imm10.py`, `assetcore/services/imm10.py`). OQ-E8-01 đã chốt 15/12/2026 (ADR-IMM10-01 Accepted); bảng metadata đầu file vẫn giữ nguyên, phần thu hồi theo Đợt 2.
 
-Spec viết theo tài liệu COO 14/12/2026 §9 (G7-05). Trạng thái: **spec, chưa code**.
+Spec viết theo tài liệu COO 14/12/2026 §9 (G7-05). Trạng thái: **đã code 15/12/2026** (PLANNED → LIVE).
 
 | File | Mục |
 |---|---|

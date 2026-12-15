@@ -191,7 +191,7 @@ Ngược lại, IMM-10 consume từ IMM-16:
 
 ## P1-E8 — API thu hồi (G7-05) · bổ sung 14/12/2026
 
-> Envelope và mã lỗi như phần Conventions của file này (`utils/response.py:ErrorCode`, không thêm mã mới). Endpoint thêm vào `assetcore/api/imm10.py` (đã có `check_asset_recall`). Trạng thái: **thiết kế, chưa code**; shape chi tiết do BE chốt rồi ghi lại đây.
+> Envelope và mã lỗi như phần Conventions của file này (`utils/response.py:ErrorCode`, không thêm mã mới). Endpoint thêm vào `assetcore/api/imm10.py` (đã có `check_asset_recall`). Trạng thái: **đã code 15/12/2026** (13 endpoint, OAS 548→561); shape thật ở §P1-E8.4.
 
 ### P1-E8.1 Endpoint mới
 
@@ -200,7 +200,7 @@ Ngược lại, IMM-10 consume từ IMM-16:
 | `list_recall_notices` | GET | Recall Manager/User, Auditor | Lọc `workflow_state`, `notice_type`, `source`, model | — |
 | `get_recall_notice` | GET | như trên | Chi tiết + số đếm + `allowed_actions` do server tính | — |
 | `create_recall_notice` / `update_recall_notice` | POST | Recall User (Draft) | Tạo/sửa; nhận `affected_models[]`, `serial_list` | `VALIDATION` |
-| `import_recall_serials` | POST | Recall User | Nạp CSV serial từ file đính kèm vào `serial_list` | `VALIDATION`, `PAYLOAD_TOO_LARGE` |
+| `import_recall_serials` | POST | Recall User | Nạp CSV serial từ file đính kèm vào `serial_list` | `VALIDATION` (tệp > 1 MB: 422 `IMM10_RECALL_CSV_TOO_LARGE`, không thêm mã lỗi mới) |
 | `run_recall_match` | POST | Recall User | Chạy `match_assets`; trả `{matched, created, skipped}` | BR-10-09/10/11 · `BAD_STATE` (sau Active vẫn cho chạy để bổ sung, không xoá dòng) |
 | `transition_recall_notice` | POST | theo bảng workflow 04 §P1-E8.2 | `action` ∈ {submit, return, activate, not_applicable, start_reporting, close} | BR-10-12/16/21/25 · `BAD_STATE`, `BUSINESS_RULE` (liệt kê thiết bị còn mở; thiếu `report_file`) |
 | `list_recall_actions` | GET | Recall Manager/User; Trưởng khoa (khoa mình); Vendor (nhà cung cấp mình); Auditor | Lọc `recall_notice`, `department`, `action_status` | — |
@@ -227,3 +227,24 @@ Ngược lại, IMM-10 consume từ IMM-16:
 | `MSG.IMM10_RECALL_ACTION_OVERDUE` | Dòng mở quá `action_deadline` | Recall User, trưởng khoa của dòng |
 | `MSG.IMM10_RECALL_REPORT_DUE` | 3 ngày trước `report_due_date` | Recall Manager |
 | `MSG.IMM10_RECALL_MATCH_ON_INTAKE` | Tạo tài sản / nghiệm thu khớp thu hồi Active | Người thao tác + Recall User |
+
+### P1-E8.4 Shape đã chốt (code 15/12/2026)
+
+Mọi endpoint authed, cap-gate `rbac.require("recall.read|write|create")` đầu hàm; quyền theo bản ghi do DocPerm + `permission_query_conditions` (`IMM Recall Asset Action`: Trưởng khoa → khoa mình, Vendor → tài sản được giao). Lỗi nghiệp vụ trả qua `nthrow(MSG.IMM10_RECALL_*)` (32 mã trong `utils/messages.py`).
+
+| Endpoint | Tham số | `data` trả về |
+|---|---|---|
+| `list_recall_notices` | `filters` (JSON: `workflow_state`, `notice_type`, `source`, `required_action`, `device_model`, `search`), `page`, `page_size` ≤ 100 | `{items[], pagination{page,page_size,total}}`; item có `open_count` = `matched_count − closed_count` |
+| `get_recall_notice` | `name` | mọi trường sửa được + `affected_models[{device_model,udi_di,model_name}]`, `unmatched_serials[]`, `serial_count`, `actions[]` (≤ 1000 dòng, đã lọc quyền), `counts{status:n}`, `allowed_actions[{action,label,next_state}]`, cờ `can_edit`, `can_match`, `can_add_action`, `can_block`, `auto_block`, `report_required` |
+| `create_recall_notice` / `update_recall_notice` | `data` (JSON; `affected_models[]` thay toàn bộ bảng) | như `get_recall_notice` |
+| `import_recall_serials` | `name`, `file_url` | `{imported, added, total}` |
+| `run_recall_match` | `name` | `{matched, created, skipped, removed, unmatched_serials[], matched_count}` — `removed` = dòng «Chờ xử lý» không còn khớp, chỉ gỡ khi Draft/Under Review |
+| `transition_recall_notice` | `name`, `action`, `data` (JSON: `not_applicable_evidence`, `not_applicable_file`, `report_file`) | như `get_recall_notice` |
+| `list_recall_actions` | `filters` (JSON: `recall_notice`, `department`, `action_status`, `asset`, `match_basis`, `open_only`, `live_only`), `page`, `page_size` ≤ 200 | `{items[], pagination}`; item thêm `notice_title`, `required_action`, `notice_state`, `department_name`, `is_open`, `needs_manual_check` |
+| `add_recall_action` | `recall_notice`, `asset` | 1 dòng (shape item ở trên) |
+| `update_recall_action` | `name`, `data` (JSON: `action_status`, `action_taken`, `evidence`, `linked_repair`, `patient_impact_reported`, `incident_report`, `create_repair`) | 1 dòng; `action_status` chỉ tiến; `Đã trả lại` tạo nháp `Asset Transfer` (loại Return) vào `linked_transfer` |
+| `block_recall_action` | `name`, `reason` | 1 dòng (`is_blocked = 1`) |
+| `get_recall_result_report` | `name` | `{notice, title, workflow_state, …, summary{affected,isolated,fixing,fixed,returned,not_affected,pending,on_time,late,avg_processing_days}, by_status, by_department[], rows[], serial_count, unmatched_serials[]}` |
+| `get_open_recalls_widget` | — | `{items[] (Under Review/Active/Reporting, + overdue_count), totals{notices,under_review,open_actions,overdue_actions,blocked_assets}}` |
+
+`check_asset_recall` giữ nguyên 8 trường; nguồn = dòng mở của chính tài sản trong thông báo Active/Reporting + thông báo Active theo model chưa chạy đối chiếu. `status` (Draft/Active/Closed) do Workflow ghi qua `update_field` của từng state.

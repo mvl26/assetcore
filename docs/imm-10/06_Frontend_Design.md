@@ -202,7 +202,7 @@ imm10:
 
 ## P1-E8 — Frontend thu hồi (G7-05) · bổ sung 14/12/2026
 
-> BR ở [`02_Analysis_Design.md` §P1-E8](./02_Analysis_Design.md). Hiện **không có** màn SPA nào cho thu hồi (G-E8-14); chỉ có API mobile đọc. Trạng thái: **thiết kế, chưa code**. Tên file và route chốt theo skill `assetcore-structure`.
+> BR ở [`02_Analysis_Design.md` §P1-E8](./02_Analysis_Design.md). Trạng thái: **đã code 15/12/2026** — 4 view ở `views/compliance/` + `components/compliance/RecallActionEditor.vue`, thêm route `/recalls/:id/edit`; sidebar nhóm IMM-16 «Theo dõi tuân thủ». Chưa làm: widget trên dashboard, mẫu in §P1-E8.5, nạp CSV serial từ giao diện (API `import_recall_serials` đã có). Tên file và route chốt theo skill `assetcore-structure`.
 
 ### P1-E8.1 Sitemap
 
