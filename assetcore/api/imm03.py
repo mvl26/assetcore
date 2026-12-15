@@ -269,7 +269,7 @@ def _add_vendor_cert(supplier: str, cert_type: str, cert_number: str,
 
     try:
         _audit(
-            asset=doc.name,
+            asset="",  # không gắn AC Asset — truy vết qua ref_doctype/ref_name
             event_type="vendor_cert_added",
             ref_doctype=_DT_SUPPLIER,
             ref_name=doc.name,
@@ -784,7 +784,7 @@ def _transition_eval_workflow(name, action):
     doc = frappe.get_doc(_DT_VE, name)
     try:
         _audit(
-            asset=doc.name,
+            asset="",  # không gắn AC Asset — truy vết qua ref_doctype/ref_name
             event_type="imm03_eval_workflow_transition",
             ref_doctype=_DT_VE,
             ref_name=doc.name,
@@ -808,7 +808,7 @@ def _transition_decision_workflow(name, action):
     doc = frappe.get_doc(_DT_PD, name)
     try:
         _audit(
-            asset=doc.name,
+            asset="",  # không gắn AC Asset — truy vết qua ref_doctype/ref_name
             event_type="imm03_decision_workflow_transition",
             ref_doctype=_DT_PD,
             ref_name=doc.name,
@@ -864,7 +864,7 @@ def _award_decision(name, winner_supplier, awarded_price, funding_source,
     pd.submit()
     try:
         _audit(
-            asset=pd.name,
+            asset="",  # không gắn AC Asset — truy vết qua ref_doctype/ref_name
             event_type="imm03_decision_awarded",
             ref_doctype=_DT_PD,
             ref_name=pd.name,
@@ -901,7 +901,7 @@ def _record_contract(name, contract_no, contract_doc, signed_date):
     apply_workflow(pd, "Ký HĐ")
     try:
         _audit(
-            asset=pd.name,
+            asset="",  # không gắn AC Asset — truy vết qua ref_doctype/ref_name
             event_type="imm03_contract_signed",
             ref_doctype=_DT_PD,
             ref_name=pd.name,

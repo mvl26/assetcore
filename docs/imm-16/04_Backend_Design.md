@@ -19,7 +19,7 @@
 | `IMM CAPA Record` | **LIVE** (shared owner với IMM-12) | `CAPA-.YYYY.-.#####` | 1 | 1 | CAPA backbone — DocType **shared cross-module**: IMM-12 sở hữu CAPA từ Incident/RCA; IMM-16 extend lifecycle (6 sub-states) + Compliance Finding source. Cùng 1 DocType, hai entrypoint. |
 | `IMM CAPA Action Step` | **LIVE** | child | 0 | 0 | Action plan step (Wave 2) |
 | `Audit Finding` | **LIVE — REUSE** | child | 0 | 0 | Audit Finding child |
-| `IMM Audit Trail` | **LIVE** | `IMM-AUD-.YYYY.-.#######` | 0 | 0 | Hash chain |
+| `IMM Audit Trail` | **LIVE** | `IMM-AUD-.YYYY.-.#######` | 0 | 0 | Hash chain — có khoá + hash v2 (`hash_version`), xem Phần VIII |
 | `IMM RCA Record` | **LIVE — REUSE** | `IMM-RCA-.YYYY.-.#####` | 1 | 1 | RCA backbone |
 | `IMM Compliance Rule` | **LIVE** | `field:rule_code` | 0 | 1 | Master rule declarative |
 | `IMM Compliance Finding` | **LIVE** | `format:FND-.YYYY.-.#####` | 0 | 1 | Non-conformance record |
@@ -1232,3 +1232,51 @@ CREATE INDEX idx_mr_quarter
 | `tabIMM Internal Audit` | `(status, planned_start)` | Audit milestone check |
 | `tabIMM Compliance Scorecard` | `(period_year, period_month, scope, scope_value)` | Scorecard lookup |
 | `tabIMM Management Review` | `(quarter, status)` | MR quarterly gate |
+
+---
+
+# Phần VIII — Chuỗi audit `IMM Audit Trail`: khoá + hash v2 (Đợt 0 P1)
+
+> Nguồn: `docs/PLAN_trien_khai_16_yeu_cau_P1.md` (Đợt 0 "Chuỗi audit có khóa và hash v2"; rủi ro "Thay chuỗi hash audit làm hỏng chuỗi cũ"), tài liệu BA 16 yêu cầu §0 + §10.1 mục 4. Code: `assetcore/utils/lifecycle.py` (re-export ở `services/imm00.py`). Test: `tests/imm16/test_imm16_audit_chain.py`, guard `tests/guards/test_audit_event_type_options.py`.
+
+## VIII.1. Quy tắc
+
+| Mã | Quy tắc |
+|---|---|
+| BR-16-AUD-01 | Mỗi tài sản một chuỗi; sự kiện không gắn tài sản (`asset=""`) đi chung **chuỗi rỗng**. Thứ tự chuỗi = `timestamp, creation, name`. Dòng mới có `prev_hash` = `hash_sha256` của dòng cuối chuỗi. |
+| BR-16-AUD-02 | Dòng mới ghi `hash_version = 2`. Hash v2 = SHA-256 của JSON (khoá sắp xếp, UTF-8) gồm: `asset, event_type, timestamp (µs), actor, ref_doctype, ref_name, from_status, to_status, change_summary, ip_address, prev_hash, hash_version`. `None` và `""` coi như nhau. Hash tính trên giá trị **sau** khi Frappe làm sạch HTML (`_sanitize_content`), nên khớp giá trị lưu trong DB. |
+| BR-16-AUD-03 | Dòng cũ (`hash_version` 0/1/NULL) verify bằng công thức v1 (asset, event_type, `str(timestamp)`, actor, change_summary, prev_hash). Không backfill, không tính lại; v2 nối tiếp ngay sau v1. |
+| BR-16-AUD-04 | Ghi audit phải giữ khoá chuỗi tới hết transaction (xem VIII.2). Không lấy được khoá trong 10 giây → ném `IMM16-AUDIT-CHAIN-BUSY` (409). Nơi gọi không bọc `try` thì cả giao dịch nghiệp vụ huỷ; nơi gọi best-effort thì lỗi vào Error Log. |
+| BR-16-AUD-05 | `event_type` phải thuộc Select options của `IMM Audit Trail`; `asset` chỉ nhận mã `AC Asset`. Record không gắn tài sản truyền `asset=""` và để `ref_doctype`/`ref_name` mang truy vết. Guard AST khoá cả hai điều này. |
+
+## VIII.2. Khoá chuỗi
+
+MariaDB đang chạy `REPEATABLE-READ`, nên hai request cùng đọc "dòng cuối" trước khi bên kia commit sẽ ra cùng `prev_hash` (chuỗi rẽ nhánh). `log_audit_event` làm theo thứ tự:
+
+1. `GET_LOCK('imm_audit:<sha1(db_name|asset)>', 10)` — named lock theo chuỗi, tách theo database. Đã giữ trong transaction hiện tại thì bỏ qua (idempotent, theo dõi ở `frappe.local.imm_audit_chain_locks`).
+2. Lần đầu giữ khoá trong transaction: đăng ký `_release_chain_locks` vào `frappe.db.after_commit` và `after_rollback` ⇒ khoá được nhả **sau** khi dòng audit đã commit (hoặc bị huỷ). Kết nối đóng thì MariaDB tự nhả.
+3. Đọc dòng cuối bằng `SELECT … ORDER BY timestamp DESC, creation DESC, name DESC LIMIT 1 FOR UPDATE` (locking read ⇒ thấy bản commit mới nhất dù snapshot cũ).
+4. Lấy `timestamp = now()` sau khi có khoá, làm sạch HTML, tính hash v2, `insert`.
+
+Hệ quả: các transaction ghi cùng chuỗi được tuần tự hoá; transaction ghi audit cho nhiều tài sản giữ nhiều khoá tới khi commit (job hàng loạt nên commit theo lô).
+
+## VIII.3. Verify
+
+`verify_audit_chain(asset)` (`asset=""` = chuỗi rỗng) duyệt chuỗi theo thứ tự BR-16-AUD-01, tính lại hash theo đúng phiên bản của từng dòng và kiểm `prev_hash`. Kết quả:
+
+```json
+{"valid": true, "count": 12, "versions": {"v1": 9, "v2": 3}}
+{"valid": false, "broken_at": "IMM-AUD-2026-0000123", "index": 4,
+ "reason": "hash_mismatch | prev_hash_mismatch", "count": 12, "versions": {...}}
+```
+
+Endpoint `assetcore.api.imm00.verify_chain` giữ nguyên hợp đồng cũ (`valid/count/broken_at`), chỉ thêm khoá `versions`, `reason`.
+
+## VIII.4. Sửa lỗi "audit bị nuốt" (15/12/2026)
+
+Phần lớn lời gọi `log_audit_event` bọc `try/except` best-effort. Slug ngoài Select options hoặc `asset=<mã không phải AC Asset>` làm `insert()` lỗi và bị nuốt ⇒ mất audit âm thầm. Đã sửa tận gốc:
+
+- **Giữ Select đóng** (không chuyển sang Data): danh mục đóng chặn gõ sai slug, lọc được trên Desk/SPA; rủi ro "quên đăng ký" nay do guard AST bắt ở CI thay vì để runtime nuốt.
+- **+13 option** vào `IMM Audit Trail.event_type`: `vendor_cert_added`, `imm02_workflow_transition`, `imm02_spec_locked`, `imm02_spec_withdrawn`, `imm03_eval_workflow_transition`, `imm03_decision_workflow_transition`, `imm03_decision_awarded`, `imm03_contract_signed`, `chronic_failure_detected`, `compliance_finding_created`, `compliance_finding_closed`, `audit_findings_submitted`, `internal_audit_closed`.
+- **`asset=""`** thay cho mã record khác loại ở 8 lời gọi: `api/imm02.py` (Technical Spec ×3), `api/imm03.py` (Supplier cert, Vendor Evaluation, Procurement Decision ×3). Truy vết vẫn đủ qua `ref_doctype`/`ref_name`.
+- **Guard** `tests/guards/test_audit_event_type_options.py`: quét AST toàn app (trừ `tests/`), nhận cả alias (`import log_audit_event as _audit`), hằng module, f-string (tiền tố phải khớp option) và wrapper 1 cấp (vd `imm16._log_record_event`). Thêm slug mới = thêm option vào `imm_audit_trail.json` trong cùng commit.
