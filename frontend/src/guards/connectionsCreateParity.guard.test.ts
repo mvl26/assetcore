@@ -324,11 +324,12 @@ function parseCreateCapability(py: string): Record<string, string> | null {
   return out
 }
 
-// Ba màn tạo dưới đây HIỆN KHÔNG đọc query nào ⇒ bảng khai `[]` và mọi prefill backend
+// Hai màn tạo dưới đây HIỆN KHÔNG đọc query nào ⇒ bảng khai `[]` và mọi prefill backend
 // gửi bị `createTarget` loại. Test khoá đúng sự thật đó: ngày nào view bắt đầu đọc
 // query, test này đỏ và buộc bổ sung khoá vào allowlist (thay vì im lặng bỏ phí).
+// (P1-E6b, 2026-12-15: `/asset-transfers/new` nay đọc `asset` + `type` — «Lập phiếu trả lại».)
 describe('CONN-CREATE — màn tạo chưa hỗ trợ prefill được khai đúng là chưa hỗ trợ', () => {
-  for (const path of ['/asset-transfers/new', '/purchases/new', '/service-contracts/new']) {
+  for (const path of ['/purchases/new', '/service-contracts/new']) {
     it(`${path} — view chưa đọc route.query.* ⇒ allowlist phải rỗng`, () => {
       const viewFile = viewFileOf(routeBlock(path) as string) as string
       const source = readFileSync(resolve(FRONTEND_ROOT, viewFile), 'utf-8')

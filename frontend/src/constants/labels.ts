@@ -1100,3 +1100,46 @@ export function normStateClass(v?: string | null): string {
 export function normScopeLabel(v?: string | null): string {
   return v === 'department' ? 'Theo khoa' : v === 'hospital' ? 'Toàn viện' : '—'
 }
+
+// ─── IMM-03 · Hợp đồng đặt, mượn, thuê thiết bị (P1-E6b) ──────────────────────
+// Key = `workflow_state` của «IMM-03 Placed Agreement Workflow» (services/imm03_placed.py
+// PEAState). Loại hợp đồng / trách nhiệm / dòng thiết bị: value BE đã là tiếng Việt.
+export const PLACED_STATE_LABEL: Readonly<Record<string, string>> = {
+  Draft: 'Nháp',
+  'Pending Approval': 'Chờ duyệt',
+  Active: 'Đang hiệu lực',
+  Expiring: 'Sắp hết hạn',
+  Expired: 'Đã hết hạn',
+  Returned: 'Đã trả thiết bị',
+  Transferred: 'Đã chuyển giao cho bệnh viện',
+  Renewed: 'Đã gia hạn',
+  Terminated: 'Đã chấm dứt',
+}
+const PLACED_STATE_CLASS: Readonly<Record<string, string>> = {
+  Draft: 'bg-gray-100 text-gray-700',
+  'Pending Approval': 'bg-amber-100 text-amber-800',
+  Active: 'bg-emerald-100 text-emerald-800',
+  Expiring: 'bg-orange-100 text-orange-800',
+  Expired: 'bg-red-100 text-red-700',
+  Returned: 'bg-slate-200 text-slate-700',
+  Transferred: 'bg-sky-100 text-sky-800',
+  Renewed: 'bg-slate-200 text-slate-700',
+  Terminated: 'bg-red-100 text-red-700',
+}
+export function placedStateLabel(v?: string | null): string {
+  return v ? (PLACED_STATE_LABEL[v] ?? v) : '—'
+}
+export function placedStateClass(v?: string | null): string {
+  return (v && PLACED_STATE_CLASS[v]) || 'bg-gray-100 text-gray-600'
+}
+/** Options select — value = chuỗi BE (DocType Select), nhãn giống value. */
+export const PLACED_AGREEMENT_TYPES = [
+  'Đặt máy theo hợp đồng hóa chất, vật tư', 'Hợp đồng theo khối lượng dịch vụ',
+  'Mượn', 'Thuê', 'Liên doanh, liên kết',
+] as const
+export const PLACED_SERVICE_VOLUME_TYPE = 'Hợp đồng theo khối lượng dịch vụ'
+export const PLACED_JOINT_VENTURE_TYPE = 'Liên doanh, liên kết'
+export const PLACED_RESPONSIBILITIES = ['Nhà cung cấp', 'Bệnh viện', 'Chia sẻ'] as const
+export const PLACED_END_OF_TERM = ['Trả lại', 'Chuyển giao cho bệnh viện', 'Gia hạn'] as const
+/** Chủ sở hữu tài sản (AC Asset.ownership). */
+export const OWNERSHIP_THIRD_PARTY = 'Đặt, mượn, thuê của bên thứ ba'

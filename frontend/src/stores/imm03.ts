@@ -134,3 +134,102 @@ export const useImm03Store = defineStore('imm03', () => {
     approveAvlEntry, suspendAvlEntry, setAvlConditional,
   }
 })
+
+// ─── P1-E6b — Hợp đồng đặt, mượn, thuê thiết bị (docs/imm-03/06 §P1-E6b) ─────────
+// Store riêng (cùng file theo quy ước api/stores IMM-coded) — tách state khỏi Vendor/Decision.
+
+import type {
+  PlacedAgreementListItem, PlacedAgreementDoc, PlacedEquipmentReportRow, PlacedHandoverValue,
+} from '@/types/imm03'
+
+export const usePlacedAgreementStore = defineStore('imm03-placed', () => {
+  const items = ref<PlacedAgreementListItem[]>([])
+  const total = ref(0)
+  const current = ref<PlacedAgreementDoc | null>(null)
+  const reportRows = ref<PlacedEquipmentReportRow[]>([])
+  const loading = ref(false)
+  const saving = ref(false)
+  const error = ref<string | null>(null)
+  const lastApiError = ref<ApiError | null>(null)
+
+  function _setError(e: unknown) {
+    error.value = e instanceof Error ? e.message : String(e)
+  }
+
+  async function fetchList(filters: Record<string, unknown> = {}, page = 1, page_size = 20) {
+    loading.value = true; error.value = null
+    try {
+      const res = await api.listPlacedAgreements(filters, page, page_size)
+      items.value = res.items
+      total.value = res.pagination.total
+    } catch (e: unknown) { _setError(e) } finally { loading.value = false }
+  }
+
+  /** Nạp chi tiết — lỗi giữ ApiError (view phân loại 403/404 qua useDetailAccess). */
+  async function fetchOne(name: string): Promise<PlacedAgreementDoc | null> {
+    loading.value = true; error.value = null; lastApiError.value = null
+    try {
+      current.value = await api.getPlacedAgreement(name)
+      return current.value
+    } catch (e: unknown) {
+      lastApiError.value = toApiError(e)
+      _setError(e)
+      return null
+    } finally { loading.value = false }
+  }
+
+  async function fetchReport(filters: { supplier?: string; department?: string; status?: string } = {}) {
+    loading.value = true; error.value = null
+    try { reportRows.value = (await api.getPlacedEquipmentReport(filters)).rows }
+    catch (e: unknown) { _setError(e) }
+    finally { loading.value = false }
+  }
+
+  /** Bọc hành động ghi: lỗi → lastApiError (view notify.fromError), trả null. */
+  async function _act<T>(fn: () => Promise<T>, refetch?: string): Promise<T | null> {
+    saving.value = true; lastApiError.value = null
+    try {
+      const out = await fn()
+      if (refetch) current.value = await api.getPlacedAgreement(refetch)
+      return out
+    } catch (e: unknown) {
+      lastApiError.value = toApiError(e)
+      return null
+    } finally { saving.value = false }
+  }
+
+  async function create(payload: Record<string, unknown>, fromDecision = '') {
+    const doc = await _act(() => api.createPlacedAgreement(payload, fromDecision))
+    if (doc) current.value = doc
+    return doc
+  }
+
+  async function update(name: string, payload: Record<string, unknown>) {
+    const doc = await _act(() => api.updatePlacedAgreement(name, payload))
+    if (doc) current.value = doc
+    return doc
+  }
+
+  function transition(name: string, action: string, reason = '') {
+    return _act(() => api.transitionPlacedAgreement(name, action, reason), name)
+  }
+
+  function attachAsset(name: string, asset: string, receivedDate = '') {
+    return _act(() => api.attachAssetToAgreement(name, asset, receivedDate), name)
+  }
+
+  function recordVolume(name: string, period: string, used: number, note = '') {
+    return _act(() => api.recordAgreementVolume(name, period, used, note), name)
+  }
+
+  function transferToHospital(name: string, date: string, minutes: string,
+                              values: PlacedHandoverValue[], confirmed: boolean) {
+    return _act(() => api.transferAgreementToHospital(name, date, minutes, values, confirmed), name)
+  }
+
+  return {
+    items, total, current, reportRows, loading, saving, error, lastApiError,
+    fetchList, fetchOne, fetchReport, create, update, transition, attachAsset,
+    recordVolume, transferToHospital,
+  }
+})

@@ -49,7 +49,8 @@ const LEGACY_LOCAL_KIND_BUDGET: readonly string[] = [
 /** Đích công bố ở §13.10 (b) — ĐÍNH CHÍNH 1 của BA: 21, KHÔNG phải 24. */
 // 2026-12-15 P1-E1: +1 `views/pm/EmScoringDetailView.vue` (màn MỚI dùng `useDetailAccess` ngay khi sinh) ⇒ 22.
 // 21 → 22 (P1-E5, 2026-12-15): `needs/EquipmentNormDetailView` land kèm `useDetailAccess`.
-const ACCESS_ADOPTION_TARGET = 23
+// 22 → 23 → 24 (P1-E6b, 2026-12-15): `procurement/PlacedAgreementDetailView` land kèm `useDetailAccess`.
+const ACCESS_ADOPTION_TARGET = 24
 
 function detailViewFiles(dir = VIEWS, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {

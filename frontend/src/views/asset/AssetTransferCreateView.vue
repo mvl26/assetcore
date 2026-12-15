@@ -2,7 +2,7 @@
 import DateInput from '@/components/common/DateInput.vue'
 import FormError from '@/components/common/FormError.vue'
 import { ref, computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { frappePost } from '@/api/helpers'
 import SmartSelect from '@/components/common/SmartSelect.vue'
 import { useFormDraft } from '@/composables/useFormDraft'
@@ -23,6 +23,11 @@ const form = ref({
 })
 
 const { clear: clearDraft } = useFormDraft('asset-transfer-create', form)
+
+// P1-E6b: mở từ «Lập phiếu trả lại» trên chi tiết thiết bị bên thứ ba ⇒ điền sẵn thiết bị + loại.
+const route = useRoute()
+if (typeof route.query.asset === 'string' && route.query.asset) form.value.asset = route.query.asset
+if (route.query.type === 'Return') form.value.transfer_type = 'Return'
 
 const saving = ref(false)
 const error = ref('')

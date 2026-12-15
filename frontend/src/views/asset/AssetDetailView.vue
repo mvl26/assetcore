@@ -20,6 +20,8 @@ import {
   showDecommissionButton, canSubmitDecommission, requiresPatientDataConfirm as needsPhiConfirm,
   DECOM_REASON_MIN_LEN,
 } from '@/api/decommissionGate'
+import type { AssetOwnershipInfo } from '@/types/imm03'
+import { OWNERSHIP_THIRD_PARTY } from '@/constants/labels'
 import AssetDowntimeWidget from '@/components/asset/AssetDowntimeWidget.vue'
 import AssetDepreciationSchedule from '@/components/asset/AssetDepreciationSchedule.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -399,6 +401,11 @@ const isDecommissioned = computed(
   () => store.currentAsset?.lifecycle_status === 'Decommissioned',
 )
 
+// P1-E6b (BR-03-15/17/18): thiết bị bên thứ ba — server phát `can_create_decommission=0`
+// (không thanh lý, chỉ trả chủ sở hữu) + `can_create_return` (lập phiếu trả lại).
+const ownershipInfo = computed<AssetOwnershipInfo>(() => (store.currentAsset ?? {}) as NonNullable<typeof store.currentAsset> & AssetOwnershipInfo)
+const isThirdParty = computed(() => ownershipInfo.value.ownership === OWNERSHIP_THIRD_PARTY)
+
 // Nút chỉ hiện khi có quyền duyệt giải nhiệm (Department Head) + asset chưa terminal.
 // Capability THẬT khớp BE rbac.py: 'decommission.approve' → ("Asset Decommission","submit").
 // KHÔNG hardcode role-name, KHÔNG dùng cap rỗng (LL-FE-12/22). Chấp nhận create-cap như
@@ -408,7 +415,7 @@ const canDecommission = computed(
     !!store.currentAsset,
     store.currentAsset?.lifecycle_status,
     can(['decommission.approve', 'decommission.create']),
-  ),
+  ) && ownershipInfo.value.can_create_decommission !== 0,
 )
 
 // Disable nút "Xác nhận giải nhiệm" trong modal nếu chưa đủ field (mirror BE BR).
@@ -557,6 +564,18 @@ onMounted(loadAsset)
             <p class="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1">Tài sản</p>
             <h1 class="text-xl font-bold text-slate-900">{{ store.currentAsset.asset_name }}</h1>
             <p class="text-sm text-slate-400 mt-0.5">{{ store.currentAsset.name }}</p>
+            <p v-if="isThirdParty" class="mt-2 text-sm" data-testid="badge-third-party">
+              <span class="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                Thiết bị bên thứ ba — {{ ownershipInfo.placed_agreement_supplier_name || 'chưa gắn hợp đồng' }}
+              </span>
+              <router-link v-if="ownershipInfo.placed_agreement" class="ml-2 text-emerald-700 hover:underline"
+                :to="{ name: 'PlacedAgreementDetail', params: { id: ownershipInfo.placed_agreement } }">
+                Hợp đồng {{ ownershipInfo.placed_agreement_contract_no }}
+              </router-link>
+              <span v-if="ownershipInfo.placed_agreement_end_date" class="ml-2 text-xs text-slate-500">
+                hết hạn {{ formatDate(ownershipInfo.placed_agreement_end_date) }}
+              </span>
+            </p>
           </div>
           <div class="flex items-center gap-3 flex-wrap justify-end">
             <!-- Selector khổ tem = preset PDF (SSoT, KHỚP KEY BE). Hiện TRƯỚC khi in →
@@ -730,6 +749,16 @@ onMounted(loadAsset)
             @click="router.push(`/incidents/new?asset=${id}`)"
           >
 ⚠️ Báo sự cố
+</button>
+          <!-- P1-E6b: thiết bị bên thứ ba kết thúc bằng phiếu trả lại (Asset Transfer loại Return) -->
+          <button
+            v-if="ownershipInfo.can_create_return === 1"
+            class="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md bg-amber-50 text-amber-800 hover:bg-amber-100 transition-colors"
+            title="Lập phiếu trả thiết bị cho chủ sở hữu (nhà cung cấp)"
+            data-testid="btn-create-return"
+            @click="router.push({ path: '/asset-transfers/new', query: { asset: id, type: 'Return' } })"
+          >
+↩️ Lập phiếu trả lại
 </button>
           <!-- IMM-14: Giải nhiệm thiết bị — chỉ hiện khi có quyền + asset chưa terminal -->
           <button
@@ -925,6 +954,9 @@ onMounted(loadAsset)
 
       <!-- Tab: Depreciation -->
       <div v-if="activeTab === 'depreciation'">
+        <p v-if="isThirdParty" class="mb-3 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" data-testid="dep-third-party">
+          Không tính hao mòn (thiết bị bên thứ ba).
+        </p>
         <!-- @updated: sau khi chạy/sinh lại khấu hao, refetch asset để header
              "Giá trị còn lại" (current_book_value) khớp ngay dòng schedule cuối
              (INV-DEP-3) — không hiển thị giá trị cũ stale. -->

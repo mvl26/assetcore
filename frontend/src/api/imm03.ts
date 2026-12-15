@@ -165,3 +165,76 @@ export function getDashboardKpis(): Promise<DashboardKpis> {
 export function getVendorScorecard(supplier: string, year: number, quarter: number): Promise<unknown> {
   return frappeGet(`${BASE}.get_vendor_scorecard`, { supplier, year, quarter })
 }
+
+// ─── P1-E6b — Hợp đồng đặt, mượn, thuê thiết bị (docs/imm-03/05 §P1-E6b P-01…P-08) ──
+
+import type {
+  PlacedAgreementListItem, PlacedAgreementDoc, PlacedEquipmentReportRow, PlacedHandoverValue,
+} from '@/types/imm03'
+
+export interface PlacedAgreementListResult {
+  items: PlacedAgreementListItem[]
+  pagination: { page: number; page_size: number; total: number }
+}
+
+export function listPlacedAgreements(
+  filters: Record<string, unknown> = {}, page = 1, page_size = 20,
+): Promise<PlacedAgreementListResult> {
+  return frappeGet(`${BASE}.list_placed_agreements`, {
+    filters: JSON.stringify(filters), page, page_size,
+  })
+}
+
+export function getPlacedAgreement(name: string): Promise<PlacedAgreementDoc> {
+  return frappeGet(`${BASE}.get_placed_agreement`, { name })
+}
+
+export function createPlacedAgreement(
+  payload: Record<string, unknown>, from_procurement_decision = '',
+): Promise<PlacedAgreementDoc> {
+  return frappePost(`${BASE}.create_placed_agreement`, {
+    payload: JSON.stringify(payload), from_procurement_decision,
+  })
+}
+
+export function updatePlacedAgreement(
+  name: string, payload: Record<string, unknown>,
+): Promise<PlacedAgreementDoc> {
+  return frappePost(`${BASE}.update_placed_agreement`, { name, payload: JSON.stringify(payload) })
+}
+
+export function transitionPlacedAgreement(name: string, action: string, reason = ''):
+    Promise<{ name: string; workflow_state: string; docstatus: number; renewed_to?: string | null }> {
+  return frappePost(`${BASE}.transition_placed_agreement`, { name, action, reason })
+}
+
+export function attachAssetToAgreement(agreement: string, asset: string, received_date = ''):
+    Promise<{ agreement: string; asset: string; cancelled_depreciation_periods: number;
+      executed_periods_warning: 0 | 1 }> {
+  return frappePost(`${BASE}.attach_asset_to_agreement`, { agreement, asset, received_date })
+}
+
+export function recordAgreementVolume(
+  agreement: string, period: string, used_volume: number, note = '',
+): Promise<{ agreement: string; period: string; used_volume: number; total_used: number }> {
+  return frappePost(`${BASE}.record_agreement_volume`, { agreement, period, used_volume, note })
+}
+
+export function transferAgreementToHospital(
+  agreement: string, handover_date: string, handover_minutes: string,
+  values: PlacedHandoverValue[], accountant_confirmed: boolean,
+): Promise<{ agreement: string; assets: Record<string, unknown>[]; postings: unknown[] }> {
+  return frappePost(`${BASE}.transfer_agreement_to_hospital`, {
+    agreement, handover_date, handover_minutes, values: JSON.stringify(values),
+    accountant_confirmed: accountant_confirmed ? 1 : 0,
+  })
+}
+
+export function getPlacedEquipmentReport(
+  filters: { supplier?: string; department?: string; status?: string } = {},
+): Promise<{ rows: PlacedEquipmentReportRow[]; total: number }> {
+  return frappeGet(`${BASE}.get_placed_equipment_report`, {
+    supplier: filters.supplier ?? '', department: filters.department ?? '',
+    status: filters.status ?? '',
+  })
+}

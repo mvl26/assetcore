@@ -81,6 +81,9 @@ export const MODULE_NAV: Record<string, ModuleNav> = {
       { label: 'Danh mục NCC được duyệt', path: '/approved-vendors',      icon: 'shield',   cap: 'procurement.read' },
       { label: 'Quyết định mua sắm',      path: '/procurement-decisions', icon: 'contract', cap: 'procurement.read' },
       { label: 'Đơn hàng mua',            path: '/purchases',             icon: 'cart',     cap: 'procurement.read' },
+      // P1-E6b — thiết bị đặt, mượn, thuê của bên thứ ba
+      { label: 'Hợp đồng đặt, mượn thiết bị', path: '/procurement/placed-agreements', icon: 'contract', cap: 'procurement.read' },
+      { label: 'Thiết bị đặt, mượn đang dùng', path: '/procurement/placed-equipment-report', icon: 'list', cap: 'procurement.read' },
     ],
   },
   imm04: {
