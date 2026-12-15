@@ -40,7 +40,8 @@ const NON_ADOPTER_BUDGET: readonly string[] = []
 /** Tổng số màn chi tiết hôm nay — đổi số này = đổi phạm vi họ `*DetailView`, phải cố ý. */
 // 2026-12-15 P1-E1: +1 `views/pm/EmScoringDetailView.vue` (áp khuôn ngay khi sinh) — docs/ui-ux/03 §13.1.
 // 32 → 33 (P1-E5, 2026-12-15): `needs/EquipmentNormDetailView` land đã áp khuôn + `.states.test.ts`.
-const TOTAL_DETAIL_VIEWS = 34
+// 2026-12-15 P1-E2: +1 `inspection/InspectionDetailView` áp khuôn khi gộp ⇒ 35.
+const TOTAL_DETAIL_VIEWS = 35
 
 function detailViewFiles(dir = VIEWS, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {

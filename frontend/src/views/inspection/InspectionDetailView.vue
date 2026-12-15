@@ -14,6 +14,8 @@ import {
   INSPECTION_RESULT_OPTIONS, inspectionResultClass, inspectionStateClass, inspectionStateLabel,
 } from '@/constants/labels'
 import PageHeader from '@/components/common/PageHeader.vue'
+import DetailPageShell from '@/components/common/DetailPageShell.vue'
+import { useDetailAccess } from '@/composables/useDetailAccess'
 import FileUploadField from '@/components/common/FileUploadField.vue'
 import SmartSelect from '@/components/common/SmartSelect.vue'
 
@@ -45,6 +47,13 @@ const reason = ref('')
 
 const isPass = computed(() => form.result === 'Đạt')
 const editable = computed(() => !!doc.value?.can_edit)
+/** Lỗi nạp bản ghi — phân loại 404/403/mạng qua SSoT `useDetailAccess` (AC-UX-072). */
+const access = useDetailAccess(() => store.detailRawError)
+/** Chỉ mở đường dẫn tệp nội bộ — chặn `javascript:`/URL ngoài lưu trong trường đính kèm. */
+const certificateHref = computed(() => {
+  const f = doc.value?.certificate_file || ''
+  return /^\/(private\/)?files\//.test(f) ? f : ''
+})
 
 function hydrate(): void {
   const d = doc.value
@@ -157,19 +166,24 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="page-container" data-testid="inspection-detail">
+  <DetailPageShell
+    :loading="store.detailLoading && !doc"
+    :error-kind="access.kind.value"
+    :error-message="access.message.value || store.detailError || ''"
+    :doc="doc"
+    entity-label="phiếu kiểm định"
+    :record-id="name"
+    back-label="Về danh sách kiểm định"
+    @retry="load()"
+    @back="router.push('/inspection')">
+    <template #title>
     <PageHeader
       :title="doc ? `Phiếu kiểm định ${doc.name}` : 'Phiếu kiểm định'"
       back-to="/inspection"
       :breadcrumb="[{ label: 'IMM-11 · Kiểm định', to: '/inspection' }, { label: name }]" />
+    </template>
 
-    <div v-if="store.detailLoading && !doc" class="card p-6" data-testid="detail-loading">Đang tải…</div>
-    <div v-else-if="store.detailError" class="card p-6 text-red-700" role="alert" data-testid="detail-error">
-      {{ store.detailError }}
-      <button class="btn-ghost text-sm ml-2" @click="load">Thử lại</button>
-    </div>
-
-    <template v-else-if="doc">
+    <template v-if="doc">
       <!-- Đầu trang -->
       <div class="card p-4 mb-4 flex flex-wrap items-center gap-3">
         <span class="badge" :class="inspectionStateClass(doc.workflow_state)" data-testid="state-badge">
@@ -261,7 +275,7 @@ onMounted(load)
               @update:model-value="(v: string) => (form.certificate_file = v || null)"
               :label="isPass ? 'File giấy chứng nhận kiểm định *' : 'File giấy chứng nhận kiểm định'"
               doctype="IMM Asset Inspection" fieldname="certificate_file" :docname="doc.name" />
-            <a v-else-if="doc.certificate_file" :href="doc.certificate_file" target="_blank" class="link">
+            <a v-else-if="certificateHref" :href="certificateHref" target="_blank" rel="noopener" class="link">
               Xem giấy chứng nhận
             </a>
             <p v-if="fieldErrors.certificate_file" class="text-xs text-red-600" data-testid="err-certificate_file">
@@ -326,5 +340,5 @@ onMounted(load)
           class="text-gray-400">Không có.</p>
       </div>
     </template>
-  </div>
+  </DetailPageShell>
 </template>

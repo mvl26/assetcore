@@ -218,6 +218,8 @@ export const useInspectionStore = defineStore('imm11-inspection', () => {
   const current = ref<InspectionDetail | null>(null)
   const detailLoading = ref(false)
   const detailError = ref<string | null>(null)
+  /** Lỗi gốc lần nạp chi tiết — cho `useDetailAccess` phân loại 404/403/mạng. */
+  const detailRawError = ref<unknown>(null)
 
   function _capture(e: unknown, target: typeof error): ApiError {
     const err = toApiError(e)
@@ -247,10 +249,12 @@ export const useInspectionStore = defineStore('imm11-inspection', () => {
   async function fetchDetail(name: string): Promise<void> {
     detailLoading.value = true
     detailError.value = null
+    detailRawError.value = null
     try {
       current.value = await getInspection(name)
     } catch (e: unknown) {
       current.value = null
+      detailRawError.value = e
       _capture(e, detailError)
     } finally {
       detailLoading.value = false
@@ -279,7 +283,7 @@ export const useInspectionStore = defineStore('imm11-inspection', () => {
 
   return {
     items, total, page, pageSize, loading, error, lastApiError,
-    current, detailLoading, detailError,
+    current, detailLoading, detailError, detailRawError,
     fetchList, fetchDetail, save, transition, cancelSubmitted,
   }
 })

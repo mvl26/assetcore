@@ -114,6 +114,6 @@ describe('InspectionDetailView', () => {
   it('không tìm thấy / không có quyền ⇒ hiện câu server', async () => {
     getSpy.mockRejectedValue(new Error('Bạn không có quyền xem phiếu kiểm định này.'))
     const w = await mountView()
-    expect(w.find('[data-testid="detail-error"]').text()).toContain('không có quyền')
+    expect(w.find('[data-testid="detail-load-error"]').text()).toContain('không có quyền')
   })
 })

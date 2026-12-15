@@ -13,6 +13,7 @@ import {
 } from '@/constants/labels'
 import PageHeader from '@/components/common/PageHeader.vue'
 import ListPageShell from '@/components/ui/ListPageShell.vue'
+import DetailTabBar, { type DetailTab } from '@/components/common/DetailTabBar.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -27,6 +28,7 @@ const fOverdue = ref(q('status') === 'overdue')
 const fAsset = ref(q('asset'))
 const fDept = ref(q('department'))
 const scope = ref<'all' | 'mine'>(q('scope') === 'mine' ? 'mine' : 'all')
+const SCOPE_TABS: DetailTab[] = [{ key: 'all', label: 'Tất cả' }, { key: 'mine', label: 'Phiếu của tôi' }]
 const page = ref(1)
 const PAGE_SIZE = 20
 
@@ -100,13 +102,8 @@ onMounted(() => load(1))
 
     <template #filters>
       <div class="card p-4 mb-4 flex flex-wrap gap-3 items-end" data-testid="inspection-filters">
-        <div class="flex gap-1" role="tablist" aria-label="Phạm vi">
-          <button role="tab" :aria-selected="scope === 'all'" class="btn-ghost text-sm"
-            :class="{ 'font-semibold': scope === 'all' }" @click="setScope('all')">Tất cả</button>
-          <button role="tab" :aria-selected="scope === 'mine'" class="btn-ghost text-sm"
-            :class="{ 'font-semibold': scope === 'mine' }" data-testid="tab-mine"
-            @click="setScope('mine')">Phiếu của tôi</button>
-        </div>
+        <DetailTabBar :tabs="SCOPE_TABS" :model-value="scope"
+          @update:model-value="(v: string) => setScope(v as typeof scope)" />
         <div class="form-group">
           <label class="form-label" for="f-state">Trạng thái</label>
           <select id="f-state" v-model="fState" class="form-select" @change="load(1)">
