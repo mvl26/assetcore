@@ -4729,6 +4729,14 @@ class TestIncidentCloseRcaGateSSoT(FrappeTestCase):
 
     # ── #4 GREEN happy: RCA driven Completed → close OK, asset khôi phục Active ──
     def test_escalated_critical_completed_rca_close_succeeds(self):
+        # Tài sản RIÊNG: các test khác trong lớp để lại sự cố Critical còn mở
+        # (RCA Required) trên `cls.asset` ⇒ theo BR-00-59 (khoá nhiều nguồn) tài
+        # sản đó PHẢI giữ Out of Service khi đóng sự cố này. Assert "close →
+        # Active" chỉ đúng khi sự cố này là nguồn khoá duy nhất.
+        shared = self.asset
+        self.asset = _make_asset("-rcassot-solo")
+        self.addCleanup(purge_asset, self.asset.name)
+        self.addCleanup(setattr, self, "asset", shared)
         name = self._open_medium_incident()
         acknowledge_incident(name)   # Critical (sau escalate) → asset Out of Service
         start_work(name)
