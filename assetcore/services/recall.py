@@ -151,6 +151,8 @@ NOTICE_WRITABLE = (
 #: Trường dòng xử lý sửa được qua API.
 ACTION_WRITABLE = ("action_taken", "evidence", "linked_repair", "patient_impact_reported",
                    "incident_report")
+#: Trường chỉ hệ thống đặt khi tạo dòng — không đổi qua form/API.
+_ACTION_IMMUTABLE = ("recall_notice", "asset", "department", "location", "match_basis")
 #: Nhãn tiếng Việt cho trường định danh nghiệm thu (BR-10-17).
 _IDENTITY_LABELS = {
     "vendor_serial_no": "Số serial", "lot_no": "Số lô",
@@ -772,6 +774,16 @@ def validate_action(doc, method: str | None = None) -> None:
         doc.deadline_status = DEADLINE_IN_TIME
         return
     before = doc.get_doc_before_save()
+    # SEC: khoá phạm vi dòng (thông báo/thiết bị/khoa/vị trí/khoá/căn cứ) — chỉ hệ thống đặt
+    # khi tạo; đổi các trường này = lách phạm vi has_permission theo khoa/thiết bị.
+    if before:
+        for f in _ACTION_IMMUTABLE:
+            if (before.get(f) or None) != (doc.get(f) or None):
+                nthrow_in_hook(MSG.AUTH_FORBIDDEN)
+    # SEC: phiếu sửa chữa gắn vào dòng phải là phiếu CỦA CHÍNH thiết bị này.
+    if doc.get("linked_repair") and doc.linked_repair != (before.get("linked_repair") if before else None):
+        if frappe.db.get_value("Asset Repair", doc.linked_repair, "asset_ref") != doc.asset:
+            nthrow_in_hook(MSG.IMM10_RECALL_REPAIR_REQUIRED)
     frm = (before.get("action_status") if before else None) or ActionStatus.PENDING
     to = doc.action_status
     if frm != to:
@@ -1191,6 +1203,12 @@ def add_action(notice: str, asset: str) -> dict:
         nthrow(MSG.IMM10_RECALL_ASSET_NOT_FOUND, asset=asset or "")
     if a.lifecycle_status == "Decommissioned":
         nthrow(MSG.IMM10_RECALL_ASSET_DECOMMISSIONED, asset=asset)
+    # SEC: trưởng khoa / Vendor Engineer chỉ thêm (và khoá) thiết bị trong phạm vi mình.
+    scope = action_scope()
+    if scope is not None:
+        field, values = scope
+        if (asset if field == "asset" else a.get(field)) not in set(values or []):
+            nthrow(MSG.IMM10_RECALL_FORBIDDEN)
     dup = frappe.db.get_value(DT_ACTION, {"recall_notice": notice, "asset": asset}, "name")
     if dup:
         nthrow(MSG.IMM10_RECALL_ACTION_DUPLICATE, asset=asset, name=dup)

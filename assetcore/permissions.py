@@ -390,4 +390,8 @@ def imm_recall_asset_action_has_permission(doc, ptype: str = "read", user: str |
         return True
     field, values = scope
     val = doc.get(field) if hasattr(doc, "get") else getattr(doc, field, None)
+    # SEC: bản ghi đã có ⇒ đọc phạm vi từ DB, không tin giá trị trên object đang sửa.
+    name = doc.get("name") if hasattr(doc, "get") else getattr(doc, "name", None)
+    if name and frappe.db.exists("IMM Recall Asset Action", name):
+        val = frappe.db.get_value("IMM Recall Asset Action", name, field)
     return bool(val and val in values)

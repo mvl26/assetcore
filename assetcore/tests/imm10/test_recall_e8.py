@@ -380,6 +380,28 @@ class TestRecallSecurity(_Base):
         self.assertTrue(depts <= {self.dept}, depts)
 
 
+    def test_sec_head_cannot_add_asset_of_other_department(self):
+        """SEC — trưởng khoa không thêm tay (rồi khoá) thiết bị của khoa khác."""
+        n = self.notice()
+        other = self.asset(department=self.dept2)
+        frappe.set_user(self.head)
+        with self.assertRaises(ServiceError) as ctx:
+            svc.add_action(n, other)
+        self.assertEqual(ctx.exception.message_code, "IMM10-RECALL-FORBIDDEN")
+
+    def test_sec_action_scope_fields_locked_after_create(self):
+        """SEC — không đổi khoa/thiết bị của dòng để lách phạm vi has_permission."""
+        n = self.notice()
+        self.asset()
+        svc.match_assets(n)
+        row = frappe.get_all("IMM Recall Asset Action", filters={"recall_notice": n},
+                             pluck="name")[0]
+        doc = frappe.get_doc("IMM Recall Asset Action", row)
+        doc.department = self.dept2
+        with self.assertRaises(frappe.ValidationError):
+            doc.save(ignore_permissions=True)
+
+
 class TestRecallWorkflow(_Base):
     def test_ac_e8_04_open_row_blocks_reporting_and_close(self):
         a = self.asset()
