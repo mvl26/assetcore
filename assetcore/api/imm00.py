@@ -1706,6 +1706,15 @@ def upload_device_model_file(model_name: str = "", fieldname: str = "model_image
     if fieldname not in ("model_image", "catalog_file", "classification_doc"):
         return _err(_("fieldname phải là 'model_image', 'catalog_file' hoặc 'classification_doc'"), 400)
 
+    # SEC: gắn tệp vào model = SỬA model ⇒ cần quyền ghi trên CHÍNH model đó (trước đây chỉ
+    # cần đăng nhập, rồi save ignore_permissions + db.set_value ghi đè tệp của model bất kỳ).
+    attach_to = model_name if model_name and frappe.db.exists(_DT_DEVICE_MODEL, model_name) else ""
+    if attach_to:
+        rbac.require("data.write")
+        frappe.get_doc(_DT_DEVICE_MODEL, attach_to).check_permission("write")
+    else:
+        rbac.require("data.create")
+
     files = frappe.request.files
     if not files or "file" not in files:
         return _err(_("Thiếu file upload"), 400)
@@ -1719,18 +1728,19 @@ def upload_device_model_file(model_name: str = "", fieldname: str = "model_image
         "doctype":      "File",
         "file_name":    upload.filename,
         "folder":       folder_name,
-        "is_private":   0,
+        # Kết quả phân loại (hồ sơ pháp lý NĐ98) ⇒ riêng tư; ảnh/catalog giữ công khai như cũ.
+        "is_private":   1 if fieldname == "classification_doc" else 0,
         "content":      upload.stream.read(),
         "decode":       False,
     })
-    if model_name and frappe.db.exists(_DT_DEVICE_MODEL, model_name):
+    if attach_to:
         file_doc.attached_to_doctype = _DT_DEVICE_MODEL
-        file_doc.attached_to_name    = model_name
+        file_doc.attached_to_name    = attach_to
         file_doc.attached_to_field   = fieldname
     file_doc.save(ignore_permissions=True)
 
-    if model_name and frappe.db.exists(_DT_DEVICE_MODEL, model_name):
-        frappe.db.set_value(_DT_DEVICE_MODEL, model_name, fieldname, file_doc.file_url,
+    if attach_to:
+        frappe.db.set_value(_DT_DEVICE_MODEL, attach_to, fieldname, file_doc.file_url,
                             update_modified=False)
 
     return _ok({

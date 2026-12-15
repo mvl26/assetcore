@@ -255,6 +255,29 @@ class TestEmScoringWorkflow(FrappeTestCase):
         with self.assertRaises(ServiceError):
             em.return_em_scoring(res["name"], "")
 
+    def test_sec_return_by_unauthorized_leaves_no_reason(self):
+        """SEC — PM User không có quyền «Trả lại» ⇒ bị chặn VÀ không để lại return_reason."""
+        _ensure_user(_PM_USER, ["PM User"])
+        res = em.create_em_scoring({"device_model": self.model, **_scores(9, 4, 4, 0)})
+        em.submit_em_scoring(res["name"])
+        frappe.set_user(_PM_USER)
+        with self.assertRaises(ServiceError):
+            em.return_em_scoring(res["name"], "Ghi đè lý do trái phép")
+        frappe.set_user("Administrator")
+        self.assertFalse(frappe.db.get_value("IMM EM Scoring", res["name"], "return_reason"))
+
+    def test_sec_approved_scoring_locks_model_and_stamp(self):
+        """SEC — bản đã duyệt: đổi device_model / valid_until qua doc.save đều bị chặn."""
+        res = em.create_em_scoring({"device_model": self.model, **_scores(9, 4, 4, 0)})
+        em.submit_em_scoring(res["name"])
+        em.approve_em_scoring(res["name"])
+        other = make_device_model(_uniq("lk"), self.cat, byt_class="B")
+        for field, value in (("device_model", other), ("valid_until", "2099-01-01")):
+            doc = frappe.get_doc("IMM EM Scoring", res["name"])
+            doc.set(field, value)
+            with self.assertRaises(frappe.ValidationError):
+                doc.save()
+
     def test_tc14_each_transition_audited_and_chain_valid(self):
         from assetcore.utils.lifecycle import verify_audit_chain
 

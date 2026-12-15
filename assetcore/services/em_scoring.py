@@ -73,6 +73,13 @@ _EDITABLE_DRAFT = tuple(f for f, _ in SCORE_FIELDS) + (
     "approved_ipm_months", "deviation_reason", "notes",
 )
 _EDITABLE_PENDING = ("approved_ipm_months", "deviation_reason", "notes")
+#: SEC — bản Approved/Superseded khoá CẢ dấu duyệt + model, không chỉ trường nhập
+#: (đổi ``device_model``/``approved_by``/``valid_until`` qua desk/REST = sửa hồ sơ đã duyệt).
+#: ``superseded_by`` không nằm đây: thay thế ghi qua repo (``set_values``), không qua validate.
+_LOCKED_FIELDS = _EDITABLE_DRAFT + (
+    "device_model", "scored_by", "approved_by", "approved_on", "valid_until", "return_reason",
+    "history_source",
+)
 _DETAIL_FIELDS = (
     "name", "device_model", "model_name", "byt_device_class", "function_score",
     "risk_score", "maintenance_score", "history_factor", "history_source", "em_number",
@@ -182,7 +189,7 @@ def validate_scoring(doc) -> None:
     """Hook ``validate`` — tính EM phía server + BR-08-24 + đóng dấu duyệt."""
     before = doc.get_doc_before_save()
     if before and before.get("workflow_state") in EMStatus.LOCKED and any(
-        str(before.get(f) or "") != str(doc.get(f) or "") for f in _EDITABLE_DRAFT
+        str(before.get(f) or "") != str(doc.get(f) or "") for f in _LOCKED_FIELDS
     ):
         nthrow_in_hook(MSG.IMM08_EM_BAD_STATE, name=doc.name,
                        state=before.get("workflow_state"), action="sửa")
@@ -488,6 +495,10 @@ def return_em_scoring(name: str, reason: str) -> dict:
     doc = _load(name)
     if doc.workflow_state != EMStatus.PENDING:
         nthrow(MSG.IMM08_EM_BAD_STATE, name=doc.name, state=doc.workflow_state, action="trả lại")
+    # SEC: kiểm quyền action TRƯỚC khi ghi lý do — người không có quyền trả lại không được
+    # để lại ``return_reason`` trên phiếu đang chờ duyệt.
+    if EMAction.RETURN not in [a["action"] for a in state.allowed_actions(doc)]:
+        nthrow(MSG.AUTH_FORBIDDEN)
     EMScoringRepo.set_values(name, {"return_reason": reason.strip()})
     return _result(_do_action(name, EMAction.RETURN, EMStatus.PENDING, "trả lại"))
 
