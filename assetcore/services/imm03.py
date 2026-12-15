@@ -478,11 +478,17 @@ _PROCUREMENT_ITEM_FIELDS = (
     "group_justification",
 )
 _MAX_PROCUREMENT_ITEMS = 200
+#: State soạn thảo của `IMM-03 Decision Workflow` (allow_edit Procurement Manager).
+#: Từ "Award Recommended" trở đi hồ sơ đang chờ duyệt — docstatus vẫn 0 nhưng
+#: KHÔNG được đổi hàng hoá dưới tay người duyệt. FE mirror: DecisionDetailView.
+_ITEMS_EDITABLE_STATES = frozenset({"Draft", "Method Selected", "Negotiation"})
 
 
 def save_decision_items(name: str, items: list) -> dict:
-    """Thay toàn bộ dòng hàng hoá của Decision còn nháp (docstatus 0).
+    """Thay toàn bộ dòng hàng hoá của Decision còn ở giai đoạn soạn thảo.
 
+    Chỉ nhận khi docstatus 0 VÀ workflow_state thuộc `_ITEMS_EDITABLE_STATES`;
+    quyền ghi trên chính bản ghi được kiểm tra tường minh trước khi save.
     Luật TT 57 chạy trong `validate()` khi save. Lỗi nghiệp vụ từ hook nổi lên
     dạng ValidationError (HTTP 417, kèm message_code) — không bắt ở đây.
     """
@@ -492,9 +498,10 @@ def save_decision_items(name: str, items: list) -> dict:
     if not frappe.db.exists(_DT_PD, name):
         nthrow(MSG.BIZ_NOT_FOUND, entity="Quyết định mua sắm", name=name)
     doc = frappe.get_doc(_DT_PD, name)
-    if doc.docstatus != 0:
-        nthrow(MSG.BIZ_BAD_STATE, entity="quyết định mua sắm",
-               state=doc.workflow_state or "")
+    state = doc.workflow_state or "Draft"
+    if doc.docstatus != 0 or state not in _ITEMS_EDITABLE_STATES:
+        nthrow(MSG.BIZ_BAD_STATE, entity="quyết định mua sắm", state=state)
+    doc.check_permission("write")
     kept_docs = {r.name: r.grouping_doc for r in (doc.items or [])}
     rows = []
     for raw in items:

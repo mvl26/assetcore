@@ -350,13 +350,18 @@ async function doAward() {
   }
 }
 
-// Dòng hàng hoá TT 57: sửa được khi quyết định còn nháp (docstatus 0) VÀ có
-// capability `procurement.write` (cùng gate với BE `save_decision_items`).
+// Dòng hàng hoá TT 57: sửa được khi quyết định còn ở giai đoạn soạn thảo
+// (docstatus 0 VÀ state soạn thảo) VÀ có capability `procurement.write`.
+// Mirror BE `services/imm03.py::_ITEMS_EDITABLE_STATES` — đã trình duyệt thì khoá.
+const ITEMS_EDITABLE_STATES: readonly string[] = ['Draft', 'Method Selected', 'Negotiation']
 const { can } = useCapabilities()
 const savingItems = ref(false)
-const canEditItems = computed(() =>
-  (store.currentDecision?.docstatus ?? 0) === 0 && can('procurement.write'),
-)
+const canEditItems = computed(() => {
+  const d = store.currentDecision
+  return (d?.docstatus ?? 0) === 0
+    && ITEMS_EDITABLE_STATES.includes(d?.workflow_state || 'Draft')
+    && can('procurement.write')
+})
 
 async function doSaveItems(rows: ProcurementItem[]) {
   if (!store.currentDecision?.name) return

@@ -948,9 +948,9 @@ POST /api/method/assetcore.api.imm03.transition_decision_workflow
 POST /api/method/assetcore.api.imm03.save_decision_items
 ```
 
-**Gate:** `rbac.require("procurement.write")`. **Request:** `name`, `items` (JSON list, tối đa 200 dòng; mỗi dòng: `name?`, `device_model?`, `item_description`, `quantity?`, `contract_model?`, `tt57_group`, `standard_evidence_type?`, `technical_standards?`, `group_justification`). Field khác bị bỏ qua; `grouping_doc` giữ theo `name` dòng cũ.
+**Gate:** `rbac.require("procurement.write")` + `doc.check_permission("write")` trên chính bản ghi; chỉ nhận khi `docstatus = 0` VÀ `workflow_state ∈ {Draft, Method Selected, Negotiation}` (từ Award Recommended trở đi hồ sơ đang chờ duyệt ⇒ khoá). **Request:** `name`, `items` (JSON list, tối đa 200 dòng; mỗi dòng: `name?`, `device_model?`, `item_description`, `quantity?`, `contract_model?`, `tt57_group`, `standard_evidence_type?`, `technical_standards?`, `group_justification`). Field khác bị bỏ qua; `grouping_doc` giữ theo `name` dòng cũ.
 **Response:** `{"name": "PD-26-00045", "items": [...]}`. Thay toàn bộ bảng `items` rồi `save()` ⇒ luật TT 57 trong `validate_decision` áp dụng. Ghi audit `imm03_decision_items_saved`.
-**Lỗi:** `VAL-INVALID-PARAMS` (sai kiểu/quá 200 dòng) · `BIZ-NOT-FOUND` · `BIZ-BAD-STATE` (Decision đã submit) · `IMM03-TT57-*` (thiếu nhóm, căn cứ, tài liệu chứng minh, hoặc tài liệu không phù hợp nhóm).
+**Lỗi:** `VAL-INVALID-PARAMS` (sai kiểu/quá 200 dòng) · `BIZ-NOT-FOUND` · `BIZ-BAD-STATE` (Decision đã trình duyệt hoặc đã submit) · `IMM03-TT57-*` (thiếu nhóm, căn cứ, tài liệu chứng minh, hoặc tài liệu không phù hợp nhóm).
 
 ---
 

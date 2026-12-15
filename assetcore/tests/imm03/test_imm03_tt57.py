@@ -269,13 +269,16 @@ class _FakeDecision(SimpleNamespace):
     def save(self) -> None:
         self.saved = True
 
+    def check_permission(self, ptype: str) -> None:
+        self.checked_ptype = ptype
+
 
 class TestSaveDecisionItems(FrappeTestCase):
     """Service `save_decision_items` — lớp ghi cho bảng dòng hàng hoá trên SPA."""
 
-    def _doc(self, docstatus: int = 0) -> _FakeDecision:
+    def _doc(self, docstatus: int = 0, state: str = "Draft") -> _FakeDecision:
         return _FakeDecision(
-            name="PD-TEST-ITEMS", docstatus=docstatus, workflow_state="Draft", saved=False,
+            name="PD-TEST-ITEMS", docstatus=docstatus, workflow_state=state, saved=False,
             items=[_FakeRow(name="old-1", grouping_doc="/private/files/qd.pdf")],
         )
 
@@ -317,6 +320,24 @@ class TestSaveDecisionItems(FrappeTestCase):
 
     def test_submitted_decision_is_locked(self) -> None:
         self.assertEqual(self._code(self._doc(docstatus=1), []), "BIZ-BAD-STATE")
+
+    def test_pending_approval_is_locked(self) -> None:
+        """docstatus 0 nhưng đã trình duyệt → không được đổi hàng hoá."""
+        for state in ("Award Recommended", "Pending Approval"):
+            doc = self._doc(state=state)
+            self.assertEqual(self._code(doc, []), "BIZ-BAD-STATE", state)
+            self.assertFalse(doc.saved, state)
+
+    def test_drafting_states_are_editable(self) -> None:
+        for state in ("Draft", "Method Selected", "Negotiation"):
+            doc = self._doc(state=state)
+            self._call(doc, [])
+            self.assertTrue(doc.saved, state)
+
+    def test_checks_write_permission_on_record(self) -> None:
+        doc = self._doc()
+        self._call(doc, [])
+        self.assertEqual(doc.checked_ptype, "write")
 
     def test_saves_whitelisted_fields_and_keeps_attachment(self) -> None:
         doc = self._doc()
