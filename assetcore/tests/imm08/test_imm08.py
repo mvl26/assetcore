@@ -2398,6 +2398,10 @@ class TestNotificationContract(FrappeTestCase):
         from assetcore.services.shared import AssetStatus
         # Shared cls.asset có thể bị test khác (report_major_failure) để lại 'Out of Service' ⇒ create_adhoc
         # _work_order reject BR-00-05. Reset về Active (test-setup, bypass event) để self-contained.
+        # BR-00-59: test trước cũng để lại khoá ngừng hoạt động (AC Asset Service Hold) — gỡ luôn,
+        # nếu không lần đưa về Active sau reschedule sẽ bị giữ lại ở Out of Service (đúng thiết kế).
+        from assetcore.services import asset_hold
+        asset_hold.release_all_holds(self.asset.name, actor="Administrator", note="test reset")
         frappe.db.set_value("AC Asset", self.asset.name, "lifecycle_status", AssetStatus.ACTIVE)
         frappe.db.commit()
         wo_name = self._make_wo()

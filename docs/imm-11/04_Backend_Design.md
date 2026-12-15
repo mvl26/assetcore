@@ -274,7 +274,7 @@ def _lockstep_cal_workflow_state(name: str, status: str) -> None:
 | `handle_calibration_pass(cal_doc)` | `IMM Asset Calibration` doc | None | Advance `CalibrationSchedule.next_due_date = basis+interval` (BR-11-04) + **ghi ASSET-cache `{calibration_status, next_calibration_date, last_calibration_date}` theo ROLLUP đa-lịch qua `_apply_asset_calibration_rollup()` (BR-11-13, §4.1.7) — KHÔNG hardcode ON_SCHEDULE 1-lịch** + ghi ALE `calibration_passed`; restore CÓ ĐIỀU KIỆN: `Calibrating → Active` luôn; `Out of Service → Active` CHỈ qua `_can_restore_from_oos()` (BR-11-12, §4.1.5). KHÔNG raise ở nhánh restore. |
 | `_apply_asset_calibration_rollup(asset, basis)` | str, str | None | Ghi ASSET-cache 3 field theo rollup worst-of-all + `MIN(next_due_date)` (BR-11-13, §4.1.7). Dùng CÙNG SoT `_calibration_status_asset_ids` → ROLLUP-CONSISTENCY với `check_calibration_expiry`. Bounded query (no N+1). |
 | `_asset_min_next_due(asset)` | str | `str?` | `MIN(next_due_date)` trên MỌI active schedule của asset (1 aggregate query). None nếu hết active schedule. §4.1.7. |
-| `_can_restore_from_oos(asset, cal)` | str, `IMM Asset Calibration` doc | `bool` | None — pure predicate (BR-11-12, §4.1.5): True ⟺ chủ-hold OoS == `IMM Asset Calibration` (ALE mới nhất vào OoS) ∧ 0 hold khác mở (Incident IMM-12 / Repair WO IMM-09 / PM WO OoS-finding IMM-08). MỌI nhánh ép Active-từ-OoS đi qua đây (grep-guard SoT). |
+| `_can_restore_from_oos(asset, cal)` | str, `IMM Asset Calibration` doc | `bool` | None — pure predicate (BR-11-12, §4.1.5): True ⟺ chuỗi hiệu chuẩn đang giữ khoá `AC Asset Service Hold` (BR-00-59) ∧ không còn khoá nguồn khác ∧ 0 governance hold mở (Incident IMM-12 / Repair WO IMM-09 / PM WO IMM-08). MỌI nhánh ép Active-từ-OoS đi qua đây (grep-guard SoT). |
 | `_latest_oos_root_doctype(asset)` | str | `str?` | None — đọc ALE mới nhất `to_status='Out of Service'` của asset → trả `root_doctype` (chủ-hold). None nếu không có. |
 | `_oos_hold_note(asset, source_label)` | str, str | `str` | None — dựng note VI `giữ Ngừng hoạt động do hạng mục khác (<nguồn>)` cho ALE giữ-OoS. |
 | `handle_calibration_fail(cal_doc)` | `IMM Asset Calibration` doc | None | OOS transition + `create_capa()` (severity Major) + lookback + auto-report IMM-12 incident + **hạ MỌI active `Schedule.next_due_date` về basis-date (due-now, BR-11-08b §4.1.6)** — asset rơi vào overdue/due-soon SoT, hết mask ON_SCHEDULE; null-safe (0 schedule → no-op) |
@@ -459,6 +459,15 @@ def _nonempty_cache_asset_ids() -> set[str]:
 `overdue_assets = len(_overdue_asset_ids())`, `due_soon_assets = len(_due_soon_asset_ids())` (KHÔNG còn `AssetRepo.count({"calibration_status": OVERDUE})`). Danh sách overdue/due_soon top-N trong `get_dashboard` lấy theo cùng tập asset (JOIN schedule SoT) order by `next_due_date asc`. **Shape KPI/dashboard KHÔNG đổi** bởi BR-11-12 (§4.1.5) — guard chỉ chạm write-path lifecycle, không chạm read-path KPI.
 
 ### 4.1.5 `handle_calibration_pass` — restore-guard liên-module (BR-11-12)
+
+> **Cập nhật S1 Đợt 0 (2026-12-14, BR-00-59 — supersede phần "chủ-hold" bên dưới):** nguồn khoá KHÔNG còn suy từ ALE
+> mới nhất vào OoS (`_oos_hold_source` đã gỡ). Hiệu chuẩn hỏng đặt khoá `AC Asset Service Hold` nguồn
+> `IMM Asset Calibration` (tự động trong `transition_asset_status`, kể cả khi thiết bị đang OoS vì nguồn khác).
+> Recal Pass: nhánh B (`_can_restore_from_oos` = True) gỡ khoá hiệu chuẩn rồi chuyển Active; nhánh C GIỮ OoS nhưng
+> vẫn gỡ khoá hiệu chuẩn (nguồn hiệu chuẩn đã xử lý xong) sau khi "nhận" các Incident/Repair/PM còn mở thành khoá
+> có cấu trúc (`_release_calibration_hold(keep_oos=True)`) ⇒ thiết bị OoS luôn còn ≥1 khoá ghi lý do, và khi phiếu
+> đó đóng thì đường về Active gỡ đúng khoá của nó. Hold-note liệt kê nhãn các nguồn khoá CÒN LẠI. Ngược lại, sự cố
+> đóng không còn mở khoá hiệu chuẩn hỏng (TC-CAL-RESTORE-10). Test: TC-CAL-RESTORE-09/10 trong `test_imm11.py`.
 
 > **BUG (Self-Correction):** nhánh `elif cal_doc.is_recalibration and current_status == OUT_OF_SERVICE: _transition_asset(asset, ACTIVE, ...)` ép Active VÔ ĐIỀU KIỆN trên mọi recal Pass. `Out of Service` là trạng thái dùng chung nhiều module → recal Pass force-restore xoá hold của Incident/Repair/PM (force-override liên-module) và đưa thiết bị chưa-an-toàn lại lâm sàng. FIX: thêm predicate `_can_restore_from_oos`, mọi nhánh ép Active-từ-OoS đi qua predicate; nhánh `Calibrating → Active` GIỮ NGUYÊN.
 

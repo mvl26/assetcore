@@ -46,6 +46,7 @@ def get_data() -> dict:
                     "PM Schedule",
                     "Asset Repair",
                     "AC Asset Downtime Log",
+                    "AC Asset Service Hold",
                 ],
             },
             {

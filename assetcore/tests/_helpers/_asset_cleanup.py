@@ -31,6 +31,7 @@ _ASSET_DEPENDENTS: list[tuple[str, str]] = [
     ("Asset Transfer", "asset"),
     ("Asset Decommission", "asset"),
     ("AC Asset Downtime Log", "asset"),
+    ("AC Asset Service Hold", "asset"),
 ]
 
 

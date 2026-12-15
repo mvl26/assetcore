@@ -45,3 +45,7 @@ assetcore.patches.v3_2.009_backfill_base_role
 assetcore.patches.v3_2.010_seed_master_data
 # ── ADR-CORE-01 ── Đồng bộ workflow_state ← status (workflow engine thành SSoT trạng thái)
 assetcore.patches.v3_2.011_backfill_workflow_state
+# ── ADR-CORE-01 / T17 ── AC Asset.status = rollup(lifecycle_status) cho bản ghi cũ
+assetcore.patches.v3_2.012_ac_asset_status_rollup
+# ── BR-00-59 ── Khoá ngừng hoạt động nhiều nguồn: dựng khoá cho thiết bị đang OoS
+assetcore.patches.v3_2.013_backfill_asset_service_hold

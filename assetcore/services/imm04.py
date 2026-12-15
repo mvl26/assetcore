@@ -17,6 +17,7 @@ from assetcore.services.shared import (
 )
 from assetcore.services.shared import rbac
 from assetcore.services.shared.filters import count_with_or
+from assetcore.services.shared.state import rollup_status
 from assetcore.services.shared.permissions import (assert_can_read_doc,
                                                    assert_doctype_read_permission,
                                                    rowscoped)
@@ -786,6 +787,12 @@ def create_ac_asset(doc: Document) -> str:
     total_months = int(model_data.get("_cat_total_months") or 0)
     useful_years = (total_months // 12) if total_months else int(model_data.get("expected_lifespan_years") or 0)
 
+    # BR-04-11b: ngày đưa vào sử dụng = ngày nghiệm thu GHI TRÊN BIÊN BẢN
+    # (Asset Commissioning.commissioning_date, stamp bởi _stamp_commissioning_date),
+    # KHÔNG phải ngày hệ thống chạy lệnh mint. Mọi hạn (PM, hiệu chuẩn, kiểm định,
+    # khấu hao) neo vào mốc này. Phiếu cũ chưa được stamp → fallback hôm nay.
+    in_service = str(getdate(doc.get("commissioning_date") or nowdate()))
+
     asset = frappe.get_doc({
         "doctype": _DT_ASSET,
         "asset_name": doc.asset_description or doc.master_item or doc.name,
@@ -795,7 +802,7 @@ def create_ac_asset(doc: Document) -> str:
         "depreciation_method": model_data.get("_cat_depreciation_method") or "",
         "total_depreciation_months": total_months,
         "depreciation_frequency": model_data.get("_cat_depreciation_frequency") or "Monthly",
-        "depreciation_start_date": nowdate(),
+        "depreciation_start_date": in_service,
         "useful_life_years": useful_years,
         "residual_value": residual_value,
         # Operational fields
@@ -803,7 +810,7 @@ def create_ac_asset(doc: Document) -> str:
         "department": doc.clinical_dept or "",
         "location": doc.installation_location or doc.clinical_dept or "",
         "purchase_date": doc.reception_date or nowdate(),
-        "in_service_date": nowdate(),
+        "in_service_date": in_service,
         "gross_purchase_amount": purchase_amount,
         "warranty_expiry_date": doc.warranty_expiry_date or None,
         "manufacturer_sn": doc.vendor_serial_no or "",
@@ -811,7 +818,7 @@ def create_ac_asset(doc: Document) -> str:
         "commissioning_ref": doc.name,
         "medical_device_class": med_class,
         "risk_classification": risk_clf,
-        "commissioning_date": nowdate(),
+        "commissioning_date": in_service,
         "is_pm_required": model_data.get("is_pm_required") or 0,
         "pm_interval_days": model_data.get("pm_interval_days") or 0,
         "is_calibration_required": model_data.get("is_calibration_required") or 0,
@@ -824,7 +831,11 @@ def create_ac_asset(doc: Document) -> str:
         from frappe.model.workflow import apply_workflow
         apply_workflow(asset, "Commission")
     except Exception:
-        frappe.db.set_value(_DT_ASSET, asset.name, "lifecycle_status", "Commissioned")
+        # T17: status là rollup của lifecycle_status — ghi cả hai trong CÙNG lệnh.
+        frappe.db.set_value(_DT_ASSET, asset.name, {
+            "lifecycle_status": "Commissioned",
+            "status": rollup_status(_DT_ASSET, "Commissioned"),
+        })
     create_lifecycle_event(
         asset=asset.name, event_type="commissioned", actor=frappe.session.user,
         from_status="", to_status="Commissioned",

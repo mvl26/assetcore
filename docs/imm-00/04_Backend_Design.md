@@ -108,6 +108,59 @@ DocType folder path: `assetcore/assetcore/doctype/` (78 folders tổng — bản
 | `lifecycle_status`   | varchar(50)  | YES      | Commissioned/Active/Under Repair/Calibrating/Out of Service/Decommissioned | IDX; chỉ đổi qua service |
 | `commissioning_date` | date         | NO       | Ngày nghiệm thu từ IMM-04                                               | —                          |
 | `commissioning_ref`  | varchar(140) | NO       | Tham chiếu biên bản                                                     | Dynamic Link                |
+| `status`             | varchar(50)  | YES      | Enum registry cũ (Submitted/Active/Under Repair/Calibrating/Out of Service/Decommissioned) | **Rollup CHỈ ĐỌC** từ `lifecycle_status` (T17, BR-00-60) |
+| `out_of_service_reason` | text      | NO       | Tổng hợp các khoá ngừng hoạt động đang hiệu lực, 1 dòng/khoá            | **Rollup CHỈ ĐỌC** từ `AC Asset Service Hold` (BR-00-59) |
+
+### II.1.5a `status` là rollup của `lifecycle_status` (T17 — ADR-CORE-01, BR-00-60)
+
+- Trục ghi DUY NHẤT là `lifecycle_status` (workflow "AC Asset Lifecycle" bind vào field này).
+  `status` giữ nguyên tên + enum (không vỡ FE/OAS/mobile) nhưng là **dẫn xuất**:
+  `status = ROLLUP_MAP["AC Asset"][lifecycle_status]` (`services/shared/state.py` — Draft/Commissioned → `Submitted`,
+  Under Maintenance → `Active`, còn lại 1-1).
+- Hai đường ghi, cả hai đều tính lại: controller `ACAsset._sync_status_rollup()` trong `validate`
+  (mọi `doc.save`, kể cả `apply_workflow`) và `transition_asset_status` ghi `{"lifecycle_status", "status"}` trong
+  **cùng một** `db.set_value`. Fallback mint IMM-04 (`create_ac_asset`) cũng ghi cặp này.
+- Dữ liệu cũ: patch `v3_2.012_ac_asset_status_rollup` (SQL UPDATE theo từng giá trị lifecycle, idempotent, không đụng `modified`).
+- Test: `tests/imm00/test_imm00_status_rollup.py` (phủ 100% giá trị lifecycle, gán tay bị ghi đè, service giữ đồng bộ, patch chạy đôi).
+- Guard `test_state_axis_invariant`: `status` đã `read_only: 1`; ngân sách ghi tay `imm00.py`=6, `imm04.py`=2 **không đổi**.
+
+### II.1.5b Khoá ngừng hoạt động nhiều nguồn — `AC Asset Service Hold` (BR-00-59)
+
+**Vấn đề:** nguồn giữ thiết bị ở `Out of Service` trước đây suy ra từ `root_doctype` của lifecycle event gần nhất
+(`imm11._oos_hold_source`). Hai nguồn cùng khoá ⇒ nguồn sau đè nguồn trước; nguồn nào gỡ trước thì thiết bị trở lại
+hoạt động dù nguồn kia chưa gỡ (vd sự cố đóng → Active dù hiệu chuẩn vẫn hỏng).
+
+**DocType `AC Asset Service Hold`** (`ASH-.YYYY.-.######`, `in_create`, mọi field read-only, không ai được xoá):
+`asset` · `source_doctype` (Link DocType) · `source_name` (Dynamic Link) · `reason` · `is_active` ·
+`placed_at/placed_by` · `released_at/released_by/release_note`. Gỡ khoá = `is_active=0` (giữ lịch sử).
+
+**Service** `services/asset_hold.py` (không có endpoint whitelist):
+
+| Hàm | Vai trò |
+|---|---|
+| `place_hold(asset, source_doctype, source_name, reason=, actor=)` | Đặt khoá, idempotent theo nguồn; audit `State Change` (ref = bản ghi khoá) |
+| `release_holds(asset, source_doctype, source_name=None, ...)` | Gỡ khoá của 1 nguồn (hoặc mọi khoá cùng loại nguồn); audit |
+| `release_all_holds(asset, ...)` | Thanh lý ⇒ gỡ hết |
+| `reconcile_holds` / `stale_holds` | Nguồn VẬN HÀNH đã đóng (Incident không còn mở; Repair/PM `Completed`/`Cancelled`) ⇒ khoá hết hiệu lực. `Cannot Repair`, hiệu chuẩn, khoá thủ công, nguồn pháp lý (E2/E8) **không** tự gỡ |
+| `blocking_holds(asset, except_source=)` | Khoá còn giữ thiết bị nếu nguồn gọi gỡ khoá của mình (chỉ đọc) |
+| `sync_out_of_service_reason(asset)` | Tính lại `AC Asset.out_of_service_reason` |
+
+**Cổng trong `transition_asset_status`** (đường ghi trạng thái duy nhất):
+
+| Yêu cầu | Hành vi |
+|---|---|
+| → `Out of Service` | Đặt khoá cho nguồn gọi (`root_doctype/root_record`; thiếu ⇒ khoá thủ công trên chính tài sản). **Đang OoS vẫn ghi khoá** (trước đây return sớm ⇒ mất nguồn thứ hai) |
+| → `Active`, hết khoá chặn | Gỡ khoá của nguồn gọi + đối soát ⇒ `Active` |
+| → `Active`, còn khoá, gọi thủ công (không `root_doctype`, vd `api.imm00.transition_status`) | `InvalidAssetTransition` liệt kê khoá còn lại; **không gỡ gì** (kiểm tra trước, ghi sau) |
+| → `Active`, còn khoá, gọi từ nghiệp vụ (WO/sự cố/hiệu chuẩn) | Không raise (không vỡ `on_submit` phiếu nguồn). Đang OoS ⇒ giữ OoS + audit "Giữ Out of Service"; đang trạng thái khác (vd Under Repair) ⇒ chuyển về `Out of Service`. Hàm trả về trạng thái thực tế |
+| → `Decommissioned` | Gỡ mọi khoá |
+
+Desk workflow: `ACAsset._validate_no_open_service_hold` chặn nút về Active khi còn khoá nguồn khác; `on_update`
+đặt/gỡ khoá thủ công tương ứng. Dữ liệu cũ: patch `v3_2.013_backfill_asset_service_hold` dựng 1 khoá cho thiết bị
+đang OoS chưa có khoá (nguồn = event gần nhất vào OoS). Test: `tests/imm00/test_imm00_service_hold.py`.
+
+> ⚠️ Hành vi mới liên-module: IMM-09 hoàn tất sửa chữa / IMM-12 đóng sự cố / IMM-08 hoàn tất PM **không còn** tự đưa
+> thiết bị về Active nếu nguồn khác (vd hiệu chuẩn hỏng) còn khoá — thiết bị ở lại `Out of Service`.
 
 ### II.1.6 Fields — PM và Calibration
 
