@@ -119,7 +119,7 @@ _PTYPES = ("read", "write", "create", "delete", "submit", "cancel")
 # Disposal: `Asset Decommission` đã có nhưng DocPerm thuộc miền Commissioning — E4
 # viết lại và cấp quyền Disposal.
 # Đã chuyển (promoted) sang `_DOMAIN_PRIMARY`: Norm (E5 — IMM-01).
-PROMOTED_P1_DOMAINS: tuple[str, ...] = ("Norm", "Inspection")  # Inspection: khối P1-E2 bên dưới
+PROMOTED_P1_DOMAINS: tuple[str, ...] = ("Norm", "Inspection", "Disposal")  # khối P1-E2/E4 bên dưới
 PLANNED_DOMAIN_PRIMARY: dict[str, str] = {
     "Inspection": "IMM Asset Inspection",       # E2 — IMM-11 (phân hệ Kiểm định)
     "Stocktake":  "IMM Asset Stocktake",        # E3 — IMM-05 (phân hệ Kiểm kê)
@@ -143,6 +143,16 @@ _DOMAIN_PRIMARY["Inspection"] = PLANNED_DOMAIN_PRIMARY.pop("Inspection")
 _DOMAIN_DOCTYPES["Inspection"] = ["IMM Asset Inspection", "IMM Inspection Finding",
                                   "IMM Inspection Regulation", "IMM Inspection Deadline Rule"]
 DOCTYPE_DOMAIN.update({dt: "Inspection" for dt in _DOMAIN_DOCTYPES["Inspection"]})
+
+# ── P1-E4 (IMM-14 Xử lý tài sản) — Asset Decommission có DocPerm Disposal Manager/User thật
+# ⇒ cap `disposal.*` hiệu lực. Khối riêng (gộp song song các epic P1). DocType rời miền
+# Commissioning (DocPerm cũ đã bỏ — docs/imm-14/04 §P1-E4.1 G-E4-08).
+_DOMAIN_PRIMARY["Disposal"] = PLANNED_DOMAIN_PRIMARY.pop("Disposal")
+if "Asset Decommission" in _DOMAIN_DOCTYPES.get("Commissioning", []):
+    _DOMAIN_DOCTYPES["Commissioning"].remove("Asset Decommission")
+_DOMAIN_DOCTYPES["Disposal"] = ["Asset Decommission", "IMM Disposal Recovered Part",
+                                "IMM Disposal Authority Rule"]
+DOCTYPE_DOMAIN.update({dt: "Disposal" for dt in _DOMAIN_DOCTYPES["Disposal"]})
 
 CAPABILITY_MAP: dict[str, tuple[str, str]] = {}
 for _dom, _dt in _DOMAIN_PRIMARY.items():

@@ -1,25 +1,24 @@
 # Copyright (c) 2026, AssetCore Team
-"""IMM-14 — Giải nhiệm thiết bị (Decommission Closure Gate) — Service layer.
+"""IMM-14 — Xử lý tài sản / giải nhiệm thiết bị — Service layer.
 
-Cổng "Hồ sơ giải nhiệm" (Decommission Closure Record): KHÔNG asset nào chuyển
-sang lifecycle_status='Decommissioned' nếu chưa tồn tại 1 'Asset Decommission'
-record docstatus=1 (Approved) trỏ đúng asset đó.
+Cổng (BR-14-28, thay BR-14-W2-01): KHÔNG asset nào chuyển sang
+lifecycle_status='Decommissioned' nếu chưa có 1 'Asset Decommission' trỏ đúng asset ở
+``workflow_state = Completed`` (P1-E4: docstatus 1 nay bắt đầu từ ``Decided``).
 
-Core Doc: docs/imm-14/04_Backend_Design.md §IX · docs/imm-14/05_API_Specification.md §6
+Core Doc: docs/imm-14/04_Backend_Design.md §IX + §P1-E4 · 05_API_Specification.md §6 + §P1-E4.
+Quy tắc E4 (thủ tục NĐ 186/2025, bức xạ, hạn, khoá, huỷ) ở ``services/imm14_disposal.py``;
+file này giữ cổng + tạo/đọc/danh sách và các hook controller (uỷ quyền).
 
 Nguyên tắc (CLAUDE.md §15):
-- Controller chỉ delegate; business logic tập trung ở đây.
+- Controller chỉ delegate; business logic tập trung ở service.
 - Mọi đổi trạng thái asset đi qua `transition_asset_status` (KHÔNG set_value status).
-- Side-effect (lifecycle event / audit / cancel depreciation) do
-  `transition_asset_status` lo — service imm14 CHỈ orchestrate (validate +
-  build reason + gọi transition). KHÔNG nhân bản logic.
 - Message hiển thị user qua MSG.* (notification-contract) — KHÔNG hardcode VI.
 """
 from __future__ import annotations
 
 import frappe
-from frappe.utils import now_datetime
-
+from assetcore.services import asset_hold
+from assetcore.services import imm14_disposal as disposal
 from assetcore.services.shared import AssetStatus, normalize_filters
 from assetcore.services.shared import rbac
 from assetcore.utils.notify import nthrow
@@ -29,11 +28,10 @@ from assetcore.utils.pagination import paginate
 _DOCTYPE_ASSET = "AC Asset"
 _DOCTYPE_DECOM = "Asset Decommission"
 
-# Capability duyệt hồ sơ giải nhiệm → ("Asset Decommission", "submit").
-# Mirror api/imm14._CAP_APPROVE (BE↔FE naming contract; gate quyền tách khỏi state).
+# Capability ghi quyết định / duyệt nội bộ → ("Asset Decommission", "submit").
 _CAP_APPROVE = "decommission.approve"
 
-# disposal_method ∈ {Huỷ, Điều chuyển/Donation, Bán/Trade-in, Lưu trữ} (BR-14-W2-02)
+# Giữ cho tương thích đọc dữ liệu cũ (ADR-IMM14-E4-04) — giá trị mới ở disposal_type.
 _VALID_DISPOSAL_METHODS = (
     "Huỷ",
     "Điều chuyển/Donation",
@@ -41,76 +39,90 @@ _VALID_DISPOSAL_METHODS = (
     "Lưu trữ",
 )
 
-# risk_classification ∈ {Low, Medium, High, Critical} ≡ NĐ98 A/B/C/D.
-# "C/D" trong acceptance = High / Critical → bắt buộc patient_data_sanitized (WHO §3.6).
-_PATIENT_DATA_REQUIRED_RISK = ("High", "Critical")
-
 # độ dài tối thiểu lý do giải nhiệm (BR-14-W2-04)
 _MIN_REASON_LEN = 20
 
+#: Trạng thái đích của "duyệt" (record_decision / record_superior_decision / approve_internal).
+_APPROVE_TARGETS = (disposal.DecomState.DECIDED, disposal.DecomState.APPROVED)
+
 
 # ─────────────────────────────────────────────────────────────────────────────
-# GATE predicate (BR-14-W2-01) — SoT cho "asset có closure approved chưa"
+# GATE predicate (BR-14-28) — SoT cho "asset có hồ sơ xử lý đã hoàn tất chưa"
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _has_approved_decommission(asset: str, *, exclude: str | None = None) -> bool:
-    """True nếu tồn tại 1 'Asset Decommission' docstatus=1 trỏ đúng asset.
+    """True nếu có 'Asset Decommission' của asset ở ``workflow_state = Completed``.
 
-    `exclude`: bỏ qua 1 record (dùng khi kiểm duplicate cho record đang xét).
+    `exclude`: bỏ qua 1 record. Tên giữ nguyên (gọi từ nhánh khác — E6b).
     """
-    filters: dict = {"asset": asset, "docstatus": 1}
+    filters: dict = {"asset": asset, "docstatus": 1,
+                     "workflow_state": disposal.DecomState.COMPLETED}
     if exclude:
         filters["name"] = ["!=", exclude]
     return bool(frappe.db.exists(_DOCTYPE_DECOM, filters))
 
 
 def assert_decommission_gate(asset: str, *, root_record: str | None = None) -> None:
-    """GATE chính (BR-14-W2-01): chặn vào Decommissioned nếu chưa có closure approved.
+    """GATE chính (BR-14-28): chặn vào Decommissioned nếu chưa có hồ sơ Completed.
 
     Gọi từ `transition_asset_status` khi to_status == Decommissioned. Cho qua khi:
-      - đã có 1 Asset Decommission docstatus=1 cho asset, HOẶC
-      - `root_record` là record đang trong tiến trình submit (docstatus đang
-        chuyển 0→1 trong cùng transaction — docstatus in-memory = 1).
-
-    Vi phạm → ServiceError(CONFLICT/BAD_STATE, message VI), lifecycle_status GIỮ NGUYÊN.
+      - đã có 1 Asset Decommission ``Completed`` cho asset, HOẶC
+      - `root_record` là hồ sơ đang chuyển sang Completed trong cùng transaction
+        (``on_update_after_submit`` chạy sau ``db_update`` ⇒ DB đã ghi Completed).
+    Vi phạm → ServiceError, lifecycle_status GIỮ NGUYÊN.
     """
     if _has_approved_decommission(asset):
         return
-    # Record đang submit ngay lúc này: doc đã set docstatus=1 in-memory nhưng
-    # transition chạy trong cùng on_submit (chưa commit). Chấp nhận nếu record
-    # trỏ đúng asset và đang ở docstatus=1.
     if root_record and frappe.db.exists(
-        _DOCTYPE_DECOM, {"name": root_record, "asset": asset, "docstatus": 1}
+        _DOCTYPE_DECOM, {"name": root_record, "asset": asset,
+                         "workflow_state": disposal.DecomState.COMPLETED}
     ):
         return
     nthrow(MSG.IMM14_GATE_NO_CLOSURE, asset=asset)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# create_decommission — tạo Asset Decommission docstatus=0 (BR-14-W2-06/07)
+# create_decommission — tạo Asset Decommission ở Draft (BR-14-09/10/36)
 # ─────────────────────────────────────────────────────────────────────────────
 
 def create_decommission(
     asset: str,
-    disposal_method: str,
-    decommission_reason: str,
+    disposal_method: str = "",
+    decommission_reason: str = "",
     patient_data_sanitized: bool | int = 0,
     responsible: str | None = None,
     sanitization_note: str = "",
+    *,
+    disposal_type: str = "",
+    liquidation_form: str = "",
+    liquidation_ground: str = "",
+    dossier_no: str = "",
+    transfer_ref: str = "",
 ) -> dict:
-    """Tạo 'Asset Decommission' docstatus=0. KHÔNG đổi asset status.
+    """Tạo 'Asset Decommission' Draft. KHÔNG đổi asset status.
 
-    Validate: asset tồn tại + terminal (BR-14-W2-06) + duplicate (BR-14-W2-07)
-    + field-level (qua controller validate → validate_before_approve).
+    ``disposal_method`` (cũ) vẫn nhận một bản phát hành và được ánh xạ sang
+    ``disposal_type`` (ADR-IMM14-E4-04). Hồ sơ bệnh viện chưa đủ ⇒ chặn (BR-14-09).
 
-    Returns: {name, asset, workflow_state, docstatus}.
+    Returns: {name, asset, workflow_state, docstatus, procedure_type}.
     """
     _assert_asset_creatable(asset)
+    dtype = (disposal_type or "").strip() or disposal.LEGACY_METHOD_MAP.get(
+        (disposal_method or "").strip(), "")
+    if disposal_method and disposal_method not in _VALID_DISPOSAL_METHODS and not dtype:
+        nthrow(MSG.IMM14_DISPOSAL_METHOD_INVALID, value=disposal_method)
+    if dtype and dtype not in disposal.DISPOSAL_TYPES:
+        nthrow(MSG.IMM14_DISPOSAL_TYPE_INVALID, value=dtype)
 
     doc = frappe.get_doc({
         "doctype": _DOCTYPE_DECOM,
         "asset": asset,
-        "disposal_method": disposal_method,
+        "disposal_type": dtype or None,
+        "disposal_method": disposal_method or None,
+        "liquidation_form": liquidation_form or None,
+        "liquidation_ground": liquidation_ground or None,
+        "dossier_no": dossier_no or None,
+        "transfer_ref": transfer_ref or None,
         "decommission_reason": decommission_reason,
         "patient_data_sanitized": 1 if patient_data_sanitized else 0,
         "responsible": responsible or frappe.session.user,
@@ -120,35 +132,35 @@ def create_decommission(
     return {
         "name": doc.name,
         "asset": doc.asset,
-        "workflow_state": doc.workflow_state or "Draft",
+        "workflow_state": doc.workflow_state or disposal.DecomState.DRAFT,
         "docstatus": doc.docstatus,
+        "procedure_type": doc.procedure_type,
     }
 
 
 def _assert_asset_creatable(asset: str) -> None:
-    """BR-14-W2-06 (terminal) + BR-14-W2-07 (duplicate active)."""
+    """BR-14-W2-06 (terminal) + BR-14-36 (một hồ sơ mở / tài sản)."""
     status = frappe.db.get_value(_DOCTYPE_ASSET, asset, "lifecycle_status")
     if status is None:
         nthrow(MSG.IMM14_ASSET_NOT_FOUND, asset=asset)
     if status == AssetStatus.DECOMMISSIONED:
         nthrow(MSG.IMM14_ALREADY_DECOMMISSIONED, asset=asset)
-    # BR-14-W2-07: đã có record docstatus ∈ {0,1} cho asset → chặn tạo mới.
     existing = frappe.db.get_value(
-        _DOCTYPE_DECOM, {"asset": asset, "docstatus": ["<", 2]}, "name"
+        _DOCTYPE_DECOM,
+        {"asset": asset, "docstatus": ["<", 2],
+         "workflow_state": ["not in", list(disposal.TERMINAL_STATES)]},
+        "name",
     )
     if existing:
         nthrow(MSG.IMM14_DUPLICATE_ACTIVE, asset=asset, existing=existing)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Controller hooks — before_insert / validate / on_submit / on_cancel
+# Controller hooks — uỷ quyền
 # ─────────────────────────────────────────────────────────────────────────────
 
 def before_insert_decommission(doc) -> None:
-    """Snapshot asset_name + risk_classification; re-check terminal/duplicate.
-
-    Chạy cả khi tạo qua UI/REST (không qua create_decommission) → giữ gate bền.
-    """
+    """Snapshot tên/rủi ro + chặn trùng/terminal + thủ tục/giá trị/bức xạ (E4)."""
     asset = doc.asset
     if not asset or not frappe.db.exists(_DOCTYPE_ASSET, asset):
         nthrow(MSG.IMM14_ASSET_NOT_FOUND, asset=asset or "")
@@ -159,155 +171,63 @@ def before_insert_decommission(doc) -> None:
     ) or {}
     doc.asset_name_snapshot = snap.get("asset_name") or asset
     doc.risk_classification_snapshot = snap.get("risk_classification") or ""
-    if not doc.workflow_state:
-        doc.workflow_state = "Draft"
+    disposal.on_before_insert(doc)
 
 
-def validate_before_approve(doc, method=None) -> None:
-    """BR-14-W2-02..05: field-level + sanitization gate. Thiếu → raise (no submit)."""
-    method_value = (doc.disposal_method or "").strip()
-    if not method_value:
-        nthrow(MSG.IMM14_DISPOSAL_METHOD_REQUIRED)
-    if method_value not in _VALID_DISPOSAL_METHODS:
-        nthrow(MSG.IMM14_DISPOSAL_METHOD_INVALID, value=method_value)
+def validate_decommission(doc, method=None) -> None:
+    """Hook validate — trường suy ra + điều kiện vào trạng thái mới."""
+    disposal.on_validate(doc)
 
-    reason = (doc.decommission_reason or "").strip()
-    if len(reason) < _MIN_REASON_LEN:
-        nthrow(MSG.IMM14_REASON_TOO_SHORT, min=_MIN_REASON_LEN)
 
-    if not (doc.responsible or "").strip():
-        nthrow(MSG.IMM14_RESPONSIBLE_REQUIRED)
+def before_update_after_submit_decommission(doc, method=None) -> None:
+    """Hook before_update_after_submit — điều kiện vào trạng thái mới sau submit."""
+    disposal.on_before_update_after_submit(doc)
 
-    # BR-14-W2-03: risk High/Critical ⇒ patient_data_sanitized PHẢI = 1 (WHO §3.6).
-    risk = (doc.risk_classification_snapshot or "").strip()
-    if risk in _PATIENT_DATA_REQUIRED_RISK and not int(doc.patient_data_sanitized or 0):
-        nthrow(MSG.IMM14_PATIENT_DATA_REQUIRED, risk=risk)
+
+def on_decommission_workflow_change(doc, method=None) -> None:
+    """Hook on_update / on_update_after_submit — audit + side effect theo trạng thái."""
+    disposal.on_workflow_change(doc)
 
 
 def on_decommission_submit(doc, method=None) -> None:
-    """Hook on_submit (idempotent). Gọi transition_asset_status → Decommissioned.
-
-    Side-effect (lifecycle event 'decommissioned' + audit 'State Change' chứa
-    disposal_method + patient_data + cancel pending depreciation) do
-    transition_asset_status lo. KHÔNG nhân bản. reason build sao cho audit
-    change_summary chứa disposal_method + patient_data (acceptance c).
-    """
-    from assetcore.services.imm00 import transition_asset_status
-
-    asset = doc.asset
-    current = frappe.db.get_value(_DOCTYPE_ASSET, asset, "lifecycle_status")
-    actor = doc.responsible or frappe.session.user
-
-    if current == AssetStatus.DECOMMISSIONED:
-        # BR-14-W2-08: asset đã Decommissioned (idempotent re-run) → no double effect.
-        # transition_asset_status cũng guard prev==to → return; ở đây short-circuit
-        # để chắc chắn không double + vẫn set decommissioned_on nếu còn trống.
-        if not doc.decommissioned_on:
-            frappe.db.set_value(
-                _DOCTYPE_DECOM, doc.name, "decommissioned_on",
-                now_datetime(), update_modified=False,
-            )
-        return
-
-    sanitized_label = "Có" if int(doc.patient_data_sanitized or 0) else "Không"
-    reason = (
-        f"Phương thức: {doc.disposal_method}. "
-        f"Đã xử lý dữ liệu bệnh nhân: {sanitized_label}. "
-        f"Hồ sơ giải nhiệm: {doc.name}."
-    )
-
-    # transition tự áp NEG-09 + gate (qua assert_decommission_gate dưới);
-    # raise → submit roll-back, docstatus giữ 0, lifecycle_status GIỮ NGUYÊN.
-    transition_asset_status(
-        asset,
-        AssetStatus.DECOMMISSIONED,
-        actor=actor,
-        reason=reason,
-        root_doctype=_DOCTYPE_DECOM,
-        root_record=doc.name,
-    )
-
-    frappe.db.set_value(
-        _DOCTYPE_DECOM, doc.name, "decommissioned_on",
-        now_datetime(), update_modified=False,
-    )
-    frappe.db.set_value(
-        _DOCTYPE_DECOM, doc.name, "workflow_state", "Approved",
-        update_modified=False,
-    )
+    """Hook on_submit: P1-E4 KHÔNG đổi trạng thái tài sản ở đây (chuyển sang Completed)."""
+    return None
 
 
 def on_decommission_cancel(doc, method=None) -> None:
-    """Hook on_cancel. Out-of-scope vòng 2 (rollback) → KHÔNG đảo asset status.
+    """Hook on_cancel (BR-14-30b): gỡ khoá, hoàn trạng thái tài sản, audit."""
+    disposal.on_cancel(doc)
 
-    Ghi 1 audit 'State Change' note: record bị huỷ nhưng asset GIỮ Decommissioned.
-    """
-    from assetcore.services.imm00 import log_audit_event
 
-    frappe.db.set_value(
-        _DOCTYPE_DECOM, doc.name, "workflow_state", "Cancelled",
-        update_modified=False,
-    )
-    try:
-        log_audit_event(
-            asset=doc.asset,
-            event_type="State Change",
-            actor=frappe.session.user,
-            ref_doctype=_DOCTYPE_DECOM,
-            ref_name=doc.name,
-            change_summary=(
-                f"Hồ sơ giải nhiệm {doc.name} bị huỷ. "
-                f"Trạng thái thiết bị giữ nguyên (rollback ngoài phạm vi vòng 2)."
-            ),
-        )
-    except Exception:  # noqa: BLE001
-        frappe.log_error(frappe.get_traceback(),
-                         "imm14.on_decommission_cancel audit failed")
+def on_trash_decommission(doc, method=None) -> None:
+    """Hook on_trash (BR-14-31)."""
+    disposal.on_trash(doc)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# SoT (GATE-8/LL-FE-51) — điều kiện DOC-STATE để duyệt hồ sơ giải nhiệm
+# SoT (GATE-8/LL-FE-51) — "duyệt được" = có action dẫn tới Decided/Approved
 # ─────────────────────────────────────────────────────────────────────────────
+
+def _approve_action(doc) -> dict | None:
+    """Action workflow (của người gọi) dẫn tới Decided/Approved, nếu có."""
+    for a in disposal.get_transition_actions(doc):
+        if a["to_state"] in _APPROVE_TARGETS:
+            return a
+    return None
+
 
 def _decommission_approvable(doc) -> tuple[bool, str | None]:
-    """Single-source-of-truth: doc có ở trạng thái DUYỆT ĐƯỢC không (KHÔNG gồm quyền).
-
-    Trả ``(ok, reason_code)``:
-      - ``ok=True``  → doc duyệt được: draft (docstatus=0) + asset CHƯA Decommissioned
-        (bởi record khác) + đã thoả field-gate patient_data (risk C/D ⇒ sanitized=1).
-        ``reason_code=None``.
-      - ``ok=False`` → ``reason_code`` = MSG.* giải thích (dùng render VI cho
-        ``approve_blocked_reason`` trong get, và nthrow trong approve).
-
-    CẢ ``get_decommission`` (đọc → suy ``can_approve``) và ``approve_decommission``
-    (enforce) gọi CÙNG helper này ⇒ flip 1 điều kiện gate → cả 2 đổi ĐỒNG BỘ
-    (chống desync server-driven CTA — GATE-8). Capability ``decommission.approve``
-    kiểm RIÊNG ở caller (tách quyền ≠ trạng thái).
-    """
-    if doc.docstatus == 1:
-        return False, MSG.IMM14_ALREADY_APPROVED
+    """SoT trạng thái hồ sơ cho ``can_approve`` (giữ khoá cũ một bản phát hành)."""
     if doc.docstatus == 2:
         return False, MSG.IMM14_RECORD_NOT_FOUND
-    # docstatus == 0 (Draft)
+    if doc.workflow_state in (disposal.DecomState.COMPLETED,) or doc.docstatus == 1:
+        return False, MSG.IMM14_ALREADY_APPROVED
     asset_status = frappe.db.get_value(_DOCTYPE_ASSET, doc.asset, "lifecycle_status")
     if asset_status == AssetStatus.DECOMMISSIONED:
         return False, MSG.IMM14_ALREADY_DECOMMISSIONED
-    # BR-14-W2-03: risk High/Critical (C/D) ⇒ patient_data_sanitized PHẢI = 1.
-    risk = (doc.risk_classification_snapshot or "").strip()
-    if risk in _PATIENT_DATA_REQUIRED_RISK and not int(doc.patient_data_sanitized or 0):
-        return False, MSG.IMM14_PATIENT_DATA_REQUIRED
+    if not _approve_action(doc):
+        return False, MSG.IMM14_INVALID_ACTION
     return True, None
-
-
-def _nthrow_approvable_reason(reason_code: str, doc) -> None:
-    """Raise ServiceError VI tương ứng reason_code từ ``_decommission_approvable``."""
-    if reason_code == MSG.IMM14_ALREADY_DECOMMISSIONED:
-        nthrow(MSG.IMM14_ALREADY_DECOMMISSIONED, asset=doc.asset)
-    if reason_code == MSG.IMM14_PATIENT_DATA_REQUIRED:
-        nthrow(MSG.IMM14_PATIENT_DATA_REQUIRED,
-               risk=(doc.risk_classification_snapshot or "").strip())
-    # docstatus==2 (RECORD_NOT_FOUND) hoặc fallback.
-    nthrow(reason_code, name=doc.name)
 
 
 def _render_blocked_reason(reason_code: str, doc) -> str:
@@ -317,40 +237,35 @@ def _render_blocked_reason(reason_code: str, doc) -> str:
         "name": doc.name,
         "risk": (doc.risk_classification_snapshot or "").strip(),
         "min": _MIN_REASON_LEN,
+        "action": "Duyệt",
     }
     return format_message(reason_code, ctx)[1]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# approve_decommission — orchestrator cho API (validate → submit → transition)
+# approve_decommission — tương thích: chạy action dẫn tới Decided/Approved
 # ─────────────────────────────────────────────────────────────────────────────
 
-def approve_decommission(name: str) -> dict:
-    """Duyệt hồ sơ giải nhiệm: gate SoT → doc.submit() (0→1) → hook on_submit.
+def approve_decommission(name: str, values: dict | None = None) -> dict:
+    """Giữ endpoint cũ: gọi ``transition_decommission`` với action tới Decided/Approved.
 
-    Idempotent: record đã docstatus=1 → no-op success (KHÔNG double effect).
-    Gate DOC-STATE (terminal / patient_data / docstatus) qua
-    ``_decommission_approvable`` — CÙNG SoT mà get_decommission suy ``can_approve``.
-    NEG-09 / gate raise trong on_submit → submit roll-back, lifecycle_status giữ.
-
-    Returns: {name, workflow_state, docstatus, asset, lifecycle_status, decommissioned_on}.
+    Hồ sơ đã qua bước quyết định ⇒ idempotent no-op. Không ở trạng thái liền trước
+    ⇒ ``IMM14_INVALID_ACTION`` (BAD_STATE).
     """
     if not frappe.db.exists(_DOCTYPE_DECOM, name):
         nthrow(MSG.IMM14_RECORD_NOT_FOUND, name=name)
-
     doc = frappe.get_doc(_DOCTYPE_DECOM, name)
-
     if doc.docstatus == 1:
-        # Đã approved → idempotent no-op (KHÔNG submit/transition lần 2).
         return _approve_payload(doc)
-
-    # SoT gate (parity với get.can_approve): docstatus=2 / terminal / patient_data.
-    ok, reason_code = _decommission_approvable(doc)
-    if not ok:
-        _nthrow_approvable_reason(reason_code, doc)
-
-    # validate (controller validate cũng chạy lại) + submit → on_submit transition.
-    doc.submit()
+    if doc.docstatus == 2:
+        nthrow(MSG.IMM14_RECORD_NOT_FOUND, name=name)
+    if frappe.db.get_value(_DOCTYPE_ASSET, doc.asset, "lifecycle_status") \
+            == AssetStatus.DECOMMISSIONED:
+        nthrow(MSG.IMM14_ALREADY_DECOMMISSIONED, asset=doc.asset)
+    act = _approve_action(doc)
+    if not act:
+        nthrow(MSG.IMM14_INVALID_ACTION, action="Duyệt")
+    disposal.transition_decommission(name, act["action"], values)
     doc.reload()
     return _approve_payload(doc)
 
@@ -359,7 +274,7 @@ def _approve_payload(doc) -> dict:
     lifecycle = frappe.db.get_value(_DOCTYPE_ASSET, doc.asset, "lifecycle_status")
     return {
         "name": doc.name,
-        "workflow_state": doc.workflow_state or "Approved",
+        "workflow_state": doc.workflow_state,
         "docstatus": doc.docstatus,
         "asset": doc.asset,
         "lifecycle_status": lifecycle,
@@ -368,15 +283,9 @@ def _approve_payload(doc) -> dict:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# get_decommission — đọc chi tiết (enrich)
+# list_decommissions — danh sách hồ sơ (read-only, RBAC-scoped)
 # ─────────────────────────────────────────────────────────────────────────────
 
-# ─────────────────────────────────────────────────────────────────────────────
-# list_decommissions — danh sách "Biên bản giải nhiệm" (read-only, RBAC-scoped)
-# ─────────────────────────────────────────────────────────────────────────────
-
-# Field trả ra 1 row (mirror pattern list_compliance_findings). asset_name_snapshot
-# đã materialize lúc before_insert → KHÔNG cần fetch AC Asset (no N+1).
 _DECOM_LIST_FIELDS = (
     "name",
     "asset",
@@ -384,17 +293,24 @@ _DECOM_LIST_FIELDS = (
     "risk_classification_snapshot",
     "workflow_state",
     "disposal_method",
+    "disposal_type",
+    "procedure_type",
+    "dossier_no",
+    "is_radiation_device",
+    "decision_due_date",
+    "execution_due_date",
+    "writeoff_due_date",
     "decommissioned_on",
     "responsible",
 )
 
-# Chỉ 3 khoá filter đo được (BR list) — whitelist chống lọc field ngoài ý đồ /
-# leak column không hợp lệ (SQL error). Giá trị rỗng bị loại → filter rỗng = toàn bộ.
-_DECOM_FILTER_KEYS = ("workflow_state", "disposal_method", "asset")
+# Whitelist khoá lọc (chống lọc field ngoài ý đồ / SQL error). ``overdue`` xử lý riêng.
+_DECOM_FILTER_KEYS = ("workflow_state", "disposal_method", "asset", "disposal_type",
+                      "procedure_type", "dossier_no", "is_radiation_device")
 
 
 def _normalize_decom_filters(filters: dict | None) -> dict:
-    """Whitelist (workflow_state/disposal_method/asset) + normalize list→[in,...]."""
+    """Whitelist khoá lọc + normalize list→[in,...]."""
     raw = filters or {}
     clean = {
         k: raw[k]
@@ -410,44 +326,46 @@ def list_decommissions(
     page: int = 1,
     page_size: int = 20,
 ) -> dict:
-    """Liệt kê hồ sơ giải nhiệm (Asset Decommission) — read-only, permission-scoped.
+    """Liệt kê hồ sơ xử lý tài sản — permission-scoped (``frappe.get_list``).
 
-    RBAC (acceptance): dùng ``frappe.get_list`` để áp DocPerm 'Asset Decommission'
-    (+ ``permission_query_conditions`` nếu đăng ký) — KHÔNG ``ignore_permissions``,
-    KHÔNG ``frappe.get_all`` (get_all bypass quyền). ``count_with_or`` cũng chạy qua
-    ``frappe.get_list`` ⇒ ``total`` đếm CÙNG predicate quyền với rows (count == số
-    dòng thực cho mọi persona; DONE-gate).
-
-    order_by ``decommissioned_on desc`` (Approved có ngày → mới nhất trước), fallback
-    ``creation desc`` (Draft/Cancelled decommissioned_on=NULL → nhóm cuối, mới trước).
-
-    Enrich ``responsible_name`` = User.full_name (bulk-fetch 1 query, chống N+1 +
-    chống rò email — LL-FE-53 / user_source policy). asset_name lấy từ snapshot sẵn.
-
-    Returns: ``{data: [...], pagination: {page, page_size, total, total_pages, offset}}``.
+    ``filters.overdue = 1`` ⇒ chỉ hồ sơ quá ít nhất một hạn (cờ tính server-side, LL-BE-48).
+    Mỗi dòng có ``overdue: [decision|execution|writeoff]`` và ``next_due_date``.
     """
     from assetcore.services.shared.filters import count_with_or
 
-    f = _normalize_decom_filters(filters)
-    total = count_with_or(_DOCTYPE_DECOM, f, None)
-    pg = paginate(total, page, page_size)
-    rows = frappe.get_list(
-        _DOCTYPE_DECOM,
-        filters=f,
-        fields=list(_DECOM_LIST_FIELDS),
-        order_by="decommissioned_on desc, creation desc",
-        limit_start=pg["offset"],
-        limit_page_length=pg["page_size"],
-    )
+    raw = filters or {}
+    f = _normalize_decom_filters(raw)
+    want_overdue = str(raw.get("overdue") or "") in ("1", "true", "True")
+    order = "decommissioned_on desc, creation desc"
+    if want_overdue:
+        rows = frappe.get_list(_DOCTYPE_DECOM, filters=f, fields=list(_DECOM_LIST_FIELDS),
+                               order_by=order, limit_page_length=0)
+        rows = [r for r in rows if disposal.overdue_flags(r)]
+        total = len(rows)
+        pg = paginate(total, page, page_size)
+        rows = rows[pg["offset"]:pg["offset"] + pg["page_size"]]
+    else:
+        total = count_with_or(_DOCTYPE_DECOM, f, None)
+        pg = paginate(total, page, page_size)
+        rows = frappe.get_list(
+            _DOCTYPE_DECOM,
+            filters=f,
+            fields=list(_DECOM_LIST_FIELDS),
+            order_by=order,
+            limit_start=pg["offset"],
+            limit_page_length=pg["page_size"],
+        )
+    for r in rows:
+        r["overdue"] = disposal.overdue_flags(r)
+        dues = [r.get(k) for k in ("decision_due_date", "execution_due_date",
+                                   "writeoff_due_date") if r.get(k)]
+        r["next_due_date"] = max(dues) if dues else None
     _enrich_responsible_names(rows)
     return {"data": rows, "pagination": pg}
 
 
 def _enrich_responsible_names(rows: list[dict]) -> None:
-    """Gắn ``responsible_name`` = User.full_name (bulk, chống N+1, KHÔNG rò email).
-
-    Chỉ đọc ``full_name`` (KHÔNG email) → không leak PII. Mutate rows in-place.
-    """
+    """Gắn ``responsible_name`` = User.full_name (bulk, chống N+1, KHÔNG rò email)."""
     ids = {r["responsible"] for r in rows if r.get("responsible")}
     if not ids:
         for r in rows:
@@ -468,33 +386,45 @@ def _enrich_responsible_names(rows: list[dict]) -> None:
 
 
 def get_decommission(name: str) -> dict:
-    """Đọc chi tiết hồ sơ giải nhiệm + enrich + server-driven CTA (GATE-8/LL-FE-51).
+    """Chi tiết hồ sơ + CTA server-driven (``allowed_actions``) + hạn + khoá của tài sản.
 
-    Enrich (coalesce '' — KHÔNG None/raw-id, chống rò asset-id/User-email thô):
-      - ``asset_name`` = snapshot (fallback AC Asset.asset_name).
-      - ``responsible_name`` = User.full_name (KHÔNG rò email — user_source policy).
-      - ``lifecycle_status`` = AC Asset.lifecycle_status hiện tại.
-
-    Server-driven CTA (KHÔNG hardcode docstatus/workflow_state ở FE):
-      - ``can_approve`` (int 0/1) = ``rbac.can('decommission.approve')`` AND
-        doc-state-approvable (dẫn xuất CÙNG helper ``_decommission_approvable`` mà
-        ``approve_decommission`` enforce ⇒ parity, chống desync).
-      - ``approve_blocked_reason`` = chuỗi VI nêu lý do khi can_approve=0
-        (thiếu quyền / đã duyệt / thiết bị đã giải nhiệm / chưa xử lý dữ liệu bệnh
-        nhân); rỗng khi can_approve=1.
+    Giữ ``can_approve`` / ``approve_blocked_reason`` một bản phát hành (05 §P1-E4.1):
+    ``can_approve = 1`` khi người gọi có action dẫn tới Decided/Approved.
     """
-    if not frappe.db.exists(_DOCTYPE_DECOM, name):
-        nthrow(MSG.IMM14_RECORD_NOT_FOUND, name=name)
-    doc = frappe.get_doc(_DOCTYPE_DECOM, name)
+    doc = disposal.load_doc(name, "read")
     out = doc.as_dict()
     out["asset_name"] = doc.asset_name_snapshot or frappe.db.get_value(
         _DOCTYPE_ASSET, doc.asset, "asset_name") or ""
     out["responsible_name"] = (frappe.db.get_value(
         "User", doc.responsible, "full_name") or "") if doc.responsible else ""
+    out["radiation_officer_name"] = (frappe.db.get_value(
+        "User", doc.radiation_officer, "full_name") or "") if doc.radiation_officer else ""
     out["lifecycle_status"] = frappe.db.get_value(
         _DOCTYPE_ASSET, doc.asset, "lifecycle_status")
 
-    # ── server-driven CTA: can_approve + approve_blocked_reason (SoT parity) ──
+    actions = disposal.get_transition_actions(doc)
+    out["allowed_actions"] = actions
+    out["field_meta"] = disposal.step_field_meta(actions)
+    flags = disposal.overdue_flags(out)
+    out["deadlines"] = {
+        "decision_due_date": doc.decision_due_date,
+        "execution_due_date": doc.execution_due_date,
+        "writeoff_due_date": doc.writeoff_due_date,
+        "overdue": flags,
+    }
+    out["asset_holds"] = [
+        {"name": h.get("name"), "source_doctype": h.get("source_doctype"),
+         "source_name": h.get("source_name"), "reason": h.get("reason"),
+         "label": asset_hold.source_label(h.get("source_doctype") or "")}
+        for h in asset_hold.active_holds(doc.asset)
+    ]
+    out["can_cancel"] = int(bool(
+        doc.docstatus == 1 and doc.workflow_state in disposal.CANCELLABLE_STATES
+        and frappe.has_permission(_DOCTYPE_DECOM, "cancel", doc=doc)))
+    out["can_edit"] = int(bool(
+        doc.docstatus < 2 and doc.workflow_state not in disposal.TERMINAL_STATES
+        and frappe.has_permission(_DOCTYPE_DECOM, "write", doc=doc)))
+
     state_ok, reason_code = _decommission_approvable(doc)
     has_cap = rbac.can(_CAP_APPROVE)
     can_approve = 1 if (has_cap and state_ok) else 0
@@ -502,9 +432,9 @@ def get_decommission(name: str) -> dict:
     if can_approve:
         out["approve_blocked_reason"] = ""
     elif not has_cap:
-        # Thiếu quyền duyệt ưu tiên hàng đầu (Commissioning User submit=0).
         out["approve_blocked_reason"] = format_message(
             MSG.IMM14_NO_APPROVE_PERMISSION, {})[1]
     else:
         out["approve_blocked_reason"] = _render_blocked_reason(reason_code, doc)
     return out
+
