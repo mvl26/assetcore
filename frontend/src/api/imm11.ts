@@ -312,3 +312,282 @@ export async function getDueCalibrations(days = 30, limit = 50) {
     `${BASE}.get_due_calibrations`, { days, limit },
   )
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// P1-E2 — Kiểm định thiết bị (pháp lý) — 12 endpoint I-01…I-12
+// (docs/imm-11/05 §P1-E2). Phân hệ riêng với hiệu chuẩn (ADR-IMM11-15): route
+// `/inspection/*`, capability `inspection.*`, cùng module BE `assetcore.api.imm11`.
+// ═══════════════════════════════════════════════════════════════════════════
+
+export type InspectionState =
+  'Planned' | 'Scheduled' | 'Performed' | 'Rejected' | 'Verified' | 'Cancelled'
+export type InspectionResult = '' | 'Đạt' | 'Không đạt'
+export type InspectionType = 'Lần đầu' | 'Định kỳ' | 'Sau sửa chữa' | 'Đột xuất'
+export type AssetInspectionStatus =
+  'Chưa kiểm định' | 'Đạt' | 'Không đạt' | 'Quá hạn' | 'Không áp dụng'
+
+export interface InspectionFinding {
+  name?: string
+  item: string
+  measured_value?: string | null
+  limit_value?: string | null
+  unit?: string | null
+  passed: 0 | 1
+  note?: string | null
+}
+
+export interface InspectionListItem {
+  name: string
+  asset: string
+  asset_name?: string | null
+  department?: string | null
+  regulation: string
+  device_type_name?: string | null
+  inspection_type: InspectionType
+  workflow_state: InspectionState
+  docstatus: 0 | 1 | 2
+  planned_date?: string | null
+  inspection_date?: string | null
+  result?: InspectionResult | null
+  valid_until?: string | null
+  inspection_org?: string | null
+  is_overdue_plan?: boolean
+}
+
+export interface InspectionTransition { action: string; next_state: InspectionState }
+
+export interface InspectionDetail extends InspectionListItem {
+  device_model?: string | null
+  regime?: string | null
+  org_registration_no?: string | null
+  result_by?: string | null
+  certificate_no?: string | null
+  certificate_file?: string | null
+  stamp_no?: string | null
+  linked_repair?: string | null
+  suggested_repair?: string | null
+  cost?: number | null
+  rejection_reason?: string | null
+  cancel_reason?: string | null
+  auto_generated?: 0 | 1
+  legal_reference?: string | null
+  valid_until_suggested?: string | null
+  findings: InspectionFinding[]
+  allowed_transitions: InspectionTransition[]
+  can_cancel_submitted: boolean
+  can_edit: boolean
+}
+
+/** Trường sửa được khi phiếu còn nháp — mirror BE `inspection._EDITABLE`. */
+export interface InspectionPatch {
+  inspection_org?: string | null
+  org_registration_no?: string | null
+  planned_date?: string | null
+  inspection_date?: string | null
+  result?: InspectionResult | null
+  certificate_no?: string | null
+  certificate_file?: string | null
+  stamp_no?: string | null
+  valid_until?: string | null
+  cost?: number | null
+  linked_repair?: string | null
+  rejection_reason?: string | null
+  cancel_reason?: string | null
+  findings?: InspectionFinding[]
+}
+
+export interface InspectionTransitionResult {
+  name: string
+  workflow_state: InspectionState
+  docstatus: 0 | 1 | 2
+  asset_lifecycle_status?: string | null
+  inspection_status?: AssetInspectionStatus | null
+  suggested_repair?: string | null
+  holds: string[]
+}
+
+export interface AssetInspectionStatusInfo {
+  asset: string
+  requires_inspection: boolean
+  inspection_status: AssetInspectionStatus | null
+  inspection_legal_deadline: string | null
+  deadline_type: string | null
+  legal_reference: string | null
+  regulation: string | null
+  device_type_name: string | null
+  last_inspection_date: string | null
+  next_inspection_due: string | null
+  purchase_date_basis: string | null
+  warning: 'red' | 'yellow' | null
+  is_locked: boolean
+  lock_reasons: string[]
+  open_inspection: string | null
+}
+
+export interface InspectionDeadlineRule {
+  purchased_from?: string | null
+  purchased_to?: string | null
+  deadline_type: 'Trước khi đưa vào sử dụng' | 'Trước ngày cố định'
+  fixed_deadline?: string | null
+  legal_reference: string
+}
+
+export interface InspectionRegulation {
+  name: string
+  code: string
+  device_type_name: string
+  regime: string
+  legal_reference: string
+  inspection_procedure_ref?: string | null
+  cycle_months?: number | null
+  cycle_source?: string | null
+  required_before_first_use?: 0 | 1
+  required_after_major_repair?: 0 | 1
+  reminder_days?: string | null
+  plan_lead_days?: number | null
+  effective_from: string
+  effective_to?: string | null
+  is_effective?: boolean
+  model_count?: number
+  asset_count?: number
+  deadline_rule: InspectionDeadlineRule[]
+}
+
+export interface InspectionPlanRow {
+  asset: string
+  asset_name: string | null
+  department: string | null
+  regulation: string | null
+  device_type_name: string | null
+  due_date: string
+  inspection_status: AssetInspectionStatus | null
+  planned_org: string | null
+  estimated_cost: number | null
+  open_inspection: string | null
+}
+export interface InspectionPlan {
+  year: number
+  items: InspectionPlanRow[]
+  cost_by_department: { department: string; estimated_cost: number }[]
+  total_estimated_cost: number
+}
+
+export interface RoadmapRow {
+  department: string | null
+  total: number
+  passed: number
+  not_inspected: number
+  failed: number
+  overdue: number
+  remaining: number
+  completion_pct: number
+}
+export interface RoadmapProgress {
+  as_of: string
+  deadline: string | null
+  days_left: number | null
+  by_department: RoadmapRow[]
+  total: RoadmapRow
+}
+
+export interface InspectionKpis {
+  total: number
+  passed: number
+  due_soon: number
+  overdue: number
+  failed: number
+  not_inspected: number
+  insp001_pct: number | null
+  due_60_days: { asset: string; asset_name: string | null; department: string | null; due_date: string }[]
+}
+
+export interface InspectionListFilters {
+  asset?: string
+  department?: string
+  regulation?: string
+  workflow_state?: string
+  result?: string
+  inspection_type?: string
+  status?: 'overdue'
+  from_date?: string
+  to_date?: string
+}
+
+/** I-01 — danh sách phiếu (quyền + phạm vi khoa do server lọc). */
+export async function listInspections(
+  filters: InspectionListFilters = {}, scope: 'all' | 'mine' = 'all', page = 1, pageSize = 20,
+) {
+  return frappeGet<{ items: InspectionListItem[]; total: number; page: number; page_size: number }>(
+    `${BASE}.list_inspections`,
+    { filters: JSON.stringify(filters), scope, page, page_size: pageSize },
+  )
+}
+
+/** I-02 — chi tiết + `allowed_transitions[]` (server quyết định nút workflow). */
+export async function getInspection(name: string) {
+  return frappeGet<InspectionDetail>(`${BASE}.get_inspection`, { name })
+}
+
+/** I-03 — lập phiếu Planned (idempotent theo tài sản + loại còn mở). */
+export async function createInspection(body: {
+  asset: string
+  inspection_type: InspectionType
+  planned_date?: string
+  inspection_org?: string
+  linked_repair?: string
+}) {
+  return frappePost<{ name: string; duplicated: boolean }>(`${BASE}.create_inspection`, body)
+}
+
+/** I-04 — sửa trường nháp; `findings` có mặt ⇒ thay toàn bộ bảng hạng mục. */
+export async function updateInspection(name: string, data: InspectionPatch) {
+  return frappePost<InspectionDetail>(`${BASE}.update_inspection`, {
+    name, data: JSON.stringify(data),
+  })
+}
+
+/** I-05 — thực hiện action workflow (kèm trường cần cho bước đó, vd lý do trả lại). */
+export async function transitionInspection(name: string, action: string, data: InspectionPatch = {}) {
+  return frappePost<InspectionTransitionResult>(`${BASE}.transition_inspection`, {
+    name, action, data: JSON.stringify(data),
+  })
+}
+
+/** I-06 — huỷ kết quả đã xác nhận (BR-11-30). */
+export async function cancelInspection(name: string, reason: string) {
+  return frappePost<{ name: string; docstatus: 2; inspection_status: AssetInspectionStatus | null }>(
+    `${BASE}.cancel_inspection`, { name, reason },
+  )
+}
+
+/** I-07 — trạng thái kiểm định của 1 tài sản (khối trên chi tiết tài sản / mobile). */
+export async function getAssetInspectionStatus(asset: string) {
+  return frappeGet<AssetInspectionStatusInfo>(`${BASE}.get_asset_inspection_status`, { asset })
+}
+
+/** I-08 — danh mục phải kiểm định + cờ hiệu lực hôm nay. */
+export async function listRegulations() {
+  return frappeGet<InspectionRegulation[]>(`${BASE}.list_regulations`)
+}
+
+/** I-09 — tạo/sửa danh mục (Inspection Manager). */
+export async function saveRegulation(data: Partial<InspectionRegulation>) {
+  return frappePost<{ name: string; recompute_enqueued: boolean }>(`${BASE}.save_regulation`, {
+    data: JSON.stringify(data),
+  })
+}
+
+/** I-10 — báo cáo "Kế hoạch kiểm định năm". */
+export async function getInspectionPlan(year: number, department = '', regulation = '') {
+  return frappeGet<InspectionPlan>(`${BASE}.get_inspection_plan`, { year, department, regulation })
+}
+
+/** I-11 — báo cáo "Tiến độ lộ trình TT 24/2026". */
+export async function getRoadmapProgress(asOf = '', department = '') {
+  return frappeGet<RoadmapProgress>(`${BASE}.get_roadmap_progress`, { as_of: asOf, department })
+}
+
+/** I-12 — thẻ dashboard kiểm định. */
+export async function getInspectionKpis() {
+  return frappeGet<InspectionKpis>(`${BASE}.get_inspection_kpis`)
+}

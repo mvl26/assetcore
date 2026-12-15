@@ -453,6 +453,51 @@ export const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, title: 'Chi tiết Hiệu chuẩn', requiredCapabilities: ['calibration.read'] },
   },
 
+  // ─── 7b. IMM-11 P1-E2 — Kiểm định thiết bị (pháp lý), ADR-IMM11-15 ──────────
+  {
+    path: '/inspection/dashboard',
+    name: 'InspectionDashboard',
+    component: () => import('@/views/inspection/InspectionDashboard.vue'),
+    meta: { requiresAuth: true, title: 'Tổng quan kiểm định', requiredCapabilities: ['inspection.read'] },
+  },
+  {
+    path: '/inspection',
+    name: 'InspectionList',
+    component: () => import('@/views/inspection/InspectionListView.vue'),
+    meta: { requiresAuth: true, title: 'Phiếu kiểm định', requiredCapabilities: ['inspection.read'] },
+  },
+  {
+    path: '/inspection/new',
+    name: 'InspectionCreate',
+    component: () => import('@/views/inspection/InspectionCreateView.vue'),
+    meta: { requiresAuth: true, title: 'Lập kế hoạch kiểm định', requiredCapabilities: ['inspection.create'] },
+  },
+  {
+    path: '/inspection/regulations',
+    name: 'InspectionRegulations',
+    component: () => import('@/views/inspection/InspectionRegulationView.vue'),
+    meta: { requiresAuth: true, title: 'Danh mục phải kiểm định', requiredCapabilities: ['inspection.read'] },
+  },
+  {
+    path: '/inspection/reports/plan',
+    name: 'InspectionPlanReport',
+    component: () => import('@/views/inspection/InspectionPlanReport.vue'),
+    meta: { requiresAuth: true, title: 'Kế hoạch kiểm định năm', requiredCapabilities: ['inspection.read'] },
+  },
+  {
+    path: '/inspection/reports/roadmap',
+    name: 'InspectionRoadmapReport',
+    component: () => import('@/views/inspection/InspectionRoadmapReport.vue'),
+    meta: { requiresAuth: true, title: 'Tiến độ lộ trình kiểm định', requiredCapabilities: ['inspection.read'] },
+  },
+  {
+    path: '/inspection/:id',
+    name: 'InspectionDetail',
+    component: () => import('@/views/inspection/InspectionDetailView.vue'),
+    props: true,
+    meta: { requiresAuth: true, title: 'Chi tiết phiếu kiểm định', requiredCapabilities: ['inspection.read'] },
+  },
+
   // ─── 8. Incident & CAPA & Audit ────────────────────────────────────────────
   {
     path: '/incidents/dashboard',
@@ -1084,6 +1129,7 @@ const MODULE_RULES: Array<[RegExp, string]> = [
   [/^\/pm/,                    'imm08'],
   [/^\/cm/,                    'imm09'],
   [/^\/calibration/,           'imm11'],
+  [/^\/inspection/,            'imm11'],   // P1-E2 Kiểm định (pháp lý)
   [/^\/incidents/,             'imm12'],
   [/^\/rca/,                   'imm12'],
   [/^\/capas/,                 'imm16'],   // CAPA canonically thuộc IMM-16 (Compliance); IMM-12 chỉ trigger qua RCA

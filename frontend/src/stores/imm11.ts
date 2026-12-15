@@ -15,6 +15,20 @@ import {
 } from '@/api/imm11'
 import type { AssetCalibration, CalibrationSchedule, CalibrationKpis, DueCalibrationItem } from '@/api/imm11'
 import { ApiError, toApiError } from '@/api/errors'
+import {
+  listInspections,
+  getInspection,
+  updateInspection,
+  transitionInspection,
+  cancelInspection,
+} from '@/api/imm11'
+import type {
+  InspectionDetail,
+  InspectionListFilters,
+  InspectionListItem,
+  InspectionPatch,
+  InspectionTransitionResult,
+} from '@/api/imm11'
 
 const DEFAULT_PAGINATION = { total: 0, page: 1, page_size: 20, total_pages: 1 }
 
@@ -184,5 +198,88 @@ export const useImm11Store = defineStore('imm11', () => {
     fetchList, fetchSchedules, fetchKpis, fetchDue,
     doCreate, doSubmit, doCancel, doSendToLab, doReceiveCertificate, doReschedule,
     _captureError,
+  }
+})
+
+// ═══════════════════════════════════════════════════════════════════════════
+// P1-E2 — Kiểm định thiết bị (pháp lý). Store RIÊNG (không dùng chung ô `error`
+// của hiệu chuẩn): danh sách + chi tiết. KHÔNG cache `allowed_transitions` qua lần
+// chuyển — sau mỗi action luôn nạp lại chi tiết từ server (06 §P1-E2.3).
+// ═══════════════════════════════════════════════════════════════════════════
+export const useInspectionStore = defineStore('imm11-inspection', () => {
+  const items = ref<InspectionListItem[]>([])
+  const total = ref(0)
+  const page = ref(1)
+  const pageSize = ref(20)
+  const loading = ref(false)
+  const error = ref<string | null>(null)
+  const lastApiError = ref<ApiError | null>(null)
+
+  const current = ref<InspectionDetail | null>(null)
+  const detailLoading = ref(false)
+  const detailError = ref<string | null>(null)
+
+  function _capture(e: unknown, target: typeof error): ApiError {
+    const err = toApiError(e)
+    lastApiError.value = err
+    target.value = err.message
+    return err
+  }
+
+  async function fetchList(filters: InspectionListFilters = {}, scope: 'all' | 'mine' = 'all',
+    p = 1, size = 20): Promise<void> {
+    loading.value = true
+    error.value = null
+    try {
+      const res = await listInspections(filters, scope, p, size)
+      items.value = res.items ?? []
+      total.value = res.total ?? 0
+      page.value = res.page ?? p
+      pageSize.value = res.page_size ?? size
+    } catch (e: unknown) {
+      items.value = []
+      _capture(e, error)
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function fetchDetail(name: string): Promise<void> {
+    detailLoading.value = true
+    detailError.value = null
+    try {
+      current.value = await getInspection(name)
+    } catch (e: unknown) {
+      current.value = null
+      _capture(e, detailError)
+    } finally {
+      detailLoading.value = false
+    }
+  }
+
+  /** Lưu trường nháp; lỗi ném lại cho view (hiển thị `fields` cạnh ô). */
+  async function save(name: string, patch: InspectionPatch): Promise<InspectionDetail> {
+    const res = await updateInspection(name, patch)
+    current.value = res
+    return res
+  }
+
+  /** Thực hiện action rồi NẠP LẠI chi tiết (allowed_transitions mới từ server). */
+  async function transition(name: string, action: string,
+    data: InspectionPatch = {}): Promise<InspectionTransitionResult> {
+    const res = await transitionInspection(name, action, data)
+    await fetchDetail(name)
+    return res
+  }
+
+  async function cancelSubmitted(name: string, reason: string): Promise<void> {
+    await cancelInspection(name, reason)
+    await fetchDetail(name)
+  }
+
+  return {
+    items, total, page, pageSize, loading, error, lastApiError,
+    current, detailLoading, detailError,
+    fetchList, fetchDetail, save, transition, cancelSubmitted,
   }
 })

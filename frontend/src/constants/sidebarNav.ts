@@ -127,6 +127,12 @@ export const MODULE_NAV: Record<string, ModuleNav> = {
       { label: 'Tổng quan hiệu chuẩn', path: '/calibration/dashboard', icon: 'chart',    cap: 'calibration.read' },
       { label: 'Phiếu hiệu chuẩn',     path: '/calibration',           icon: 'gauge',    cap: 'calibration.read' },
       { label: 'Lịch hiệu chuẩn',      path: '/calibration/schedules', icon: 'calendar', cap: 'calibration.write' },
+      // P1-E2 — Kiểm định (pháp lý)
+      { label: 'Tổng quan kiểm định',      path: '/inspection/dashboard',       icon: 'chart',    cap: 'inspection.read' },
+      { label: 'Phiếu kiểm định',          path: '/inspection',                 icon: 'shield',   cap: 'inspection.read' },
+      { label: 'Danh mục phải kiểm định',  path: '/inspection/regulations',     icon: 'list',     cap: 'inspection.read' },
+      { label: 'Kế hoạch kiểm định năm',   path: '/inspection/reports/plan',    icon: 'calendar', cap: 'inspection.read' },
+      { label: 'Tiến độ lộ trình',         path: '/inspection/reports/roadmap', icon: 'trending', cap: 'inspection.read' },
     ],
   },
   imm12: {
