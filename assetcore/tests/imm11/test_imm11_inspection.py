@@ -425,6 +425,45 @@ class TestInspectionWorkflowAndPermission(_Base):
         frappe.set_user("Administrator")
         self.assertEqual(frappe.db.get_value(fx.DT_INSP, name, "docstatus"), 1)
 
+    def test_verifier_cannot_change_result_then_self_verify(self) -> None:
+        """SEC — gửi kèm ``data`` sửa kết quả lúc «Xác nhận» ⇒ thành người nhập kết quả ⇒ chặn."""
+        mgr = self._user("mgr3", ["Inspection Manager"])
+        asset = fx.make_asset(self.model, commissioning_date="2026-03-01")
+        name = fx.performed(asset, self.reg, result="Đạt", org=self.org, inspection_date=TODAY,
+                            valid_until=frappe.utils.add_months(TODAY, 12))
+        frappe.set_user(mgr)
+        with self.assertRaises(ServiceError) as ctx:
+            svc.transition_inspection(name, "Xác nhận", {"certificate_no": "GCN-SUA-TAY"})
+        self.assertEqual(ctx.exception.message_code, "IMM11-INSP-SELF-APPROVAL")
+        frappe.set_user("Administrator")
+        self.assertEqual(frappe.db.get_value(fx.DT_INSP, name, "docstatus"), 0)
+
+    def test_verifier_resending_unchanged_result_can_verify(self) -> None:
+        """Gửi lại đúng kết quả cũ (FE gửi cả form) KHÔNG coi là sửa ⇒ vẫn xác nhận được."""
+        mgr = self._user("mgr4", ["Inspection Manager"])
+        asset = fx.make_asset(self.model, commissioning_date="2026-03-01")
+        name = fx.performed(asset, self.reg, result="Đạt", org=self.org, inspection_date=TODAY,
+                            valid_until=frappe.utils.add_months(TODAY, 12))
+        frappe.set_user(mgr)
+        svc.transition_inspection(name, "Xác nhận", {"certificate_no": "GCN-001", "result": "Đạt"})
+        frappe.set_user("Administrator")
+        self.assertEqual(frappe.db.get_value(fx.DT_INSP, name, "docstatus"), 1)
+
+    def test_department_head_reports_only_own_department(self) -> None:
+        """SEC — KPI/kế hoạch/lộ trình của trưởng khoa chỉ gồm tài sản khoa mình."""
+        head = self._user("head2", ["Corrective Manager"])
+        own = fx.make_department(head)
+        other = fx.make_department(None)
+        a1 = fx.make_asset(self.model, commissioning_date="2026-03-01", department=own)
+        a2 = fx.make_asset(self.model, commissioning_date="2026-03-01", department=other)
+        frappe.set_user(head)
+        scoped = {r.name for r in svc._assets_in_scope(None, None, today=frappe.utils.getdate())}
+        self.assertIn(a1, scoped)
+        self.assertNotIn(a2, scoped)
+        self.assertEqual(svc._assets_in_scope(other, None, today=frappe.utils.getdate()), [])
+        depts = {r["department"] for r in svc.get_roadmap_progress()["by_department"]}
+        self.assertNotIn(other, depts)
+
     def test_rso_only_verifies_radiation(self) -> None:
         """OQ-E2-08 — RSO không thấy/không làm được Xác nhận cho regime TTBYT."""
         rso = self._user("rso", ["Radiation Safety Officer"])

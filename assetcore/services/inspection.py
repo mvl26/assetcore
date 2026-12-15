@@ -540,8 +540,36 @@ def suggested_valid_until(doc) -> date | None:
     return getdate(add_months(doc.inspection_date, months)) if months > 0 else None
 
 
+#: Trường KẾT QUẢ — ai sửa chúng khi phiếu đã ở «Đã có kết quả» thì thành người nhập kết quả
+#: (``result_by``) ⇒ không tự xác nhận được nữa (BR tách nhiệm vụ, IMM11_INSP_SELF_APPROVAL).
+_RESULT_FIELDS = ("inspection_org", "org_registration_no", "inspection_date", "result",
+                  "certificate_no", "certificate_file", "stamp_no", "valid_until")
+_FINDING_FIELDS = ("item", "measured_value", "limit_value", "unit", "passed", "note")
+
+
+def _findings_key(rows) -> list[tuple]:
+    return [tuple(str(r.get(k) or "") for k in _FINDING_FIELDS) for r in (rows or [])]
+
+
+def _stamp_result_editor(doc) -> None:
+    """Sửa kết quả khi đang ``Performed`` ⇒ người sửa thành ``result_by``.
+
+    Chặn lối vòng tách nhiệm vụ: người xác nhận sửa kết quả (qua lưu nháp hoặc gửi kèm
+    ``data`` lúc «Xác nhận») rồi tự xác nhận chính kết quả đó.
+    """
+    if doc.is_new() or doc.workflow_state != InspectionState.PERFORMED:
+        return
+    before = doc.get_doc_before_save()
+    if not before or before.workflow_state != InspectionState.PERFORMED:
+        return
+    changed = any(str(before.get(f) or "") != str(doc.get(f) or "") for f in _RESULT_FIELDS)
+    if changed or _findings_key(before.get("findings")) != _findings_key(doc.get("findings")):
+        doc.result_by = frappe.session.user
+
+
 def validate_inspection(doc) -> None:
     """Controller ``validate`` — bắt buộc theo trạng thái, gợi ý hạn, audit transition."""
+    _stamp_result_editor(doc)
     if not doc.regulation and doc.asset:
         reg = effective_regulation_for_asset(doc.asset)
         if reg:
@@ -1160,12 +1188,14 @@ def transition_inspection(name: str, action: str, data: dict | None = None) -> d
         if until:
             nthrow(MSG.IMM11_INSP_VALID_UNTIL_REQUIRED,
                    fields={"valid_until": "Bắt buộc khi Đạt: Hạn kiểm định"})
+    if data:
+        # Lưu TRƯỚC kiểm tra tự xác nhận: validate gán ``result_by`` cho người vừa sửa kết quả.
+        doc.save()
+        doc.reload()
     if target == InspectionState.VERIFIED:
         user = frappe.session.user
         if user != "Administrator" and doc.result_by == user:
             nthrow(MSG.IMM11_INSP_SELF_APPROVAL)
-    if data:
-        doc.save()
     apply_workflow(doc.as_dict(), action)
     asset = frappe.db.get_value(DT_ASSET, doc.asset, ["lifecycle_status"], as_dict=True) or {}
     fresh = frappe.db.get_value(DT_INSPECTION, name, ["workflow_state", "docstatus",
@@ -1287,11 +1317,20 @@ def save_regulation(data: dict) -> dict:
 
 def _assets_in_scope(department: str | None = None, regulation: str | None = None,
                      *, today: date) -> list[dict]:
-    """Tài sản thuộc danh mục (requires_inspection = 1), chưa thanh lý."""
+    """Tài sản thuộc danh mục (requires_inspection = 1), chưa thanh lý.
+
+    Trưởng khoa (OQ-E2-06) chỉ thấy tài sản các khoa mình phụ trách — báo cáo/KPI dùng
+    chung phạm vi đọc với danh sách phiếu (``department_scope``), không lộ khoa khác.
+    """
     if not _asset_has_fields():
         return []
     flt: dict[str, Any] = {"requires_inspection": 1, "lifecycle_status": ("!=", "Decommissioned")}
-    if department:
+    scope = department_scope()
+    if scope is not None:
+        if department and department not in scope:
+            return []
+        flt["department"] = department or ("in", scope or [""])
+    elif department:
         flt["department"] = department
     rows = frappe.get_list(DT_ASSET, filters=flt, fields=[
         "name", "asset_name", "department", "device_model", "inspection_status",
