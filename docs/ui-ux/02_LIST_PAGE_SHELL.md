@@ -1244,7 +1244,7 @@ vừa in banner lỗi vừa in khối «Chưa có dữ liệu» và vẫn đư�
 |---|---|---|---|
 | Sổ `AC-UX` lớn nhất | `grep -rhoE "AC-UX-[0-9]{3}" docs/ \| sort -u \| tail -1` | **AC-UX-069** (69 mục) | **AC-UX-070** (70 mục) |
 | `*ListView.vue` CHƯA áp khuôn | `cd frontend/src && grep -L ListPageShell views/*/*ListView.vue \| wc -l` | **12** | **0** |
-| `*ListView.vue` ĐÃ áp khuôn | `grep -l …` | **28** / 45 | **45** / 45 |
+| `*ListView.vue` ĐÃ áp khuôn | `grep -l …` | **28** / 47 | **47** / 47 |
 | File `*ListStates.test.ts` | `ls frontend/src/views/*/*ListStates.test.ts \| wc -l` | **28** | **40** |
 | File test FE | `find frontend/src -name '*.test.ts' \| wc -l` | **363** → **364** sau bước BA (+1 guard `AC-UX-070`) | **≥ 376** |
 | `Test Files` do `npx vitest run` công bố | đọc bằng mắt cuối output | **365** sau bước BA *(364 `.test.ts` + 1 `.spec.ts` — vitest đếm cả hai, đừng so thẳng với `find`)* | **≥ 377** |
@@ -1262,6 +1262,8 @@ vừa in banner lỗi vừa in khối «Chưa có dữ liệu» và vẫn đư�
 > **Cập nhật 2026-12-15 (P1-E5 định mức):** họ `*ListView` mở rộng **40 → 42** — `needs/EquipmentNormListView` + `needs/EquipmentTypeListView` land **đã áp khuôn** (`ListPageShell` + `.states.test.ts`), non-adopter vẫn **0**. Mẫu số của dòng trên đổi theo; hằng `TOTAL_LIST_VIEWS` trong `listShellAdoption.guard.test.ts` đổi CÙNG lượt.
 >
 > 2026-12-15 P1-E2 (kiểm định pháp lý): họ `*ListView` = **44** (40 + E1 1 + E5 2 + E2 1) — `views/inspection/InspectionListView.vue` land đã áp khuôn `ListPageShell` (non-adopter **0**); khi gộp đã bổ sung `views/inspection/tests/InspectionListView.states.test.ts` theo §14.6. `TOTAL_LIST_VIEWS` = **44**.
+>
+> 2026-12-15 P1-E3 (kiểm kê thiết bị): họ `*ListView` **45 → 47** — `stocktake/StocktakeListView` + `asset-loss/AssetLossCaseListView` land **đã áp khuôn** `ListPageShell` + `.states.test.ts` (§14.6), non-adopter vẫn **0**. `TOTAL_LIST_VIEWS` = **47**.
 
 > ⚠️ **Ô §3.1 của 12 route lô 3: KHÔNG lật ô nào.** Cả 12 dòng đã là ✅ ở cột *Lỗi+Thử lại* từ trước
 > (bộ dò `--json` 2026-08-04: dòng 28, 41, 44, 49, 71, 85, 87, 104, 122, 138, 141, 145). Chạm vào là làm vỡ

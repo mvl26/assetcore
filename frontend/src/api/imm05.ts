@@ -410,3 +410,184 @@ export function markExempt(payload: {
     new_asset_document_status: string
   }>(`${BASE}.mark_exempt`, payload)
 }
+
+// ═════════════════════════════════════════════════════════════════════════════
+// P1-E3 — Kiểm kê thiết bị + hồ sơ tài sản bị mất + BC-15 (docs/imm-05/05 §P1-E3)
+// Tên hàm FE ↔ BE `assetcore.api.imm05.<fn>` (naming contract). 21 endpoint.
+// ═════════════════════════════════════════════════════════════════════════════
+
+import api from './axios'
+import { ApiError, ErrorCode } from './errors'
+import type {
+  StocktakePage, StocktakeListItem, StocktakeListFilters, StocktakeDoc, StocktakePayload,
+  StocktakeLine, StocktakeLineFilters, ScanResult, SurplusPayload, StocktakeMinutes,
+  LocationRateTrendRow, LossCaseListItem, LossCaseDoc, PublicAssetReport,
+  PublicAssetReportFilters,
+} from '@/types/imm05'
+
+/** Tệp nhị phân tải về (S-12, R-02). */
+export interface BinaryFile { blob: Blob; filename: string }
+
+function filenameFrom(disposition: unknown, fallback: string): string {
+  const m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(String(disposition ?? ''))
+  return m ? decodeURIComponent(m[1]) : fallback
+}
+
+/**
+ * GET endpoint trả `response.type = "binary"` — dùng axios trần (KHÔNG frappeGet: nó unwrap
+ * JSON envelope, làm hỏng Blob). Nếu server trả JSON thay vì tệp (envelope lỗi) ⇒ ném ApiError.
+ */
+async function getBinary(fn: string, params: Record<string, unknown>, fallback: string): Promise<BinaryFile> {
+  const res = await api.get<Blob>(`${BASE}.${fn}`, { params, responseType: 'blob' })
+  const type = String(res.headers['content-type'] ?? '').toLowerCase()
+  if (type.includes('application/json')) {
+    let message = 'Không tải được tệp. Vui lòng thử lại.'
+    try {
+      const parsed = JSON.parse(await res.data.text()) as { message?: { error?: string } & Record<string, unknown> }
+      const env = (parsed.message ?? parsed) as { error?: string; http_status?: number; message_code?: string }
+      if (env.error) message = env.error
+      throw new ApiError(message, { code: ErrorCode.UNKNOWN, httpStatus: env.http_status ?? 0,
+        messageCode: env.message_code })
+    } catch (e: unknown) {
+      if (e instanceof ApiError) throw e
+      throw new ApiError(message, ErrorCode.UNKNOWN, 0)
+    }
+  }
+  return { blob: res.data, filename: filenameFrom(res.headers['content-disposition'], fallback) }
+}
+
+// ─── Phiên kiểm kê (S-01…S-13) ────────────────────────────────────────────────
+
+/** S-01 */
+export function listStocktakes(filters: StocktakeListFilters = {}, page = 1, page_size = 20):
+    Promise<StocktakePage<StocktakeListItem>> {
+  return frappeGet(`${BASE}.list_stocktakes`, { filters: JSON.stringify(filters), page, page_size })
+}
+
+/** S-02 */
+export function getStocktake(name: string): Promise<StocktakeDoc> {
+  return frappeGet(`${BASE}.get_stocktake`, { name })
+}
+
+/** S-03 (tạo) — BE trả `{name, workflow_state}`. */
+export function createStocktake(payload: StocktakePayload): Promise<{ name: string; workflow_state: string }> {
+  return frappePost(`${BASE}.create_stocktake`, { payload: JSON.stringify(payload) })
+}
+
+/** S-03 (sửa) */
+export function updateStocktake(name: string, payload: StocktakePayload):
+    Promise<{ name: string; workflow_state: string }> {
+  return frappePost(`${BASE}.update_stocktake`, { name, payload: JSON.stringify(payload) })
+}
+
+/** S-04 — `action` là nhãn transition tiếng Việt của workflow (giữ nguyên chuỗi BE). */
+export function transitionStocktake(name: string, action: string):
+    Promise<{ name: string; workflow_state: string; docstatus: number; counts?: Record<string, number> }> {
+  return frappePost(`${BASE}.transition_stocktake`, { name, action })
+}
+
+/** S-05 */
+export function listStocktakeLines(stocktake: string, filters: StocktakeLineFilters = {}, page = 1,
+                                   page_size = 50): Promise<StocktakePage<StocktakeLine>> {
+  return frappeGet(`${BASE}.list_stocktake_lines`, {
+    stocktake, filters: JSON.stringify(filters), page, page_size,
+  })
+}
+
+/** S-06 */
+export function scanStocktakeAsset(stocktake: string, args: {
+  code: string; department: string; location?: string; condition?: string; method?: 'QR' | 'Nhập tay'
+}): Promise<ScanResult> {
+  return frappePost(`${BASE}.scan_stocktake_asset`, {
+    stocktake, code: args.code, department: args.department, location: args.location ?? '',
+    condition: args.condition ?? '', method: args.method ?? 'QR',
+  })
+}
+
+/** S-07 */
+export function recordStocktakeSurplus(stocktake: string, payload: SurplusPayload):
+    Promise<{ line: StocktakeLine }> {
+  return frappePost(`${BASE}.record_stocktake_surplus`, { stocktake, payload: JSON.stringify(payload) })
+}
+
+/** S-08 — BE trả `{marked, counts}` (doc ghi `{converted}`). */
+export function markUncheckedMissing(stocktake: string): Promise<{ marked: number; counts: Record<string, number> }> {
+  return frappePost(`${BASE}.mark_unchecked_missing`, { stocktake })
+}
+
+/** S-09 */
+export function resolveStocktakeLine(line: string, resolution: string, note = '',
+                                     payload: Record<string, unknown> = {}):
+    Promise<{ line: StocktakeLine; ref_doctype: string | null; ref: string | null }> {
+  return frappePost(`${BASE}.resolve_stocktake_line`, {
+    line, resolution, note, payload: JSON.stringify(payload),
+  })
+}
+
+/** S-10 */
+export function approveLineAdjustment(line: string): Promise<{ line: StocktakeLine }> {
+  return frappePost(`${BASE}.approve_line_adjustment`, { line })
+}
+
+/** S-11 */
+export function getStocktakeMinutes(stocktake: string, department = ''): Promise<StocktakeMinutes> {
+  return frappeGet(`${BASE}.get_stocktake_minutes`, { stocktake, department })
+}
+
+/** S-12 — tệp .xlsx. */
+export function exportStocktakeDiscrepancies(stocktake: string): Promise<BinaryFile> {
+  return getBinary('export_stocktake_discrepancies', { stocktake }, `chenh-lech-kiem-ke-${stocktake}.xlsx`)
+}
+
+/** S-13 — BE trả `{items}`. */
+export function getLocationRateTrend(): Promise<{ items: LocationRateTrendRow[] }> {
+  return frappeGet(`${BASE}.get_location_rate_trend`)
+}
+
+// ─── Hồ sơ tài sản bị mất (L-01…L-04) ────────────────────────────────────────
+
+/** L-01 — lọc `status` / `department` / `stocktake` / `overdue` / `search`. */
+export function listLossCases(filters: Record<string, unknown> = {}, page = 1, page_size = 20):
+    Promise<StocktakePage<LossCaseListItem>> {
+  return frappeGet(`${BASE}.list_loss_cases`, { filters: JSON.stringify(filters), page, page_size })
+}
+
+/** L-02 */
+export function getLossCase(name: string): Promise<LossCaseDoc> {
+  return frappeGet(`${BASE}.get_loss_case`, { name })
+}
+
+/** L-03 */
+export function updateLossCase(name: string, payload: Record<string, unknown>):
+    Promise<{ name: string; workflow_state: string }> {
+  return frappePost(`${BASE}.update_loss_case`, { name, payload: JSON.stringify(payload) })
+}
+
+/** L-04 */
+export function transitionLossCase(name: string, action: string):
+    Promise<{ name: string; workflow_state: string; docstatus: number }> {
+  return frappePost(`${BASE}.transition_loss_case`, { name, action })
+}
+
+// ─── BC-15 + biểu mẫu (R-01…R-03) ────────────────────────────────────────────
+
+/** R-01 */
+export function getPublicAssetReport(f: PublicAssetReportFilters): Promise<PublicAssetReport> {
+  return frappeGet(`${BASE}.get_public_asset_report`, {
+    period_from: f.period_from, period_to: f.period_to, department: f.department ?? '',
+    category: f.category ?? '',
+  })
+}
+
+/** R-02 — tệp .xlsx. */
+export function exportPublicAssetReport(f: PublicAssetReportFilters): Promise<BinaryFile> {
+  return getBinary('export_public_asset_report', {
+    period_from: f.period_from, period_to: f.period_to, department: f.department ?? '',
+    category: f.category ?? '',
+  }, `bc15-ke-khai-tai-san-cong-${f.period_to.slice(0, 4)}.xlsx`)
+}
+
+/** R-03 */
+export function listReportTemplates(report_code = ''): Promise<{ items: Record<string, unknown>[] }> {
+  return frappeGet(`${BASE}.list_report_templates`, { report_code })
+}

@@ -1143,3 +1143,70 @@ export const PLACED_RESPONSIBILITIES = ['Nhà cung cấp', 'Bệnh viện', 'Chi
 export const PLACED_END_OF_TERM = ['Trả lại', 'Chuyển giao cho bệnh viện', 'Gia hạn'] as const
 /** Chủ sở hữu tài sản (AC Asset.ownership). */
 export const OWNERSHIP_THIRD_PARTY = 'Đặt, mượn, thuê của bên thứ ba'
+
+// ─── IMM-05 · Kiểm kê thiết bị + hồ sơ tài sản bị mất (P1-E3, docs/imm-05/06 §P1-E3.5) ─────
+// Key = `workflow_state` của «IMM-05 Stocktake Workflow» / «IMM-05 Asset Loss Case Workflow»
+// (services/imm05_stocktake.py STKState/ALCState). Giá trị Select (loại phiên, kết quả quét,
+// chênh lệch, hướng xử lý, tình trạng) BE đã là tiếng Việt — hiển thị nguyên văn.
+export const STOCKTAKE_STATE_LABEL: Readonly<Record<string, string>> = {
+  Draft: 'Nháp',
+  Approved: 'Đã duyệt kế hoạch',
+  'In Progress': 'Đang kiểm kê',
+  Reconciling: 'Đang đối chiếu',
+  Closed: 'Đã đóng',
+  Cancelled: 'Đã huỷ',
+}
+const STOCKTAKE_STATE_CLASS: Readonly<Record<string, string>> = {
+  Draft: 'bg-gray-100 text-gray-700',
+  Approved: 'bg-sky-100 text-sky-800',
+  'In Progress': 'bg-emerald-100 text-emerald-800',
+  Reconciling: 'bg-amber-100 text-amber-800',
+  Closed: 'bg-slate-200 text-slate-700',
+  Cancelled: 'bg-red-100 text-red-700',
+}
+export function stocktakeStateLabel(v?: string | null): string {
+  return v ? (STOCKTAKE_STATE_LABEL[v] ?? v) : '—'
+}
+export function stocktakeStateClass(v?: string | null): string {
+  return (v && STOCKTAKE_STATE_CLASS[v]) || 'bg-gray-100 text-gray-600'
+}
+export const LOSS_CASE_STATE_LABEL: Readonly<Record<string, string>> = {
+  Draft: 'Nháp',
+  Investigating: 'Đang điều tra',
+  'Submitted to Authority': 'Đã trình cấp có thẩm quyền',
+  Decided: 'Đã có quyết định',
+  'Written Off': 'Đã ghi giảm',
+  Found: 'Đã tìm thấy',
+}
+const LOSS_CASE_STATE_CLASS: Readonly<Record<string, string>> = {
+  Draft: 'bg-gray-100 text-gray-700',
+  Investigating: 'bg-amber-100 text-amber-800',
+  'Submitted to Authority': 'bg-sky-100 text-sky-800',
+  Decided: 'bg-teal-100 text-teal-800',
+  'Written Off': 'bg-slate-200 text-slate-700',
+  Found: 'bg-emerald-100 text-emerald-800',
+}
+export function lossCaseStateLabel(v?: string | null): string {
+  return v ? (LOSS_CASE_STATE_LABEL[v] ?? v) : '—'
+}
+export function lossCaseStateClass(v?: string | null): string {
+  return (v && LOSS_CASE_STATE_CLASS[v]) || 'bg-gray-100 text-gray-600'
+}
+/** Options Select — value = chuỗi DocType (đã là tiếng Việt). */
+export const STOCKTAKE_TYPES = ['Định kỳ năm', 'Đột xuất', 'Bàn giao', 'Theo yêu cầu kiểm toán'] as const
+export const STOCKTAKE_COMMITTEE_ROLES = [
+  'Chủ tịch hội đồng', 'Thành viên hội đồng', 'Thư ký', 'Tổ kiểm kê', 'Kế toán tài sản',
+] as const
+export const STOCKTAKE_SCAN_STATUSES = ['Chưa kiểm', 'Có', 'Không tìm thấy', 'Thừa'] as const
+export const STOCKTAKE_DISCREPANCY_TYPES = ['Thiếu', 'Thừa', 'Sai vị trí', 'Sai tình trạng'] as const
+export const STOCKTAKE_CONDITIONS = [
+  'Tốt', 'Hoạt động nhưng cần sửa', 'Hỏng', 'Không sử dụng', 'Chờ thanh lý',
+] as const
+export const LOSS_AUTHORITY_LEVELS = ['Đơn vị tự quyết', 'Cơ quan cấp trên', 'Bộ, UBND tỉnh'] as const
+/** Màu nhãn chênh lệch (luôn kèm chữ — không phân biệt chỉ bằng màu). */
+export function discrepancyClass(v?: string | null): string {
+  if (!v || v === 'Không') return 'bg-gray-100 text-gray-600'
+  if (v === 'Thiếu') return 'bg-red-100 text-red-700'
+  if (v === 'Thừa') return 'bg-sky-100 text-sky-800'
+  return 'bg-amber-100 text-amber-800'
+}

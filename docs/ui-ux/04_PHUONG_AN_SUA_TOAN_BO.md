@@ -577,24 +577,24 @@ Theo **tên file view** (`00 §3.1` cột 3):
 
 | Nhóm | Luật | Số route |
 |---|---|---|
-| **Danh sách** | tên file kết thúc `ListView.vue` | 45 |
-| **Chi tiết** | kết thúc `DetailView.vue` | 40 |
-| **Biểu mẫu** | kết thúc `CreateView.vue` / `EditView.vue` / `FormView.vue` | 26 |
+| **Danh sách** | tên file kết thúc `ListView.vue` | 47 |
+| **Chi tiết** | kết thúc `DetailView.vue` | 42 |
+| **Biểu mẫu** | kết thúc `CreateView.vue` / `EditView.vue` / `FormView.vue` | 27 |
 | **Bảng điều khiển** | kết thúc `DashboardView.vue`, hoặc tên chứa `Calendar` / `Heatmap` | 8 |
-| **Khác** | phần còn lại (xác thực, công cụ, bước quy trình, màn hệ thống) | 37 |
-| | **Tổng** | **156** |
+| **Khác** | phần còn lại (xác thực, công cụ, bước quy trình, màn hệ thống) | 39 |
+| | **Tổng** | **163** |
 
-13 route `redirect` **không có giao diện riêng** ⇒ ngoài phạm vi (mẫu số **135** đến vòng 10; **156** từ 2026-12-15 sau 4 nhánh P1: E1 +5 route chấm điểm EM / IPM — dòng 41–45 của §11 · E2 +7 route kiểm định `/inspection*` — dòng 61–67 · E5 +5 route định mức `/equipment-norms*` + `/equipment-types` — dòng 127–131 · E6b +4 route thiết bị đặt `/procurement/placed-agreements*` + `/procurement/placed-equipment-report` — dòng 142–145). `InspectionDashboard.vue` không kết thúc `DashboardView.vue` ⇒ theo luật tất định rơi vào *Khác*.
+13 route `redirect` **không có giao diện riêng** ⇒ ngoài phạm vi (mẫu số **135** đến vòng 10; **156** từ 2026-12-15 sau 4 nhánh P1: E1 +5 route chấm điểm EM / IPM — dòng 41–45 của §11 · E2 +7 route kiểm định `/inspection*` — dòng 61–67 · E5 +5 route định mức `/equipment-norms*` + `/equipment-types` — dòng 127–131 · E6b +4 route thiết bị đặt `/procurement/placed-agreements*` + `/procurement/placed-equipment-report` — dòng 142–145 · E3 +7 route kiểm kê `/stocktakes*` + `/asset-loss-cases*` + `/reports/public-assets` — dòng 38–44, **163** sau E3). `InspectionDashboard.vue` không kết thúc `DashboardView.vue` ⇒ theo luật tất định rơi vào *Khác*.
 
 ### 9.3 Luật gán đợt
 
 | Đợt | Nội dung | Số route |
 |---|---|---|
 | **A** | **Mọi route mức đau P0**, bất kể nhóm — làn ưu tiên | 11 |
-| **B** | Nhóm *Danh sách* còn lại (khuôn `ListPageShell` đã có ⇒ rẻ nhất) | 45 |
-| **C** | Nhóm *Chi tiết* còn lại (khuôn `DetailPageShell` đã có) | 38 |
-| **D** | Nhóm *Biểu mẫu* còn lại (**phải dựng `FormField` + `IconButton` trước** — AC-UX-039) | 22 |
-| **E** | *Bảng điều khiển* + *Khác* còn lại (phần lớn chưa có khuôn) | 40 |
+| **B** | Nhóm *Danh sách* còn lại (khuôn `ListPageShell` đã có ⇒ rẻ nhất) | 47 |
+| **C** | Nhóm *Chi tiết* còn lại (khuôn `DetailPageShell` đã có) | 40 |
+| **D** | Nhóm *Biểu mẫu* còn lại (**phải dựng `FormField` + `IconButton` trước** — AC-UX-039) | 23 |
+| **E** | *Bảng điều khiển* + *Khác* còn lại (phần lớn chưa có khuôn) | 42 |
 
 **Bất biến:** `đợt == 'A'` ⟺ `đau == 'P0'` (guard §12 kiểm tra 2 chiều).
 
@@ -686,7 +686,7 @@ Phân lớp con để chia lô (không phải nhóm riêng — guard chỉ biế
 
 ---
 
-## §11. Bảng phân hoạch 156 route (nguồn của guard §12)
+## §11. Bảng phân hoạch 163 route (nguồn của guard §12)
 
 > 2026-12-15 P1-E1: +5 route chấm điểm EM / chương trình IPM (#41–#45), đánh số lại phía sau.
 >
@@ -695,6 +695,8 @@ Phân lớp con để chia lô (không phải nhóm riêng — guard chỉ biế
 > 2026-12-15 P1-E5: +5 route định mức `/equipment-norms*` + `/equipment-types` (#127–#131), đánh số lại phía sau.
 >
 > 2026-12-15 P1-E6b: +4 route thiết bị đặt, mượn, thuê `/procurement/placed-agreements*` + `/procurement/placed-equipment-report` (#142–#145), đánh số lại phía sau.
+>
+> 2026-12-15 P1-E3: +7 route kiểm kê thiết bị, hồ sơ tài sản bị mất, BC-15 (`/stocktakes*`, `/asset-loss-cases*`, `/reports/public-assets` — #38–#44), đánh số lại phía sau. Ô *Đau*/*Nợ* = bộ dò đo LIVE.
 
 Cột *Nợ* = các tiêu chí đang ❌ (Tải · Xương · Rỗng · Lỗi · RWD · VI · A11y), đo 2026-07-31 bằng `ui-audit-inventory.mjs`.
 
@@ -741,133 +743,142 @@ Cột *Nợ* = các tiêu chí đang ❌ (Tải · Xương · Rỗng · Lỗi ·
 | 31 | `/documents/new` | `frontend/src/views/document/DocumentCreateView.vue` | Biểu mẫu | D | P1 | Tải Xương Rỗng Lỗi |
 | 32 | `/documents/view/:name` | `frontend/src/views/document/DocumentDetailView.vue` | Chi tiết | C | P2 | A11y |
 | 33 | `/documents/requests` | `frontend/src/views/document/DocumentRequestListView.vue` | Danh sách | B | P1 | Lỗi RWD A11y |
-| 34 | `/pm/dashboard` | `frontend/src/views/pm/PMDashboardView.vue` | Bảng điều khiển | E | P1 | Rỗng Lỗi |
-| 35 | `/pm/calendar` | `frontend/src/views/pm/PMCalendarView.vue` | Bảng điều khiển | A | P0 | Tải Xương Rỗng Lỗi RWD |
-| 36 | `/pm/work-orders` | `frontend/src/views/pm/PMWorkOrderListView.vue` | Danh sách | B | P2 | RWD A11y |
-| 37 | `/pm/work-orders/new` | `frontend/src/views/pm/PMWorkOrderCreateView.vue` | Biểu mẫu | D | P1 | Tải Xương Lỗi A11y |
-| 38 | `/pm/work-orders/:id` | `frontend/src/views/pm/PMWorkOrderDetailView.vue` | Chi tiết | C | P2 | — |
-| 39 | `/pm/schedules` | `frontend/src/views/pm/PmScheduleListView.vue` | Danh sách | B | P2 | RWD A11y |
-| 40 | `/pm/templates` | `frontend/src/views/pm/PmTemplateListView.vue` | Danh sách | B | P1 | Lỗi RWD A11y |
-| 41 | `/pm/em-scorings` | `frontend/src/views/pm/EmScoringListView.vue` | Danh sách | B | P1 | RWD A11y |
-| 42 | `/pm/em-scorings/new` | `frontend/src/views/pm/EmScoringFormView.vue` | Biểu mẫu | D | P1 | Tải Xương A11y |
-| 43 | `/pm/em-scorings/:id/edit` | `frontend/src/views/pm/EmScoringFormView.vue` | Biểu mẫu | D | P1 | Tải Xương A11y |
-| 44 | `/pm/em-scorings/:id` | `frontend/src/views/pm/EmScoringDetailView.vue` | Chi tiết | C | P2 | A11y |
-| 45 | `/pm/ipm-program` | `frontend/src/views/pm/IpmProgramReportView.vue` | Khác | E | P1 | RWD A11y |
-| 46 | `/cm/dashboard` | `frontend/src/views/cm/CMDashboardView.vue` | Bảng điều khiển | E | P1 | Rỗng Lỗi RWD |
-| 47 | `/cm/create` | `frontend/src/views/cm/CMCreateView.vue` | Biểu mẫu | D | P1 | Tải Xương Lỗi A11y |
-| 48 | `/cm/work-orders` | `frontend/src/views/cm/CMWorkOrderListView.vue` | Danh sách | B | P2 | RWD A11y |
-| 49 | `/cm/work-orders/:id` | `frontend/src/views/cm/CMWorkOrderDetailView.vue` | Chi tiết | C | P2 | — |
-| 50 | `/cm/work-orders/:id/diagnose` | `frontend/src/views/cm/CMDiagnoseView.vue` | Khác | A | P0 | Tải Xương Rỗng Lỗi A11y |
-| 51 | `/cm/work-orders/:id/parts` | `frontend/src/views/cm/CMPartsView.vue` | Khác | A | P0 | Tải Xương Rỗng Lỗi A11y |
-| 52 | `/cm/work-orders/:id/checklist` | `frontend/src/views/cm/CMChecklistView.vue` | Khác | E | P1 | Tải Xương Lỗi A11y |
-| 53 | `/cm/firmware` | `frontend/src/views/document/FirmwareCrListView.vue` | Danh sách | B | P1 | Lỗi RWD A11y |
-| 54 | `/cm/firmware/:id` | `frontend/src/views/document/FirmwareCrDetailView.vue` | Chi tiết | C | P1 | Xương Rỗng Lỗi |
-| 55 | `/cm/mttr` | `frontend/src/views/cm/CMMttrView.vue` | Khác | E | P1 | Rỗng Lỗi A11y |
-| 56 | `/calibration/dashboard` | `frontend/src/views/calibration/CalibrationDashboard.vue` | Khác | E | P2 | Xương Lỗi |
-| 57 | `/calibration` | `frontend/src/views/calibration/CalibrationListView.vue` | Danh sách | B | P2 | Lỗi A11y |
-| 58 | `/calibration/new` | `frontend/src/views/calibration/CalibrationCreateView.vue` | Biểu mẫu | D | P1 | Tải Xương Lỗi A11y |
-| 59 | `/calibration/schedules` | `frontend/src/views/calibration/CalibrationScheduleListView.vue` | Danh sách | B | P1 | Lỗi RWD A11y |
-| 60 | `/calibration/:id` | `frontend/src/views/calibration/CalibrationDetailView.vue` | Chi tiết | C | P1 | Xương RWD A11y |
-| 61 | `/inspection/dashboard` | `frontend/src/views/inspection/InspectionDashboard.vue` | Khác | E | P2 | Xương RWD |
-| 62 | `/inspection` | `frontend/src/views/inspection/InspectionListView.vue` | Danh sách | B | P1 | Xương Rỗng RWD |
-| 63 | `/inspection/new` | `frontend/src/views/inspection/InspectionCreateView.vue` | Biểu mẫu | D | P1 | Tải Xương Rỗng Lỗi |
-| 64 | `/inspection/regulations` | `frontend/src/views/inspection/InspectionRegulationView.vue` | Khác | E | P1 | Xương RWD A11y |
-| 65 | `/inspection/reports/plan` | `frontend/src/views/inspection/InspectionPlanReport.vue` | Khác | E | P2 | Xương |
-| 66 | `/inspection/reports/roadmap` | `frontend/src/views/inspection/InspectionRoadmapReport.vue` | Khác | E | P2 | Xương Rỗng |
-| 67 | `/inspection/:id` | `frontend/src/views/inspection/InspectionDetailView.vue` | Chi tiết | C | P1 | Tải Xương RWD |
-| 68 | `/incidents/dashboard` | `frontend/src/views/incident/IMM12DashboardView.vue` | Bảng điều khiển | E | P1 | Tải Xương Rỗng |
-| 69 | `/incidents/list` | `frontend/src/views/incident/IncidentListView.vue` | Danh sách | B | P2 | Lỗi |
-| 70 | `/incidents/new` | `frontend/src/views/incident/IncidentCreateView.vue` | Biểu mẫu | D | P1 | Tải Xương Lỗi |
-| 71 | `/incidents/:id` | `frontend/src/views/incident/IncidentDetailView.vue` | Chi tiết | C | P2 | Xương VI |
-| 72 | `/rca` | `frontend/src/views/incident/RCAListView.vue` | Danh sách | B | P2 | Lỗi |
-| 73 | `/rca/:id` | `frontend/src/views/incident/RCADetailView.vue` | Chi tiết | A | P0 | Xương Rỗng Lỗi RWD VI |
-| 74 | `/capas` | `frontend/src/views/incident/CAPAListView.vue` | Danh sách | B | P2 | Lỗi A11y |
-| 75 | `/capas/:id` | `frontend/src/views/incident/CAPADetailView.vue` | Chi tiết | C | P2 | A11y |
-| 76 | `/audit-trail` | `frontend/src/views/audit/AuditTrailListView.vue` | Danh sách | B | P2 | A11y |
-| 77 | `/compliance/rules` | `frontend/src/views/compliance/ComplianceRuleListView.vue` | Danh sách | B | P2 | Lỗi A11y |
-| 78 | `/compliance/rules/:id` | `frontend/src/views/compliance/ComplianceRuleDetailView.vue` | Chi tiết | C | P2 | A11y |
-| 79 | `/compliance/findings` | `frontend/src/views/compliance/FindingListView.vue` | Danh sách | B | P2 | Lỗi A11y |
-| 80 | `/compliance/findings/:id` | `frontend/src/views/compliance/FindingDetailView.vue` | Chi tiết | C | P2 | Lỗi A11y |
-| 81 | `/compliance/audits` | `frontend/src/views/compliance/InternalAuditListView.vue` | Danh sách | B | P2 | Lỗi A11y |
-| 82 | `/compliance/audits/:id` | `frontend/src/views/compliance/InternalAuditDetailView.vue` | Chi tiết | C | P2 | Rỗng A11y |
-| 83 | `/compliance/scorecard` | `frontend/src/views/compliance/ScorecardView.vue` | Khác | E | P2 | Lỗi A11y |
-| 84 | `/compliance/mr` | `frontend/src/views/compliance/ManagementReviewListView.vue` | Danh sách | B | P2 | Lỗi A11y |
-| 85 | `/compliance/mr/:id` | `frontend/src/views/compliance/ManagementReviewDetailView.vue` | Chi tiết | C | P2 | RWD A11y |
-| 86 | `/compliance/heatmap` | `frontend/src/views/compliance/ComplianceHeatmapView.vue` | Bảng điều khiển | E | P2 | Lỗi A11y |
-| 87 | `/asset-transfers` | `frontend/src/views/asset/AssetTransferListView.vue` | Danh sách | B | P2 | Xương Lỗi |
-| 88 | `/asset-transfers/new` | `frontend/src/views/asset/AssetTransferCreateView.vue` | Biểu mẫu | D | P1 | Tải Xương Rỗng Lỗi |
-| 89 | `/asset-transfers/:id` | `frontend/src/views/asset/AssetTransferDetailView.vue` | Chi tiết | C | P2 | Xương Lỗi |
-| 90 | `/decommissions` | `frontend/src/views/eol/DecommissionListView.vue` | Danh sách | B | P2 | — |
-| 91 | `/decommissions/:id` | `frontend/src/views/eol/DecommissionDetailView.vue` | Chi tiết | C | P2 | — |
-| 92 | `/service-contracts` | `frontend/src/views/purchase/ServiceContractListView.vue` | Danh sách | B | P2 | A11y |
-| 93 | `/service-contracts/new` | `frontend/src/views/purchase/ServiceContractCreateView.vue` | Biểu mẫu | D | P1 | Tải Xương Lỗi |
-| 94 | `/service-contracts/:id` | `frontend/src/views/purchase/ServiceContractDetailView.vue` | Chi tiết | C | P1 | Xương Lỗi RWD A11y |
-| 95 | `/depreciation` | `frontend/src/views/asset/DepreciationView.vue` | Khác | E | P1 | Tải Rỗng Lỗi |
-| 96 | `/inventory` | `frontend/src/views/inventory/InventoryDashboardView.vue` | Bảng điều khiển | E | P2 | Lỗi |
-| 97 | `/warehouses` | `frontend/src/views/inventory/WarehouseListView.vue` | Danh sách | B | P2 | Lỗi |
-| 98 | `/warehouses/:name` | `frontend/src/views/inventory/WarehouseDetailView.vue` | Chi tiết | C | P1 | Xương Rỗng Lỗi |
-| 99 | `/spare-parts` | `frontend/src/views/inventory/SparePartListView.vue` | Danh sách | B | P2 | Lỗi |
-| 100 | `/spare-parts/:name` | `frontend/src/views/inventory/SparePartDetailView.vue` | Chi tiết | C | P2 | Xương Lỗi |
-| 101 | `/stock` | `frontend/src/views/inventory/StockLevelView.vue` | Khác | E | P2 | Xương Lỗi |
-| 102 | `/stock-movements` | `frontend/src/views/inventory/StockMovementListView.vue` | Danh sách | B | P2 | Lỗi A11y |
-| 103 | `/stock-movements/new` | `frontend/src/views/inventory/StockMovementCreateView.vue` | Biểu mẫu | A | P0 | Tải Xương Rỗng Lỗi RWD |
-| 104 | `/stock-movements/:name/edit` | `frontend/src/views/inventory/StockMovementEditView.vue` | Biểu mẫu | A | P0 | Xương Rỗng Lỗi RWD A11y |
-| 105 | `/stock-movements/:name` | `frontend/src/views/inventory/StockMovementDetailView.vue` | Chi tiết | C | P1 | Xương Rỗng Lỗi |
-| 106 | `/inventory/uom` | `frontend/src/views/inventory/UomConversionView.vue` | Khác | A | P0 | Tải Xương Lỗi RWD A11y |
-| 107 | `/inventory/forecasts` | `frontend/src/views/inventory/SpareForecastView.vue` | Khác | E | P2 | Tải Xương |
-| 108 | `/inventory/watchlist` | `frontend/src/views/inventory/WatchlistView.vue` | Khác | E | P1 | Tải Xương Lỗi A11y |
-| 109 | `/inventory/cycle-counts` | `frontend/src/views/inventory/CycleCountListView.vue` | Danh sách | B | P2 | — |
-| 110 | `/inventory/cycle-counts/new` | `frontend/src/views/inventory/CycleCountCreateView.vue` | Biểu mẫu | D | P1 | Tải Xương Lỗi |
-| 111 | `/inventory/cycle-counts/:name` | `frontend/src/views/inventory/CycleCountDetailView.vue` | Chi tiết | C | P2 | VI |
-| 112 | `/approvals/pending` | `frontend/src/views/audit/PendingApprovalsView.vue` | Khác | E | P2 | Xương |
-| 113 | `/purchases` | `frontend/src/views/purchase/PurchaseListView.vue` | Danh sách | B | P2 | RWD |
-| 114 | `/purchases/new` | `frontend/src/views/purchase/PurchaseCreateView.vue` | Biểu mẫu | D | P1 | Tải Xương Lỗi RWD |
-| 115 | `/purchases/:name/edit` | `frontend/src/views/purchase/PurchaseEditView.vue` | Biểu mẫu | D | P1 | Xương Lỗi RWD |
-| 116 | `/purchases/:name` | `frontend/src/views/purchase/PurchaseDetailView.vue` | Chi tiết | C | P2 | Xương Lỗi |
-| 117 | `/admin/roles` | `frontend/src/views/admin/RoleAdminView.vue` | Khác | A | P0 | Xương Rỗng Lỗi RWD A11y |
-| 118 | `/user-profiles` | `frontend/src/views/auth/UserProfileListView.vue` | Danh sách | B | P2 | — |
-| 119 | `/user-profiles/new` | `frontend/src/views/auth/UserProfileFormView.vue` | Biểu mẫu | D | P2 | Xương Lỗi |
-| 120 | `/user-profiles/:user` | `frontend/src/views/auth/UserProfileFormView.vue` | Biểu mẫu | D | P2 | Xương Lỗi |
-| 121 | `/account/change-password` | `frontend/src/views/auth/ChangePasswordView.vue` | Khác | E | P1 | Tải Xương Lỗi A11y |
-| 122 | `/needs-requests` | `frontend/src/views/needs/NeedsRequestListView.vue` | Danh sách | B | P2 | A11y |
-| 123 | `/needs-requests/new` | `frontend/src/views/needs/NeedsRequestCreateView.vue` | Biểu mẫu | A | P0 | Tải Xương Lỗi RWD A11y |
-| 124 | `/needs-requests/:id` | `frontend/src/views/needs/NeedsRequestDetailView.vue` | Chi tiết | C | P2 | RWD A11y |
-| 125 | `/procurement-plans` | `frontend/src/views/needs/ProcurementPlanListView.vue` | Danh sách | B | P2 | RWD |
-| 126 | `/procurement-plans/:id` | `frontend/src/views/needs/ProcurementPlanDetailView.vue` | Chi tiết | C | P1 | Xương Lỗi RWD |
-| 127 | `/equipment-norms` | `frontend/src/views/needs/EquipmentNormListView.vue` | Danh sách | B | P2 | Xương RWD |
-| 128 | `/equipment-norms/new` | `frontend/src/views/needs/EquipmentNormDetailView.vue` | Chi tiết | C | P2 | A11y |
-| 129 | `/equipment-norms/status` | `frontend/src/views/needs/NormStatusReportView.vue` | Khác | E | P2 | — |
-| 130 | `/equipment-norms/:id` | `frontend/src/views/needs/EquipmentNormDetailView.vue` | Chi tiết | C | P2 | A11y |
-| 131 | `/equipment-types` | `frontend/src/views/needs/EquipmentTypeListView.vue` | Danh sách | B | P1 | Xương RWD A11y |
-| 132 | `/tech-specs` | `frontend/src/views/tech-specs/TechSpecListView.vue` | Danh sách | B | P1 | Xương Lỗi A11y |
-| 133 | `/tech-specs/new` | `frontend/src/views/tech-specs/TechSpecCreateView.vue` | Biểu mẫu | A | P0 | Tải Xương Lỗi RWD A11y |
-| 134 | `/tech-specs/:id` | `frontend/src/views/tech-specs/TechSpecDetailView.vue` | Chi tiết | C | P1 | Xương Lỗi RWD A11y |
-| 135 | `/vendor-evaluations` | `frontend/src/views/procurement/VendorEvalListView.vue` | Danh sách | B | P1 | Xương Lỗi A11y |
-| 136 | `/vendor-evaluations/:id` | `frontend/src/views/procurement/VendorEvalDetailView.vue` | Chi tiết | C | P1 | Xương Lỗi RWD A11y |
-| 137 | `/approved-vendors` | `frontend/src/views/procurement/AvlListView.vue` | Danh sách | B | P1 | Xương Lỗi A11y |
-| 138 | `/procurement-decisions` | `frontend/src/views/procurement/DecisionListView.vue` | Danh sách | B | P2 | Xương Lỗi |
-| 139 | `/procurement-decisions/:id` | `frontend/src/views/procurement/DecisionDetailView.vue` | Chi tiết | C | P1 | Xương Lỗi A11y |
-| 140 | `/vendor-profiles` | `frontend/src/views/procurement/VendorProfileListView.vue` | Danh sách | B | P2 | — |
-| 141 | `/vendor-profiles/:id` | `frontend/src/views/procurement/VendorProfileDetailView.vue` | Chi tiết | A | P0 | Xương Rỗng Lỗi RWD A11y |
-| 142 | `/procurement/placed-agreements` | `frontend/src/views/procurement/PlacedAgreementListView.vue` | Danh sách | B | P2 | Xương |
-| 143 | `/procurement/placed-agreements/new` | `frontend/src/views/procurement/PlacedAgreementDetailView.vue` | Chi tiết | C | P2 | Rỗng |
-| 144 | `/procurement/placed-agreements/:id` | `frontend/src/views/procurement/PlacedAgreementDetailView.vue` | Chi tiết | C | P2 | Rỗng |
-| 145 | `/procurement/placed-equipment-report` | `frontend/src/views/procurement/PlacedEquipmentReportView.vue` | Khác | E | P2 | — |
-| 146 | `/imm06/programs` | `frontend/src/views/training/ProgramListView.vue` | Danh sách | B | P2 | A11y |
-| 147 | `/imm06/programs/new` | `frontend/src/views/training/ProgramDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
-| 148 | `/imm06/programs/:name` | `frontend/src/views/training/ProgramDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
-| 149 | `/imm06/sessions` | `frontend/src/views/training/SessionListView.vue` | Danh sách | B | P2 | A11y |
-| 150 | `/imm06/sessions/new` | `frontend/src/views/training/SessionDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
-| 151 | `/imm06/sessions/:name` | `frontend/src/views/training/SessionDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
-| 152 | `/imm06/dashboard` | `frontend/src/views/training/TrainingDashboardView.vue` | Bảng điều khiển | E | P2 | Rỗng |
-| 153 | `/imm06/competencies` | `frontend/src/views/training/CompetencyListView.vue` | Danh sách | B | P2 | A11y |
-| 154 | `/imm06/competencies/:name` | `frontend/src/views/training/CompetencyDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
-| 155 | `/debug/asset-dashboard` | `frontend/src/components/commissioning/AssetDashboard.vue` | Khác | E | P1 | Tải Xương Rỗng |
-| 156 | `/:pathMatch(.*)*` | `frontend/src/views/system/NotFoundView.vue` | Khác | E | P2 | — |
+| 34 | `/stocktakes` | `frontend/src/views/stocktake/StocktakeListView.vue` | Danh sách | B | P2 | Xương |
+| 35 | `/stocktakes/new` | `frontend/src/views/stocktake/StocktakeFormView.vue` | Biểu mẫu | D | P1 | Tải Xương Lỗi |
+| 36 | `/stocktakes/:id` | `frontend/src/views/stocktake/StocktakeDetailView.vue` | Chi tiết | C | P2 | — |
+| 37 | `/stocktakes/:id/scan` | `frontend/src/views/stocktake/StocktakeScanView.vue` | Khác | E | P2 | — |
+| 38 | `/asset-loss-cases` | `frontend/src/views/asset-loss/AssetLossCaseListView.vue` | Danh sách | B | P2 | Xương |
+| 39 | `/asset-loss-cases/:id` | `frontend/src/views/asset-loss/AssetLossCaseDetailView.vue` | Chi tiết | C | P2 | — |
+| 40 | `/reports/public-assets` | `frontend/src/views/report/PublicAssetReportView.vue` | Khác | E | P2 | — |
+| 41 | `/pm/dashboard` | `frontend/src/views/pm/PMDashboardView.vue` | Bảng điều khiển | E | P1 | Rỗng Lỗi |
+| 42 | `/pm/calendar` | `frontend/src/views/pm/PMCalendarView.vue` | Bảng điều khiển | A | P0 | Tải Xương Rỗng Lỗi RWD |
+| 43 | `/pm/work-orders` | `frontend/src/views/pm/PMWorkOrderListView.vue` | Danh sách | B | P2 | RWD A11y |
+| 44 | `/pm/work-orders/new` | `frontend/src/views/pm/PMWorkOrderCreateView.vue` | Biểu mẫu | D | P1 | Tải Xương Lỗi A11y |
+| 45 | `/pm/work-orders/:id` | `frontend/src/views/pm/PMWorkOrderDetailView.vue` | Chi tiết | C | P2 | — |
+| 46 | `/pm/schedules` | `frontend/src/views/pm/PmScheduleListView.vue` | Danh sách | B | P2 | RWD A11y |
+| 47 | `/pm/templates` | `frontend/src/views/pm/PmTemplateListView.vue` | Danh sách | B | P1 | Lỗi RWD A11y |
+| 48 | `/pm/em-scorings` | `frontend/src/views/pm/EmScoringListView.vue` | Danh sách | B | P1 | RWD A11y |
+| 49 | `/pm/em-scorings/new` | `frontend/src/views/pm/EmScoringFormView.vue` | Biểu mẫu | D | P1 | Tải Xương A11y |
+| 50 | `/pm/em-scorings/:id/edit` | `frontend/src/views/pm/EmScoringFormView.vue` | Biểu mẫu | D | P1 | Tải Xương A11y |
+| 51 | `/pm/em-scorings/:id` | `frontend/src/views/pm/EmScoringDetailView.vue` | Chi tiết | C | P2 | A11y |
+| 52 | `/pm/ipm-program` | `frontend/src/views/pm/IpmProgramReportView.vue` | Khác | E | P1 | RWD A11y |
+| 53 | `/cm/dashboard` | `frontend/src/views/cm/CMDashboardView.vue` | Bảng điều khiển | E | P1 | Rỗng Lỗi RWD |
+| 54 | `/cm/create` | `frontend/src/views/cm/CMCreateView.vue` | Biểu mẫu | D | P1 | Tải Xương Lỗi A11y |
+| 55 | `/cm/work-orders` | `frontend/src/views/cm/CMWorkOrderListView.vue` | Danh sách | B | P2 | RWD A11y |
+| 56 | `/cm/work-orders/:id` | `frontend/src/views/cm/CMWorkOrderDetailView.vue` | Chi tiết | C | P2 | — |
+| 57 | `/cm/work-orders/:id/diagnose` | `frontend/src/views/cm/CMDiagnoseView.vue` | Khác | A | P0 | Tải Xương Rỗng Lỗi A11y |
+| 58 | `/cm/work-orders/:id/parts` | `frontend/src/views/cm/CMPartsView.vue` | Khác | A | P0 | Tải Xương Rỗng Lỗi A11y |
+| 59 | `/cm/work-orders/:id/checklist` | `frontend/src/views/cm/CMChecklistView.vue` | Khác | E | P1 | Tải Xương Lỗi A11y |
+| 60 | `/cm/firmware` | `frontend/src/views/document/FirmwareCrListView.vue` | Danh sách | B | P1 | Lỗi RWD A11y |
+| 61 | `/cm/firmware/:id` | `frontend/src/views/document/FirmwareCrDetailView.vue` | Chi tiết | C | P1 | Xương Rỗng Lỗi |
+| 62 | `/cm/mttr` | `frontend/src/views/cm/CMMttrView.vue` | Khác | E | P1 | Rỗng Lỗi A11y |
+| 63 | `/calibration/dashboard` | `frontend/src/views/calibration/CalibrationDashboard.vue` | Khác | E | P2 | Xương Lỗi |
+| 64 | `/calibration` | `frontend/src/views/calibration/CalibrationListView.vue` | Danh sách | B | P2 | Lỗi A11y |
+| 65 | `/calibration/new` | `frontend/src/views/calibration/CalibrationCreateView.vue` | Biểu mẫu | D | P1 | Tải Xương Lỗi A11y |
+| 66 | `/calibration/schedules` | `frontend/src/views/calibration/CalibrationScheduleListView.vue` | Danh sách | B | P1 | Lỗi RWD A11y |
+| 67 | `/calibration/:id` | `frontend/src/views/calibration/CalibrationDetailView.vue` | Chi tiết | C | P1 | Xương RWD A11y |
+| 68 | `/inspection/dashboard` | `frontend/src/views/inspection/InspectionDashboard.vue` | Khác | E | P2 | Xương RWD |
+| 69 | `/inspection` | `frontend/src/views/inspection/InspectionListView.vue` | Danh sách | B | P1 | Xương Rỗng RWD |
+| 70 | `/inspection/new` | `frontend/src/views/inspection/InspectionCreateView.vue` | Biểu mẫu | D | P1 | Tải Xương Rỗng Lỗi |
+| 71 | `/inspection/regulations` | `frontend/src/views/inspection/InspectionRegulationView.vue` | Khác | E | P1 | Xương RWD A11y |
+| 72 | `/inspection/reports/plan` | `frontend/src/views/inspection/InspectionPlanReport.vue` | Khác | E | P2 | Xương |
+| 73 | `/inspection/reports/roadmap` | `frontend/src/views/inspection/InspectionRoadmapReport.vue` | Khác | E | P2 | Xương Rỗng |
+| 74 | `/inspection/:id` | `frontend/src/views/inspection/InspectionDetailView.vue` | Chi tiết | C | P1 | Tải Xương RWD |
+| 75 | `/incidents/dashboard` | `frontend/src/views/incident/IMM12DashboardView.vue` | Bảng điều khiển | E | P1 | Tải Xương Rỗng |
+| 76 | `/incidents/list` | `frontend/src/views/incident/IncidentListView.vue` | Danh sách | B | P2 | Lỗi |
+| 77 | `/incidents/new` | `frontend/src/views/incident/IncidentCreateView.vue` | Biểu mẫu | D | P1 | Tải Xương Lỗi |
+| 78 | `/incidents/:id` | `frontend/src/views/incident/IncidentDetailView.vue` | Chi tiết | C | P2 | Xương VI |
+| 79 | `/rca` | `frontend/src/views/incident/RCAListView.vue` | Danh sách | B | P2 | Lỗi |
+| 80 | `/rca/:id` | `frontend/src/views/incident/RCADetailView.vue` | Chi tiết | A | P0 | Xương Rỗng Lỗi RWD VI |
+| 81 | `/capas` | `frontend/src/views/incident/CAPAListView.vue` | Danh sách | B | P2 | Lỗi A11y |
+| 82 | `/capas/:id` | `frontend/src/views/incident/CAPADetailView.vue` | Chi tiết | C | P2 | A11y |
+| 83 | `/audit-trail` | `frontend/src/views/audit/AuditTrailListView.vue` | Danh sách | B | P2 | A11y |
+| 84 | `/compliance/rules` | `frontend/src/views/compliance/ComplianceRuleListView.vue` | Danh sách | B | P2 | Lỗi A11y |
+| 85 | `/compliance/rules/:id` | `frontend/src/views/compliance/ComplianceRuleDetailView.vue` | Chi tiết | C | P2 | A11y |
+| 86 | `/compliance/findings` | `frontend/src/views/compliance/FindingListView.vue` | Danh sách | B | P2 | Lỗi A11y |
+| 87 | `/compliance/findings/:id` | `frontend/src/views/compliance/FindingDetailView.vue` | Chi tiết | C | P2 | Lỗi A11y |
+| 88 | `/compliance/audits` | `frontend/src/views/compliance/InternalAuditListView.vue` | Danh sách | B | P2 | Lỗi A11y |
+| 89 | `/compliance/audits/:id` | `frontend/src/views/compliance/InternalAuditDetailView.vue` | Chi tiết | C | P2 | Rỗng A11y |
+| 90 | `/compliance/scorecard` | `frontend/src/views/compliance/ScorecardView.vue` | Khác | E | P2 | Lỗi A11y |
+| 91 | `/compliance/mr` | `frontend/src/views/compliance/ManagementReviewListView.vue` | Danh sách | B | P2 | Lỗi A11y |
+| 92 | `/compliance/mr/:id` | `frontend/src/views/compliance/ManagementReviewDetailView.vue` | Chi tiết | C | P2 | RWD A11y |
+| 93 | `/compliance/heatmap` | `frontend/src/views/compliance/ComplianceHeatmapView.vue` | Bảng điều khiển | E | P2 | Lỗi A11y |
+| 94 | `/asset-transfers` | `frontend/src/views/asset/AssetTransferListView.vue` | Danh sách | B | P2 | Xương Lỗi |
+| 95 | `/asset-transfers/new` | `frontend/src/views/asset/AssetTransferCreateView.vue` | Biểu mẫu | D | P1 | Tải Xương Rỗng Lỗi |
+| 96 | `/asset-transfers/:id` | `frontend/src/views/asset/AssetTransferDetailView.vue` | Chi tiết | C | P2 | Xương Lỗi |
+| 97 | `/decommissions` | `frontend/src/views/eol/DecommissionListView.vue` | Danh sách | B | P2 | — |
+| 98 | `/decommissions/:id` | `frontend/src/views/eol/DecommissionDetailView.vue` | Chi tiết | C | P2 | — |
+| 99 | `/service-contracts` | `frontend/src/views/purchase/ServiceContractListView.vue` | Danh sách | B | P2 | A11y |
+| 100 | `/service-contracts/new` | `frontend/src/views/purchase/ServiceContractCreateView.vue` | Biểu mẫu | D | P1 | Tải Xương Lỗi |
+| 101 | `/service-contracts/:id` | `frontend/src/views/purchase/ServiceContractDetailView.vue` | Chi tiết | C | P1 | Xương Lỗi RWD A11y |
+| 102 | `/depreciation` | `frontend/src/views/asset/DepreciationView.vue` | Khác | E | P1 | Tải Rỗng Lỗi |
+| 103 | `/inventory` | `frontend/src/views/inventory/InventoryDashboardView.vue` | Bảng điều khiển | E | P2 | Lỗi |
+| 104 | `/warehouses` | `frontend/src/views/inventory/WarehouseListView.vue` | Danh sách | B | P2 | Lỗi |
+| 105 | `/warehouses/:name` | `frontend/src/views/inventory/WarehouseDetailView.vue` | Chi tiết | C | P1 | Xương Rỗng Lỗi |
+| 106 | `/spare-parts` | `frontend/src/views/inventory/SparePartListView.vue` | Danh sách | B | P2 | Lỗi |
+| 107 | `/spare-parts/:name` | `frontend/src/views/inventory/SparePartDetailView.vue` | Chi tiết | C | P2 | Xương Lỗi |
+| 108 | `/stock` | `frontend/src/views/inventory/StockLevelView.vue` | Khác | E | P2 | Xương Lỗi |
+| 109 | `/stock-movements` | `frontend/src/views/inventory/StockMovementListView.vue` | Danh sách | B | P2 | Lỗi A11y |
+| 110 | `/stock-movements/new` | `frontend/src/views/inventory/StockMovementCreateView.vue` | Biểu mẫu | A | P0 | Tải Xương Rỗng Lỗi RWD |
+| 111 | `/stock-movements/:name/edit` | `frontend/src/views/inventory/StockMovementEditView.vue` | Biểu mẫu | A | P0 | Xương Rỗng Lỗi RWD A11y |
+| 112 | `/stock-movements/:name` | `frontend/src/views/inventory/StockMovementDetailView.vue` | Chi tiết | C | P1 | Xương Rỗng Lỗi |
+| 113 | `/inventory/uom` | `frontend/src/views/inventory/UomConversionView.vue` | Khác | A | P0 | Tải Xương Lỗi RWD A11y |
+| 114 | `/inventory/forecasts` | `frontend/src/views/inventory/SpareForecastView.vue` | Khác | E | P2 | Tải Xương |
+| 115 | `/inventory/watchlist` | `frontend/src/views/inventory/WatchlistView.vue` | Khác | E | P1 | Tải Xương Lỗi A11y |
+| 116 | `/inventory/cycle-counts` | `frontend/src/views/inventory/CycleCountListView.vue` | Danh sách | B | P2 | — |
+| 117 | `/inventory/cycle-counts/new` | `frontend/src/views/inventory/CycleCountCreateView.vue` | Biểu mẫu | D | P1 | Tải Xương Lỗi |
+| 118 | `/inventory/cycle-counts/:name` | `frontend/src/views/inventory/CycleCountDetailView.vue` | Chi tiết | C | P2 | VI |
+| 119 | `/approvals/pending` | `frontend/src/views/audit/PendingApprovalsView.vue` | Khác | E | P2 | Xương |
+| 120 | `/purchases` | `frontend/src/views/purchase/PurchaseListView.vue` | Danh sách | B | P2 | RWD |
+| 121 | `/purchases/new` | `frontend/src/views/purchase/PurchaseCreateView.vue` | Biểu mẫu | D | P1 | Tải Xương Lỗi RWD |
+| 122 | `/purchases/:name/edit` | `frontend/src/views/purchase/PurchaseEditView.vue` | Biểu mẫu | D | P1 | Xương Lỗi RWD |
+| 123 | `/purchases/:name` | `frontend/src/views/purchase/PurchaseDetailView.vue` | Chi tiết | C | P2 | Xương Lỗi |
+| 124 | `/admin/roles` | `frontend/src/views/admin/RoleAdminView.vue` | Khác | A | P0 | Xương Rỗng Lỗi RWD A11y |
+| 125 | `/user-profiles` | `frontend/src/views/auth/UserProfileListView.vue` | Danh sách | B | P2 | — |
+| 126 | `/user-profiles/new` | `frontend/src/views/auth/UserProfileFormView.vue` | Biểu mẫu | D | P2 | Xương Lỗi |
+| 127 | `/user-profiles/:user` | `frontend/src/views/auth/UserProfileFormView.vue` | Biểu mẫu | D | P2 | Xương Lỗi |
+| 128 | `/account/change-password` | `frontend/src/views/auth/ChangePasswordView.vue` | Khác | E | P1 | Tải Xương Lỗi A11y |
+| 129 | `/needs-requests` | `frontend/src/views/needs/NeedsRequestListView.vue` | Danh sách | B | P2 | A11y |
+| 130 | `/needs-requests/new` | `frontend/src/views/needs/NeedsRequestCreateView.vue` | Biểu mẫu | A | P0 | Tải Xương Lỗi RWD A11y |
+| 131 | `/needs-requests/:id` | `frontend/src/views/needs/NeedsRequestDetailView.vue` | Chi tiết | C | P2 | RWD A11y |
+| 132 | `/procurement-plans` | `frontend/src/views/needs/ProcurementPlanListView.vue` | Danh sách | B | P2 | RWD |
+| 133 | `/procurement-plans/:id` | `frontend/src/views/needs/ProcurementPlanDetailView.vue` | Chi tiết | C | P1 | Xương Lỗi RWD |
+| 134 | `/equipment-norms` | `frontend/src/views/needs/EquipmentNormListView.vue` | Danh sách | B | P2 | Xương RWD |
+| 135 | `/equipment-norms/new` | `frontend/src/views/needs/EquipmentNormDetailView.vue` | Chi tiết | C | P2 | A11y |
+| 136 | `/equipment-norms/status` | `frontend/src/views/needs/NormStatusReportView.vue` | Khác | E | P2 | — |
+| 137 | `/equipment-norms/:id` | `frontend/src/views/needs/EquipmentNormDetailView.vue` | Chi tiết | C | P2 | A11y |
+| 138 | `/equipment-types` | `frontend/src/views/needs/EquipmentTypeListView.vue` | Danh sách | B | P1 | Xương RWD A11y |
+| 139 | `/tech-specs` | `frontend/src/views/tech-specs/TechSpecListView.vue` | Danh sách | B | P1 | Xương Lỗi A11y |
+| 140 | `/tech-specs/new` | `frontend/src/views/tech-specs/TechSpecCreateView.vue` | Biểu mẫu | A | P0 | Tải Xương Lỗi RWD A11y |
+| 141 | `/tech-specs/:id` | `frontend/src/views/tech-specs/TechSpecDetailView.vue` | Chi tiết | C | P1 | Xương Lỗi RWD A11y |
+| 142 | `/vendor-evaluations` | `frontend/src/views/procurement/VendorEvalListView.vue` | Danh sách | B | P1 | Xương Lỗi A11y |
+| 143 | `/vendor-evaluations/:id` | `frontend/src/views/procurement/VendorEvalDetailView.vue` | Chi tiết | C | P1 | Xương Lỗi RWD A11y |
+| 144 | `/approved-vendors` | `frontend/src/views/procurement/AvlListView.vue` | Danh sách | B | P1 | Xương Lỗi A11y |
+| 145 | `/procurement-decisions` | `frontend/src/views/procurement/DecisionListView.vue` | Danh sách | B | P2 | Xương Lỗi |
+| 146 | `/procurement-decisions/:id` | `frontend/src/views/procurement/DecisionDetailView.vue` | Chi tiết | C | P1 | Xương Lỗi A11y |
+| 147 | `/vendor-profiles` | `frontend/src/views/procurement/VendorProfileListView.vue` | Danh sách | B | P2 | — |
+| 148 | `/vendor-profiles/:id` | `frontend/src/views/procurement/VendorProfileDetailView.vue` | Chi tiết | A | P0 | Xương Rỗng Lỗi RWD A11y |
+| 149 | `/procurement/placed-agreements` | `frontend/src/views/procurement/PlacedAgreementListView.vue` | Danh sách | B | P2 | Xương |
+| 150 | `/procurement/placed-agreements/new` | `frontend/src/views/procurement/PlacedAgreementDetailView.vue` | Chi tiết | C | P2 | Rỗng |
+| 151 | `/procurement/placed-agreements/:id` | `frontend/src/views/procurement/PlacedAgreementDetailView.vue` | Chi tiết | C | P2 | Rỗng |
+| 152 | `/procurement/placed-equipment-report` | `frontend/src/views/procurement/PlacedEquipmentReportView.vue` | Khác | E | P2 | — |
+| 153 | `/imm06/programs` | `frontend/src/views/training/ProgramListView.vue` | Danh sách | B | P2 | A11y |
+| 154 | `/imm06/programs/new` | `frontend/src/views/training/ProgramDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
+| 155 | `/imm06/programs/:name` | `frontend/src/views/training/ProgramDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
+| 156 | `/imm06/sessions` | `frontend/src/views/training/SessionListView.vue` | Danh sách | B | P2 | A11y |
+| 157 | `/imm06/sessions/new` | `frontend/src/views/training/SessionDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
+| 158 | `/imm06/sessions/:name` | `frontend/src/views/training/SessionDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
+| 159 | `/imm06/dashboard` | `frontend/src/views/training/TrainingDashboardView.vue` | Bảng điều khiển | E | P2 | Rỗng |
+| 160 | `/imm06/competencies` | `frontend/src/views/training/CompetencyListView.vue` | Danh sách | B | P2 | A11y |
+| 161 | `/imm06/competencies/:name` | `frontend/src/views/training/CompetencyDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
+| 162 | `/debug/asset-dashboard` | `frontend/src/components/commissioning/AssetDashboard.vue` | Khác | E | P1 | Tải Xương Rỗng |
+| 163 | `/:pathMatch(.*)*` | `frontend/src/views/system/NotFoundView.vue` | Khác | E | P2 | — |
 
-**Tổng: 156 route có view — Danh sách 45 · Chi tiết 40 · Biểu mẫu 26 · Bảng điều khiển 8 · Khác 37. Đợt A 11 · B 45 · C 38 · D 22 · E 40.**
+**Tổng: 163 route có view — Danh sách 47 · Chi tiết 42 · Biểu mẫu 27 · Bảng điều khiển 8 · Khác 39. Đợt A 11 · B 47 · C 40 · D 23 · E 42.**
 
 > 2026-12-15 P1-E6b: +4 route thiết bị đặt, mượn, thuê (#142–#145: `/procurement/placed-agreements*`, `/procurement/placed-equipment-report`).
+>
+> 2026-12-15 P1-E3: +7 route kiểm kê (#38–#44: `/stocktakes*`, `/asset-loss-cases*`, `/reports/public-assets`).
 
 ---
 

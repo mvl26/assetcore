@@ -13,6 +13,8 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { resolveQrToken } from '@/api/imm00'
+import { getStocktake } from '@/api/imm05'
+import { ACTIVE_STOCKTAKE_KEY } from '@/constants/stocktake'
 import { toApiError, ErrorCode } from '@/api/errors'
 
 const route = useRoute()
@@ -29,6 +31,26 @@ function tokenParam(): string {
   return (Array.isArray(t) ? t[0] : t) ?? ''
 }
 
+/**
+ * P1-E3 (docs/imm-05/06 §P1-E3.2) — máy đang quét kiểm kê (`ac_active_stocktake`) và phiên đó
+ * còn mở quét (server lái: `can_scan = 1`) ⇒ chuyển nhãn QR sang màn quét của phiên, kèm mã.
+ * Phiên đã đóng / không đọc được ⇒ xoá khoá, giữ luồng tra cứu thiết bị như cũ.
+ */
+async function redirectToActiveStocktake(token: string): Promise<boolean> {
+  let id: string | null = null
+  try { id = localStorage.getItem(ACTIVE_STOCKTAKE_KEY) } catch { return false }
+  if (!id) return false
+  try {
+    const stk = await getStocktake(id)
+    if (stk?.can_scan) {
+      await router.replace({ name: 'StocktakeScan', params: { id }, query: { code: token } })
+      return true
+    }
+  } catch { /* không đọc được phiên ⇒ coi như không còn quét */ }
+  localStorage.removeItem(ACTIVE_STOCKTAKE_KEY)
+  return false
+}
+
 async function resolve(): Promise<void> {
   phase.value = 'loading'
   const token = tokenParam().trim()
@@ -37,6 +59,7 @@ async function resolve(): Promise<void> {
     phase.value = 'error'
     return
   }
+  if (await redirectToActiveStocktake(token)) return
   try {
     const asset = await resolveQrToken(token)
     // Thành công → thay thế (replace, KHÔNG push) để Back của trình duyệt không

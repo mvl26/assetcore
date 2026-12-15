@@ -1171,6 +1171,8 @@ Xem **ADR-UX-12** ở [`00_AUDIT_HIEN_TRANG.md` §9](./00_AUDIT_HIEN_TRANG.md) �
 > 2026-12-15 P1-E1: họ `*DetailView` = **33** (thêm `views/pm/EmScoringDetailView.vue`, áp `DetailPageShell` + `useDetailAccess` ngay khi sinh, test `views/pm/tests/EmScoringDetailView.states.test.ts`) ⇒ hằng `TOTAL_DETAIL_VIEWS = 33` trong `detailShellAdoption.guard.test.ts`; số màn dùng `useDetailAccess` 21 → **22** (`ACCESS_ADOPTION_TARGET` trong `detailAccessAdoption.guard.test.ts`).
 >
 > 2026-12-15 P1-E2 (kiểm định pháp lý): họ `*DetailView` = **35** trên đĩa (32 + E1 1 + E5 1 + E2 1). `views/inspection/InspectionDetailView.vue` land chưa áp khuôn; khi gộp vào `feat/p1-foundation` đã áp `DetailPageShell` + `useDetailAccess` (lỗi nạp qua `DetailLoadError`/`@retry`) và thêm `views/inspection/tests/InspectionDetailView.states.test.ts` ⇒ non-adopter = **0**. `TOTAL_DETAIL_VIEWS` = **35**, `ACCESS_ADOPTION_TARGET` = **24**.
+>
+> 2026-12-15 P1-E3 (kiểm kê thiết bị): họ `*DetailView` **36 → 38** — `stocktake/StocktakeDetailView` + `asset-loss/AssetLossCaseDetailView` land **đã áp khuôn** (`DetailPageShell` là thẻ gốc + `useDetailAccess` + `.states.test.ts`), non-adopter vẫn **0**. `TOTAL_DETAIL_VIEWS` = **38**, `ACCESS_ADOPTION_TARGET` = **27** (đổi CÙNG lượt).
 
 | Đại lượng | Lệnh (chạy tại `frontend/`) | **Đĩa 2026-08-04** | Prompt | Kết luận |
 |---|---|---|---|---|
