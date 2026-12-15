@@ -159,16 +159,16 @@ không "sửa" nhầm bên nào:
 > ⇒ Quy ước tạm thời: **mọi DELTA của vòng 3–4 chấm bằng BỘ DÒ** (chạy TRƯỚC/SAU, so số), **không** chấm bằng
 > bảng tay. Bảng tay giữ nguyên làm ảnh chụp vòng 1.
 
-### 2.2 Phân bố mức đau (148 route)
+### 2.2 Phân bố mức đau (153 route)
 | Mức | Số route | Ghi chú |
 |---|---|---|
 | P0 | **11** | dồn ở màn tạo/sửa (form) và 2 màn quản trị |
-| P1 | **49** | +2 `/assets`, `/assets/:id` · −1 `/compliance/heatmap` (§3.4) |
-| P2 | **88** | gồm 13 route redirect (mặc định P2) |
+| P1 | **50** | +2 `/assets`, `/assets/:id` · −1 `/compliance/heatmap` (§3.4) · +1 `/equipment-types` (P1-E5, 2026-12-15) |
+| P2 | **92** | gồm 13 route redirect (mặc định P2) · +4 route định mức P1-E5 (`/equipment-norms`, `/new`, `/status`, `/:id` — 2026-12-15) |
 
 ---
 
-## §3. Bảng hiện trạng — 148 route × 7 tiêu chí
+## §3. Bảng hiện trạng — 153 route × 7 tiêu chí
 
 Đọc bảng: `✅` đạt · `❌` nợ · `n/a` không áp dụng (§1.3). Cột *view file* là đường dẫn
 tương đối repo, đã kiểm tra tồn tại trên đĩa. Dòng `— (redirect)` là route chuyển hướng,
@@ -332,28 +332,33 @@ không có giao diện riêng. Thứ tự dòng = thứ tự khai báo trong `fr
 | 124 | `/needs-requests/:id` | `frontend/src/views/needs/NeedsRequestDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P2 |
 | 125 | `/procurement-plans` | `frontend/src/views/needs/ProcurementPlanListView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
 | 126 | `/procurement-plans/:id` | `frontend/src/views/needs/ProcurementPlanDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | P1 |
-| 127 | `/tech-specs` | `frontend/src/views/tech-specs/TechSpecListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P1 |
-| 128 | `/tech-specs/new` | `frontend/src/views/tech-specs/TechSpecCreateView.vue` | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ❌ | P0 |
-| 129 | `/tech-specs/:id` | `frontend/src/views/tech-specs/TechSpecDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 130 | `/vendor-evaluations` | `frontend/src/views/procurement/VendorEvalListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P1 |
-| 131 | `/vendor-evaluations/:id` | `frontend/src/views/procurement/VendorEvalDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 132 | `/approved-vendors` | `frontend/src/views/procurement/AvlListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P1 |
-| 133 | `/procurement-decisions` | `frontend/src/views/procurement/DecisionListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 134 | `/procurement-decisions/:id` | `frontend/src/views/procurement/DecisionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 135 | `/vendor-profiles` | `frontend/src/views/procurement/VendorProfileListView.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ | P1 |
-| 136 | `/vendor-profiles/:id` | `frontend/src/views/procurement/VendorProfileDetailView.vue` | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ | P0 |
-| 137 | `/imm06` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
-| 138 | `/imm06/programs` | `frontend/src/views/training/ProgramListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 139 | `/imm06/programs/new` | `frontend/src/views/training/ProgramDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 140 | `/imm06/programs/:name` | `frontend/src/views/training/ProgramDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 141 | `/imm06/sessions` | `frontend/src/views/training/SessionListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 142 | `/imm06/sessions/new` | `frontend/src/views/training/SessionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 143 | `/imm06/sessions/:name` | `frontend/src/views/training/SessionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 144 | `/imm06/dashboard` | `frontend/src/views/training/TrainingDashboardView.vue` | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | n/a | P2 |
-| 145 | `/imm06/competencies` | `frontend/src/views/training/CompetencyListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 146 | `/imm06/competencies/:name` | `frontend/src/views/training/CompetencyDetailView.vue` | ✅ | ❌ | n/a | ✅ | ✅ | ✅ | ❌ | P2 |
-| 147 | `/debug/asset-dashboard` | `frontend/src/components/commissioning/AssetDashboard.vue` | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | n/a | P1 |
-| 148 | `/:pathMatch(.*)*` | `frontend/src/views/system/NotFoundView.vue` | n/a | n/a | n/a | n/a | ✅ | ✅ | n/a | P2 |
+| 127 | `/equipment-norms` | `frontend/src/views/needs/EquipmentNormListView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | P2 |
+| 128 | `/equipment-norms/new` | `frontend/src/views/needs/EquipmentNormDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 129 | `/equipment-norms/status` | `frontend/src/views/needs/NormStatusReportView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 130 | `/equipment-norms/:id` | `frontend/src/views/needs/EquipmentNormDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 131 | `/equipment-types` | `frontend/src/views/needs/EquipmentTypeListView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 132 | `/tech-specs` | `frontend/src/views/tech-specs/TechSpecListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P1 |
+| 133 | `/tech-specs/new` | `frontend/src/views/tech-specs/TechSpecCreateView.vue` | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ❌ | P0 |
+| 134 | `/tech-specs/:id` | `frontend/src/views/tech-specs/TechSpecDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 135 | `/vendor-evaluations` | `frontend/src/views/procurement/VendorEvalListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P1 |
+| 136 | `/vendor-evaluations/:id` | `frontend/src/views/procurement/VendorEvalDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 137 | `/approved-vendors` | `frontend/src/views/procurement/AvlListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P1 |
+| 138 | `/procurement-decisions` | `frontend/src/views/procurement/DecisionListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 139 | `/procurement-decisions/:id` | `frontend/src/views/procurement/DecisionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 140 | `/vendor-profiles` | `frontend/src/views/procurement/VendorProfileListView.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ | P1 |
+| 141 | `/vendor-profiles/:id` | `frontend/src/views/procurement/VendorProfileDetailView.vue` | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ | P0 |
+| 142 | `/imm06` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
+| 143 | `/imm06/programs` | `frontend/src/views/training/ProgramListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 144 | `/imm06/programs/new` | `frontend/src/views/training/ProgramDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 145 | `/imm06/programs/:name` | `frontend/src/views/training/ProgramDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 146 | `/imm06/sessions` | `frontend/src/views/training/SessionListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 147 | `/imm06/sessions/new` | `frontend/src/views/training/SessionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 148 | `/imm06/sessions/:name` | `frontend/src/views/training/SessionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 149 | `/imm06/dashboard` | `frontend/src/views/training/TrainingDashboardView.vue` | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | n/a | P2 |
+| 150 | `/imm06/competencies` | `frontend/src/views/training/CompetencyListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 151 | `/imm06/competencies/:name` | `frontend/src/views/training/CompetencyDetailView.vue` | ✅ | ❌ | n/a | ✅ | ✅ | ✅ | ❌ | P2 |
+| 152 | `/debug/asset-dashboard` | `frontend/src/components/commissioning/AssetDashboard.vue` | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | n/a | P1 |
+| 153 | `/:pathMatch(.*)*` | `frontend/src/views/system/NotFoundView.vue` | n/a | n/a | n/a | n/a | ✅ | ✅ | n/a | P2 |
 
 ### 3.2 Bằng chứng đo — 11 route P0
 
