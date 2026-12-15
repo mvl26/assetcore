@@ -842,8 +842,14 @@ Cột *Nợ* = các tiêu chí đang ❌ (Tải · Xương · Rỗng · Lỗi ·
 | 138 | `/imm06/competencies/:name` | `frontend/src/views/training/CompetencyDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
 | 139 | `/debug/asset-dashboard` | `frontend/src/components/commissioning/AssetDashboard.vue` | Khác | E | P1 | Tải Xương Rỗng |
 | 140 | `/:pathMatch(.*)*` | `frontend/src/views/system/NotFoundView.vue` | Khác | E | P2 | — |
+| 141 | `/procurement/placed-agreements` | `frontend/src/views/procurement/PlacedAgreementListView.vue` | Danh sách | B | P2 | Xương |
+| 142 | `/procurement/placed-agreements/new` | `frontend/src/views/procurement/PlacedAgreementDetailView.vue` | Chi tiết | C | P2 | Rỗng |
+| 143 | `/procurement/placed-agreements/:id` | `frontend/src/views/procurement/PlacedAgreementDetailView.vue` | Chi tiết | C | P2 | Rỗng |
+| 144 | `/procurement/placed-equipment-report` | `frontend/src/views/procurement/PlacedEquipmentReportView.vue` | Khác | E | P2 | — |
 
-**Tổng: 140 route có view — Danh sách 41 · Chi tiết 35 · Biểu mẫu 25 · Bảng điều khiển 8 · Khác 31. Đợt A 11 · B 41 · C 33 · D 21 · E 34.**
+**Tổng: 144 route có view — Danh sách 42 · Chi tiết 37 · Biểu mẫu 25 · Bảng điều khiển 8 · Khác 32. Đợt A 11 · B 42 · C 35 · D 21 · E 35.**
+
+> 2026-12-15 P1-E6b: +4 route thiết bị đặt, mượn, thuê (#141–#144: `/procurement/placed-agreements*`, `/procurement/placed-equipment-report`).
 
 ---
 

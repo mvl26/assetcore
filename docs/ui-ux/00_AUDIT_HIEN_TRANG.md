@@ -159,7 +159,7 @@ không "sửa" nhầm bên nào:
 > ⇒ Quy ước tạm thời: **mọi DELTA của vòng 3–4 chấm bằng BỘ DÒ** (chạy TRƯỚC/SAU, so số), **không** chấm bằng
 > bảng tay. Bảng tay giữ nguyên làm ảnh chụp vòng 1.
 
-### 2.2 Phân bố mức đau (153 route)
+### 2.2 Phân bố mức đau (157 route)
 | Mức | Số route | Ghi chú |
 |---|---|---|
 | P0 | **11** | dồn ở màn tạo/sửa (form) và 2 màn quản trị |
@@ -167,10 +167,12 @@ không "sửa" nhầm bên nào:
 | P2 | **89** | gồm 13 route redirect (mặc định P2) · +1 P1-E1 `/pm/em-scorings/:id` |
 
 > 2026-12-15 P1-E1: router 148 → **153** route (+5 chấm điểm EM / chương trình IPM, §3.1 #46–#50). Ô của 5 dòng mới = bộ dò đo LIVE; token nợ cột *Lỗi+Thử lại* (sổ AC-UX-047) **không đổi** (cả 5 màn có lối «Thử lại»).
+>
+> 2026-12-15 P1-E6b: §3.1 +4 dòng **#154–#157** (`/procurement/placed-agreements*` + `/procurement/placed-equipment-report` — thiết bị đặt, mượn, thuê). Ô = bộ dò đo LIVE; cả 4 màn có lối «Thử lại» ⇒ token nợ cột *Lỗi+Thử lại* **không đổi**. (Dòng của P1-E2 `/inspection*` và P1-E5 `/equipment-norms*` chưa có trong bảng ở nhánh nền — gộp khi hợp nhất.)
 
 ---
 
-## §3. Bảng hiện trạng — 153 route × 7 tiêu chí
+## §3. Bảng hiện trạng — 157 route × 7 tiêu chí
 
 Đọc bảng: `✅` đạt · `❌` nợ · `n/a` không áp dụng (§1.3). Cột *view file* là đường dẫn
 tương đối repo, đã kiểm tra tồn tại trên đĩa. Dòng `— (redirect)` là route chuyển hướng,
@@ -361,6 +363,10 @@ không có giao diện riêng. Thứ tự dòng = thứ tự khai báo trong `fr
 | 151 | `/imm06/competencies/:name` | `frontend/src/views/training/CompetencyDetailView.vue` | ✅ | ❌ | n/a | ✅ | ✅ | ✅ | ❌ | P2 |
 | 152 | `/debug/asset-dashboard` | `frontend/src/components/commissioning/AssetDashboard.vue` | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | n/a | P1 |
 | 153 | `/:pathMatch(.*)*` | `frontend/src/views/system/NotFoundView.vue` | n/a | n/a | n/a | n/a | ✅ | ✅ | n/a | P2 |
+| 154 | `/procurement/placed-agreements` | `frontend/src/views/procurement/PlacedAgreementListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 155 | `/procurement/placed-agreements/new` | `frontend/src/views/procurement/PlacedAgreementDetailView.vue` | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 156 | `/procurement/placed-agreements/:id` | `frontend/src/views/procurement/PlacedAgreementDetailView.vue` | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 157 | `/procurement/placed-equipment-report` | `frontend/src/views/procurement/PlacedEquipmentReportView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
 
 ### 3.2 Bằng chứng đo — 11 route P0
 
