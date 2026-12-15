@@ -50,6 +50,13 @@ class AccountingRegime:
     ALL = (TT24, TT99, OTHER)
 
 
+class WearPostingFrequency:
+    """``IMM Hospital Profile.wear_posting_frequency`` (BR-00-74) — đồng bộ Select."""
+
+    MONTHLY = "Tháng"
+    YEARLY = "Năm"
+
+
 _REQUIRED_FOR_COMPLETE = ("ownership_type", "accounting_regime", "governing_body")
 
 
@@ -72,6 +79,11 @@ def validate_hospital_profile(doc) -> None:
     prev_public = before.public_asset_rules_apply if before else None
     if before is None or cint(doc.public_asset_rules_apply) != cint(prev_public):
         doc.norm_check_enabled = cint(doc.public_asset_rules_apply)
+    # OQ-E5-12: `pause_wear_when_out_of_service` mặc định theo chế độ kế toán (TT 24/2024 ⇒
+    # tắt, khác ⇒ bật) — chỉ đặt lại khi chế độ vừa đổi (hoặc hồ sơ mới).
+    prev_regime = before.accounting_regime if before else None
+    if doc.accounting_regime and (before is None or doc.accounting_regime != prev_regime):
+        doc.pause_wear_when_out_of_service = 0 if doc.accounting_regime == AccountingRegime.TT24 else 1
 
     company = (doc.company or "").strip()
     doc.company = company
@@ -115,6 +127,15 @@ def _build(raw: dict[str, Any]) -> dict[str, Any]:
             raw["norm_check_enabled"] if raw.get("norm_check_enabled") is not None
             else raw.get("public_asset_rules_apply"))),
     }
+    # P1-E5 (§P1-E5.3e). Chưa từng lưu ⇒ mặc định theo chế độ kế toán (COO §11.1, OQ-E5-12).
+    is_tt24 = prof["accounting_regime"] == AccountingRegime.TT24
+    prof["wear_posting_frequency"] = (raw.get("wear_posting_frequency")
+                                      or (WearPostingFrequency.YEARLY if is_tt24
+                                          else WearPostingFrequency.MONTHLY))
+    raw_pause = raw.get("pause_wear_when_out_of_service")
+    prof["pause_wear_when_out_of_service"] = bool(cint(raw_pause) if raw_pause is not None
+                                                  else not is_tt24)
+    prof["erpnext_posting_enabled"] = bool(cint(raw.get("erpnext_posting_enabled")))
     prof["is_complete"] = all(prof[f] for f in _REQUIRED_FOR_COMPLETE)
     return prof
 

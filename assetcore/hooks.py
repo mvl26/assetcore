@@ -580,3 +580,35 @@ permission_query_conditions["IMM Placed Equipment Agreement"] = (
     "assetcore.permissions.placed_agreement_query")
 has_permission["IMM Placed Equipment Agreement"] = (
     "assetcore.permissions.placed_agreement_has_permission")
+
+
+# ──────────────────────────────────────────────
+# P1-E5 — IMM-00 tài chính: sổ chi phí vòng đời, hao mòn TT 141/2025, adapter kế toán
+# ERPNext tuỳ chọn (docs/imm-00/04 §P1-E5). Khối riêng, CHỈ THÊM để gộp nhánh dễ.
+# ──────────────────────────────────────────────
+_E5_COST = "assetcore.services.cost_ledger"
+_E5_ACC = "assetcore.services.accounting.erpnext_adapter"
+
+
+def _e5_hook_list(dt: str, event: str) -> list:
+    cur = doc_events.setdefault(dt, {}).get(event) or []
+    doc_events[dt][event] = [cur] if isinstance(cur, str) else list(cur)
+    return doc_events[dt][event]
+
+
+# BR-00-65…69: chứng từ nguồn tính tổng chi phí (validate), ghi sổ (submit), huỷ (cancel).
+for _e5_dt in ("PM Work Order", "Asset Repair", "IMM Asset Calibration", "IMM Asset Inspection"):
+    _e5_hook_list(_e5_dt, "validate").append(f"{_E5_COST}.compute_source_totals")
+    _e5_hook_list(_e5_dt, "on_submit").append(f"{_E5_COST}.on_source_submit")
+    _e5_hook_list(_e5_dt, "on_cancel").append(f"{_E5_COST}.on_source_cancel")
+# BR-00-71: is_public_asset tính, chỉ đọc.
+_e5_hook_list("AC Asset", "validate").append(
+    "assetcore.services.asset_finance.apply_asset_finance_fields")
+# BR-00-77 (cảnh báo chi phí sửa chữa) + BR-00-84 (đối chiếu) hằng tháng; đồng bộ JE ngày;
+# worker hàng đợi bút toán 15 phút.
+scheduler_events["monthly"].append(f"{_E5_COST}.monthly_repair_cost_alert")
+scheduler_events["monthly"].append(f"{_E5_ACC}.reconcile_all")
+scheduler_events["daily"].append(f"{_E5_ACC}.sync_journal_status")
+scheduler_events["cron"].setdefault("*/15 * * * *", []).append(f"{_E5_ACC}.process_pending")
+# OQ-E5-18: custom field liên kết ngược trên Journal Entry khi ERPNext có cài.
+after_migrate = [after_migrate, f"{_E5_ACC}.ensure_erpnext_setup"]

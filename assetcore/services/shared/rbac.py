@@ -298,3 +298,18 @@ for _e6b_dt in ("IMM Placed Equipment Agreement", "IMM Placed Agreement Asset",
     if _e6b_dt not in _DOMAIN_DOCTYPES["Procurement"]:
         _DOMAIN_DOCTYPES["Procurement"].append(_e6b_dt)
     DOCTYPE_DOMAIN[_e6b_dt] = "Procurement"
+
+
+# ── P1-E5 (IMM-00 tài chính) — sổ chi phí vòng đời + adapter kế toán ERPNext ─────────────
+# Miền "Finance" chỉ map DocType → miền (audit/scope); cap riêng bind DocPerm thật
+# (04 §P1-E5.7). Thêm 4 cap ⇒ CAP_SET_VERSION ĐỔI → FE auto-invalidate persisted-caps.
+_DOMAIN_DOCTYPES["Finance"] = ["IMM Asset Cost Entry", "IMM Wear Rate Rule",
+                               "IMM Accounting Mapping", "IMM Accounting Posting"]
+DOCTYPE_DOMAIN.update({dt: "Finance" for dt in _DOMAIN_DOCTYPES["Finance"]})
+CAPABILITY_MAP.update({
+    "cost.read":            ("IMM Asset Cost Entry", "read"),
+    "cost.create_manual":   ("IMM Asset Cost Entry", "create"),
+    "accounting.read":      ("IMM Accounting Posting", "read"),
+    "accounting.configure": ("IMM Accounting Mapping", "write"),
+})
+CAP_SET_VERSION = _compute_cap_set_version()

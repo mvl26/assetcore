@@ -393,6 +393,28 @@ class MSG:
     IMM03_PEA_VOLUME_INVALID = "IMM03-PEA-VOLUME-INVALID"
     IMM03_PEA_COMMISSIONING_AGREEMENT_REQUIRED = "IMM03-PEA-COMMISSIONING-AGREEMENT-REQUIRED"
     IMM14_THIRD_PARTY_NO_DISPOSAL = "IMM14-THIRD-PARTY-NO-DISPOSAL"
+    # ── P1-E5 — chi phí vòng đời, hao mòn TT 141/2025, adapter kế toán (IMM-00) ──
+    COST_MANUAL_ONLY_ENERGY = "COST-MANUAL-ONLY-ENERGY"
+    COST_SOURCE_IMMUTABLE = "COST-SOURCE-IMMUTABLE"
+    COST_AMOUNT_INVALID = "COST-AMOUNT-INVALID"
+    COST_PERIOD_INVALID = "COST-PERIOD-INVALID"
+    COST_SOURCE_UNSUPPORTED = "COST-SOURCE-UNSUPPORTED"
+    COST_SOURCE_LOCKED = "COST-SOURCE-LOCKED"
+    COST_SOURCE_NOT_FOUND = "COST-SOURCE-NOT-FOUND"
+    COST_ASSET_NOT_FOUND = "COST-ASSET-NOT-FOUND"
+    COST_REPORT_GROUP_INVALID = "COST-REPORT-GROUP-INVALID"
+    DEP_WEAR_RULE_MISSING = "DEP-WEAR-RULE-MISSING"
+    DEP_WEAR_RULE_NOT_FOUND = "DEP-WEAR-RULE-NOT-FOUND"
+    DEP_WEAR_RULE_INVALID = "DEP-WEAR-RULE-INVALID"
+    DEP_WEAR_REASON_REQUIRED = "DEP-WEAR-REASON-REQUIRED"
+    DEP_START_DATE_MISSING = "DEP-START-DATE-MISSING"
+    ACC_PREV_PERIOD_DRAFT = "ACC-PREV-PERIOD-DRAFT"
+    ACC_ADAPTER_DISABLED = "ACC-ADAPTER-DISABLED"
+    ACC_POSTING_NOT_RETRYABLE = "ACC-POSTING-NOT-RETRYABLE"
+    ACC_POSTING_NOT_FOUND = "ACC-POSTING-NOT-FOUND"
+    ACC_MAPPING_NOT_FOUND = "ACC-MAPPING-NOT-FOUND"
+    ACC_MAPPING_REQUIRED = "ACC-MAPPING-REQUIRED"
+    PUBLIC_ASSET_NOT_APPLICABLE = "PUBLIC-ASSET-NOT-APPLICABLE"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -2238,6 +2260,153 @@ MESSAGES: dict[str, MessageEntry] = {
         "action_hint": "Lập phiếu trả lại thiết bị cho chủ sở hữu.",
         "severity": "warning",
         "http_status": 422,
+    },
+    MSG.COST_MANUAL_ONLY_ENERGY: {
+        "title": "Chỉ nhập tay chi phí năng lượng, vận hành",
+        "template": "Chỉ được nhập tay dòng chi phí «Năng lượng, vận hành». Các loại chi phí khác do chứng từ nguồn sinh tự động.",
+        "action_hint": "Nhập chi phí trên phiếu bảo trì, sửa chữa, hiệu chuẩn hoặc kiểm định tương ứng.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.COST_SOURCE_IMMUTABLE: {
+        "title": "Không sửa được dòng chi phí",
+        "template": "Dòng chi phí {name} do chứng từ {source} sinh ra nên không sửa, không xoá được.",
+        "action_hint": "Sửa hoặc huỷ chứng từ nguồn; dòng chi phí sẽ cập nhật theo.",
+        "severity": "warning",
+        "http_status": 403,
+    },
+    MSG.COST_AMOUNT_INVALID: {
+        "title": "Số tiền không hợp lệ",
+        "template": "Số tiền chi phí phải lớn hơn 0 (nhận được: {amount}).",
+        "action_hint": "Nhập số tiền dương.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.COST_PERIOD_INVALID: {
+        "title": "Kỳ chi phí không hợp lệ",
+        "template": "Cần nhập đủ từ ngày và đến ngày, và đến ngày không được trước từ ngày.",
+        "action_hint": "Kiểm tra lại kỳ chi phí.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.COST_SOURCE_UNSUPPORTED: {
+        "title": "Chứng từ không có trường chi phí",
+        "template": "Loại chứng từ {doctype} không ghi nhận chi phí vòng đời.",
+        "action_hint": "Chỉ phiếu bảo trì, sửa chữa, hiệu chuẩn và kiểm định có ô chi phí.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.COST_SOURCE_LOCKED: {
+        "title": "Phiếu đã hoàn thành",
+        "template": "Phiếu {name} đã hoàn thành hoặc đã huỷ nên không sửa chi phí được nữa.",
+        "action_hint": "Chi phí phải nhập trước khi hoàn thành phiếu.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.COST_SOURCE_NOT_FOUND: {
+        "title": "Không tìm thấy phiếu",
+        "template": "Không tìm thấy phiếu {name}.",
+        "action_hint": "Tải lại trang rồi thử lại.",
+        "severity": "warning",
+        "http_status": 404,
+    },
+    MSG.COST_ASSET_NOT_FOUND: {
+        "title": "Không tìm thấy thiết bị",
+        "template": "Không tìm thấy thiết bị {asset}.",
+        "action_hint": "Chọn lại thiết bị.",
+        "severity": "warning",
+        "http_status": 404,
+    },
+    MSG.COST_REPORT_GROUP_INVALID: {
+        "title": "Cách nhóm không hợp lệ",
+        "template": "Báo cáo chỉ nhóm theo thiết bị, model hoặc khoa.",
+        "action_hint": "Chọn lại cách nhóm.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DEP_WEAR_RULE_MISSING: {
+        "title": "Chưa cấu hình hao mòn TT 141/2025",
+        "template": "Thiết bị {asset} chưa có luật hao mòn TT 141/2025 còn hiệu lực nên chưa sinh lịch hao mòn.",
+        "action_hint": "Kế toán khai báo luật hao mòn và gán cho nhóm tài sản của thiết bị.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DEP_WEAR_RULE_NOT_FOUND: {
+        "title": "Không tìm thấy luật hao mòn",
+        "template": "Không tìm thấy luật hao mòn {rule}.",
+        "action_hint": "Chọn luật hao mòn trong danh mục.",
+        "severity": "warning",
+        "http_status": 404,
+    },
+    MSG.DEP_WEAR_RULE_INVALID: {
+        "title": "Luật hao mòn không hợp lệ",
+        "template": "Số năm sử dụng phải lớn hơn 0 và tỷ lệ hao mòn trong khoảng 0–100% (nhận được: {years} năm, {rate}%).",
+        "action_hint": "Nhập đúng số năm và tỷ lệ theo Phụ lục 1 TT 141/2025.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DEP_WEAR_REASON_REQUIRED: {
+        "title": "Cần lý do đổi luật hao mòn",
+        "template": "Đổi luật hao mòn của thiết bị đã chạy hao mòn phải có lý do.",
+        "action_hint": "Nhập lý do đổi luật.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DEP_START_DATE_MISSING: {
+        "title": "Thiếu ngày bắt đầu hao mòn",
+        "template": "Thiết bị {asset} chưa có ngày nghiệm thu, ngày đưa vào sử dụng hay ngày mua nên chưa sinh lịch hao mòn.",
+        "action_hint": "Bổ sung ngày nghiệm thu hoặc ngày đưa vào sử dụng.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.ACC_PREV_PERIOD_DRAFT: {
+        "title": "Kỳ trước còn bút toán nháp",
+        "template": "Kỳ trước còn {count} bút toán hao mòn nháp trên ERPNext chưa được duyệt nên chưa chạy hao mòn kỳ mới.",
+        "action_hint": "Kế toán soát và submit Journal Entry kỳ trước rồi chạy lại.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.ACC_ADAPTER_DISABLED: {
+        "title": "Chưa nối sổ kế toán ERPNext",
+        "template": "Chưa nối sổ kế toán ERPNext: {reason}.",
+        "action_hint": "Quản trị bật kết nối và khai báo ánh xạ tài khoản.",
+        "severity": "info",
+        "http_status": 409,
+    },
+    MSG.ACC_POSTING_NOT_RETRYABLE: {
+        "title": "Không chạy lại được",
+        "template": "Bút toán {name} đang ở trạng thái {status}; chỉ chạy lại bút toán bị bỏ qua hoặc lỗi.",
+        "action_hint": "Tải lại danh sách.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.ACC_POSTING_NOT_FOUND: {
+        "title": "Không tìm thấy bút toán",
+        "template": "Không tìm thấy bút toán {name}.",
+        "action_hint": "Tải lại danh sách.",
+        "severity": "warning",
+        "http_status": 404,
+    },
+    MSG.ACC_MAPPING_NOT_FOUND: {
+        "title": "Không tìm thấy ánh xạ",
+        "template": "Không tìm thấy ánh xạ tài khoản {name}.",
+        "action_hint": "Tải lại danh sách.",
+        "severity": "warning",
+        "http_status": 404,
+    },
+    MSG.ACC_MAPPING_REQUIRED: {
+        "title": "Thiếu thông tin ánh xạ",
+        "template": "Cần nhập company và nhóm tài sản cho ánh xạ tài khoản.",
+        "action_hint": "Bổ sung company và nhóm tài sản.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.PUBLIC_ASSET_NOT_APPLICABLE: {
+        "title": "Chỉ áp dụng đơn vị công lập",
+        "template": "Báo cáo kê khai tài sản công chỉ áp dụng khi hồ sơ bệnh viện bật quy định tài sản công.",
+        "action_hint": "Kiểm tra loại hình bệnh viện trong hồ sơ bệnh viện.",
+        "severity": "info",
+        "http_status": 409,
     },
 }
 
