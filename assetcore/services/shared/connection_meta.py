@@ -88,6 +88,7 @@ class CreateContext(NamedTuple):
 LABEL_VI: dict[str, str] = {
     "AC Asset": "Thiết bị",
     "AC Asset Downtime Log": "Nhật ký ngừng máy",
+    "AC Asset Service Hold": "Khoá vận hành thiết bị",
     "AC Department": "Khoa/Phòng",
     "AC Location": "Vị trí lắp đặt",
     "AC Purchase": "Đơn mua sắm",
