@@ -152,7 +152,10 @@ NOTICE_WRITABLE = (
 ACTION_WRITABLE = ("action_taken", "evidence", "linked_repair", "patient_impact_reported",
                    "incident_report")
 #: Trường chỉ hệ thống đặt khi tạo dòng — không đổi qua form/API.
-_ACTION_IMMUTABLE = ("recall_notice", "asset", "department", "location", "match_basis")
+_ACTION_IMMUTABLE = ("recall_notice", "asset", "department", "location", "match_basis",
+                     "is_blocked", "linked_transfer", "action_deadline", "deadline_status")
+#: Chỉ đổi cùng lúc với ``action_status`` (validate tự đóng dấu) — ngoài ra giữ nguyên.
+_ACTION_STAMPED = ("performed_by", "performed_on", "closed_on")
 #: Nhãn tiếng Việt cho trường định danh nghiệm thu (BR-10-17).
 _IDENTITY_LABELS = {
     "vendor_serial_no": "Số serial", "lot_no": "Số lô",
@@ -786,6 +789,9 @@ def validate_action(doc, method: str | None = None) -> None:
             nthrow_in_hook(MSG.IMM10_RECALL_REPAIR_REQUIRED)
     frm = (before.get("action_status") if before else None) or ActionStatus.PENDING
     to = doc.action_status
+    if before and frm == to:
+        for f in _ACTION_STAMPED:
+            doc.set(f, before.get(f))
     if frm != to:
         if frm in CLOSED_STATUSES or _STATUS_RANK.get(to, -1) <= _STATUS_RANK.get(frm, 0):
             nthrow_in_hook(MSG.IMM10_RECALL_ACTION_STATUS_INVALID, from_status=frm,
