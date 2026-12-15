@@ -7,7 +7,7 @@ Mọi module nghiệp vụ import từ đây, không hardcode raw strings.
 
 
 class Roles:
-    """RBAC module-based — 4 System + 26 Domain. Đồng bộ fixtures/role.json.
+    """RBAC module-based — 4 System + 38 Domain + 2 Specialist. Đồng bộ fixtures/role.json.
 
     Code KHÔNG so tên role; dùng assetcore.services.shared.rbac.{can,require}.
     Các hằng dưới chỉ phục vụ fixture/migration/catalog UI.
@@ -21,24 +21,37 @@ class Roles:
 
     SYSTEM_ROLES = (SUPER_ADMIN, SYSTEM_USER, AUDITOR, VENDOR)
 
-    # Domain words (13 module đã build)
+    # Domain words — 13 module đã build + 6 miền P1 (quyết định D3, Đợt 0).
+    # Miền P1 chưa có DocType nghiệp vụ: role tồn tại để gán sẵn qua Role Profile;
+    # capability chỉ khai báo ở rbac.PLANNED_DOMAIN_PRIMARY (chưa có DocPerm).
     DOMAINS = (
         "Data", "Needs", "Spec", "Procurement", "Commissioning",
         "Document", "Training", "PM", "Repair", "Calibration",
         "Corrective", "Inventory", "Compliance",
+        # P1 (D3): E2 kiểm định · E3 kiểm kê · E4 thanh lý · E5 định mức ·
+        # E7 tài trợ · E8 thu hồi
+        "Inspection", "Stocktake", "Disposal", "Norm", "Donation", "Recall",
     )
 
     DOMAIN_ROLES = tuple(
         f"{d} {tier}" for d in DOMAINS for tier in ("Manager", "User")
     )
 
-    ALL = SYSTEM_ROLES + DOMAIN_ROLES
+    # Role chuyên trách (D3) — không theo cặp Manager/User vì là trách nhiệm
+    # pháp lý gắn với một người, gán trực tiếp (không khoá trong Role Profile).
+    RADIATION_SAFETY_OFFICER = "Radiation Safety Officer"
+    ASSET_ACCOUNTANT = "Asset Accountant"
+    SPECIALIST_ROLES = (RADIATION_SAFETY_OFFICER, ASSET_ACCOUNTANT)
+
+    ALL = SYSTEM_ROLES + DOMAIN_ROLES + SPECIALIST_ROLES
 
     # rank chỉ phục vụ UX grid (KHÔNG dùng để enforce)
     ROLE_RANK = {
         SUPER_ADMIN: 100,
         **{f"{d} Manager": 50 for d in DOMAINS},
         **{f"{d} User": 10 for d in DOMAINS},
+        RADIATION_SAFETY_OFFICER: 30,
+        ASSET_ACCOUNTANT: 30,
         AUDITOR: 5,
         VENDOR: 5,
         SYSTEM_USER: 0,
@@ -60,6 +73,13 @@ DOMAIN_META: dict[str, dict[str, str]] = {
     "Corrective":    {"imm": "IMM-12", "label": "Bảo trì khắc phục"},
     "Inventory":     {"imm": "IMM-15", "label": "Tồn kho phụ tùng"},
     "Compliance":    {"imm": "IMM-16", "label": "Tuân thủ / QMS"},
+    # P1 (D3) — mã IMM theo docs/PLAN_trien_khai_16_yeu_cau_P1.md (ánh xạ epic→module)
+    "Inspection":    {"imm": "IMM-11", "label": "Kiểm định"},
+    "Stocktake":     {"imm": "IMM-05", "label": "Kiểm kê tài sản"},
+    "Disposal":      {"imm": "IMM-14", "label": "Thanh lý"},
+    "Norm":          {"imm": "IMM-01", "label": "Định mức thiết bị"},
+    "Donation":      {"imm": "IMM-04", "label": "Tiếp nhận tài trợ"},
+    "Recall":        {"imm": "IMM-10", "label": "Thu hồi thiết bị"},
 }
 
 ROLE_METADATA: dict[str, dict[str, str]] = {
@@ -79,6 +99,12 @@ ROLE_METADATA: dict[str, dict[str, str]] = {
         "label": f"{DOMAIN_META[d]['label']} — Người dùng",
         "description": f"{DOMAIN_META[d]['imm']}: read/write/create, thao tác thường",
         "group": d} for d in Roles.DOMAINS},
+    Roles.RADIATION_SAFETY_OFFICER: {"label": "Người phụ trách an toàn bức xạ",
+        "description": "Xác nhận an toàn bức xạ (thanh lý/kiểm định thiết bị bức xạ)",
+        "group": "Specialist"},
+    Roles.ASSET_ACCOUNTANT: {"label": "Kế toán tài sản",
+        "description": "Đối chiếu giá trị, ghi tăng/giảm sổ tài sản",
+        "group": "Specialist"},
 }
 
 

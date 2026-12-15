@@ -1,0 +1,72 @@
+# Copyright (c) 2026, AssetCore Team
+"""Tier 3 — truy cập dữ liệu CẤU HÌNH hệ thống (P1 Đợt 0).
+
+* ``HospitalProfileRepo`` — đọc DocType Single ``IMM Hospital Profile``.
+* ``LegalConfigRepo`` — đọc chung cho mọi bảng cấu hình pháp lý (DocType truyền vào).
+
+Đây là dữ liệu cấu hình dùng chung toàn site (không thuộc phạm vi dòng của người dùng),
+nên đọc bằng ``frappe.get_all`` (không row-scope). Không DocType nào ở đây có
+``permission_query_conditions``.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+import frappe
+
+
+class HospitalProfileRepo:
+    """Single ``IMM Hospital Profile`` (+ bảng con ``IMM Hospital Holiday``)."""
+
+    DOCTYPE = "IMM Hospital Profile"
+    HOLIDAY_DOCTYPE = "IMM Hospital Holiday"
+    FIELDS = ("ownership_type", "public_asset_rules_apply", "accounting_regime",
+              "governing_body", "company")
+
+    @classmethod
+    def load(cls) -> dict[str, Any]:
+        """Giá trị đã lưu của hồ sơ; ``{}`` nếu Single chưa từng được lưu."""
+        values = frappe.db.get_singles_dict(cls.DOCTYPE) or {}
+        out = {f: values.get(f) for f in cls.FIELDS if f in values}
+        if not out:
+            return {}
+        out["holidays"] = [
+            r.holiday_date for r in frappe.get_all(
+                cls.HOLIDAY_DOCTYPE,
+                filters={"parent": cls.DOCTYPE, "parenttype": cls.DOCTYPE,
+                         "parentfield": "holidays"},
+                fields=["holiday_date"], order_by="holiday_date asc",
+            )
+        ]
+        return out
+
+
+class LegalConfigRepo:
+    """Đọc dòng của một bảng cấu hình pháp lý theo khoảng hiệu lực."""
+
+    @staticmethod
+    def list_effective(doctype: str, on_date: Any, *, filters: dict | None,
+                       fields: list[str], order_by: str) -> list[dict]:
+        """Dòng có ``effective_from <= on_date`` và (``effective_to`` trống hoặc >= on_date)."""
+        flt = dict(filters or {})
+        flt_list = [[doctype, k, *(v if isinstance(v, (list, tuple)) else ["=", v])]
+                    for k, v in flt.items()]
+        flt_list.append([doctype, "effective_from", "<=", on_date])
+        return frappe.get_all(
+            doctype, filters=flt_list,
+            or_filters=[[doctype, "effective_to", "is", "not set"],
+                        [doctype, "effective_to", ">=", on_date]],
+            fields=fields, order_by=order_by,
+        )
+
+    @staticmethod
+    def list_same_key(doctype: str, key_values: dict, *, exclude_name: str | None,
+                      scope_filters: dict | None) -> list[dict]:
+        """Các dòng khác cùng khoá nghiệp vụ (để kiểm tra trùng khoảng hiệu lực)."""
+        flt = [[doctype, k, "=", v] for k, v in key_values.items()]
+        for k, v in (scope_filters or {}).items():
+            flt.append([doctype, k, *(v if isinstance(v, (list, tuple)) else ["=", v])])
+        if exclude_name:
+            flt.append([doctype, "name", "!=", exclude_name])
+        return frappe.get_all(doctype, filters=flt,
+                              fields=["name", "effective_from", "effective_to"])

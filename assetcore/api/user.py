@@ -938,7 +938,7 @@ def assign_role_profile(user: str, role_profile: str = "") -> dict:
 
 @frappe.whitelist()
 def list_assignable_roles() -> dict:
-    """Catalog 30 role (RBAC module-based) + metadata cho FE grid.
+    """Catalog 44 role (RBAC module-based) + metadata cho FE grid.
 
     Gate: capability `data.admin` — chỉ Super Admin (+ Frappe System Manager
     qua umbrella) gọi được.

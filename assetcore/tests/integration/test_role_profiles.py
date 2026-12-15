@@ -148,7 +148,10 @@ class TestRoleProfile(FrappeTestCase):
         self.assertEqual(
             set(profile_name_to_roles()[_TECH]),
             {"PM User", "Repair User", "Calibration User", "Corrective User",
-             "AssetCore System User"},
+             "AssetCore System User",
+             # D3 (P1 Đợt 0) — "Biomed Engineer" gộp role miền P1 (IMM-00 02 §I.4a)
+             "Inspection User", "Stocktake User", "Disposal User", "Donation User",
+             "Recall User"},
         )
 
     # ── TRP13: BE role-path không dùng "persona" như KHÁI NIỆM CODE ─────────

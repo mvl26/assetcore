@@ -295,6 +295,15 @@ class MSG:
     # audit trong _LOCK_TIMEOUT_S giây (một giao dịch khác đang ghi cùng chuỗi).
     IMM16_AUDIT_CHAIN_BUSY = "IMM16-AUDIT-CHAIN-BUSY"
 
+    # ── IMM-00 Cấu hình — hồ sơ bệnh viện & bảng cấu hình pháp lý (P1 Đợt 0) ──
+    IMM00_HOSPITAL_PROFILE_INCOMPLETE = "IMM00-HOSPITAL-PROFILE-INCOMPLETE"
+    IMM00_HOSPITAL_PROFILE_COMPANY_NOT_FOUND = "IMM00-HOSPITAL-PROFILE-COMPANY-NOT-FOUND"
+    IMM00_LEGAL_CONFIG_NOT_FOUND = "IMM00-LEGAL-CONFIG-NOT-FOUND"
+    IMM00_LEGAL_CONFIG_REFERENCE_REQUIRED = "IMM00-LEGAL-CONFIG-REFERENCE-REQUIRED"
+    IMM00_LEGAL_CONFIG_EFFECTIVE_FROM_REQUIRED = "IMM00-LEGAL-CONFIG-EFFECTIVE-FROM-REQUIRED"
+    IMM00_LEGAL_CONFIG_RANGE_INVALID = "IMM00-LEGAL-CONFIG-RANGE-INVALID"
+    IMM00_LEGAL_CONFIG_OVERLAP = "IMM00-LEGAL-CONFIG-OVERLAP"
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # REGISTRY — câu chữ tiếng Việt, biên tập theo §5 miyano-error-framework.md
@@ -1511,6 +1520,57 @@ MESSAGES: dict[str, MessageEntry] = {
         "action_hint": "Liên hệ người có quyền duyệt (Quản lý lắp đặt / Quản lý tuân thủ / Quản trị viên).",
         "severity": "warning",
         "http_status": 403,
+    },
+    # ── IMM-00 Cấu hình — hồ sơ bệnh viện & bảng cấu hình pháp lý (P1 Đợt 0) ──
+    MSG.IMM00_HOSPITAL_PROFILE_INCOMPLETE: {
+        "title": "Chưa khai báo hồ sơ bệnh viện",
+        "template": "Chức năng này cần hồ sơ bệnh viện (loại hình sở hữu, chế độ kế toán, "
+                    "cơ quan chủ quản) để áp đúng quy định pháp lý.",
+        "action_hint": "Nhờ quản trị dữ liệu nền khai báo đủ Hồ sơ bệnh viện rồi thử lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM00_HOSPITAL_PROFILE_COMPANY_NOT_FOUND: {
+        "title": "Không tìm thấy công ty kế toán",
+        "template": "Công ty \"{company}\" chưa có trong phân hệ kế toán ERPNext.",
+        "action_hint": "Nhập đúng tên Company trong ERPNext, hoặc để trống nếu chưa nối kế toán.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM00_LEGAL_CONFIG_NOT_FOUND: {
+        "title": "Chưa có cấu hình pháp lý hiệu lực",
+        "template": "Chưa có dòng \"{doctype}\" nào có hiệu lực vào ngày {on_date}.",
+        "action_hint": "Nhờ quản trị bổ sung cấu hình theo văn bản pháp lý đang áp dụng.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM00_LEGAL_CONFIG_REFERENCE_REQUIRED: {
+        "title": "Thiếu căn cứ pháp lý",
+        "template": "Mỗi dòng cấu hình pháp lý phải ghi văn bản và điều khoản làm căn cứ.",
+        "action_hint": "Điền \"Căn cứ pháp lý\" (ví dụ: TT 57/2025/TT-BYT, Điều 4).",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM00_LEGAL_CONFIG_EFFECTIVE_FROM_REQUIRED: {
+        "title": "Thiếu ngày hiệu lực",
+        "template": "Dòng cấu hình pháp lý chưa có ngày bắt đầu hiệu lực.",
+        "action_hint": "Điền \"Hiệu lực từ\" theo ngày văn bản có hiệu lực.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM00_LEGAL_CONFIG_RANGE_INVALID: {
+        "title": "Khoảng hiệu lực không hợp lệ",
+        "template": "Ngày hết hiệu lực {effective_to} đứng trước ngày bắt đầu {effective_from}.",
+        "action_hint": "Sửa \"Hiệu lực đến\" bằng hoặc sau \"Hiệu lực từ\", hoặc để trống nếu còn hiệu lực.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM00_LEGAL_CONFIG_OVERLAP: {
+        "title": "Trùng khoảng hiệu lực",
+        "template": "Khoảng hiệu lực trùng với dòng {other} cùng loại.",
+        "action_hint": "Đặt \"Hiệu lực đến\" cho dòng cũ trước ngày dòng mới bắt đầu.",
+        "severity": "warning",
+        "http_status": 422,
     },
 }
 

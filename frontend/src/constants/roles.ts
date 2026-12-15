@@ -1,5 +1,5 @@
 // Copyright (c) 2026, AssetCore Team
-// Catalog 30 role (RBAC module-based) — CHỈ để hiển thị/gán ở trang admin.
+// Catalog 44 role (RBAC module-based: 4 hệ thống + 19 miền × 2 + 2 chuyên trách) — CHỈ để hiển thị/gán ở trang admin.
 // KHÔNG dùng cho logic gate (logic dùng useCapabilities().can(...)).
 //
 // Mọi `ROLES_*` legacy group được ánh xạ sang capability tương đương trong
@@ -12,7 +12,7 @@ export interface RoleInfo {
   name: string
   label: string
   description: string
-  group: string  // 'System' | one of DOMAINS
+  group: string  // 'System' | 'Specialist' | one of DOMAINS
   rank: number
 }
 
@@ -47,6 +47,14 @@ export const DOMAINS = [
   'Data', 'Needs', 'Spec', 'Procurement', 'Commissioning',
   'Document', 'Training', 'PM', 'Repair', 'Calibration',
   'Corrective', 'Inventory', 'Compliance',
+  // P1 (D3) — miền mới; role có trước, DocType/capability đến theo epic E2–E8
+  'Inspection', 'Stocktake', 'Disposal', 'Norm', 'Donation', 'Recall',
+] as const
+
+/** Role chuyên trách (D3) — gán trực tiếp, không theo cặp Manager/User. */
+export const SPECIALIST_ROLES = [
+  'Radiation Safety Officer',
+  'Asset Accountant',
 ] as const
 
 const DOMAIN_LABEL: Record<string, string> = {
@@ -63,6 +71,12 @@ const DOMAIN_LABEL: Record<string, string> = {
   Corrective: 'Bảo trì khắc phục',
   Inventory: 'Tồn kho phụ tùng',
   Compliance: 'Tuân thủ / Hệ thống quản lý chất lượng',
+  Inspection: 'Kiểm định',
+  Stocktake: 'Kiểm kê tài sản',
+  Disposal: 'Thanh lý',
+  Norm: 'Định mức thiết bị',
+  Donation: 'Tiếp nhận tài trợ',
+  Recall: 'Thu hồi thiết bị',
 }
 
 /** Nhãn tiếng Việt cho mã phân hệ (group). Fallback: trả mã gốc nếu chưa map. */
@@ -88,7 +102,15 @@ const DOMAIN_INFO: RoleInfo[] = DOMAINS.flatMap((d) => ([
     description: 'đọc/ghi/tạo, thao tác thường' },
 ]))
 
-export const ROLE_CATALOG: RoleInfo[] = [...SYSTEM_INFO, ...DOMAIN_INFO]
+const SPECIALIST_INFO: RoleInfo[] = [
+  { name: 'Radiation Safety Officer', label: 'Người phụ trách an toàn bức xạ',
+    group: 'Specialist', rank: 30,
+    description: 'Xác nhận an toàn bức xạ (thanh lý/kiểm định thiết bị bức xạ)' },
+  { name: 'Asset Accountant', label: 'Kế toán tài sản', group: 'Specialist', rank: 30,
+    description: 'Đối chiếu giá trị, ghi tăng/giảm sổ tài sản' },
+]
+
+export const ROLE_CATALOG: RoleInfo[] = [...SYSTEM_INFO, ...DOMAIN_INFO, ...SPECIALIST_INFO]
 
 // ─── Legacy compatibility (deprecated) ──────────────────────────────────────
 // Các name dưới ánh xạ persona cũ sang role mới gần nhất. Mục đích: các view
@@ -180,7 +202,7 @@ export interface RoleMeta {
 
 // Legacy + new groups — RoleGroup la string thuoc tinh, khong narrow.
 export const ROLE_GROUPS = [
-  'System', ...DOMAINS,
+  'System', ...DOMAINS, 'Specialist',
   // Legacy aliases for UI/forms still in use:
   'Governance', 'Department', 'Engineering', 'Support',
 ] as const
@@ -189,6 +211,7 @@ export type RoleGroup = string
 export const ROLE_GROUP_LABEL: Record<string, string> = {
   System: 'Hệ thống',
   ...DOMAIN_LABEL,
+  Specialist: 'Chuyên trách',
   Governance: 'Quản trị & Duyệt',
   Department: 'Khoa / Phòng',
   Engineering: 'Kỹ thuật',

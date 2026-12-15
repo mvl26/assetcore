@@ -71,7 +71,7 @@ Nguyên tắc kiến trúc bắt buộc: AssetCore **chỉ phụ thuộc Frappe 
 
 ## I.4. Stakeholders & Actors
 
-> Canonical role catalog: **30 roles** = 4 System + 26 Domain (13 module × Manager/User). Nguồn: `assetcore/fixtures/role.json` + `assetcore/services/shared/constants.py::Roles`. Các persona role cũ (IMM System Admin, IMM Department Head, IMM Workshop Lead, Trưởng khoa, KTV HTM, v.v.) đã bị thay thế qua patch `v3_2.001_module_role_redesign`.
+> Canonical role catalog: **44 roles** = 4 System + 38 Domain (19 miền × Manager/User) + 2 chuyên trách (P1 Đợt 0, D3 — xem §I.4a). Nguồn: `assetcore/fixtures/role.json` + `assetcore/services/shared/constants.py::Roles`. Các persona role cũ (IMM System Admin, IMM Department Head, IMM Workshop Lead, Trưởng khoa, KTV HTM, v.v.) đã bị thay thế qua patch `v3_2.001_module_role_redesign`.
 
 ### System roles (4)
 
@@ -99,6 +99,45 @@ Nguyên tắc kiến trúc bắt buộc: AssetCore **chỉ phụ thuộc Frappe 
 | IMM-12 (BT khắc phục / Incident) | `Corrective Manager` | `Corrective User` |
 | IMM-15 (Tồn kho) | `Inventory Manager` | `Inventory User` |
 | IMM-16 (Compliance) | `Compliance Manager` | `Compliance User` |
+
+## I.4a. Role theo quyết định D3 (P1 Đợt 0 — 16 yêu cầu bắt buộc)
+
+> Nguồn quyết định: `docs/PLAN_trien_khai_16_yeu_cau_P1.md` (D3). Tài liệu BA đề xuất 6 role persona (`IMM Biomed Engineer`, `IMM HTM Manager`, `IMM Asset Accountant`, `IMM Stocktake Member`, `IMM Radiation Safety Officer`, `IMM Department Head`). **Không tạo role persona** — giữ quy ước `<Miền> Manager/User`, gộp theo persona bằng **Role Profile** (`setup/role_profile_catalog.py`). SSoT mã: `services/shared/constants.py::Roles`, fixture `fixtures/role.json`, FE `frontend/src/constants/roles.ts`. Guard: `tests/guards/test_role_catalog_d3.py`.
+
+### Miền mới (12 role = 6 miền × Manager/User)
+
+| Miền | Epic → module | Manager | User | DocType chính dự kiến (capability chỉ khai báo) |
+|---|---|---|---|---|
+| Inspection — Kiểm định | E2 → IMM-11 | `Inspection Manager` | `Inspection User` | `IMM Asset Inspection` |
+| Stocktake — Kiểm kê tài sản | E3 → IMM-05 | `Stocktake Manager` | `Stocktake User` | `IMM Asset Stocktake` |
+| Disposal — Thanh lý | E4 → IMM-14 | `Disposal Manager` | `Disposal User` | `Asset Decommission` (E4 viết lại, cấp DocPerm) |
+| Norm — Định mức | E5 → IMM-01 | `Norm Manager` | `Norm User` | `IMM Equipment Norm` |
+| Donation — Tài trợ | E7 → IMM-04 | `Donation Manager` | `Donation User` | `IMM Donation Offer` |
+| Recall — Thu hồi | E8 → IMM-10 | `Recall Manager` | `Recall User` | `IMM Recall Asset Action` |
+
+**Capability chưa hiệu lực (BR-00-61).** Các miền trên chưa có DocType nghiệp vụ/DocPerm ⇒ capability `<miền>.{read,write,create,delete,submit,cancel}` chỉ được **khai báo** ở `rbac.PLANNED_DOMAIN_PRIMARY` / `rbac.planned_capabilities()`, KHÔNG vào `CAPABILITY_MAP` (tránh `has_permission` trên DocType chưa tồn tại và dead-gate luôn False; cap-set version mobile `v105.b50a24e5f62f` giữ nguyên). Không gắn DocPerm giả. Khi epic tạo DocType và cấp DocPerm cho `<Miền> Manager` thì chuyển dòng sang `_DOMAIN_PRIMARY` — guard tự đỏ để nhắc.
+
+### Role chuyên trách (2)
+
+| Role | Việc | Cách gán |
+|---|---|---|
+| `Radiation Safety Officer` | Xác nhận an toàn bức xạ (E4 nhánh bức xạ, E2 thiết bị bức xạ) | Gán trực tiếp cho người được giao; KHÔNG khoá trong Role Profile |
+| `Asset Accountant` | Đối chiếu giá trị, ghi tăng/giảm sổ tài sản (E3, E4, E5) | Như trên |
+
+> ⚠️ Frappe v15 chỉ cho **một** Role Profile mỗi user và profile ghi đè toàn bộ role. User có profile muốn thêm role chuyên trách phải bỏ profile (role sửa tay), hoặc chờ một profile riêng (đề xuất làm cùng màn persona của E3/E4).
+
+### Bảng ánh xạ tác nhân BA → Role Profile (BR-00-62)
+
+| Tác nhân trong tài liệu BA | Role Profile (đã có) | Role miền P1 thêm vào profile |
+|---|---|---|
+| HTM Manager (Trưởng phòng Vật tư thiết bị) | `Trưởng phòng VT-TTBYT` | `Inspection/Stocktake/Disposal/Norm/Donation/Recall Manager` |
+| Biomed Engineer (Kỹ sư thiết bị) | `Kỹ thuật viên`, `Trưởng xưởng kỹ thuật` | `Inspection/Stocktake/Disposal/Donation/Recall User` |
+| Department Head (Trưởng khoa) | `Trưởng khoa lâm sàng` | `Stocktake/Disposal/Recall User` |
+| Stocktake Member (Tổ kiểm kê) | — (role, không phải profile) | `Stocktake User` |
+| Asset Accountant | — | `Asset Accountant` (gán trực tiếp) |
+| Radiation Safety Officer | — | `Radiation Safety Officer` (gán trực tiếp) |
+
+SSoT mã: `role_profile_catalog.BA_ACTOR_ROLE_PROFILES`. Role miền mới chưa có DocPerm nên gán sẵn vào profile không mở thêm quyền nào cho tới khi epic cấp DocPerm.
 
 ## I.5. Scope
 
@@ -196,7 +235,7 @@ Roadmap IMM-00 gắn với 3 đợt triển khai và lớp QMS theo `Ho_so_kien_
 │  services/imm00.py: 22 public functions                     │
 │  utils/: response.py, lifecycle.py, email.py, pagination.py │
 │  5 daily + 1 monthly scheduler jobs                         │
-│  30 role fixtures (4 System + 26 Domain) + permission.py    │
+│  44 role fixtures (4 Sys + 38 Domain + 2 Spec) + rbac.py    │
 └────┬────────┬──────┬──────┬──────┬──────┬──────┬──────┬────┘
      │        │      │      │      │      │      │      │
   IMM-04   IMM-05 IMM-08 IMM-09 IMM-11 IMM-12 IMM-13 IMM-15/16
@@ -291,7 +330,7 @@ HTTP Request / Frappe Scheduler
 | `utils/email.py` | `get_role_emails(roles)`, `safe_sendmail()` | Scheduler jobs |
 | `utils/pagination.py` | `paginate(query, page, page_size)` | List APIs |
 
-## III.6. Role fixtures (30 roles — 4 System + 26 Domain)
+## III.6. Role fixtures (44 roles — 4 System + 38 Domain + 2 chuyên trách; P1 xem §I.4a)
 
 > Canonical source: `assetcore/fixtures/role.json` + `assetcore/services/shared/constants.py::Roles`. Patch áp dụng: `v3_2.001_module_role_redesign`. Các persona role cũ (IMM System Admin, IMM Department Head, IMM Workshop Lead, KTV HTM, Workshop Manager, Trưởng khoa, PTP Khối 2, v.v.) đã bị thay thế — không còn tồn tại trong fixtures.
 

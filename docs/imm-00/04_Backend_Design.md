@@ -4250,6 +4250,78 @@ Docstring module (`:11-19`) và docstring `build_connections` (`:371`) đổi **
 
 ---
 
+## VI. P1 Đợt 0 (gói S3) — Hồ sơ bệnh viện, cấu hình pháp lý, ngày làm việc
+
+> Nguồn: `docs/PLAN_trien_khai_16_yeu_cau_P1.md` (H2/H3, điểm 4, D1/D3, Đợt 0); tài liệu BA 16 yêu cầu §10.1, §11.1. Role theo D3: [02 §I.4a](./02_Analysis_Design.md). Không thêm endpoint `@frappe.whitelist` (Đợt 0 chưa có màn SPA).
+
+### VI.1 `IMM Hospital Profile` — bản tối thiểu (BR-00-63)
+
+| Field | Kiểu | Ghi chú |
+|---|---|---|
+| `ownership_type` | Select, bắt buộc | `Công lập` · `Ngoài công lập` · `Công lập liên doanh liên kết` (`OwnershipType`) |
+| `public_asset_rules_apply` | Check | Đổi `ownership_type` ⇒ tự đặt: bật khi Công lập, tắt khi loại khác. Không đổi loại hình thì giữ lựa chọn tay |
+| `governing_body` | Data, bắt buộc | Cơ quan chủ quản |
+| `accounting_regime` | Select, bắt buộc | `TT 24/2024/TT-BTC (hành chính, sự nghiệp)` · `TT 99/2025/TT-BTC (doanh nghiệp)` · `Khác` (`AccountingRegime`) |
+| `company` | **Data**, tuỳ chọn | Tên Company ERPNext cho adapter kế toán (D1) |
+| `holidays` | Table `IMM Hospital Holiday` | `holiday_date` (bắt buộc), `description`, `legal_reference` — nguồn của `working_days` |
+
+**Quyết định thiết kế.**
+1. **DocType Single** thay vì "một bản ghi mỗi Company" (BA 11.1): AssetCore chạy một bệnh viện mỗi site và không dùng `Company` (H2). Single cho sẵn tính duy nhất, không cần khoá unique, service không phải chọn "bản ghi nào". Nếu sau này một site phục vụ nhiều pháp nhân thì chuyển sang DocType thường có khoá `company` bằng patch.
+2. **`company` là Data, không Link.** Frappe v15 kiểm tra `options` của Link phải là DocType có thật (`frappe/core/doctype/doctype/doctype.py::check_link_table_options`, chỉ bỏ qua khi `in_patch`/`in_fixtures`) ⇒ Link `Company` làm site không cài ERPNext không cài/sửa được DocType, và `get_invalid_links` truy vấn bảng `tabCompany` không tồn tại. Validate mềm: chỉ khi `"erpnext" in frappe.get_installed_apps()` mới bắt Company phải tồn tại (`IMM00-HOSPITAL-PROFILE-COMPANY-NOT-FOUND`); không có ERPNext thì lưu nguyên văn.
+3. `ownership_type`/`accounting_regime` có **option đầu rỗng**: Frappe gán option đầu cho Select không có `default` (`frappe/model/create_new.py`) ⇒ thiếu dòng rỗng thì hồ sơ mới tự mang "Công lập" mà `public_asset_rules_apply` vẫn tắt (đã gặp khi test). Field vẫn bắt buộc khi lưu.
+4. Quyền: `System Manager`, `AssetCore Super Admin`, `Data Manager` đọc/ghi; `AssetCore System User`, `AssetCore Auditor` chỉ đọc. Miền `Data` trong `rbac._DOMAIN_DOCTYPES`.
+
+**Service** `services/hospital_profile.py` (repo `repositories/config_repo.py::HospitalProfileRepo`):
+
+| Hàm | Mô tả |
+|---|---|
+| `validate_hospital_profile(doc)` | Hook `validate`: mặc định `public_asset_rules_apply`, cắt khoảng trắng + kiểm tra mềm `company`, bỏ ngày lễ trùng |
+| `get_hospital_profile(use_cache=True)` | Dict `{ownership_type, public_asset_rules_apply: bool, accounting_regime, governing_body, company: str\|None, holidays: [ISO], is_complete}`. Cache Redis `ac_hospital_profile` (1 giờ), trả **bản sao** |
+| `invalidate_hospital_profile_cache()` | Gọi từ `on_update` của controller |
+| `public_asset_rules_apply()` / `is_profile_complete()` | Tiện ích đọc |
+| `require_complete_profile()` | `nthrow(IMM00-HOSPITAL-PROFILE-INCOMPLETE)` khi thiếu `ownership_type`/`accounting_regime`/`governing_body` — để E3/E4/E5/E7 chặn khi chưa khai báo (BA 11.1) |
+| `get_configured_holidays()` | `frozenset[date]` cho `working_days` |
+
+Phần còn lại của BA 11.1 (`governing_level`, `autonomy_level`, `default_proceeds_handling`, `wear_posting_frequency`, `report_deadlines`, `disposal_authority_rules`, `donation_authority_rules`) thêm theo epic dùng đến (E4/E5/E7). Màn thiết lập ban đầu trên SPA: chưa làm (cần endpoint mới — báo trước khi thêm vì đụng ledger OAS).
+
+### VI.2 Bảng cấu hình pháp lý — `services/shared/legal_config.py` (BR-00-64)
+
+Hợp đồng chung cho 5 DocType: `IMM Inspection Regulation` (E2), `IMM Disposal Authority Rule` (E4), `IMM TT57 Reference Authority` (E6a — **đã có, giữ nguyên schema**, là mẫu), `IMM Donation Checklist Template` (E7), `IMM Report Template` (E5). Mỗi DocType PHẢI có `legal_reference` (Data, bắt buộc), `effective_from` (Date, bắt buộc), `effective_to` (Date, trống = còn hiệu lực). Văn bản đổi ⇒ đặt `effective_to` cho dòng cũ, thêm dòng mới; không sửa code. Dữ liệu khởi tạo bằng fixture (như `fixtures/imm_tt57_reference_authority.json`).
+
+| Hàm | Mô tả |
+|---|---|
+| `is_effective(row, on_date)` | `effective_from <= on_date <= effective_to` (hai đầu đóng; `effective_to` trống = mở) |
+| `ranges_overlap(a_from, a_to, b_from, b_to)` | Hai khoảng có giao nhau |
+| `get_effective_records(doctype, on_date=None, filters, fields)` | Mọi dòng hiệu lực vào ngày (mặc định hôm nay), mới nhất trước; luôn trả `name` + 3 field hợp đồng |
+| `get_effective_record(...)` | Dòng có `effective_from` lớn nhất, hoặc `None` |
+| `require_effective_record(...)` | Như trên, không có thì `nthrow(IMM00-LEGAL-CONFIG-NOT-FOUND)` |
+| `validate_legal_config(doc, key_fields=(), scope_filters=None)` | Dùng trong `validate` của DocType mới: thiếu căn cứ / thiếu ngày hiệu lực / `effective_to < effective_from` / trùng khoảng hiệu lực với dòng khác cùng `key_fields` ⇒ `nthrow_in_hook` |
+| `missing_legal_fields(doctype)` | Field hợp đồng còn thiếu (dùng trong test của DocType mới) |
+
+Mã thông báo: `IMM00-LEGAL-CONFIG-{NOT-FOUND,REFERENCE-REQUIRED,EFFECTIVE-FROM-REQUIRED,RANGE-INVALID,OVERLAP}`.
+
+### VI.3 Ngày làm việc — `services/shared/working_days.py`
+
+Thay cho `Holiday List` của ERPNext (BA §10.1 điểm 5) theo D1. Nghỉ Thứ Bảy + Chủ nhật (`DEFAULT_WEEKEND=(5,6)`, đổi được qua tham số `weekend`) + ngày lễ ở `IMM Hospital Profile.holidays`. Mọi hàm nhận `holidays` tường minh; bỏ trống thì đọc cấu hình (có cache).
+
+| Hàm | Quy ước |
+|---|---|
+| `add_working_days(start, n)` | Không tính `start`; n âm lùi; n = 0 trả `start`. Ví dụ E4: 04/01/2027 + 20 ⇒ 01/02/2027 |
+| `count_working_days(start, end)` | Nghịch đảo của `add_working_days`: end ≥ start ⇒ số ngày làm việc trong (start, end]; end < start ⇒ `-(số ngày trong [end, start))` |
+| `is_working_day(d)` / `next_working_day(d)` | Kiểm tra / ngày làm việc gần nhất từ `d` trở đi |
+| `normalize_holidays(iterable)` | Chuẩn hoá date/str/datetime, bỏ rỗng |
+
+Test: `tests/utils/test_working_days.py`, `tests/utils/test_legal_config.py`, `tests/hospital_profile/test_hospital_profile.py`, `tests/guards/test_role_catalog_d3.py`.
+
+### VI.4 Mã BR
+
+| Mã | Nội dung |
+|---|---|
+| BR-00-61 | Role miền P1 có trước DocType; capability chỉ khai báo (`PLANNED_DOMAIN_PRIMARY`) cho tới khi có DocPerm thật — xem 02 §I.4a |
+| BR-00-62 | Tác nhân BA là Role Profile, không là role (D3) — bảng 02 §I.4a |
+| BR-00-63 | Một hồ sơ bệnh viện mỗi site; `company` không phụ thuộc ERPNext (D1) |
+| BR-00-64 | Mọi bảng cấu hình pháp lý theo hợp đồng `legal_reference` + khoảng hiệu lực; chọn dòng theo ngày nghiệp vụ |
+
 ## DoD — File 04 hoàn chỉnh
 
 > Reviewed vs codebase 2026-05-08. Tất cả thông tin dưới đây đã được cross-check với code thực tế.

@@ -28,8 +28,9 @@ def _ensure_role_user(email: str, roles: list[str]) -> str:
 
 
 class TestRolesCatalog(FrappeTestCase):
-    def test_30_roles_total(self):
-        self.assertEqual(len(Roles.ALL), 30)
+    def test_44_roles_total(self):
+        # 4 System + 19 miền × 2 + 2 chuyên trách (D3, P1 Đợt 0)
+        self.assertEqual(len(Roles.ALL), 44)
 
     def test_system_roles(self):
         self.assertEqual(
@@ -39,7 +40,7 @@ class TestRolesCatalog(FrappeTestCase):
         )
 
     def test_domain_pairs(self):
-        self.assertEqual(len(Roles.DOMAIN_ROLES), 26)
+        self.assertEqual(len(Roles.DOMAIN_ROLES), 38)
         self.assertIn("PM Manager", Roles.DOMAIN_ROLES)
         self.assertIn("PM User", Roles.DOMAIN_ROLES)
 
@@ -315,7 +316,7 @@ class TestCapabilityEndpoint(FrappeTestCase):
 
 
 class TestRoleFixture(FrappeTestCase):
-    def test_role_json_has_30(self):
+    def test_role_json_matches_roles_all(self):
         p = frappe.get_app_path("assetcore", "fixtures", "role.json")
         data = json.load(open(p, encoding="utf-8"))
         names = {r["name"] for r in data}
