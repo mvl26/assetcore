@@ -38,7 +38,8 @@ const SHELL_IMPORT = /from\s+'@\/components\/common\/DetailPageShell\.vue'/
 const NON_ADOPTER_BUDGET: readonly string[] = []
 
 /** Tổng số màn chi tiết hôm nay — đổi số này = đổi phạm vi họ `*DetailView`, phải cố ý. */
-const TOTAL_DETAIL_VIEWS = 32
+// 32 → 33 (P1-E5, 2026-12-15): `needs/EquipmentNormDetailView` land đã áp khuôn + `.states.test.ts`.
+const TOTAL_DETAIL_VIEWS = 33
 
 function detailViewFiles(dir = VIEWS, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {

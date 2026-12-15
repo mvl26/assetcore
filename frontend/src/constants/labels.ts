@@ -939,3 +939,33 @@ export const TT57_EVIDENCE_BY_GROUP: Readonly<Record<string, readonly string[]>>
   'Nhóm 5': TT57_EVIDENCE_OPTIONS,
   'Nhóm 6': TT57_EVIDENCE_OPTIONS,
 }
+
+// ─── IMM-01 · Tiêu chuẩn định mức TT 10/2026/TT-BYT (P1-E5) ──────────────────
+// Key = `workflow_state` của «IMM-01 Equipment Norm Workflow» (KHÔNG dùng STATUS_MAP
+// chung: «Issued» ở đó là «Đã xuất kho» của kho vật tư).
+export const NORM_STATE_LABEL: Readonly<Record<string, string>> = {
+  Draft: 'Nháp',
+  'Pending Approval': 'Chờ ban hành',
+  Issued: 'Đã ban hành',
+  Published: 'Đã công khai',
+  Superseded: 'Đã bị thay thế',
+  Expired: 'Hết hiệu lực',
+}
+const NORM_STATE_CLASS: Readonly<Record<string, string>> = {
+  Draft: 'bg-gray-100 text-gray-700',
+  'Pending Approval': 'bg-amber-100 text-amber-800',
+  Issued: 'bg-emerald-100 text-emerald-800',
+  Published: 'bg-sky-100 text-sky-800',
+  Superseded: 'bg-slate-200 text-slate-700',
+  Expired: 'bg-red-100 text-red-700',
+}
+export function normStateLabel(v?: string | null): string {
+  return v ? (NORM_STATE_LABEL[v] ?? v) : '—'
+}
+export function normStateClass(v?: string | null): string {
+  return (v && NORM_STATE_CLASS[v]) || 'bg-gray-100 text-gray-600'
+}
+/** Phạm vi dòng định mức (BR-01-18). */
+export function normScopeLabel(v?: string | null): string {
+  return v === 'department' ? 'Theo khoa' : v === 'hospital' ? 'Toàn viện' : '—'
+}

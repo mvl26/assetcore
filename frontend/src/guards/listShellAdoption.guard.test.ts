@@ -43,8 +43,10 @@ const SHELL_IMPORT = /from\s+'@\/components\/ui\/ListPageShell\.vue'/
  */
 const NON_ADOPTER_BUDGET: readonly string[] = []
 
-/** Tổng số màn danh sách hôm nay — đổi số này = đổi phạm vi họ `*ListView`, phải cố ý. */
-const TOTAL_LIST_VIEWS = 40
+/** Tổng số màn danh sách hôm nay — đổi số này = đổi phạm vi họ `*ListView`, phải cố ý.
+ *  40 → 42 (P1-E5, 2026-12-15): `needs/EquipmentNormListView` + `needs/EquipmentTypeListView`
+ *  land CÙNG lượt với shell + `.states.test.ts` (docs/ui-ux/02 §14.1). */
+const TOTAL_LIST_VIEWS = 42
 
 function listViewFiles(dir = VIEWS, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -136,13 +138,14 @@ describe('INV-UX3A-5 — bộ đếm công bố trong Core Doc khớp số đo t
 
   it('02 §14.1 công bố tổng số màn danh sách == số đếm được', () => {
     // Dòng bảng «Số chốt»: | `*ListView.vue` ĐÃ áp khuôn | `grep -l …` | **28** / 40 | **40** / 40 |
-    const m = spec.match(/\*\*(\d+)\*\* \/ 40 \| \*\*(\d+)\*\* \/ 40/)
+    const m = spec.match(/\*\*(\d+)\*\* \/ (\d+) \| \*\*(\d+)\*\* \/ \2 \|/)
     expect(m, 'không đọc được dòng adoption ở docs/ui-ux/02 §14.1').not.toBeNull()
-    expect(Number(m![2]), 'mục tiêu sau lô 3 phải là 40/40').toBe(TOTAL_LIST_VIEWS)
+    expect(Number(m![2]), 'mẫu số §14.1 phải == TOTAL_LIST_VIEWS').toBe(TOTAL_LIST_VIEWS)
+    expect(Number(m![3]), 'mục tiêu đóng lô phải là TOTAL/TOTAL').toBe(TOTAL_LIST_VIEWS)
   })
 
   it('số adopter hiện tại nằm giữa mốc mở lô và mốc đóng lô', () => {
-    const m = spec.match(/\*\*(\d+)\*\* \/ 40 \| \*\*(\d+)\*\* \/ 40/)
+    const m = spec.match(/\*\*(\d+)\*\* \/ (\d+) \| \*\*(\d+)\*\* \/ \2 \|/)
     const opened = Number(m![1])
     expect(
       adopters.length,

@@ -7,6 +7,7 @@ import { frappeGet } from '@/api/helpers'
 import { getAcUserBrief } from '@/api/user'
 import SmartSelect from '@/components/common/SmartSelect.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import NeedsNormPanel from '@/components/needs/NeedsNormPanel.vue'
 import type { NeedsRequestDoc, RequestType } from '@/types/imm01'
 
 const router = useRouter()
@@ -30,6 +31,18 @@ const form = reactive<Partial<NeedsRequestDoc>>({
   utilization_pct_12m: undefined,
   downtime_hr_12m: undefined,
 })
+
+// P1-E5: tham số xem trước định mức — chỉ áp cho đề xuất mua mới / thay thế.
+const normParams = computed(() => (
+  ['New', 'Replacement'].includes(form.request_type || '') && form.device_category
+    ? {
+        device_category: form.device_category,
+        device_model: form.device_model_ref || undefined,
+        department: form.requesting_department || undefined,
+        quantity: Number(form.quantity) || 0,
+      }
+    : null
+))
 
 const canSubmit = computed(() =>
   form.request_type
@@ -189,6 +202,9 @@ async function onSubmit() {
           </div>
         </section>
       </div>
+
+      <!-- P1-E5 — xem trước định mức TT 10/2026/TT-BYT (BE chặn thật khi lưu) -->
+      <NeedsNormPanel v-if="normParams" :params="normParams" />
 
       <section class="card">
         <div class="section-title">3 · Lý do lâm sàng <span class="text-red-500 normal-case">*</span></div>

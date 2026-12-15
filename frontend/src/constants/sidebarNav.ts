@@ -62,6 +62,9 @@ export const MODULE_NAV: Record<string, ModuleNav> = {
     items: [
       { label: 'Đề xuất nhu cầu',  path: '/needs-requests',    icon: 'inbox', cap: 'needs.read' },
       { label: 'Kế hoạch mua sắm', path: '/procurement-plans', icon: 'list',  cap: 'needs.read' },
+      // P1-E5 — tiêu chuẩn định mức TT 10/2026/TT-BYT
+      { label: 'Định mức thiết bị', path: '/equipment-norms',   icon: 'list',  cap: 'norm.read' },
+      { label: 'Chủng loại định mức', path: '/equipment-types', icon: 'list',  cap: 'norm.read' },
     ],
   },
   imm02: {

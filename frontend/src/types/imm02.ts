@@ -95,6 +95,45 @@ export interface TechSpecDoc {
   can_lock?: boolean
   can_withdraw?: boolean
   can_reissue?: boolean
+  // P1-E5 / E6b — định mức + hình thức hợp đồng dự kiến (services/imm02_norm.py)
+  intended_contract_model?: string
+  max_unit_price?: number | null
+  price_over_norm_ack?: 0 | 1
+  /** Kết quả đối chiếu định mức tính lại khi mở (get_tech_spec → norm_payload). */
+  norm?: TechSpecNorm
+  placement_terms_complete?: boolean
+  missing_placement_terms?: string[]
+}
+
+export interface TechSpecNorm {
+  norm_ref?: string | null
+  norm_line?: string | null
+  norm_max_qty?: number | null
+  remaining_norm?: number | null
+  max_unit_price?: number | null
+  benchmark_median_price?: number | null
+  price_over_norm?: boolean
+  exceeds_norm?: 0 | 1
+  current_qty?: number
+  in_procurement_qty?: number
+  scope?: 'department' | 'hospital' | null
+  has_norm?: boolean
+  check_enabled?: boolean
+  message?: string | null
+  message_code?: string | null
+  equipment_type?: string | null
+}
+
+export interface PlacementTerms {
+  contract_model: string
+  maintenance_responsibility: string | null
+  calibration_inspection_responsibility: string | null
+  insurance_responsibility: string | null
+  end_of_term_action: string | null
+  committed_volume: string | null
+  volume_uom: string | null
+  max_term_years: number | null
+  complete: boolean
 }
 
 export interface DashboardKpis {

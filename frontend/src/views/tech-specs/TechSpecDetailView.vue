@@ -88,6 +88,13 @@
           </dl>
         </div>
       </div>
+      <!-- P1-E5 / E6b — định mức + hình thức hợp đồng dự kiến -->
+      <TechSpecNormPanel
+        class="mt-4"
+        :spec="store.currentSpec"
+        :editable="(store.currentSpec.docstatus ?? 0) === 0"
+        @saved="store.fetchOne(store.currentSpec.name!)"
+      />
     </section>
 
     <!-- Thẻ: Yêu cầu kỹ thuật -->
@@ -228,6 +235,7 @@ import {
   infraDomainLabel, infraStatusLabel,
 } from '@/utils/wave2Labels'
 import RequirementTable from '@/components/tech-specs/RequirementTable.vue'
+import TechSpecNormPanel from '@/components/tech-specs/TechSpecNormPanel.vue'
 import { submitBenchmark, submitLockInAssessment } from '@/api/imm02'
 import { useNotify } from '@/composables/useNotify'
 import { MSG } from '@/locales/messages'
