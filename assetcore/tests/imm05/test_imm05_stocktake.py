@@ -584,3 +584,13 @@ class TestStocktakeWorkflowContract(FrappeTestCase):
                          "TT 99/2025/TT-BTC (doanh nghiệp)", "Tất cả"} <= regimes)
         for r in rows:
             self.assertTrue(r["legal_reference"] and r["effective_from"] and r["columns"], r)
+
+    def test_security_template_path_and_xlsx_formula(self) -> None:
+        """Chặn SSTI qua template_path và chèn công thức Excel trong file xuất."""
+        ok = "assetcore/templates/reports/stocktake_minutes_dn.html"
+        self.assertEqual(svc.safe_template_path(ok), ok)
+        for bad in ("{{ frappe.db.sql('x') }}", "../../etc/passwd.html",
+                    "frappe/templates/x.html", "assetcore/templates/reports/../x.html"):
+            self.assertEqual(svc.safe_template_path(bad), svc.DEFAULT_MINUTES_TEMPLATE, bad)
+        rows = svc.xlsx_safe([["=HYPERLINK(1)", "+1", "-x", "@a", "bình thường", 5, -3]])
+        self.assertEqual(rows[0], ["'=HYPERLINK(1)", "'+1", "'-x", "'@a", "bình thường", 5, -3])

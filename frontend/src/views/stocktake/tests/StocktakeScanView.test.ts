@@ -161,11 +161,15 @@ describe('/stocktakes/:id/scan — màn quét mobile-first', () => {
     expect(w.find('#stk-scan-code').exists()).toBe(false)
   })
 
-  it('vào từ nhãn QR (?code=) với khoa đã nhớ ⇒ tự gửi S-06 method QR', async () => {
+  it('vào từ nhãn QR (?code=) ⇒ chỉ điền sẵn, KHÔNG tự gửi; bấm Ghi nhận ⇒ S-06 method QR', async () => {
     localStorage.setItem('ac_stocktake_scan_ctx', JSON.stringify({ stocktake: 'STK-1', department: 'DEP-1', location: '', condition: 'Hỏng' }))
     setRouteQuery({ code: 'tok_abc' })
     fakeStore.scan.mockResolvedValue({ result: 'found', duplicate: 0, line: FOUND_LINE })
-    await mountView()
+    const w = await mountView()
+    expect(fakeStore.scan).not.toHaveBeenCalled()
+    expect((w.find('#stk-scan-code').element as HTMLInputElement).value).toBe('tok_abc')
+    await w.find('#stk-scan-code').element.closest('form')!.dispatchEvent(new Event('submit'))
+    await flushPromises()
     expect(fakeStore.scan).toHaveBeenCalledWith('STK-1', expect.objectContaining({
       code: 'tok_abc', department: 'DEP-1', condition: 'Hỏng', method: 'QR' }))
   })

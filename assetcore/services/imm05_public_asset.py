@@ -200,6 +200,8 @@ def export_report(period_from: str | None = None, period_to: str | None = None,
     from frappe.utils.xlsxutils import make_xlsx
     from openpyxl import load_workbook
 
+    from assetcore.services.imm05_stocktake import xlsx_safe
+
     rep = build_report(period_from, period_to, department, category)
     cols = rep["columns"]
     data = [[c["label"] for c in cols]]
@@ -209,14 +211,14 @@ def export_report(period_from: str | None = None, period_to: str | None = None,
     if cols:
         total_row[0] = "Tổng cộng"
     data.append(total_row)
-    first = make_xlsx(data, "Danh sach")
+    first = make_xlsx(xlsx_safe(data), "Danh sach")
     moves = [["Loại biến động", "Ngày", "Mã tài sản", "Tên tài sản", "Lý do / hình thức",
               "Nguyên giá"]]
     for kind, items in (("Tăng", rep["increase_rows"]), ("Giảm", rep["decrease_rows"])):
         for r in items:
             moves.append([kind, r["date"], r["asset_code"], r["asset_name"], r["reason"],
                           r["original_cost"]])
-    second = make_xlsx(moves, "Bien dong")
+    second = make_xlsx(xlsx_safe(moves), "Bien dong")
     wb = load_workbook(first)
     src = load_workbook(second).active
     ws = wb.create_sheet("Bien dong")

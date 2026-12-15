@@ -12,3 +12,6 @@ class IMMReportTemplate(Document):
 
     def validate(self) -> None:
         legal_config.validate_legal_config(self, key_fields=("report_code", "applies_to_regime"))
+        from assetcore.services.imm05_stocktake import validate_report_template
+
+        validate_report_template(self)

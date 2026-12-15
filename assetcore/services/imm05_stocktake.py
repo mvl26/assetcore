@@ -169,6 +169,30 @@ ALC_TRANSITIONS: dict[str, list[tuple[str, str, frozenset]]] = {
 }
 
 
+DEFAULT_MINUTES_TEMPLATE = "assetcore/templates/reports/stocktake_minutes_hcsn.html"
+_TEMPLATE_PATH_RE = re.compile(r"^assetcore/templates/reports/[a-z0-9_]+\.html$")
+_XLSX_FORMULA_PREFIX = ("=", "+", "-", "@", "\t", "\r")
+
+
+def safe_template_path(path: str | None) -> str:
+    """Chỉ nhận tệp mẫu nằm trong ``assetcore/templates/reports/`` (chặn SSTI qua cấu hình)."""
+    path = (path or "").strip()
+    return path if _TEMPLATE_PATH_RE.match(path) else DEFAULT_MINUTES_TEMPLATE
+
+
+def validate_report_template(doc) -> None:
+    """``IMM Report Template.validate`` — ``template_path`` chỉ trỏ tệp mẫu của app."""
+    if doc.get("template_path") and safe_template_path(doc.template_path) != doc.template_path.strip():
+        frappe.throw(frappe._("Đường dẫn mẫu phải nằm trong assetcore/templates/reports/ "
+                              "(chữ thường, số, gạch dưới, đuôi .html)."))
+
+
+def xlsx_safe(rows: list[list]) -> list[list]:
+    """Chặn chèn công thức Excel: chuỗi bắt đầu bằng = + - @ tab CR được thêm dấu ``'``."""
+    return [[("'" + v) if isinstance(v, str) and v.startswith(_XLSX_FORMULA_PREFIX) else v
+             for v in row] for row in rows]
+
+
 _QR_URL_RE = re.compile(r"/a/([A-Za-z0-9_\-]+)/?$")
 _LIST_LIMIT = 20
 
@@ -979,8 +1003,8 @@ def get_minutes(stocktake: str, department: str | None = None) -> dict:
            "template": tpl, "regime": regime, "department": dep_name or "Toàn viện",
            "committee": doc.committee, "third_party_count": third_party,
            "fmt_date": _fmt, "fmt_money": lambda v: f"{flt(v):,.0f}".replace(",", ".")}
-    path = tpl.template_path or "assetcore/templates/reports/stocktake_minutes_hcsn.html"
-    html = frappe.render_template(path, ctx)
+    path = safe_template_path(tpl.template_path)
+    html = frappe.get_jenv().get_template(path).render(ctx)
     return {"html": html, "template": {"name": tpl.name, "report_name": tpl.report_name,
                                        "form_no": tpl.form_no, "version": tpl.version},
             "regime": regime, "totals": totals, "row_count": len(rows)}
@@ -1007,7 +1031,7 @@ def export_discrepancies(stocktake: str) -> tuple[str, bytes]:
                      r.discrepancy_type, r.actual_condition or "", flt(r.book_value),
                      flt(r.book_residual_value), r.resolution or "", r.resolution_ref or "",
                      r.resolution_note or "", "Đã duyệt" if r.accounting_approved else ""])
-    xlsx = make_xlsx(data, "Chenh lech")
+    xlsx = make_xlsx(xlsx_safe(data), "Chenh lech")
     return f"chenh-lech-kiem-ke-{doc.name}.xlsx", xlsx.getvalue()
 
 

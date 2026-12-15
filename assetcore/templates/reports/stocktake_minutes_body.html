@@ -1,3 +1,4 @@
+{% autoescape true %}
 {#- Thân biên bản kiểm kê dùng chung (P1-E3, BR-05-E3 §4.7). Cột lấy từ IMM Report Template. -#}
 <style>
   .ac-minutes { font-family: "Times New Roman", serif; font-size: 12px; color: #000; }
@@ -44,3 +45,4 @@
 </table>
 {% if third_party_count %}<p><i>Ngoài ra có {{ third_party_count }} thiết bị đặt, mượn, thuê của bên thứ ba được kiểm hiện vật, không ghi vào giá trị biên bản.</i></p>{% endif %}
 <p>Kết luận và kiến nghị xử lý chênh lệch: theo danh sách chênh lệch kèm theo.</p>
+{% endautoescape %}

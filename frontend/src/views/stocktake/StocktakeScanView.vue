@@ -47,6 +47,8 @@ function saveCtx(): void {
 
 // ── Quét ──
 const code = ref('')
+/** Mã điền sẵn từ nhãn QR (?code=) — giữ method QR nếu người dùng không sửa. */
+const qrPrefill = ref('')
 const busy = computed(() => store.saving)
 type Outcome =
   | { kind: 'found'; line: StocktakeLine; duplicate: boolean }
@@ -177,7 +179,8 @@ onMounted(async () => {
   localStorage.setItem(ACTIVE_STOCKTAKE_KEY, props.id)
   if (!(await load())) return
   const q = route.query.code
-  if (typeof q === 'string' && q) await submit(q, 'QR')
+  // Không tự ghi nhận từ tham số URL (chống CSRF qua link): điền sẵn, người dùng bấm «Ghi nhận».
+  if (typeof q === 'string' && q) { code.value = q; qrPrefill.value = q }
 })
 onBeforeUnmount(() => scanner.stop())
 </script>
@@ -243,7 +246,7 @@ onBeforeUnmount(() => scanner.stop())
           <button v-else class="btn-secondary min-h-11 w-full" @click="scanner.stop()">Tắt camera</button>
           <p v-if="scanner.error.value" class="text-xs text-amber-800" role="alert">{{ CAMERA_ERROR[scanner.error.value] }}</p>
         </template>
-        <form class="flex gap-2" @submit.prevent="submit(code, 'Nhập tay')">
+        <form class="flex gap-2" @submit.prevent="submit(code, qrPrefill && code === qrPrefill ? 'QR' : 'Nhập tay')">
           <input
             id="stk-scan-code" v-model="code" class="form-input min-h-11 flex-1" autocomplete="off"
             aria-label="Mã tài sản, số serial hoặc mã nhãn QR" placeholder="Mã tài sản / serial / mã QR" />
