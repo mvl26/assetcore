@@ -413,6 +413,7 @@ def _prev_state(doc) -> str:
 
 def validate_offer(doc) -> None:
     """``validate`` — trường tính + BR theo trạng thái đích (``workflow_state`` mới vs cũ)."""
+    _assert_service_write(doc)
     items = doc.get("items") or []
     if not items or any(cint(r.qty) < 1 for r in items):
         nthrow(MSG.DON_ITEMS_REQUIRED)
@@ -693,6 +694,7 @@ def create_commissionings(doc) -> list[str]:
                 "asset_description": _unit_description(doc, row, i),
             })
             comm.flags.ignore_permissions = True  # người submit đã qua DocPerm offer
+            comm.flags.from_donation_offer = True  # BR-04-40: chỉ đường này được sinh phiếu tài trợ
             comm.insert()
             created.append(comm.name)
             _audit("donation_commissioning_created", doc.name,
@@ -713,13 +715,28 @@ def is_donation_commissioning(doc) -> bool:
     return (doc.get("source_type") or SOURCE_PURCHASE) == SOURCE_DONATION
 
 
+def _source_keys(d) -> tuple:
+    return ((d.get("source_type") or SOURCE_PURCHASE), d.get("donation_offer") or "",
+            d.get("donation_item_row") or "", cint(d.get("donation_unit_index")))
+
+
+def _source_keys_changed(doc) -> bool:
+    """Nguồn phiếu (loại, offer, dòng, chiếc) bất biến sau khi tạo — chống trỏ lại sang offer khác."""
+    before = None if doc.is_new() else doc.get_doc_before_save()
+    return before is not None and _source_keys(before) != _source_keys(doc)
+
+
 def validate_commissioning_source(doc, method: str | None = None) -> None:
     """``Asset Commissioning.validate`` — BR-04-40 (chỉ sinh từ offer), BR-04-46 (chờ bàn giao)."""
     if not doc.meta.has_field("source_type"):
         return
     doc.source_type = doc.get("source_type") or SOURCE_PURCHASE
+    if _source_keys_changed(doc):
+        nthrow(MSG.DON_MANUAL_COMMISSIONING_FORBIDDEN)  # khoá nguồn không đổi sau khi sinh
     if not is_donation_commissioning(doc):
         return
+    if doc.is_new() and not doc.flags.get("from_donation_offer"):
+        nthrow(MSG.DON_MANUAL_COMMISSIONING_FORBIDDEN)
     offer = doc.get("donation_offer")
     head = Repo.offer_header(offer) if offer else {}
     if not head or cint(head.get("docstatus")) != 1:
@@ -853,6 +870,35 @@ def _is_donation_staff() -> bool:
     return bool(_roles() & _DU)
 
 
+_SERVICE_FLAG = "donation_service_write"
+
+
+@contextmanager
+def _service_write() -> Iterator[None]:
+    """Đánh dấu ghi offer đi qua service (khoá trường theo trạng thái/vai trò đã áp)."""
+    prev = frappe.flags.get(_SERVICE_FLAG)
+    frappe.flags[_SERVICE_FLAG] = True
+    try:
+        yield
+    finally:
+        frappe.flags[_SERVICE_FLAG] = prev
+
+
+def _assert_service_write(doc) -> None:
+    """Chặn ghi offer qua API DocType chung (/api/resource, desk) — mọi ghi phải qua service
+    để khoá trường ``EDITABLE_BY_STATE`` + giới hạn kế toán có hiệu lực."""
+    if (frappe.flags.get(_SERVICE_FLAG) or frappe.session.user == "Administrator"
+            or frappe.flags.in_install or frappe.flags.in_migrate or frappe.flags.in_patch):
+        return
+    nthrow(MSG.AUTH_FORBIDDEN)
+
+
+def _check_needs_request_access(nr: str | None) -> None:
+    """Không cho liên kết / đọc phiếu nhu cầu mà người dùng không có quyền đọc (chống IDOR)."""
+    if nr and not frappe.has_permission("IMM Needs Request", "read", doc=nr):
+        nthrow(MSG.AUTH_FORBIDDEN)
+
+
 def _apply_item_rows(doc, rows: list) -> None:
     existing = {r.name: r for r in doc.get("items") or []}
     keep = []
@@ -894,6 +940,7 @@ def _apply_payload(doc, payload: dict, allowed: tuple[str, ...]) -> None:
 
 def prefill_from_needs_request(nr: str) -> dict:
     """G-E7-06 — điền sẵn khoa, model, số lượng từ ``IMM Needs Request``."""
+    _check_needs_request_access(nr)
     r = Repo.needs_request(nr)
     if not r:
         return {}
@@ -911,9 +958,11 @@ def create_donation_offer(payload: dict, from_needs_request: str | None = None) 
     rbac.require("donation.create")
     base = prefill_from_needs_request(from_needs_request) if from_needs_request else {}
     data = {**base, **(payload or {})}
+    _check_needs_request_access(data.get("linked_needs_request"))
     doc = frappe.new_doc(DT_OFFER)
     _apply_payload(doc, data, EDITABLE_BY_STATE[DonState.RECEIVED])
-    doc.insert()
+    with _service_write():
+        doc.insert()
     return get_donation_offer(doc.name)
 
 
@@ -927,14 +976,19 @@ def update_donation_offer(name: str, payload: dict) -> dict:
         allowed = ()
     if not _is_donation_staff():
         allowed = tuple(f for f in allowed if f in _VALUATION_FIELDS + ("item_values",))
+    if "linked_needs_request" in (payload or {}):
+        _check_needs_request_access(payload.get("linked_needs_request"))
     _apply_payload(doc, payload or {}, allowed)
-    doc.save()
+    with _service_write():
+        doc.save()
     return get_donation_offer(doc.name)
 
 
 def answer_donation_criteria(name: str, answers: list) -> dict:
     """UC-04-E7-02 — chấm tiêu chí; trả điểm + cờ bắt buộc ngay (BR-04-32/33/34)."""
     rbac.require("donation.write")
+    if not _is_donation_staff():  # kế toán có donation.write nhưng KHÔNG chấm tiêu chí
+        nthrow(MSG.AUTH_FORBIDDEN)
     doc = _offer_or_404(name)
     state = doc.workflow_state or DonState.RECEIVED
     if doc.docstatus != 0 or state not in (DonState.RECEIVED, DonState.ASSESSMENT):
@@ -956,7 +1010,8 @@ def answer_donation_criteria(name: str, answers: list) -> dict:
         for f in ("note", "evidence"):
             if f in a:
                 row.set(f, a.get(f))
-    doc.save()
+    with _service_write():
+        doc.save()
     doc.reload()
     return {"name": doc.name, "assessment_score": doc.assessment_score,
             "critical_fail": cint(doc.critical_fail),
@@ -1008,11 +1063,13 @@ def transition_donation_offer(name: str, action: str, values: dict | None = None
     if values:
         _apply_payload(doc, values, _ACTION_VALUES.get(label, ()))
         if doc.docstatus == 0:
-            doc.save()
+            with _service_write():
+                doc.save()
         else:
             doc.db_set({k: doc.get(k) for k in values if k in _ACTION_VALUES.get(label, ())
                         and k not in ("item_values", "hospital_costs")}, update_modified=False)
-    doc = _apply(frappe.get_doc(DT_OFFER, doc.name), label)
+    with _service_write():
+        doc = _apply(frappe.get_doc(DT_OFFER, doc.name), label)
     return get_donation_offer(doc.name)
 
 
@@ -1119,7 +1176,7 @@ def get_donation_offer(name: str) -> dict:
                              and doc.has_permission("write")) else 0
     data["can_answer"] = 1 if (doc.docstatus == 0 and state in (DonState.RECEIVED,
                                                                  DonState.ASSESSMENT)
-                               and rbac.can("donation.write")) else 0
+                               and rbac.can("donation.write") and _is_donation_staff()) else 0
     data["editable_fields"] = list(EDITABLE_BY_STATE.get(state, ())) if data["can_edit"] else []
     data["allocation_preview"] = _allocation_preview(doc)
     data["days_in_state"] = (date_diff(nowdate(), getdate(doc.state_changed_on))

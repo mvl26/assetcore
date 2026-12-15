@@ -393,3 +393,68 @@ class TestDonationWorkflow(DonationFixture):
                 svc.update_donation_offer(name, {"donor_name": "x"})
         finally:
             frappe.set_user("Administrator")
+
+    def _user(self, *roles: str) -> str:
+        email = f"_e7_sec_{uid()}@example.com"
+        frappe.get_doc({"doctype": "User", "email": email, "first_name": "E7",
+                        "send_welcome_email": 0, "user_type": "System User",
+                        "roles": [{"role": r} for r in ("AssetCore System User", *roles)]}
+                       ).insert(ignore_permissions=True)
+        return email
+
+    def test_sec02_generic_doctype_write_bypasses_blocked(self) -> None:
+        """SEC-02: ghi offer qua API DocType chung (không qua service) bị chặn — khoá trường theo
+        trạng thái + giới hạn kế toán không lách được."""
+        name = self.offer()
+        frappe.set_user(self._user("Donation User"))
+        try:
+            doc = frappe.get_doc(DT_OFFER, name)
+            doc.donor_name = "Sửa lén"
+            with self.assertRaises(ServiceError) as ctx:
+                doc.save()
+            self.assertMsg(ctx, MSG.AUTH_FORBIDDEN)
+        finally:
+            frappe.set_user("Administrator")
+
+    def test_sec03_accountant_cannot_answer_criteria(self) -> None:
+        """SEC-03: kế toán có donation.write nhưng không chấm tiêu chí (parity với update)."""
+        name = self.offer()
+        frappe.set_user(self._user("Asset Accountant"))
+        try:
+            self.assertEqual(svc.get_donation_offer(name)["can_answer"], 0)
+            with self.assertRaises(ServiceError) as ctx:
+                svc.answer_donation_criteria(name, [{"idx": 1, "answer": "Đạt"}])
+            self.assertMsg(ctx, MSG.AUTH_FORBIDDEN)
+        finally:
+            frappe.set_user("Administrator")
+
+    def test_sec04_commissioning_cannot_be_forged_or_repointed(self) -> None:
+        """SEC-04 (BR-04-40): phiếu nguồn tài trợ chỉ sinh từ create_commissionings; nguồn bất biến."""
+        name = self.to_accepted()
+        row = self.doc(name).items[0].name
+        forged = frappe.get_doc({"doctype": DT_COMM, "source_type": svc.SOURCE_DONATION,
+                                 "donation_offer": name, "donation_item_row": row,
+                                 "donation_unit_index": 99, "master_item": self.doc(name).items[0].device_model})
+        with self.assertRaises(ServiceError) as ctx:
+            forged.insert(ignore_permissions=True)
+        self.assertMsg(ctx, MSG.DON_MANUAL_COMMISSIONING_FORBIDDEN)
+        comm = frappe.get_doc(DT_COMM, self.comms(name)[0].name)
+        comm.donation_unit_index = 99
+        with self.assertRaises(ServiceError) as ctx:
+            comm.save(ignore_permissions=True)
+        self.assertMsg(ctx, MSG.DON_MANUAL_COMMISSIONING_FORBIDDEN)
+
+    def test_sec05_needs_request_prefill_requires_read(self) -> None:
+        """SEC-05: không điền sẵn / liên kết phiếu nhu cầu mà người dùng không đọc được (IDOR)."""
+        nr = frappe.db.get_value("IMM Needs Request", {}, "name")
+        if not nr:
+            self.skipTest("site chưa có IMM Needs Request")
+        frappe.set_user(self._user("Asset Accountant"))
+        try:
+            if frappe.has_permission("IMM Needs Request", "read", doc=nr):
+                self.skipTest("vai trò kiểm thử đọc được phiếu nhu cầu")
+            with self.assertRaises(ServiceError) as ctx:
+                svc.prefill_from_needs_request(nr)
+            self.assertMsg(ctx, MSG.AUTH_FORBIDDEN)
+        finally:
+            frappe.set_user("Administrator")
