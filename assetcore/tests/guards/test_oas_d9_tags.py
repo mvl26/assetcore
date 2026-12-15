@@ -43,6 +43,7 @@ _CANONICAL_CROSSCUT_TAGS = {
     "Người dùng",
     "Tài liệu API",
     "Tệp đính kèm",
+    "Tài chính tài sản",
 }
 # Tập raw cross-cut slug PHẢI biến mất khỏi spec sau D9 (leak nội bộ).
 _RAW_CROSSCUT_SLUGS = {
@@ -50,6 +51,7 @@ _RAW_CROSSCUT_SLUGS = {
     "connections",
     "dashboard",
     "files",
+    "finance",
     "import_data",
     "inventory",
     "layout",
@@ -399,10 +401,10 @@ class TestOasD9FilesUploadTag(unittest.TestCase):
             "files", op_tags, "LEAK raw cross-cut slug 'files' ra public spec (phải 'Tệp đính kèm')."
         )
 
-    def test_crosscut_tag_parity_11(self):
-        """set(_CANONICAL_CROSSCUT_TAGS) == set(_CROSSCUT_TAG_MAP.values()) và len == 11.
+    def test_crosscut_tag_parity_12(self):
+        """set(_CANONICAL_CROSSCUT_TAGS) == set(_CROSSCUT_TAG_MAP.values()) và len == 12.
 
-        11 = 10 cũ + 'Tệp đính kèm'. Giữ tripwire tag-surface đồng bộ SSoT (test ↔ overrides).
+        12 = 10 cũ + 'Tệp đính kèm' + 'Tài chính tài sản' (P1-E5 api/finance.py). Giữ tripwire tag-surface đồng bộ SSoT (test ↔ overrides).
         """
         self.assertEqual(
             set(_CANONICAL_CROSSCUT_TAGS),
@@ -410,10 +412,10 @@ class TestOasD9FilesUploadTag(unittest.TestCase):
             "Tập tag cross-cut trong test PHẢI == _CROSSCUT_TAG_MAP.values() (SSoT, no drift).",
         )
         self.assertEqual(
-            len(_CANONICAL_CROSSCUT_TAGS), 11, "Phải ĐÚNG 11 tag cross-cut (10 cũ + 'Tệp đính kèm')."
+            len(_CANONICAL_CROSSCUT_TAGS), 12, "Phải ĐÚNG 12 tag cross-cut (10 cũ + 'Tệp đính kèm' + 'Tài chính tài sản')."
         )
         self.assertEqual(
-            len(_ovr._CROSSCUT_TAG_MAP), 11, "_CROSSCUT_TAG_MAP phải ĐÚNG 11 module cross-cut."
+            len(_ovr._CROSSCUT_TAG_MAP), 12, "_CROSSCUT_TAG_MAP phải ĐÚNG 12 module cross-cut."
         )
         self.assertIn("files", _ovr._CROSSCUT_TAG_MAP, "'files' PHẢI có mặt trong _CROSSCUT_TAG_MAP.")
         self.assertEqual(_ovr._CROSSCUT_TAG_MAP["files"], "Tệp đính kèm")

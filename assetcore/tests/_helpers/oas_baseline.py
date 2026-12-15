@@ -193,21 +193,30 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   record_agreement_volume, transfer_agreement_to_hospital (+6). parse_json: list_placed_agreements.filters ·
   create_placed_agreement.payload · update_placed_agreement.payload · transfer_agreement_to_hospital.values
   (+4). Không guest; authed ⇒ typed==total GIỮ. Dùng lại tag IMM-03 ⇒ D9-TAGS GIỮ.
+2026-12-15 P1-E5-FINANCE 557→573 / get 263→273 / post 294→300 / json_param 81→84 / typed 557→573:
+  +16 namespace MỚI api/finance.py (docs/imm-00/05 §P1-E5 F-01…F-14): GET get_asset_tco,
+  list_cost_entries, get_tco_report, get_source_costs, list_wear_rate_rules,
+  get_public_asset_declaration, get_accounting_status, list_accounting_postings,
+  get_reconciliation, list_accounting_mappings (+10); POST create_manual_cost_entry,
+  set_source_costs, save_wear_rate_rule, change_asset_wear_rule, retry_posting,
+  save_accounting_mapping (+6). parse_json: set_source_costs.costs · save_wear_rate_rule.payload ·
+  save_accounting_mapping.payload (+3). Không guest. Tag cross-cut MỚI 'Tài chính tài sản'
+  (D9 12 cross-cut, D15 27 tag).
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 557
+BASELINE_TOTAL: int = 573
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
-BASELINE_GET: int = 263
+BASELINE_GET: int = 273
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
-BASELINE_POST: int = 294
+BASELINE_POST: int = 300
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.
 BASELINE_GUEST: int = 7
 # json_param operation-param dùng parse_json (JSON-string query param).
-BASELINE_JSON_PARAM: int = 81
+BASELINE_JSON_PARAM: int = 84
 # error_responses_typed_count == total: mọi op authed có ≥1 status 4xx (401/403)
 # + guest op có 403 → typed == total (bất biến "mọi op có error contract điển hình").
 BASELINE_TYPED: int = BASELINE_TOTAL
