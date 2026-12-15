@@ -187,6 +187,31 @@ def _plans() -> dict[str, dict]:
     u = _SA_USER
 
     # ── builders ────────────────────────────────────────────────────────────
+    def mk_em():
+        return _insert({
+            "doctype": "IMM EM Scoring", "device_model": cls.model,
+            "function_score": "9", "risk_score": "4", "maintenance_score": "4",
+            "history_factor": "0",
+        })
+
+    def mk_insp():
+        return _insert({
+            "doctype": "IMM Asset Inspection", "asset": cls.insp_asset,
+            "regulation": cls.insp_reg, "inspection_type": "Định kỳ",
+            "workflow_state": "Planned",
+        })
+
+    def insp_schedule(doc):
+        doc.inspection_org = cls.insp_org
+        doc.planned_date = today()
+        _save(doc)
+
+    def insp_result(doc):
+        doc.update({"result": "Đạt", "inspection_date": today(), "org_registration_no": "ĐK-01",
+                    "valid_until": frappe.utils.add_months(today(), 12),
+                    "certificate_no": "GCN-WFE2E", "certificate_file": "/files/gcn-wfe2e.pdf"})
+        _save(doc)
+
     def mk_asset():
         return _insert({
             "doctype": "AC Asset",
@@ -705,6 +730,22 @@ def _plans() -> dict[str, dict]:
             "path": ["Đánh dấu Đã họp", "Phê duyệt Biên bản", "Đóng"],
             "end": "Closed",
         },
+        # P1-E1: người chấm tự duyệt được (không có luật tách nhiệm vụ ở EM).
+        "IMM-08 EM Scoring Workflow": {
+            "doctype": "IMM EM Scoring",
+            "make": mk_em,
+            "path": ["Gửi duyệt", "Phê duyệt"],
+            "end": "Approved",
+        },
+        # P1-E2: dừng ở «Đã có kết quả» — «Xác nhận» bị chặn CÓ CHỦ ĐÍCH khi người
+        # xác nhận chính là người nhập kết quả (BR tách nhiệm vụ, IMM11_INSP_SELF_APPROVAL).
+        "IMM-11 Inspection Workflow": {
+            "doctype": "IMM Asset Inspection",
+            "make": mk_insp,
+            "path": ["Đặt lịch", "Nhập kết quả"],
+            "before": {"Đặt lịch": insp_schedule, "Nhập kết quả": insp_result},
+            "end": "Performed",
+        },
         "AC Asset Lifecycle": {
             "doctype": "AC Asset",
             "make": mk_asset,
@@ -834,12 +875,22 @@ class TestWorkflowAdminE2EApprove(FrappeTestCase):
         })
         cls.pm_schedule = sched.name
 
+        # P1-E2: thiết bị thuộc danh mục kiểm định (regulation → model → asset) + tổ chức KĐ.
+        from assetcore.tests._helpers import inspection_fixtures as e2
+        e2.ensure_fields()
+        cls.insp_org = e2.make_supplier()
+        cls.insp_reg = e2.make_regulation("WFE2E", cycle_months=12)
+        cls.insp_asset = e2.make_asset(e2.make_model(cls.insp_reg), commissioning_date=today())
+
         cls.chain: dict[str, str] = {}   # tên doc đã walk, cho plan phụ thuộc
         frappe.db.commit()
 
     @classmethod
     def tearDownClass(cls):
         frappe.set_user("Administrator")
+        if getattr(cls, "insp_asset", None):
+            from assetcore.tests._helpers import inspection_fixtures as e2
+            e2.purge_e2([cls.insp_asset])
         names = [n for _, n in _created]
         # Audit/lifecycle append-only rows tham chiếu doc test → raw SQL trước.
         if names:
@@ -981,7 +1032,7 @@ class TestWorkflowAdminE2EApprove(FrappeTestCase):
         # Scope = SoT — KHÔNG hardcode list riêng có thể drift.
         self.assertEqual(
             set(plans), bwa._assetcore_workflow_names(),
-            "Plans phải phủ ĐÚNG 22 workflow SoT (fixtures/workflow.json)")
+            "Plans phải phủ ĐÚNG 24 workflow SoT (fixtures/workflow.json)")
         failures: list[str] = []
         for wf_name, plan in plans.items():
             with self.subTest(workflow=wf_name):
@@ -1092,7 +1143,7 @@ class TestSelfApprovalLiveDB(FrappeTestCase):
 
     def test_scope_is_assetcore_only(self):
         scope = bwa._assetcore_workflow_names()
-        self.assertEqual(len(scope), 22)
+        self.assertEqual(len(scope), 24)
         for foreign in ("MVL Duyệt thanh toán", "Cong Tac Approval"):
             self.assertNotIn(foreign, scope)
 
