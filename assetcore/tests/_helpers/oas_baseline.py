@@ -186,21 +186,28 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   total=526 get=248 post=278 guest=7 typed=526 json_param=68.
 2026-12-15 MERGE P1 E1+E2+E5 (cộng dồn 10+12+11): total=548 get=260 post=288 guest=7
   typed=548 json_param=77.
+2026-12-15 P1-E4-DISPOSAL 548→557 / get 260→265 / post 288→292 / json_param 77→81 / typed 548→557:
+  +9 endpoint IMM-14 Xử lý tài sản (docs/imm-14/05 §P1-E4): GET preview_disposal_rules ·
+  list_disposal_candidates · get_dossier_print · get_disposal_proceeds_register ·
+  get_disposal_deadline_widget (+5) · POST update_decommission · transition_decommission ·
+  bulk_transition_decommissions · cancel_decommission (+4). parse_json: approve_decommission.values
+  (param optional mới, One-Version) · update/transition/bulk .values (+4). Không guest; cap-gate
+  `rbac.require("disposal.*")` ⇒ typed==total GIỮ. Dùng lại tag IMM-14 ⇒ D9-TAGS GIỮ.
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 548
+BASELINE_TOTAL: int = 557
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
-BASELINE_GET: int = 260
+BASELINE_GET: int = 265
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
-BASELINE_POST: int = 288
+BASELINE_POST: int = 292
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.
 BASELINE_GUEST: int = 7
 # json_param operation-param dùng parse_json (JSON-string query param).
-BASELINE_JSON_PARAM: int = 77
+BASELINE_JSON_PARAM: int = 81
 # error_responses_typed_count == total: mọi op authed có ≥1 status 4xx (401/403)
 # + guest op có 403 → typed == total (bất biến "mọi op có error contract điển hình").
 BASELINE_TYPED: int = BASELINE_TOTAL

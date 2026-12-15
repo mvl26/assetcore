@@ -42,7 +42,7 @@ P1_DOMAINS = ("Inspection", "Stocktake", "Disposal", "Norm", "Donation", "Recall
 #: Miền P1 đã có DocType + DocPerm thật ⇒ đã chuyển PLANNED → _DOMAIN_PRIMARY (CHỈ THÊM).
 #: Inspection: P1-E2 (IMM Asset Inspection, docs/imm-11 §P1-E2).
 #: Norm: P1-E5 (IMM Equipment Norm, docs/imm-01 §P1-E5).
-PROMOTED_P1_DOMAINS = ("Inspection", "Norm")
+PROMOTED_P1_DOMAINS = ("Inspection", "Norm", "Disposal")
 PLANNED_P1_DOMAINS = tuple(d for d in P1_DOMAINS if d not in PROMOTED_P1_DOMAINS)
 SPECIALISTS = ("Radiation Safety Officer", "Asset Accountant")
 

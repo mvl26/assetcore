@@ -68,7 +68,21 @@ ADMIN_OVERRIDE = _ADMIN_OVERRIDE
 # GIAO đích danh — role_profile_catalog cố ý để ngoài mọi profile ("gán trực tiếp cho
 # người được giao"). Mọi transition có RSO trong IMM-11 Inspection Workflow co-list
 # Inspection User/Manager (profile-covered) ⇒ không sole-gate.
-EXCEPTION_ROLES = frozenset({"Vendor Engineer", "Radiation Safety Officer"})
+#
+# 'Asset Accountant' (P1-E4) = kế toán tài sản được giao đích danh, cùng nhóm "role
+# chuyên trách" với RSO trong role_profile_catalog (ngoài mọi profile).
+EXCEPTION_ROLES = frozenset({"Vendor Engineer", "Radiation Safety Officer", "Asset Accountant"})
+
+# SOLE_GATE_BY_DESIGN — (file, action) mà role chuyên trách là gate DUY NHẤT (ngoài admin)
+# CÓ CHỦ ĐÍCH vì luật buộc tách nhiệm. Mỗi dòng = quyết định review, kèm căn cứ.
+#   IMM-14 "Xác nhận an toàn bức xạ": BR-14-22 (Luật NLNT 2008 Đ12, NĐ 142/2020) — chỉ
+#     người phụ trách an toàn bức xạ được xác nhận nguồn đã xử lý; quản lý KHÔNG thay được.
+#   IMM-14 "Ghi giảm tài sản": BR-14-25 (NĐ 186/2025 Đ32, TT 23/2023) — kế toán ghi
+#     giảm sổ tài sản; tách khỏi người đề nghị/duyệt thanh lý.
+SOLE_GATE_BY_DESIGN = frozenset({
+    ("imm_14_decommission_workflow.json", "Xác nhận an toàn bức xạ"),
+    ("imm_14_decommission_workflow.json", "Ghi giảm tài sản"),
+})
 
 
 def _profile_granted_roles() -> set[str]:
@@ -124,6 +138,8 @@ class TestWorkflowRoleProfileCoverage(unittest.TestCase):
             for (state, action, next_state), roles in _transition_groups(wf).items():
                 if not (roles & EXCEPTION_ROLES):
                     continue  # group không gate EXCEPTION → bỏ qua
+                if (basename, action) in SOLE_GATE_BY_DESIGN:
+                    continue  # tách nhiệm theo luật — xem SOLE_GATE_BY_DESIGN
                 if not (roles & granted):
                     # Chỉ có admin + EXCEPTION → user nội bộ (non-admin) không chạm được.
                     sole_gated.append(
