@@ -4,7 +4,7 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "links": [],
- "modified": "2026-12-15 00:00:00.000000",
+ "modified": "2026-12-15 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "AssetCore",
  "name": "IMM Hospital Profile",
@@ -26,7 +26,9 @@
   "section_holidays",
   "holidays",
   "section_finance_e5",
-  "norm_check_enabled"
+  "norm_check_enabled",
+  "section_donation_e7",
+  "donation_authority_rules"
  ],
  "fields": [
   {
@@ -96,6 +98,17 @@
    "label": "Kiểm tra định mức TT 10/2026 khi lập đề xuất",
    "default": "0",
    "description": "Mặc định theo \"Áp dụng quy định tài sản công\" (OQ-E5-03). Bật: đề xuất thiếu hoặc vượt định mức bị chặn; tắt: vẫn hiện số liệu, chỉ cảnh báo."
+  },
+  {
+   "fieldname": "section_donation_e7",
+   "fieldtype": "Section Break",
+   "label": "Thẩm quyền tiếp nhận tài trợ"
+  },
+  {
+   "fieldname": "donation_authority_rules",
+   "fieldtype": "Table",
+   "label": "Phân cấp thẩm quyền tiếp nhận tài trợ",
+   "options": "IMM Donation Authority Rule"
   }
  ],
  "permissions": [

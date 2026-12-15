@@ -1,0 +1,48 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Donation Cost",
+ "owner": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1,
+ "fields": [
+  {
+   "fieldname": "cost_type",
+   "fieldtype": "Select",
+   "label": "Loại chi phí",
+   "options": "Vận chuyển\nLắp đặt\nĐào tạo\nKhác",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Số tiền",
+   "options": "VND",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Ghi chú",
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [],
+ "description": "Chi phí bệnh viện tự chi khi tiếp nhận tài trợ",
+ "field_order": [
+  "cost_type",
+  "amount",
+  "note"
+ ]
+}

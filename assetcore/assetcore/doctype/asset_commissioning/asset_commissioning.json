@@ -66,7 +66,13 @@
   "section_ownership_e6b",
   "ownership",
   "column_break_ownership_e6b",
-  "placed_agreement"
+  "placed_agreement",
+  "section_source_e7",
+  "source_type",
+  "donation_offer",
+  "column_break_source_e7",
+  "donation_item_row",
+  "donation_unit_index"
  ],
  "fields": [
   {
@@ -89,9 +95,9 @@
    "fieldtype": "Link",
    "label": "Đơn hàng mua (AC Purchase)",
    "options": "AC Purchase",
-   "reqd": 1,
    "in_list_view": 1,
-   "search_index": 1
+   "search_index": 1,
+   "mandatory_depends_on": "eval:(doc.source_type||'Mua sắm')=='Mua sắm'"
   },
   {
    "fieldname": "master_item",
@@ -107,7 +113,7 @@
    "fieldtype": "Link",
    "label": "Nhà cung cấp",
    "options": "AC Supplier",
-   "reqd": 1
+   "mandatory_depends_on": "eval:(doc.source_type||'Mua sắm')=='Mua sắm'"
   },
   {
    "fieldname": "col_break_1",
@@ -472,6 +478,50 @@
    "label": "Hợp đồng đặt, mượn",
    "options": "IMM Placed Equipment Agreement",
    "depends_on": "eval:doc.ownership=='Đặt, mượn, thuê của bên thứ ba'"
+  },
+  {
+   "fieldname": "section_source_e7",
+   "fieldtype": "Section Break",
+   "label": "Nguồn thiết bị",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "source_type",
+   "fieldtype": "Select",
+   "label": "Nguồn",
+   "options": "Mua sắm\nTài trợ, viện trợ, tặng cho",
+   "default": "Mua sắm",
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "donation_offer",
+   "fieldtype": "Link",
+   "label": "Đề nghị tài trợ",
+   "options": "IMM Donation Offer",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.source_type=='Tài trợ, viện trợ, tặng cho'"
+  },
+  {
+   "fieldname": "column_break_source_e7",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "donation_item_row",
+   "fieldtype": "Data",
+   "label": "Dòng thiết bị tài trợ",
+   "read_only": 1,
+   "no_copy": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "donation_unit_index",
+   "fieldtype": "Int",
+   "label": "Chiếc thứ",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.donation_offer"
   }
  ],
  "is_submittable": 1,

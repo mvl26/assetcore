@@ -57,3 +57,5 @@ assetcore.patches.v3_3.001_e1_byt_device_class
 assetcore.patches.v3_3.001_e5_norm_check_flag
 # ── P1-E6b (OQ-E6b-08) ── AC Asset.ownership mặc định Sở hữu của bệnh viện cho tài sản cũ
 assetcore.patches.v3_3.002_e6b_ownership_default
+# ── P1-E7 ── Asset Commissioning.source_type mặc định Mua sắm cho phiếu nghiệm thu cũ
+assetcore.patches.v3_3.003_e7_commissioning_source_type

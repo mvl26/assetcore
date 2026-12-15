@@ -97,7 +97,9 @@
   "section_ownership_e6b",
   "ownership",
   "column_break_ownership_e6b",
-  "placed_agreement"
+  "placed_agreement",
+  "section_donation_e7",
+  "donation_offer"
  ],
  "fields": [
   {
@@ -683,6 +685,21 @@
    "fieldtype": "Link",
    "label": "Hợp đồng đặt, mượn",
    "options": "IMM Placed Equipment Agreement",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "section_donation_e7",
+   "fieldtype": "Section Break",
+   "label": "Tài trợ",
+   "collapsible": 1,
+   "depends_on": "eval:doc.donation_offer"
+  },
+  {
+   "fieldname": "donation_offer",
+   "fieldtype": "Link",
+   "label": "Đề nghị tài trợ",
+   "options": "IMM Donation Offer",
    "read_only": 1,
    "no_copy": 1
   }

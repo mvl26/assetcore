@@ -86,5 +86,27 @@
   "legal_reference": "Tài liệu COO §7.5 (OQ-E6b-09)",
   "effective_from": "2026-01-01",
   "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-DONATION_STEP_REMINDER_DAYS-2026-01-01",
+  "param_code": "DONATION_STEP_REMINDER_DAYS",
+  "value": "15",
+  "value_type": "Số ngày",
+  "description": "Nhắc khi đề nghị tài trợ đứng quá số ngày này ở một bước (BR-04-53).",
+  "legal_reference": "Tài liệu COO 14/12/2026 §8.3b, §8.6 (E7)",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-DONATION_MIN_REMAINING_LIFE_YEARS-2026-01-01",
+  "param_code": "DONATION_MIN_REMAINING_LIFE_YEARS",
+  "value": "5",
+  "value_type": "Số",
+  "description": "Số năm sử dụng còn lại tối thiểu của thiết bị tài trợ (OQ-E7-04, HTM Manager cung cấp).",
+  "legal_reference": "Tài liệu COO 14/12/2026 §8.3b, §8.6 (E7)",
+  "effective_from": "2026-01-01",
+  "effective_to": null
  }
 ]
