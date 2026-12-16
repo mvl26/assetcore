@@ -524,10 +524,10 @@ Messages mới trong `utils/messages.py` (mỗi câu nêu văn bản, điều kh
 **Lệch so với thiết kế (cần quyết định sau):**
 
 1. `Rejected` có `doc_status = 1` (thiết kế ghi 0/1). Từ Committee Review → Rejected vì thế sẽ submit hồ sơ; ảnh hưởng: hồ sơ bị bác không sửa lại được (đúng ý nghiệp vụ: phải lập hồ sơ mới).
-2. `contract_ref` là `Data`, chưa phải Dynamic Link sang hợp đồng mua bán.
+2. ~~`contract_ref` là `Data`~~ — **đã đóng 2026-12-16 (P1 #29)**: `contract_ref` là Dynamic Link theo `contract_ref_doctype` (Select `AC Purchase` / `IMM Procurement Decision`); patch `v3_3/005_e4_contract_ref_dynamic_link` gán loại cho giá trị cũ khớp chứng từ, giá trị không khớp thì bỏ liên kết và giữ chuỗi cũ trong ghi chú hồ sơ.
 3. Mẫu 01/TSC-XLTS, 02/TSC-BBGN, báo cáo ngừng sử dụng trả **HTML** để in từ trình duyệt, chưa xuất PDF.
-4. Chưa sinh phiếu nhập kho vật tư thu hồi (BR-14-16) và bút toán ghi giảm (BR-14-34): chưa có adapter kho/kế toán; `stock_entry_ref` để trống.
-5. Chưa có `permission_query_conditions` theo khoa cho `Asset Decommission` (Disposal User khoa A vẫn thấy hồ sơ khoa B nếu có DocPerm read).
+4. ~~Chưa sinh phiếu nhập kho vật tư thu hồi và bút toán ghi giảm~~ — **đã đóng 2026-12-16 (P1 #10, #29)**: Written Off ⇒ `erpnext_adapter.post_disposal` (JE nháp ghi giảm + thu thanh lý, thiếu tài khoản ⇒ Skipped có lý do); Executed ⇒ `create_recovered_parts_receipt` lập `AC Stock Movement` Receipt **nháp** cho dòng «Nhập kho dùng tiếp», ghi `stock_entry_ref`. Kho nhận = kho đang hoạt động duy nhất của khoa hồ sơ; không xác định được ⇒ không đoán, để ghi chú trên hồ sơ cho thủ kho.
+5. ~~Chưa có `permission_query_conditions` theo khoa~~ — **đã đóng 2026-12-16 (P1 #29)**: `permissions.asset_decommission_query` / `_has_permission` qua `imm14_disposal.department_scope`: trưởng khoa (`AC Department.dept_head`) chỉ thấy hồ sơ của khoa mình; Disposal Manager, RSO, Asset Accountant, Auditor, quản trị thấy toàn bộ.
 6. Hook đi qua controller `asset_decommission.py` (delegate 100% sang service), không khai `doc_events`.
 7. Kiểm tra hành động thu hồi mở (E8) chạy phòng thủ: DocType E8 chưa có trên nhánh ⇒ bỏ qua.
 8. Bước Asset Accountant (Ghi giảm) và RSO (Xác nhận an toàn bức xạ) là gate duy nhất có chủ đích (tách nhiệm) — ghi ngoại lệ trong `test_workflow_role_profile_coverage.SOLE_GATE_BY_DESIGN`.

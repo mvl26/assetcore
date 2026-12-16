@@ -682,6 +682,11 @@ scheduler_events["daily"].append("assetcore.services.imm14_disposal.notify_dispo
 scheduler_events["monthly"].append(
     "assetcore.services.imm14_disposal.suggest_disposal_candidates")
 
+# 04 §G-E4-08: trưởng khoa chỉ thấy/sửa hồ sơ xử lý tài sản của khoa mình.
+permission_query_conditions["Asset Decommission"] = (
+    "assetcore.permissions.asset_decommission_query")
+has_permission["Asset Decommission"] = "assetcore.permissions.asset_decommission_has_permission"
+
 # ──────────────────────────────────────────────
 # P1-E5 — IMM-00 tài chính: sổ chi phí vòng đời, hao mòn TT 141/2025, adapter kế toán
 # ERPNext tuỳ chọn (docs/imm-00/04 §P1-E5). Khối riêng, CHỈ THÊM để gộp nhánh dễ.

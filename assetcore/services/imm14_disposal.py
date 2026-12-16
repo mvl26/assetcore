@@ -140,7 +140,8 @@ EDITABLE_FIELDS: tuple[str, ...] = (
     "reference_new_price", "estimated_repair_cost", "revalued_amount", "valuation_file",
     "committee_conclusion", "committee_minutes_file", "proposal_file",
     "dossier_complete_date", "decision_outcome", "decision_no", "decision_date",
-    "decision_file", "execution_done_date", "writeoff_date", "buyer", "contract_ref",
+    "decision_file", "execution_done_date", "writeoff_date", "buyer", "contract_ref_doctype",
+    "contract_ref",
     "handover_minutes", "proceeds_amount", "disposal_cost", "proceeds_handling",
     "decontaminated", "decontamination_note", "patient_data_sanitized", "sanitization_note",
     "radiation_source_type", "source_serial", "source_activity", "radiation_action",
@@ -157,6 +158,8 @@ _PATIENT_DATA_RISK: tuple[str, ...] = ("High", "Critical")   # BR-14-W2-03 (gi�
 
 #: Nhãn tiếng Việt cho thông báo "thiếu trường" (không lộ fieldname ra người dùng).
 FIELD_LABELS: dict[str, str] = {
+    "contract_ref_doctype": "Loại chứng từ gói thầu / hợp đồng",
+    "contract_ref": "Gói thầu / hợp đồng liên quan",
     "disposal_type": "Hình thức xử lý", "liquidation_form": "Hình thức thanh lý",
     "liquidation_ground": "Căn cứ thanh lý", "destruction_ground": "Căn cứ tiêu hủy",
     "transfer_ref": "Phiếu điều chuyển", "ground_note": "Giải trình căn cứ",
@@ -683,6 +686,7 @@ def on_workflow_change(doc) -> None:
         if updates:
             frappe.db.set_value(DT, doc.name, updates, update_modified=False)
         _notify_roles(["Asset Accountant"], MSG.IMM14_WRITEOFF_REQUESTED, doc, key="wo")
+        create_recovered_parts_receipt(doc, actor=actor)
     elif target == S.WRITTEN_OFF:
         _post_writeoff_accounting(doc)
     elif target == S.COMPLETED:
@@ -734,6 +738,86 @@ def _complete(doc, *, actor: str) -> None:
     frappe.db.set_value(DT, doc.name, "decommissioned_on", frappe.utils.now_datetime(),
                         update_modified=False)
     _record_disposal_costs(doc)
+
+
+# ── BR-14-16 — phụ tùng thu hồi «Nhập kho dùng tiếp» ⇒ phiếu nhập kho nháp khi Executed ──
+PART_HANDLING_RESTOCK = "Nhập kho dùng tiếp"
+_DT_STOCK_MOVEMENT = "AC Stock Movement"
+_DT_RECOVERED_PART = "IMM Disposal Recovered Part"
+
+
+def create_recovered_parts_receipt(doc, *, actor: str) -> str | None:
+    """Lập phiếu nhập kho NHÁP (``AC Stock Movement`` Receipt) cho phụ tùng thu hồi.
+
+    Chỉ dòng ``handling = Nhập kho dùng tiếp`` có mã phụ tùng, số lượng > 0 và chưa có
+    ``stock_entry_ref`` (idempotent). Kho nhận = kho đang hoạt động DUY NHẤT của khoa hồ sơ;
+    không xác định được ⇒ KHÔNG đoán kho, để lại ghi chú trên hồ sơ cho thủ kho lập phiếu
+    tham chiếu hồ sơ. Phiếu để nháp: thủ kho kiểm đếm rồi mới duyệt (tồn kho chỉ tăng khi duyệt).
+    Đơn giá = giá trị ước tính của dòng / số lượng.
+    """
+    rows = [r for r in (doc.get("recovered_parts") or [])
+            if r.get("handling") == PART_HANDLING_RESTOCK and r.get("spare_part")
+            and flt(r.get("qty")) > 0 and not r.get("stock_entry_ref")]
+    if not rows:
+        return None
+    warehouse = _receipt_warehouse(doc.get("department"))
+    if not warehouse:
+        doc.add_comment("Comment", (
+            f"Chưa lập phiếu nhập kho {len(rows)} dòng phụ tùng thu hồi: khoa "
+            f"{doc.get('department') or '(trống)'} không có đúng một kho đang hoạt động. "
+            "Thủ kho lập phiếu nhập tham chiếu hồ sơ này."))
+        return None
+    movement = frappe.get_doc({
+        "doctype": _DT_STOCK_MOVEMENT,
+        "movement_type": "Receipt",
+        "movement_date": frappe.utils.now_datetime(),
+        "to_warehouse": warehouse,
+        "reference_type": DT,
+        "reference_name": doc.name,
+        "requested_by": actor,
+        "notes": f"Phụ tùng thu hồi từ hồ sơ xử lý tài sản {doc.name} ({doc.asset})",
+        "items": [{"spare_part": r.spare_part, "qty": flt(r.qty),
+                   "unit_cost": flt(r.get("estimated_value")) / flt(r.qty),
+                   "notes": r.get("condition")} for r in rows],
+    })
+    movement.insert(ignore_permissions=True)
+    for r in rows:
+        frappe.db.set_value(_DT_RECOVERED_PART, r.name, "stock_entry_ref", movement.name,
+                            update_modified=False)
+        r.stock_entry_ref = movement.name
+    doc.add_comment("Comment", f"Đã lập phiếu nhập kho nháp {movement.name} "
+                               f"({len(rows)} dòng phụ tùng thu hồi, kho {warehouse}).")
+    return movement.name
+
+
+def _receipt_warehouse(department: str | None) -> str | None:
+    if not department:
+        return None
+    names = frappe.get_all("AC Warehouse", filters={"department": department, "is_active": 1},
+                           pluck="name", limit=2)
+    return names[0] if len(names) == 1 else None
+
+
+# ── 04 §G-E4-08 — trưởng khoa chỉ thấy hồ sơ của khoa mình (cùng cơ chế E3/E8) ──
+_DEPT_SCOPE_FULL_ROLES: frozenset[str] = frozenset({
+    "Disposal Manager", "Radiation Safety Officer", "Asset Accountant", "AssetCore Auditor",
+    "AssetCore Super Admin", "System Manager"})
+
+
+def department_scope(user: str | None = None) -> list[str] | None:
+    """``None`` = mọi hồ sơ; danh sách = chỉ hồ sơ có ``department`` thuộc danh sách.
+
+    Quản lý xử lý tài sản, an toàn bức xạ, kế toán tài sản, kiểm toán, quản trị ⇒ toàn bộ.
+    Người làm trưởng khoa (``AC Department.dept_head``) ⇒ khoa của mình. Còn lại ⇒ toàn bộ
+    (kỹ sư thiết bị lập hồ sơ cho mọi khoa).
+    """
+    user = user or frappe.session.user
+    if not user or user == "Administrator":
+        return None
+    if set(frappe.get_roles(user)) & _DEPT_SCOPE_FULL_ROLES:
+        return None
+    depts = frappe.get_all("AC Department", filters={"dept_head": user}, pluck="name")
+    return depts or None
 
 
 def _post_writeoff_accounting(doc) -> list[str]:
