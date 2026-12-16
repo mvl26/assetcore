@@ -149,6 +149,8 @@ def monthly_amounts(base: float, gross: float, annual_rate: float, max_periods: 
 def change_asset_wear_rule(asset: str, wear_rate_rule: str, reason: str = "") -> dict:
     """Đổi luật của 1 tài sản: giữ kỳ ``Executed``, sinh lại kỳ ``Pending``, audit có lý do."""
     rbac.require("accounting.configure")
+    # §11.1: chặn khi Hồ sơ bệnh viện chưa đủ (loại hình, chế độ kế toán, cơ quan chủ quản).
+    hospital_profile.require_complete_profile()
     if not frappe.db.exists(DT_ASSET, asset):
         nthrow(MSG.COST_ASSET_NOT_FOUND, asset=asset)
     rule = WearRateRuleRepo.fetch(wear_rate_rule)
@@ -233,6 +235,8 @@ def list_wear_rate_rules(include_expired: bool = False) -> dict:
 
 def save_wear_rate_rule(payload: dict) -> dict:
     rbac.require("accounting.configure")
+    # §11.1: chặn khi Hồ sơ bệnh viện chưa đủ (loại hình, chế độ kế toán, cơ quan chủ quản).
+    hospital_profile.require_complete_profile()
     allowed = ("rule_code", "asset_class_name", "applies_to_regime", "useful_life_years",
                "annual_wear_rate", "legal_reference", "effective_from", "effective_to",
                "description")

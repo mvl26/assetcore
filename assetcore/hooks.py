@@ -712,3 +712,7 @@ scheduler_events["daily"].append(f"{_E5_ACC}.sync_journal_status")
 scheduler_events["cron"].setdefault("*/15 * * * *", []).append(f"{_E5_ACC}.process_pending")
 # OQ-E5-18: custom field liên kết ngược trên Journal Entry khi ERPNext có cài.
 after_migrate = [after_migrate, f"{_E5_ACC}.ensure_erpnext_setup"]
+
+# ── P1 §11.1 / Q6 — nhắc hạn nộp báo cáo định kỳ theo Hồ sơ bệnh viện ──────────────
+# Bảng `report_deadlines` trống ⇒ job trả 0 (không có hạn mặc định trong code).
+scheduler_events["daily"].append("assetcore.services.report_deadline.remind_report_deadlines")

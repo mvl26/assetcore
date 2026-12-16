@@ -226,6 +226,13 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/master-data/ReferenceDataView.vue'),
     meta: { requiresAuth: true, title: 'Dữ liệu tham chiếu', requiredCapabilities: ['data.admin'] },
   },
+  // P1 §11.1 — Hồ sơ bệnh viện (xem: hospital_profile.read; sửa theo `can_edit` từ BE).
+  {
+    path: '/settings/hospital-profile',
+    name: 'HospitalProfile',
+    component: () => import('@/views/settings/HospitalProfileView.vue'),
+    meta: { requiresAuth: true, title: 'Hồ sơ bệnh viện', requiredCapabilities: ['hospital_profile.read'] },
+  },
 
   // ─── 3. IMM-04 — Commissioning ─────────────────────────────────────────────
   {
@@ -364,7 +371,8 @@ export const routes: RouteRecordRaw[] = [
     path: '/reports/public-assets',
     name: 'PublicAssetReport',
     component: () => import('@/views/report/PublicAssetReportView.vue'),
-    meta: { requiresAuth: true, title: 'Kê khai tài sản công', requiredCapabilities: ['stocktake.read'] },
+    // BC-15 DUY NHẤT (PO chốt 16/12/2026) — kiểm kê HOẶC kế toán chi phí (khớp BE `_can_read`).
+    meta: { requiresAuth: true, title: 'Kê khai tài sản công', requiredCapabilities: ['stocktake.read', 'cost.read'] },
   },
 
   // ─── 5. IMM-08 — Preventive Maintenance ───────────────────────────────────
@@ -831,12 +839,8 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/finance/WearRateRuleListView.vue'),
     meta: { requiresAuth: true, title: 'Luật hao mòn TT 141/2025', requiredCapabilities: ['cost.read'] },
   },
-  {
-    path: '/finance/public-asset-declaration',
-    name: 'PublicAssetDeclaration',
-    component: () => import('@/views/finance/PublicAssetDeclarationView.vue'),
-    meta: { requiresAuth: true, title: 'Kê khai tài sản công', requiredCapabilities: ['cost.read'] },
-  },
+  // Bản BC-15 thứ hai của E5 đã gộp vào `/reports/public-assets` (giữ link cũ không gãy).
+  { path: '/finance/public-asset-declaration', redirect: '/reports/public-assets' },
   {
     path: '/finance/accounting',
     name: 'AccountingPostingList',
@@ -1383,6 +1387,7 @@ const MODULE_RULES: Array<[RegExp, string]> = [
   [/^\/dashboard/,             'system'],
   [/^\/user-profiles/,         'system'],
   [/^\/reference-data/,        'system'],
+  [/^\/settings\/hospital-profile/, 'system'],
   [/^\/account/,               'system'],
   [/^\/approvals/,             'system'],
 ]

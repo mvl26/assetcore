@@ -212,7 +212,7 @@ export const MODULE_NAV: Record<string, ModuleNav> = {
       // P1-E5 — tài chính tài sản (docs/imm-00/06 §P1-E5). Cap khớp route meta (sidebar-ẩn = route-chặn).
       { label: 'Chi phí vòng đời thiết bị', path: '/finance/lifecycle-cost', icon: 'trending', cap: 'cost.read' },
       { label: 'Luật hao mòn TT 141/2025', path: '/finance/wear-rate-rules', icon: 'list', cap: 'cost.read' },
-      { label: 'Kê khai tài sản công', path: '/finance/public-asset-declaration', icon: 'list', cap: 'cost.read' },
+      { label: 'Kê khai tài sản công', path: '/reports/public-assets', icon: 'list', cap: 'cost.read' },
       { label: 'Kế toán ERPNext', path: '/finance/accounting', icon: 'database', cap: 'accounting.read' },
       { label: 'Quét mã QR',         path: '/qr-scan',           icon: 'qr'       },
       { label: 'Model thiết bị',     path: '/device-models',     icon: 'template', cap: 'data.read' },
@@ -227,6 +227,7 @@ export const MODULE_NAV: Record<string, ModuleNav> = {
       { label: 'Dashboard tổng quan', path: '/dashboard',         icon: 'chart'    },
       { label: 'Người dùng',          path: '/user-profiles',     icon: 'users',    cap: 'data.admin' },
       { label: 'Dữ liệu tham chiếu',  path: '/reference-data',    icon: 'database', cap: 'data.admin' },
+      { label: 'Hồ sơ bệnh viện',     path: '/settings/hospital-profile', icon: 'building', cap: 'hospital_profile.read' },
       { label: 'Phê duyệt chờ',       path: '/approvals/pending', icon: 'inbox'    },
     ],
   },

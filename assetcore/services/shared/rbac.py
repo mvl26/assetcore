@@ -17,7 +17,7 @@ _DOMAIN_DOCTYPES: dict[str, list[str]] = {
         "AC Authorized Technician", "Service Contract", "Service Contract Asset",
         "Required Document Type", "IMM SLA Policy",
         # P1 Đợt 0 — hồ sơ bệnh viện (Single) + bảng ngày lễ (child)
-        "IMM Hospital Profile", "IMM Hospital Holiday",
+        "IMM Hospital Profile", "IMM Hospital Holiday", "IMM Report Deadline",
         # P1-E5 — tham số pháp lý có hiệu lực (ADR-IMM00-E5-04)
         "IMM Legal Parameter"],
     "Needs": ["IMM Needs Request", "Needs Priority Scoring", "IMM Demand Forecast",
@@ -353,5 +353,15 @@ CAPABILITY_MAP.update({
     "cost.create_manual":   ("IMM Asset Cost Entry", "create"),
     "accounting.read":      ("IMM Accounting Posting", "read"),
     "accounting.configure": ("IMM Accounting Mapping", "write"),
+})
+CAP_SET_VERSION = _compute_cap_set_version()
+
+
+# ── P1 §11.1 — màn SPA «Hồ sơ bệnh viện» (việc #7). Bind DocPerm thật của Single
+# ``IMM Hospital Profile`` (đọc: mọi user AssetCore; ghi: Data Manager, Super Admin,
+# System Manager). Thêm 2 cap ⇒ CAP_SET_VERSION ĐỔI → FE auto-invalidate persisted-caps.
+CAPABILITY_MAP.update({
+    "hospital_profile.read":  ("IMM Hospital Profile", "read"),
+    "hospital_profile.write": ("IMM Hospital Profile", "write"),
 })
 CAP_SET_VERSION = _compute_cap_set_version()

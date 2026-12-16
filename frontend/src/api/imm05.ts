@@ -575,7 +575,7 @@ export function transitionLossCase(name: string, action: string):
 export function getPublicAssetReport(f: PublicAssetReportFilters): Promise<PublicAssetReport> {
   return frappeGet(`${BASE}.get_public_asset_report`, {
     period_from: f.period_from, period_to: f.period_to, department: f.department ?? '',
-    category: f.category ?? '',
+    category: f.category ?? '', funding_source: f.funding_source ?? '', asset_origin: f.asset_origin ?? '',
   })
 }
 
@@ -583,7 +583,7 @@ export function getPublicAssetReport(f: PublicAssetReportFilters): Promise<Publi
 export function exportPublicAssetReport(f: PublicAssetReportFilters): Promise<BinaryFile> {
   return getBinary('export_public_asset_report', {
     period_from: f.period_from, period_to: f.period_to, department: f.department ?? '',
-    category: f.category ?? '',
+    category: f.category ?? '', funding_source: f.funding_source ?? '', asset_origin: f.asset_origin ?? '',
   }, `bc15-ke-khai-tai-san-cong-${f.period_to.slice(0, 4)}.xlsx`)
 }
 

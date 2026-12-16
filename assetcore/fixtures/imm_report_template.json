@@ -432,14 +432,14 @@
    {
     "doctype": "IMM Report Template Column",
     "column_key": "funding_source",
-    "column_label": "Nguồn hình thành / nguồn kinh phí",
+    "column_label": "Nguồn vốn",
     "source_field": "funding_source",
     "fmt": "Text"
    },
    {
     "doctype": "IMM Report Template Column",
     "column_key": "asset_origin",
-    "column_label": "Nguồn gốc",
+    "column_label": "Nguồn hình thành",
     "source_field": "asset_origin",
     "fmt": "Text"
    },

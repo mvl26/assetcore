@@ -8,6 +8,12 @@ Phụ lục 1 (hao mòn). Cột báo cáo đọc từ ``IMM Report Template`` m�
 
 Trường ``is_public_asset``/``asset_origin``/``national_db_code``/``funding_source`` của
 ``AC Asset`` do E5 bổ sung: service chỉ đọc khi cột đã tồn tại (``has_field``).
+
+Đây là bản BC-15 DUY NHẤT (PO chốt 16/12/2026): bản ``finance.get_public_asset_declaration``
+của E5 đã bỏ, route ``/finance/public-asset-declaration`` chuyển hướng về đây. Cột nguồn vốn
+(``funding_source``), nguồn hình thành (``asset_origin``), mã CSDL quốc gia
+(``national_db_code``) lấy từ trường E5; tổng hợp theo nguồn vốn ở ``by_funding_source``.
+Số hiệu mẫu TT 120/2025 chưa được kế toán xác nhận ⇒ ``form_no`` của mẫu vẫn là mã nội bộ.
 """
 from __future__ import annotations
 
@@ -39,12 +45,14 @@ _CONDITION = {
 
 
 def _can_read() -> bool:
-    return rbac.can("stocktake.read") or "Asset Accountant" in frappe.get_roles()
+    """Kiểm kê (``stocktake.read``) HOẶC kế toán chi phí (``cost.read`` — DocPerm IMM Asset
+    Cost Entry của Asset Accountant). Gate theo capability, không so tên role."""
+    return rbac.can("stocktake.read") or rbac.can("cost.read")
 
 
 def _require_read() -> None:
     if not _can_read():
-        frappe.throw(frappe._("Không đủ quyền: stocktake.read"), frappe.PermissionError)
+        frappe.throw(frappe._("Không đủ quyền: stocktake.read / cost.read"), frappe.PermissionError)
 
 
 def _period(period_from: str | None, period_to: str | None):
@@ -58,9 +66,10 @@ def _period(period_from: str | None, period_to: str | None):
 
 
 def _require_public() -> None:
-    """BR-05-BC15-01 — chỉ đơn vị công lập (``public_asset_rules_apply``)."""
-    from assetcore.services.hospital_profile import public_asset_rules_apply
+    """BR-05-BC15-01 — chỉ đơn vị công lập (``public_asset_rules_apply``); §11.1 hồ sơ đủ."""
+    from assetcore.services.hospital_profile import public_asset_rules_apply, require_complete_profile
 
+    require_complete_profile()
     if not public_asset_rules_apply():
         nthrow(MSG.IMM05_BC15_NOT_PUBLIC)
 
@@ -106,8 +115,9 @@ def _disposal_form(asset: str) -> str:
 
 
 def build_report(period_from: str | None = None, period_to: str | None = None,
-                 department: str | None = None, category: str | None = None) -> dict:
-    """R-01 — danh sách tài sản công + biến động tăng/giảm trong kỳ."""
+                 department: str | None = None, category: str | None = None,
+                 funding_source: str | None = None, asset_origin: str | None = None) -> dict:
+    """R-01 — danh sách tài sản công + biến động tăng/giảm trong kỳ + tổng theo nguồn vốn."""
     _require_read()
     _require_public()
     p_from, p_to = _period(period_from, period_to)
@@ -123,6 +133,10 @@ def build_report(period_from: str | None = None, period_to: str | None = None,
         filters.append([DT_ASSET, "department", "=", department])
     if category:
         filters.append([DT_ASSET, "asset_category", "=", category])
+    if funding_source and "funding_source" in optional:
+        filters.append([DT_ASSET, "funding_source", "=", funding_source])
+    if asset_origin and "asset_origin" in optional:
+        filters.append([DT_ASSET, "asset_origin", "=", asset_origin])
     assets = [a for a in frappe.get_all(DT_ASSET, filters=filters, fields=fields,
                                         order_by="asset_category asc, name asc",
                                         limit_page_length=0) if _is_public(a, optional)]
@@ -170,8 +184,47 @@ def build_report(period_from: str | None = None, period_to: str | None = None,
         "columns": columns, "rows": rows, "totals": totals, "count": len(rows),
         "increases": _group(increases), "decreases": _group(decreases),
         "increase_rows": increases, "decrease_rows": decreases,
+        "by_funding_source": _by_funding_source(rows),
+        "deadline": _deadline(p_to),
+        "filter_options": _filter_options(optional),
         "excluded_note": "Không gồm thiết bị đặt, mượn, thuê của bên thứ ba (BR-03-15).",
     }
+
+
+def _by_funding_source(rows: list[dict]) -> list[dict]:
+    """Tổng nguyên giá / hao mòn / còn lại theo nguồn vốn (``""`` = chưa ghi nguồn vốn)."""
+    out: dict[str, dict] = {}
+    for r in rows:
+        key = r.get("funding_source") or ""
+        g = out.setdefault(key, {"funding_source": key, "count": 0, "original_cost": 0.0,
+                                 "accumulated_wear": 0.0, "residual_value": 0.0})
+        g["count"] += 1
+        for k in ("original_cost", "accumulated_wear", "residual_value"):
+            g[k] += flt(r[k])
+    return sorted(out.values(), key=lambda g: (g["funding_source"] == "", g["funding_source"]))
+
+
+def _filter_options(optional: list[str]) -> dict[str, list[str]]:
+    """Giá trị lọc nguồn vốn / nguồn hình thành đọc từ Select của ``AC Asset`` (SSoT JSON)."""
+    meta = frappe.get_meta(DT_ASSET)
+    return {f: [o for o in (meta.get_field(f).options or "").split("\n") if o]
+            for f in ("funding_source", "asset_origin") if f in optional}
+
+
+def _deadline(p_to) -> str | None:
+    """Hạn nộp kỳ này theo ``IMM Hospital Profile.report_deadlines`` (mã ``REPORT_CODE``);
+    ``None`` khi chưa khai (Q6 — hạn do kế toán/cơ quan chủ quản xác nhận)."""
+    from frappe.utils import add_days
+
+    from assetcore.repositories.config_repo import HospitalProfileRepo
+    from assetcore.services.report_deadline import next_due_date
+
+    for row in HospitalProfileRepo.report_deadlines():
+        if (row.get("report_code") or "").upper() == REPORT_CODE and cint(row.get("is_active")):
+            due = next_due_date(row, getdate(add_days(p_to, 1)))
+            if due:
+                return str(due)
+    return None
 
 
 def _group(items: list[dict]) -> list[dict]:
@@ -195,14 +248,16 @@ def _decommission_dates(assets: list[str]) -> dict[str, Any]:
 
 
 def export_report(period_from: str | None = None, period_to: str | None = None,
-                  department: str | None = None, category: str | None = None) -> tuple[str, bytes]:
+                  department: str | None = None, category: str | None = None,
+                  funding_source: str | None = None,
+                  asset_origin: str | None = None) -> tuple[str, bytes]:
     """R-02 — .xlsx đúng thứ tự cột của mẫu (sheet «Danh sách», «Biến động»)."""
     from frappe.utils.xlsxutils import make_xlsx
     from openpyxl import load_workbook
 
     from assetcore.services.imm05_stocktake import xlsx_safe
 
-    rep = build_report(period_from, period_to, department, category)
+    rep = build_report(period_from, period_to, department, category, funding_source, asset_origin)
     cols = rep["columns"]
     data = [[c["label"] for c in cols]]
     for r in rep["rows"]:
@@ -224,6 +279,12 @@ def export_report(period_from: str | None = None, period_to: str | None = None,
     ws = wb.create_sheet("Bien dong")
     for row in src.iter_rows(values_only=True):
         ws.append(list(row))
+    ws_fs = wb.create_sheet("Theo nguon von")
+    for row in xlsx_safe([["Nguồn vốn", "Số lượng", "Nguyên giá", "Hao mòn lũy kế", "Giá trị còn lại"]]
+                         + [[g["funding_source"] or "Chưa ghi nguồn vốn", g["count"], g["original_cost"],
+                             g["accumulated_wear"], g["residual_value"]]
+                            for g in rep["by_funding_source"]]):
+        ws_fs.append(list(row))
     import io
 
     buf = io.BytesIO()

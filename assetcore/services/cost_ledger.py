@@ -295,6 +295,9 @@ def record_manual(asset: str, amount: float, period_from: str, period_to: str,
                   note: str = "") -> dict:
     """Kế toán nhập chi phí ``Năng lượng, vận hành`` theo kỳ (BR-00-65)."""
     rbac.require("cost.create_manual")
+    # §11.1: chặn khi Hồ sơ bệnh viện chưa đủ (loại hình, chế độ kế toán, cơ quan chủ quản).
+    from assetcore.services.hospital_profile import require_complete_profile
+    require_complete_profile()
     if not frappe.db.exists(DT_ASSET, asset):
         nthrow(MSG.COST_ASSET_NOT_FOUND, asset=asset)
     doc = frappe.get_doc({

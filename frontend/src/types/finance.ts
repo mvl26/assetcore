@@ -185,32 +185,3 @@ export interface Reconciliation {
   has_diff: boolean
 }
 
-/** F-12 `get_public_asset_declaration`. */
-export interface PublicAssetRow {
-  name: string
-  asset_name?: string | null
-  asset_code?: string | null
-  asset_category?: string | null
-  department?: string | null
-  device_model?: string | null
-  asset_origin?: string | null
-  funding_source?: string | null
-  commissioning_date?: string | null
-  gross_purchase_amount?: number | null
-  accumulated_depreciation?: number | null
-  current_book_value?: number | null
-  national_db_code?: string | null
-  lifecycle_status?: string | null
-  annual_wear_rate?: number | null
-}
-
-export interface PublicAssetTotals { count: number; gross: number; accumulated: number; book: number }
-
-export interface PublicAssetDeclaration {
-  applicable: boolean
-  year?: number
-  rows: PublicAssetRow[]
-  totals: PublicAssetTotals | Record<string, never>
-  by_funding_source: (PublicAssetTotals & { funding_source: string })[]
-  message_code?: string
-}

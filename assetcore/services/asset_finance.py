@@ -5,9 +5,8 @@
   (BR-00-71, OQ-E5-22) — tính, chỉ đọc; tính lại khi đổi hồ sơ (job nền).
 * Mint từ ``Asset Commissioning`` (IMM-04): ``asset_origin``, ``funding_source`` (từ
   Decision, OQ-E5-16), dòng chi phí ``Mua sắm`` (BR-00-70), bút toán ``Ghi tăng``.
-* Báo cáo kê khai tài sản công (BC-15, BR-00-85): danh sách tài sản công với nguyên giá,
-  hao mòn luỹ kế, giá trị còn lại theo nguồn vốn. Mẫu xuất theo ``IMM Report Template``
-  thuộc Đợt 5 (OQ-E5-21) — ở đây trả dữ liệu cột cố định.
+* Báo cáo kê khai tài sản công (BC-15, BR-00-85): MỘT bản duy nhất ở
+  ``services/imm05_public_asset.py`` (đọc các trường trên, mẫu theo ``IMM Report Template``).
 Spec: docs/imm-00/02 §P1-E5.3c, 04 §P1-E5.2.
 """
 from __future__ import annotations
@@ -15,11 +14,9 @@ from __future__ import annotations
 from typing import Any
 
 import frappe
-from frappe.utils import cint, flt, getdate
+from frappe.utils import cint, flt
 
 from assetcore.services import hospital_profile
-from assetcore.services.shared import rbac
-from assetcore.utils.messages import MSG
 
 DT_ASSET = "AC Asset"
 OWNERSHIP_HOSPITAL = "Sở hữu của bệnh viện"
@@ -130,51 +127,3 @@ def funding_source_for(commissioning_doc) -> str | None:
     po = commissioning_doc.get("po_reference")
     dec = po and frappe.db.get_value("AC Purchase", po, "procurement_decision_ref")
     return (dec and frappe.db.get_value("IMM Procurement Decision", dec, "funding_source")) or None
-
-
-# ── Báo cáo kê khai tài sản công (BC-15, BR-00-85) ───────────────────────────
-
-_DECL_FIELDS = ["name", "asset_name", "asset_code", "asset_category", "department",
-                "device_model", "asset_origin", "funding_source", "commissioning_date",
-                "gross_purchase_amount", "accumulated_depreciation", "current_book_value",
-                "national_db_code", "national_db_synced_on", "lifecycle_status",
-                "wear_rate_rule", "annual_wear_rate", "useful_life_years"]
-
-
-def get_public_asset_declaration(year: int | None = None, filters: dict | None = None) -> dict:
-    """Danh sách kê khai tài sản công: chỉ ``is_public_asset = 1`` (BR-00-85).
-
-    Hồ sơ không áp quy định tài sản công ⇒ ``applicable = False`` + rỗng (TC-IMM00-E5-07).
-    """
-    rbac.require("asset.read")
-    prof = hospital_profile.get_hospital_profile()
-    if not prof.get("public_asset_rules_apply"):
-        return {"applicable": False, "rows": [], "totals": {}, "by_funding_source": [],
-                "message_code": MSG.PUBLIC_ASSET_NOT_APPLICABLE}
-    filters = filters or {}
-    meta = frappe.get_meta(DT_ASSET)
-    fields = [f for f in _DECL_FIELDS if f == "name" or meta.has_field(f)]
-    flt_: dict[str, Any] = {"is_public_asset": 1, "docstatus": ("!=", 2)}
-    for k in ("department", "asset_category", "funding_source", "asset_origin"):
-        if filters.get(k):
-            flt_[k] = filters[k]
-    if year:
-        flt_["commissioning_date"] = ["<=", f"{cint(year)}-12-31"]
-    rows = frappe.get_list(DT_ASSET, filters=flt_, fields=fields, order_by="asset_category asc, name asc",
-                           limit_page_length=0)
-    by_fs: dict[str, dict[str, float]] = {}
-    totals = {"count": 0, "gross": 0.0, "accumulated": 0.0, "book": 0.0}
-    from assetcore.services.depreciation import effective_book_value
-    for r in rows:
-        r["current_book_value"] = effective_book_value(r)
-        key = r.get("funding_source") or ""
-        b = by_fs.setdefault(key, {"funding_source": key, "count": 0, "gross": 0.0,
-                                   "accumulated": 0.0, "book": 0.0})
-        for tgt in (b, totals):
-            tgt["count"] += 1
-            tgt["gross"] += flt(r.get("gross_purchase_amount"))
-            tgt["accumulated"] += flt(r.get("accumulated_depreciation"))
-            tgt["book"] += flt(r.get("current_book_value"))
-    return {"applicable": True, "year": cint(year) or getdate().year, "rows": rows,
-            "totals": totals, "by_funding_source": sorted(by_fs.values(),
-                                                          key=lambda x: x["funding_source"])}

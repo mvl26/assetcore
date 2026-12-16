@@ -20,6 +20,10 @@ class HospitalProfileRepo:
 
     DOCTYPE = "IMM Hospital Profile"
     HOLIDAY_DOCTYPE = "IMM Hospital Holiday"
+    DEADLINE_DOCTYPE = "IMM Report Deadline"
+    DEADLINE_FIELDS = ("name", "report_code", "report_name", "frequency", "due_month",
+                       "due_day", "remind_days_before", "notify_role", "legal_reference",
+                       "is_active", "last_reminded_for")
     FIELDS = ("ownership_type", "public_asset_rules_apply", "accounting_regime",
               "governing_body", "company", "norm_check_enabled",
               # P1-E5 (§P1-E5.3e) — tài chính & kê khai
@@ -41,7 +45,26 @@ class HospitalProfileRepo:
                 fields=["holiday_date"], order_by="holiday_date asc",
             )
         ]
+        out["report_deadlines"] = cls.report_deadlines()
         return out
+
+    @classmethod
+    def report_deadlines(cls) -> list[dict[str, Any]]:
+        """Dòng ``report_deadlines`` (Q6) theo thứ tự nhập; ``[]`` khi bảng chưa migrate."""
+        if not frappe.db.table_exists(cls.DEADLINE_DOCTYPE):
+            return []
+        return frappe.get_all(
+            cls.DEADLINE_DOCTYPE,
+            filters={"parent": cls.DOCTYPE, "parenttype": cls.DOCTYPE,
+                     "parentfield": "report_deadlines"},
+            fields=list(cls.DEADLINE_FIELDS), order_by="idx asc",
+        )
+
+    @classmethod
+    def mark_deadline_reminded(cls, row_name: str, due_date: Any) -> None:
+        """Ghi hạn đã nhắc lên dòng con (không đổi ``modified`` của hồ sơ)."""
+        frappe.db.set_value(cls.DEADLINE_DOCTYPE, row_name, "last_reminded_for", due_date,
+                            update_modified=False)
 
 
 class LegalConfigRepo:

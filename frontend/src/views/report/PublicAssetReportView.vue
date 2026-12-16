@@ -19,7 +19,8 @@ const store = useStocktakeStore()
 const notify = useNotify()
 
 const lastYear = new Date().getFullYear() - 1
-const filters = reactive({ period_from: `${lastYear}-01-01`, period_to: `${lastYear}-12-31`, department: '', category: '' })
+const filters = reactive({ period_from: `${lastYear}-01-01`, period_to: `${lastYear}-12-31`, department: '', category: '',
+  funding_source: '', asset_origin: '' })
 const tab = ref<string>('list')
 const loading = ref(false)
 const errorMsg = ref('')
@@ -30,11 +31,15 @@ const report = computed(() => store.report)
 const tabs = computed(() => [
   { key: 'list', label: 'Danh sách', badge: report.value?.count },
   { key: 'movement', label: 'Biến động' },
+  { key: 'funding', label: 'Theo nguồn vốn' },
 ])
+const fundingOptions = computed(() => report.value?.filter_options?.funding_source ?? [])
+const originOptions = computed(() => report.value?.filter_options?.asset_origin ?? [])
 
 function currentFilters(): PublicAssetReportFilters {
   return { period_from: filters.period_from, period_to: filters.period_to,
-    department: filters.department || undefined, category: filters.category || undefined }
+    department: filters.department || undefined, category: filters.category || undefined,
+    funding_source: filters.funding_source || undefined, asset_origin: filters.asset_origin || undefined }
 }
 
 async function load(): Promise<void> {
@@ -102,6 +107,18 @@ onMounted(load)
       <div class="min-w-48 text-sm">Nhóm thiết bị
         <SmartSelect id="bc15-cat" v-model="filters.category" doctype="AC Asset Category" placeholder="Mọi nhóm" />
       </div>
+      <label v-if="fundingOptions.length" class="text-sm">Nguồn vốn
+        <select v-model="filters.funding_source" class="form-input block" data-testid="bc15-funding">
+          <option value="">Mọi nguồn vốn</option>
+          <option v-for="o in fundingOptions" :key="o" :value="o">{{ o }}</option>
+        </select>
+      </label>
+      <label v-if="originOptions.length" class="text-sm">Nguồn hình thành
+        <select v-model="filters.asset_origin" class="form-input block" data-testid="bc15-origin">
+          <option value="">Mọi nguồn hình thành</option>
+          <option v-for="o in originOptions" :key="o" :value="o">{{ o }}</option>
+        </select>
+      </label>
       <button type="submit" class="btn-secondary text-sm" :disabled="loading">Xem báo cáo</button>
       <span v-if="periodError" class="w-full text-xs text-red-700" role="alert">{{ periodError }}</span>
     </form>
@@ -128,7 +145,7 @@ onMounted(load)
         <p><span class="text-slate-500">Mẫu:</span> {{ report.template.report_name }} <template v-if="report.template.form_no">({{ report.template.form_no }})</template></p>
         <p><span class="text-slate-500">Phiên bản:</span> {{ report.template.version || '—' }}</p>
         <p><span class="text-slate-500">Kỳ báo cáo:</span> {{ formatDate(report.period_from) }} – {{ formatDate(report.period_to) }}</p>
-        <p><span class="text-slate-500">Hạn nộp:</span> {{ report.deadline ? formatDate(report.deadline) : 'Chưa khai báo' }}</p>
+        <p><span class="text-slate-500">Hạn nộp:</span> {{ report.deadline ? formatDate(report.deadline) : 'Chưa khai trong Hồ sơ bệnh viện' }}</p>
         <p v-if="report.excluded_note" class="text-xs text-slate-500 sm:col-span-2">{{ report.excluded_note }}</p>
       </div>
 
@@ -146,6 +163,20 @@ onMounted(load)
               <td v-for="(c, i) in report.columns" :key="c.key" :class="{ num: isNum(c) }">
                 {{ i === 0 ? 'Tổng cộng' : (report.totals[c.key] !== undefined ? cell(c, report.totals) : '') }}
               </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div v-else-if="tab === 'funding'" class="overflow-x-auto" data-testid="bc15-funding-summary">
+        <p v-if="!report.by_funding_source?.length" class="card p-6 text-center text-sm text-slate-500">Không có số liệu theo nguồn vốn.</p>
+        <table v-else class="data-table">
+          <thead><tr><th>Nguồn vốn</th><th class="num">Số lượng</th><th class="num">Nguyên giá</th><th class="num">Hao mòn lũy kế</th><th class="num">Giá trị còn lại</th></tr></thead>
+          <tbody>
+            <tr v-for="g in report.by_funding_source" :key="g.funding_source">
+              <td>{{ g.funding_source || 'Chưa ghi nguồn vốn' }}</td><td class="num">{{ g.count }}</td>
+              <td class="num">{{ formatCurrency(g.original_cost) }}</td><td class="num">{{ formatCurrency(g.accumulated_wear) }}</td>
+              <td class="num">{{ formatCurrency(g.residual_value) }}</td>
             </tr>
           </tbody>
         </table>

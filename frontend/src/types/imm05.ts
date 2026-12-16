@@ -298,7 +298,20 @@ export interface PublicAssetReport {
   increases: PublicAssetMovementGroup[]
   decreases: PublicAssetMovementGroup[]
   excluded_note?: string
+  /** Hạn nộp kỳ này theo Hồ sơ bệnh viện `report_deadlines`; null = chưa khai (Q6). */
   deadline?: string | null
+  /** Tổng theo nguồn vốn (`funding_source` rỗng = chưa ghi nguồn vốn). */
+  by_funding_source: PublicAssetFundingGroup[]
+  /** Giá trị lọc đọc từ Select `AC Asset` (BE). */
+  filter_options: { funding_source?: string[]; asset_origin?: string[] }
+}
+
+export interface PublicAssetFundingGroup {
+  funding_source: string
+  count: number
+  original_cost: number
+  accumulated_wear: number
+  residual_value: number
 }
 
 export interface PublicAssetReportFilters {
@@ -306,4 +319,6 @@ export interface PublicAssetReportFilters {
   period_to: string
   department?: string
   category?: string
+  funding_source?: string
+  asset_origin?: string
 }

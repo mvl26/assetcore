@@ -304,18 +304,21 @@ def transition_loss_case(name: str, action: str) -> dict:
 
 @frappe.whitelist()
 def get_public_asset_report(period_from: str = "", period_to: str = "", department: str = "",
-                            category: str = "") -> dict:
+                            category: str = "", funding_source: str = "",
+                            asset_origin: str = "") -> dict:
     """R-01 — BC-15 báo cáo kê khai tài sản công (NĐ 186/2025, TT 120/2025)."""
     return _handle(svc_bc15.build_report, period_from or None, period_to or None,
-                   department or None, category or None)
+                   department or None, category or None, funding_source or None,
+                   asset_origin or None)
 
 
 @frappe.whitelist()
 def export_public_asset_report(period_from: str = "", period_to: str = "",
-                               department: str = "", category: str = "") -> None:
-    """R-02 — BC-15 xuất .xlsx đúng cột mẫu."""
+                               department: str = "", category: str = "",
+                               funding_source: str = "", asset_origin: str = "") -> None:
+    """R-02 — BC-15 xuất .xlsx đúng cột mẫu (+ sheet tổng theo nguồn vốn)."""
     _binary(svc_bc15.export_report(period_from or None, period_to or None, department or None,
-                                   category or None))
+                                   category or None, funding_source or None, asset_origin or None))
 
 
 @frappe.whitelist()

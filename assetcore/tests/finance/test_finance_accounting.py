@@ -139,22 +139,19 @@ class TestHooksWiring(FinanceTestBase):
             self.assertIn(fn, flat)
 
 
-class TestPublicAssetDeclaration(FinanceTestBase):
-    """TC-07/22 — tài sản công: cờ tự tính theo hồ sơ + sở hữu; kê khai chỉ lấy cờ = 1."""
+class TestPublicAssetFlag(FinanceTestBase):
+    """TC-07/22 — cờ tài sản công tự tính theo hồ sơ + sở hữu. Danh sách kê khai: BC-15 duy
+    nhất ở ``imm05_public_asset`` (test ``test_imm05_stocktake`` TC-25…25c)."""
 
-    def test_flag_and_declaration(self) -> None:
+    def test_flag(self) -> None:
         own = self.asset(gross_purchase_amount=2_000_000, funding_source="NSNN")
         third = self.asset(ownership=THIRD_PARTY, gross_purchase_amount=3_000_000)
         self.assertEqual(frappe.db.get_value("AC Asset", own, "is_public_asset"), 1)
         self.assertEqual(frappe.db.get_value("AC Asset", third, "is_public_asset"), 0)
-        res = asset_finance.get_public_asset_declaration()
-        self.assertTrue(res["applicable"])
-        names = {r["name"] for r in res["rows"]}
-        self.assertIn(own, names)
-        self.assertNotIn(third, names)
 
-    def test_not_applicable_when_profile_not_public(self) -> None:
-        self.profile(public=0)
-        res = asset_finance.get_public_asset_declaration()
-        self.assertFalse(res["applicable"])
-        self.assertEqual(res["rows"], [])
+    def test_declaration_endpoint_removed(self) -> None:
+        """PO chốt 16/12/2026: giữ một bản BC-15 ⇒ F-12 ``finance.get_public_asset_declaration`` bỏ."""
+        from assetcore.api import finance as api_finance
+
+        self.assertFalse(hasattr(api_finance, "get_public_asset_declaration"))
+        self.assertFalse(hasattr(asset_finance, "get_public_asset_declaration"))

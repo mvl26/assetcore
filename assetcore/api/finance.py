@@ -1,6 +1,7 @@
 # Copyright (c) 2026, AssetCore Team
 """IMM-00 / P1-E5 — API tài chính tài sản: chi phí vòng đời (BC-09), hao mòn TT 141/2025,
-kê khai tài sản công (BC-15) và adapter kế toán ERPNext (§11.2, D1).
+và adapter kế toán ERPNext (§11.2, D1). Kê khai tài sản công (BC-15) có MỘT bản duy nhất:
+``assetcore.api.imm05.get_public_asset_report`` (F-12 cũ đã bỏ, PO chốt 16/12/2026).
 
 Namespace ``assetcore.api.finance`` (tách khỏi ``api/imm00.py``). Tier 1 mỏng: gate
 capability là câu lệnh đầu, parse/cap tham số, gọi service qua ``handle``.
@@ -10,7 +11,7 @@ from __future__ import annotations
 
 import frappe
 
-from assetcore.services import asset_finance, cost_ledger, depreciation_tt141
+from assetcore.services import cost_ledger, depreciation_tt141
 from assetcore.services.accounting import erpnext_adapter
 from assetcore.services.shared import rbac
 from assetcore.utils.api_handler import handle, parse_json
@@ -96,18 +97,6 @@ def change_asset_wear_rule(asset: str, wear_rate_rule: str, reason: str = "") ->
     """F-06 — đổi luật hao mòn của 1 tài sản (giữ kỳ đã ghi, bắt buộc lý do)."""
     rbac.require("accounting.configure")
     return handle(depreciation_tt141.change_asset_wear_rule, asset, wear_rate_rule, reason)
-
-
-# ── Kê khai tài sản công (BC-15) ─────────────────────────────────────────────
-
-@frappe.whitelist()
-def get_public_asset_declaration(year: int = 0, department: str = "", asset_category: str = "",
-                                 funding_source: str = "", asset_origin: str = "") -> dict:
-    """F-12 — danh sách kê khai tài sản công (chỉ ``is_public_asset``)."""
-    rbac.require("asset.read")
-    filters = {"department": department, "asset_category": asset_category,
-               "funding_source": funding_source, "asset_origin": asset_origin}
-    return handle(asset_finance.get_public_asset_declaration, int(year or 0) or None, filters)
 
 
 # ── Kế toán ERPNext (§11.2) ──────────────────────────────────────────────────

@@ -344,6 +344,10 @@ class MSG:
     # ── IMM-00 Cấu hình — hồ sơ bệnh viện & bảng cấu hình pháp lý (P1 Đợt 0) ──
     IMM00_HOSPITAL_PROFILE_INCOMPLETE = "IMM00-HOSPITAL-PROFILE-INCOMPLETE"
     IMM00_HOSPITAL_PROFILE_COMPANY_NOT_FOUND = "IMM00-HOSPITAL-PROFILE-COMPANY-NOT-FOUND"
+    # P1 (§11.1, Q6) — bảng hạn nộp báo cáo ``report_deadlines`` + job nhắc hằng ngày.
+    IMM00_REPORT_DEADLINE_INVALID = "IMM00-REPORT-DEADLINE-INVALID"
+    IMM00_REPORT_DEADLINE_DUPLICATE = "IMM00-REPORT-DEADLINE-DUPLICATE"
+    IMM00_REPORT_DEADLINE_REMINDER = "IMM00-REPORT-DEADLINE-REMINDER"
     IMM00_LEGAL_CONFIG_NOT_FOUND = "IMM00-LEGAL-CONFIG-NOT-FOUND"
     IMM00_LEGAL_CONFIG_REFERENCE_REQUIRED = "IMM00-LEGAL-CONFIG-REFERENCE-REQUIRED"
     IMM00_LEGAL_CONFIG_EFFECTIVE_FROM_REQUIRED = "IMM00-LEGAL-CONFIG-EFFECTIVE-FROM-REQUIRED"
@@ -540,7 +544,6 @@ class MSG:
     ACC_POSTING_NOT_FOUND = "ACC-POSTING-NOT-FOUND"
     ACC_MAPPING_NOT_FOUND = "ACC-MAPPING-NOT-FOUND"
     ACC_MAPPING_REQUIRED = "ACC-MAPPING-REQUIRED"
-    PUBLIC_ASSET_NOT_APPLICABLE = "PUBLIC-ASSET-NOT-APPLICABLE"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -2070,6 +2073,27 @@ MESSAGES: dict[str, MessageEntry] = {
         "severity": "warning",
         "http_status": 422,
     },
+    MSG.IMM00_REPORT_DEADLINE_INVALID: {
+        "title": "Hạn nộp báo cáo không hợp lệ",
+        "template": "Dòng hạn nộp \"{report}\": {detail}",
+        "action_hint": "Sửa ngày/tháng hạn nộp rồi lưu lại hồ sơ.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM00_REPORT_DEADLINE_DUPLICATE: {
+        "title": "Trùng hạn nộp báo cáo",
+        "template": "Báo cáo \"{report}\" kỳ {frequency} đã có một dòng hạn nộp.",
+        "action_hint": "Giữ một dòng cho mỗi báo cáo và kỳ nộp.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM00_REPORT_DEADLINE_REMINDER: {
+        "title": "Sắp đến hạn nộp báo cáo",
+        "template": "Báo cáo \"{report}\" ({code}) phải nộp trước ngày {due_date} — còn {days} ngày.",
+        "action_hint": "Mở báo cáo, kiểm tra số liệu và lập hồ sơ nộp.",
+        "severity": "info",
+        "http_status": 200,
+    },
     MSG.IMM00_HOSPITAL_PROFILE_COMPANY_NOT_FOUND: {
         "title": "Không tìm thấy công ty kế toán",
         "template": "Công ty \"{company}\" chưa có trong phân hệ kế toán ERPNext.",
@@ -3382,13 +3406,6 @@ MESSAGES: dict[str, MessageEntry] = {
         "action_hint": "Bổ sung company và nhóm tài sản.",
         "severity": "warning",
         "http_status": 422,
-    },
-    MSG.PUBLIC_ASSET_NOT_APPLICABLE: {
-        "title": "Chỉ áp dụng đơn vị công lập",
-        "template": "Báo cáo kê khai tài sản công chỉ áp dụng khi hồ sơ bệnh viện bật quy định tài sản công.",
-        "action_hint": "Kiểm tra loại hình bệnh viện trong hồ sơ bệnh viện.",
-        "severity": "info",
-        "http_status": 409,
     },
 }
 

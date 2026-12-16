@@ -980,7 +980,7 @@ _LBL_ERR_QR_EMPTY = "Không tạo được mã QR"
 # NHẤT: CẢ HAI endpoint tham chiếu hằng này (KHÔNG literal 200 lặp ở API layer).
 # Vượt cap → API trả _err(_ERR_BATCH_TOO_LARGE, 413) (bucket RIÊNG, KHÔNG 404/403/429),
 # SAU rbac.require('asset.print') (D6 phương án B — chỉ user đã-auth-print mới tới,
-# không lộ giới hạn cho khách). CAP_SET_VERSION hiện hành v145.b481decfae01
+# không lộ giới hạn cho khách). CAP_SET_VERSION hiện hành v147.c25d35ff6a7f
 # (AC-CR-119 +pm.read_history — AC-CR-119). Xem ADR-001 §B + ADR-IMM00-QR-SCAN-ACTION §D6.
 # Vòng 15 — CAP đo TRÊN list ĐÃ DEDUP: `_coerce_asset_names` (SSoT API) dedup
 # within-call TRƯỚC khi đếm ⇒ `len(names) > _MAX_LABEL_BATCH` đo trên UNIQUE.

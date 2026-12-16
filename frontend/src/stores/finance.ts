@@ -8,7 +8,7 @@ import * as api from '@/api/finance'
 import { ApiError, toApiError } from '@/api/errors'
 import type {
   AccountingMapping, AccountingPosting, AccountingStatus, AssetTco, CostEntry,
-  PublicAssetDeclaration, Reconciliation, TcoReport, WearRateRule, WearRateRuleList,
+  Reconciliation, TcoReport, WearRateRule, WearRateRuleList,
   WearRateRulePayload,
 } from '@/types/finance'
 
@@ -102,17 +102,6 @@ export const useFinanceStore = defineStore('finance', () => {
     catch (e: unknown) { reconciliation.value = null; lastApiError.value = toApiError(e); return false }
   }
 
-  // ── Kê khai tài sản công ──────────────────────────────────────────────────
-  const declaration = ref<PublicAssetDeclaration | null>(null)
-  const declarationLoading = ref(false)
-
-  async function fetchDeclaration(params: Parameters<typeof api.getPublicAssetDeclaration>[0] = {}): Promise<void> {
-    declarationLoading.value = true; error.value = null
-    try { declaration.value = await api.getPublicAssetDeclaration(params) }
-    catch (e: unknown) { error.value = msg(e) }
-    finally { declarationLoading.value = false }
-  }
-
   // ── Hành động ghi: lỗi → lastApiError, trả null ───────────────────────────
   async function _act<T>(fn: () => Promise<T>): Promise<T | null> {
     saving.value = true; lastApiError.value = null
@@ -134,7 +123,6 @@ export const useFinanceStore = defineStore('finance', () => {
     rules, rulesMeta, rulesLoading, rulesError, fetchRules,
     accStatus, postings, postingsTotal, postingsLoading, postingsError, mappings, reconciliation,
     fetchAccountingStatus, fetchPostings, fetchMappings, fetchReconciliation,
-    declaration, declarationLoading, fetchDeclaration,
     createManualCost, saveRule, changeWearRule, retry, saveMapping,
   }
 })
