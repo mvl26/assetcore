@@ -34,7 +34,9 @@ vi.mock('@/composables/useApi', () => ({
 const getDecommissionSpy = vi.fn()
 vi.mock('@/api/imm14', () => ({
   getDecommission: () => getDecommissionSpy(),
-  approveDecommission: vi.fn(),
+  transitionDecommission: vi.fn(),
+  cancelDecommission: vi.fn(),
+  getDossierPrint: vi.fn(),
 }))
 
 import DecommissionDetailView from '@/views/eol/DecommissionDetailView.vue'
@@ -48,7 +50,7 @@ function recordFixture(): DecommissionRecord {
     asset_name: 'Máy thở PB980 — Khoa Hồi sức',
     workflow_state: 'Draft',
     docstatus: 0,
-    can_approve: 1,
+    allowed_actions: [{ action: 'send_assessment', label: 'Gửi đánh giá kỹ thuật', to_state: 'Technical Assessment', required_fields: [], blocked_reason: null }],
     approve_blocked_reason: '',
   } as unknown as DecommissionRecord
 }
@@ -74,6 +76,6 @@ describeDetailStates({
     routerPushSpy().mockClear()
   },
   recordId: 'DEC-2026-0011',
-  ctaTestIds: ['cta-approve', 'cta-open-asset', 'no-actions-hint'],
+  ctaTestIds: ['decom-actions', 'cta-open-asset'],
   routerPush: routerPushSpy() as never,
 })

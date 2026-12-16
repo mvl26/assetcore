@@ -213,6 +213,44 @@ def _plans() -> dict[str, dict]:
             "not_applicable_evidence": "Đối chiếu: bệnh viện không có thiết bị thuộc phạm vi.",
         })
 
+    def mk_decom():
+        # P1-E4: thủ tục chụp từ hồ sơ bệnh viện lúc tạo ⇒ tạm đặt "ngoài công lập"
+        # (thủ tục nội bộ) rồi trả lại; tài sản Active tạo bỏ workflow (fixture).
+        from assetcore.services import imm14_disposal as disposal
+        from assetcore.tests._helpers.e5_norm import _HP_CACHE, _PROFILE, set_profile
+        prev_install = frappe.flags.in_install
+        frappe.flags.in_install = "frappe"
+        try:
+            asset = _insert({
+                "doctype": "AC Asset", "asset_name": f"_Test WFE2E decom-{_RUN}",
+                "asset_category": cls.category, "manufacturer_sn": f"SN-{_TAG}-DC",
+                "lifecycle_status": "Active", "gross_purchase_amount": 200_000_000,
+            })
+        finally:
+            frappe.flags.in_install = prev_install
+        keys = ("ownership_type", "public_asset_rules_apply", "accounting_regime",
+                "governing_body", "norm_check_enabled")
+        prev = {k: frappe.db.get_single_value(_PROFILE, k) for k in keys}
+        set_profile(public=False)
+        try:
+            return _insert({
+                "doctype": "Asset Decommission", "asset": asset.name,
+                "disposal_type": disposal.TYPE_LIQUIDATION, "responsible": u,
+                "decommission_reason": "Thiết bị hư hỏng nặng, chi phí sửa vượt ngưỡng.",
+            })
+        finally:
+            for k, v in prev.items():
+                frappe.db.set_single_value(_PROFILE, k, v)
+            frappe.cache.delete_value(_HP_CACHE)
+
+    def decom_approve_fields(doc):
+        from assetcore.services import imm14_disposal as disposal
+        doc.update({"liquidation_form": disposal.FORM_DISMANTLE,
+                    "liquidation_ground": disposal.GROUND_REPAIR,
+                    "estimated_repair_cost": 100_000_000,
+                    "decision_file": "/files/qd-wfe2e.pdf", "decision_date": today()})
+        _save(doc)
+
     def insp_schedule(doc):
         doc.inspection_org = cls.insp_org
         doc.planned_date = today()
@@ -765,6 +803,14 @@ def _plans() -> dict[str, dict]:
             "path": ["Gửi duyệt", "Không áp dụng"],
             "end": "Not Applicable",
         },
+        # P1-E4: thủ tục nội bộ — Draft → Technical Assessment → Approved.
+        "IMM-14 Asset Decommission Workflow": {
+            "doctype": "Asset Decommission",
+            "make": mk_decom,
+            "path": ["Gửi đánh giá kỹ thuật", "Duyệt nội bộ"],
+            "before": {"Duyệt nội bộ": decom_approve_fields},
+            "end": "Approved",
+        },
         "AC Asset Lifecycle": {
             "doctype": "AC Asset",
             "make": mk_asset,
@@ -1051,7 +1097,7 @@ class TestWorkflowAdminE2EApprove(FrappeTestCase):
         # Scope = SoT — KHÔNG hardcode list riêng có thể drift.
         self.assertEqual(
             set(plans), bwa._assetcore_workflow_names(),
-            "Plans phải phủ ĐÚNG 25 workflow SoT (fixtures/workflow.json)")
+            "Plans phải phủ ĐÚNG 26 workflow SoT (fixtures/workflow.json)")
         failures: list[str] = []
         for wf_name, plan in plans.items():
             with self.subTest(workflow=wf_name):
@@ -1162,7 +1208,7 @@ class TestSelfApprovalLiveDB(FrappeTestCase):
 
     def test_scope_is_assetcore_only(self):
         scope = bwa._assetcore_workflow_names()
-        self.assertEqual(len(scope), 25)
+        self.assertEqual(len(scope), 26)
         for foreign in ("MVL Duyệt thanh toán", "Cong Tac Approval"):
             self.assertNotIn(foreign, scope)
 

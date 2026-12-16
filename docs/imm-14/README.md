@@ -56,3 +56,20 @@
 ---
 
 *Module index — sinh from-scratch 2026-05-10. Cập nhật khi BE scaffold (Đợt 3).*
+
+
+---
+
+## P1-E4 — Thanh lý, tiêu hủy theo NĐ 186/2025 và thiết bị bức xạ (G8-03, G8-06) · bổ sung 15/12/2026
+
+> Epic E4 trong tài liệu BA 16 yêu cầu P1 của COO (14/12/2026 §5, §11.5). Đợt 4 (04–06/2027). **Spec đã chốt (OQ-E4-01…12 chốt theo đề xuất BA, user duyệt 15/12/2026); chưa code.** Thay workflow một bước của vòng 2/17 bằng workflow pháp lý (tài sản công + rút gọn + cấp trên + bức xạ), giữ DocType `Asset Decommission`, cổng `assert_decommission_gate` và `transition_asset_status`.
+
+| File | Phần P1-E4 |
+|---|---|
+| [02 Analysis & Design](./02_Analysis_Design.md) | BR-14-09…40, workflow 15 trạng thái, UC-14-E4-01…12, mẫu in PF-E4-01…03, KPI-E4-01…05, ADR-IMM14-E4-01…04 (Accepted), gap G-E4-01…17, **OQ-E4-01…12** |
+| [04 Backend](./04_Backend_Design.md) | Trường mới `Asset Decommission`, bảng con `IMM Disposal Authority Rule` + `IMM Disposal Recovered Part`, Hospital Profile, transition T01–T19, hàm service, patch |
+| [05 API](./05_API_Specification.md) | Sửa 4 endpoint, thêm 9 endpoint, `allowed_actions` server-driven |
+| [06 Frontend](./06_Frontend_Design.md) | Sửa list/detail `views/eol/`, thêm form, gợi ý, hồ sơ gom; nhãn 15 trạng thái |
+| [07 Testing](./07_Testing_QA.md) | TC-IMM14-E4-01…05 (nguyên văn COO §5.8) + 06…39, WF-01…03, SEC-01…03 |
+
+Phụ thuộc: Hospital Profile + `working_days` + Service Hold (Đợt 0, đã có); adapter kế toán và `IMM Report Template` (E5, Đợt 3); E6b (`assert_disposable`, `is_owner_return` trong `imm14.py`); E8 (`open_recall`).

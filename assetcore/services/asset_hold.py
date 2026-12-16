@@ -48,6 +48,8 @@ SOURCE_LABELS: dict[str, str] = {
     "IMM Asset Inspection": "Kiểm định (IMM-11)",
     # P1-E8 (BR-10-12/13): nguồn QUẢN TRỊ — chỉ gỡ khi dòng thu hồi đã khắc phục/không bị ảnh hưởng.
     "IMM Recall Asset Action": "Thu hồi (IMM-10)",
+    # P1-E4 (BR-14-26): nguồn QUẢN TRỊ — "Chờ xử lý"; KHÔNG thêm vào _OPERATIONAL_SOURCE_OPEN.
+    "Asset Decommission": "Chờ xử lý tài sản (IMM-14)",
 }
 
 # Phiếu PM / sửa chữa được coi là đã giải quyết khi ở các trạng thái này. "Cannot Repair"

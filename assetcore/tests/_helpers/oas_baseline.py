@@ -230,21 +230,30 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   Tag cross-cut mới "Tiếp nhận tài trợ" (D9-TAGS 11→12). Không guest ⇒ typed==total GIỮ.
 2026-12-16 GỘP (E8+E3: 592/279/313/96) với P1-E7 (+12 / get +6 / post +6 / json_param +7)
   ⇒ 604 / get 285 / post 319 / json_param 103 / guest 7 / typed 604.
+2026-12-15 P1-E4-DISPOSAL 548→557 / get 260→265 / post 288→292 / json_param 77→81 / typed 548→557:
+  +9 endpoint IMM-14 Xử lý tài sản (docs/imm-14/05 §P1-E4): GET preview_disposal_rules ·
+  list_disposal_candidates · get_dossier_print · get_disposal_proceeds_register ·
+  get_disposal_deadline_widget (+5) · POST update_decommission · transition_decommission ·
+  bulk_transition_decommissions · cancel_decommission (+4). parse_json: approve_decommission.values
+  (param optional mới, One-Version) · update/transition/bulk .values (+4). Không guest; cap-gate
+  `rbac.require("disposal.*")` ⇒ typed==total GIỮ. Dùng lại tag IMM-14 ⇒ D9-TAGS GIỮ.
+2026-12-16 GỘP (E8+E3+E7: 604/285/319/103) với P1-E4 (+9 / get +5 / post +4 / json_param +4)
+  ⇒ 613 / get 290 / post 323 / json_param 107 / guest 7 / typed 613.
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 604
+BASELINE_TOTAL: int = 613
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
-BASELINE_GET: int = 285
+BASELINE_GET: int = 290
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
-BASELINE_POST: int = 319
+BASELINE_POST: int = 323
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.
 BASELINE_GUEST: int = 7
 # json_param operation-param dùng parse_json (JSON-string query param).
-BASELINE_JSON_PARAM: int = 103
+BASELINE_JSON_PARAM: int = 107
 # error_responses_typed_count == total: mọi op authed có ≥1 status 4xx (401/403)
 # + guest op có 403 → typed == total (bất biến "mọi op có error contract điển hình").
 BASELINE_TYPED: int = BASELINE_TOTAL

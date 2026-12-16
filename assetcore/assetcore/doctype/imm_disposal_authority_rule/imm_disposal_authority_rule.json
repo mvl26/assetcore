@@ -1,0 +1,94 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 20:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "disposal_type",
+  "min_original_cost",
+  "max_original_cost",
+  "min_revalued",
+  "max_revalued",
+  "authority_level",
+  "legal_reference",
+  "effective_from",
+  "effective_to",
+  "decision_file"
+ ],
+ "fields": [
+  {
+   "fieldname": "disposal_type",
+   "fieldtype": "Select",
+   "label": "Hình thức xử lý",
+   "options": "Thanh lý\nTiêu hủy\nBán\nĐiều chuyển\nChuyển giao nguồn bức xạ",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "min_original_cost",
+   "fieldtype": "Currency",
+   "label": "Nguyên giá từ",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "max_original_cost",
+   "fieldtype": "Currency",
+   "label": "Nguyên giá dưới",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "min_revalued",
+   "fieldtype": "Currency",
+   "label": "Giá trị đánh giá lại từ"
+  },
+  {
+   "fieldname": "max_revalued",
+   "fieldtype": "Currency",
+   "label": "Giá trị đánh giá lại dưới"
+  },
+  {
+   "fieldname": "authority_level",
+   "fieldtype": "Select",
+   "label": "Thẩm quyền",
+   "options": "Thủ trưởng đơn vị\nCơ quan quản lý cấp trên\nBộ trưởng / Chủ tịch UBND tỉnh",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "legal_reference",
+   "fieldtype": "Data",
+   "label": "Căn cứ (quyết định phân cấp)",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "effective_from",
+   "fieldtype": "Date",
+   "label": "Hiệu lực từ",
+   "reqd": 1
+  },
+  {
+   "fieldname": "effective_to",
+   "fieldtype": "Date",
+   "label": "Hiệu lực đến"
+  },
+  {
+   "fieldname": "decision_file",
+   "fieldtype": "Attach",
+   "label": "Tệp quyết định phân cấp"
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-15 20:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Disposal Authority Rule",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "description": "Phân cấp thẩm quyền quyết định xử lý tài sản công (COO §5.3a, §11.1). Khoảng [từ, dưới)."
+}

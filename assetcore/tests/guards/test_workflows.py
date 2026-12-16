@@ -129,6 +129,9 @@ EXPECTED_WORKFLOWS = {
     "IMM-11 Calibration Workflow": {"doctype": "IMM Asset Calibration", "min_states": 8, "min_transitions": 11},
     "IMM-12 Incident Workflow": {"doctype": "Incident Report", "min_states": 7, "min_transitions": 8},
     "IMM-12 RCA Workflow": {"doctype": "IMM RCA Record", "min_states": 4, "min_transitions": 4},
+    # P1-E4 — Xử lý tài sản (NĐ 186/2025 + bức xạ); đếm từ JSON: 15 state, 73 transition
+    # (22 nhóm × nghiệp vụ + AssetCore Super Admin + System Manager).
+    "IMM-14 Asset Decommission Workflow": {"doctype": "Asset Decommission", "min_states": 15, "min_transitions": 73},
     "IMM-15 Spare Allocation Workflow": {"doctype": "IMM Spare Allocation", "min_states": 6, "min_transitions": 12},
     "IMM-15 Cycle Count Workflow": {"doctype": "IMM Stock Cycle Count", "min_states": 4, "min_transitions": 4},
     "IMM-16 Compliance Finding Workflow": {"doctype": "IMM Compliance Finding", "min_states": 7, "min_transitions": 8},

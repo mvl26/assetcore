@@ -404,3 +404,84 @@ Màn danh sách của module này áp **khuôn dùng chung** `frontend/src/compo
 - **Ràng buộc riêng phải giữ:** xem cột «Bẫy riêng theo màn» ở [`§14.4`](../ui-ux/02_LIST_PAGE_SHELL.md) —
   lỗi **lượt nạp danh sách** là nguồn DUY NHẤT của `:error-message`; lỗi biểu mẫu / cảnh báo bộ lọc /
   hành động ghi **không** được lật trạng thái danh sách (`ADR-UX-24`).
+
+
+---
+
+## P1-E4 — Frontend thanh lý, tiêu hủy (G8-03, G8-06) · bổ sung 15/12/2026
+
+> BR ở [`02_Analysis_Design.md` §P1-E4](./02_Analysis_Design.md). Màn hiện có: `views/eol/DecommissionListView.vue`, `views/eol/DecommissionDetailView.vue` (§12, §13 — duyệt một bước). E4 mở rộng hai màn này và thêm form; không tạo module FE mới. Trạng thái: **thiết kế, chưa code**. Tên file và route chốt theo skill `assetcore-structure`; dùng `ListPageShell` / `DetailPageShell` (docs/ui-ux/02, 03).
+
+### P1-E4.1 Sitemap
+
+| Route | View | Ai dùng | Ghi chú |
+|---|---|---|---|
+| `/decommissions` | `views/eol/DecommissionListView.vue` (sửa) | Disposal Manager/User, Asset Accountant, Radiation Safety Officer, Auditor | Thêm bộ lọc trạng thái, hình thức, thủ tục, quá hạn, bức xạ, số hồ sơ gom |
+| `/decommissions/new?asset=` | `views/eol/DecommissionFormView.vue` (mới) | Disposal User | Mở từ nút "Đề nghị xử lý" ở `AssetDetailView` (thay nút cũ §11) hoặc từ danh sách gợi ý |
+| `/decommissions/:id` | `views/eol/DecommissionDetailView.vue` (sửa) | như danh sách | CTA theo `allowed_actions` |
+| `/decommissions/candidates` | `views/eol/DisposalCandidatesView.vue` (mới) | Disposal Manager | BR-14-38 |
+| `/decommissions/dossier/:dossierNo` | `views/eol/DisposalDossierView.vue` (mới) | Disposal Manager | Thao tác hàng loạt, in 01/TSC-XLTS (ADR-IMM14-E4-03) |
+
+Sidebar nhóm "Cuối vòng đời": đổi nhãn "Biên bản giải nhiệm" → "Hồ sơ xử lý tài sản", thêm "Gợi ý lập hồ sơ". Dashboard Trưởng phòng VT-TTBYT: widget "Hồ sơ xử lý sắp / đã quá hạn" (`get_disposal_deadline_widget`). Cấu hình phân cấp thẩm quyền nằm trong màn thiết lập hồ sơ bệnh viện (Đợt 0), tab "Phân cấp xử lý tài sản".
+
+### P1-E4.2 Chi tiết hồ sơ (mockup chữ)
+
+```
+┌ DECOM-2027-0007 · Thanh lý · Đang thực hiện · Tài sản công (NĐ 186) ─────┐
+│ Thiết bị: Máy X-quang di động TS-0042 · Khoa CĐHA   ☢ Thiết bị bức xạ   │
+│ Hồ sơ gom: HS-TL-2027-01 (5 thiết bị)                                    │
+├─ Tiến trình ─────────────────────────────────────────────────────────────┤
+│ Nháp ✓ → Đánh giá KT ✓ → Hội đồng ✓ → Đã gửi hồ sơ ✓ → Đã quyết định ✓ │
+│ → Đang thực hiện ● → Xác nhận bức xạ → Đã thực hiện → Đã ghi giảm → Xong │
+├─ Hạn ────────────────────────────────────────────────────────────────────┤
+│ Quyết định: 01/02/2027 (đúng hạn) · Thực hiện: 05/03/2027 (còn 6 ngày)   │
+├─ Giá trị ────────────────────────────────────────────────────────────────┤
+│ Nguyên giá 300.000.000 · Hao mòn 270.000.000 · Còn lại 30.000.000        │
+│ Đánh giá lại 20.000.000 [tệp] → Phương thức bán: Niêm yết giá (Đ31)      │
+│ Thẩm quyền: Thủ trưởng đơn vị (QĐ phân cấp 12/QĐ-SYT)                    │
+├─ Bức xạ ─────────────────────────────────────────────────────────────────┤
+│ GP: 45/GP-ATBX · Hành động: Trả nhà cung cấp · Khai báo CQQL: [chưa có]  │
+└──────────────────── [Chờ xác nhận bức xạ ▸] [Huỷ hồ sơ] [In 02/TSC-BBGN] ┘
+```
+
+- Thanh tiến trình chỉ hiện các bước của thủ tục và nhánh áp dụng (rút gọn, cấp trên, bức xạ).
+- Nút lấy từ `allowed_actions`; action có `blocked_reason` hiện nút xám kèm tooltip là `blocked_reason` (ví dụ "Thiếu văn bản thông báo cơ quan quản lý an toàn bức xạ — Luật NLNT 94/2025"). Không suy CTA từ `workflow_state` ở FE (GATE-8/LL-FE-51).
+- Bước cần dữ liệu (ghi quyết định, xác nhận thực hiện, ghi giảm, xác nhận bức xạ) mở hộp thoại nhập đúng các trường của bước rồi gọi `transition_decommission` với `values`.
+- Chip hạn: xanh (còn > 5 ngày), vàng (≤ 5 ngày), đỏ (quá hạn) — dựa trên `deadlines` server trả.
+- "Huỷ hồ sơ" chỉ hiện khi `cancel_allowed`; hộp thoại bắt buộc lý do, và tệp văn bản thu hồi quyết định khi đã có quyết định chấp thuận (BR-14-30).
+
+### P1-E4.3 Form đề nghị và đánh giá
+
+- Bước 1 (khoa): thiết bị, hình thức (`disposal_type`), lý do, số hồ sơ gom (tuỳ chọn).
+- Bước 2 (Biomed): căn cứ thanh lý; khi chọn "Hư hỏng…" hiện ô chi phí sửa và **tỷ lệ tính ngay** từ `preview_disposal_rules` (đỏ + câu Đ28 nếu ≤ 30%); khi chọn "Hết thời gian sử dụng" hiện số năm đã dùng / niên hạn và ô lý do nếu chưa đủ (BR-14-13); khử nhiễm, xoá dữ liệu (bắt buộc khi `stores_patient_data`), phụ tùng thu hồi (bảng).
+- Bước 3 (hội đồng): giá trị đánh giá lại + tệp; hệ thống hiện phương thức bán và thẩm quyền (BR-14-15/17); biên bản hội đồng.
+- Thiết bị bức xạ: nhóm trường bức xạ luôn hiện; tuỳ chọn "Bán", "Phá dỡ, hủy bỏ" bị khoá kèm giải thích cho tới khi có khai báo (BR-14-22).
+
+### P1-E4.4 Màn khác chạm tới
+
+| Màn hình | Thay đổi | BR |
+|---|---|---|
+| `views/asset/AssetDetailView.vue` | Nút "Đề nghị xử lý" → form mới; banner "Đang chờ xử lý tài sản — DECOM-…" khi có khoá nguồn `Asset Decommission` | BR-14-26 |
+| Màn thiết lập hồ sơ bệnh viện (Đợt 0) | Tab "Phân cấp xử lý tài sản": bảng `disposal_authority_rules`; trường `governing_level`, `autonomy_level`, `default_proceeds_handling` | BR-14-17, BR-14-33 |
+
+### P1-E4.5 Nhãn (SSoT `constants/labels.ts`)
+
+| `workflow_state` | Nhãn |
+|---|---|
+| `Draft` | Nháp |
+| `Technical Assessment` | Đánh giá kỹ thuật |
+| `Committee Review` | Hội đồng xem xét |
+| `Proposal Submitted` | Đã gửi hồ sơ đề nghị |
+| `Awaiting Superior Decision` | Chờ cấp trên quyết định |
+| `Decided` | Đã có quyết định |
+| `Approved` | Đã duyệt (nội bộ) |
+| `Executing` | Đang thực hiện |
+| `Radiation Clearance` | Chờ xác nhận an toàn bức xạ |
+| `Executed` | Đã thực hiện |
+| `Written Off` | Đã ghi giảm |
+| `Completed` | Hoàn tất |
+| `Rejected` | Không xử lý |
+| `Withdrawn` | Đã rút |
+| `Cancelled` | Đã huỷ |
+
+Các Select khác (`disposal_type`, `liquidation_form`, `sale_method`, `authority_level`, `radiation_action`…) đã là tiếng Việt — đưa vào SSoT nhãn nguyên văn. Test render cũ của `DecommissionListView` (badge "Bản nháp/Đã duyệt/Đã huỷ") cập nhật theo bảng trên.

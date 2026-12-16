@@ -58,8 +58,8 @@ _ADMIN_OVERRIDE = frozenset({"AssetCore Super Admin", "System Manager"})
 
 # 24 AssetCore Workflow (Wave 1 + Wave 2 + P1-E1 "IMM-08 EM Scoring Workflow" + P1-E2 "IMM-11 Inspection Workflow") — nguồn seed
 # fresh-install ⇄ fixtures.
-# P1-E8: + "IMM-10 Recall Workflow" → 25.
-_EXPECTED_WORKFLOW_COUNT = 25
+# P1-E8: + "IMM-10 Recall Workflow" → 25; P1-E4: + "IMM-14 Asset Decommission Workflow" → 26.
+_EXPECTED_WORKFLOW_COUNT = 26
 
 # WF-level Check field: export-fixtures ghi 0, source hand-authored để None →
 # normalize None->0 để tránh false-RED (đã phát hiện override_status src=None

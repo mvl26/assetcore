@@ -4,7 +4,7 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "links": [],
- "modified": "2026-12-15 12:00:00.000000",
+ "modified": "2026-12-15 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "AssetCore",
  "name": "IMM Hospital Profile",
@@ -28,7 +28,12 @@
   "section_finance_e5",
   "norm_check_enabled",
   "section_donation_e7",
-  "donation_authority_rules"
+  "donation_authority_rules",
+  "section_disposal_e4",
+  "governing_level",
+  "autonomy_level",
+  "default_proceeds_handling",
+  "disposal_authority_rules"
  ],
  "fields": [
   {
@@ -109,6 +114,35 @@
    "fieldtype": "Table",
    "label": "Phân cấp thẩm quyền tiếp nhận tài trợ",
    "options": "IMM Donation Authority Rule"
+  },
+  {
+   "fieldname": "section_disposal_e4",
+   "fieldtype": "Section Break",
+   "label": "Xử lý tài sản (P1-E4)"
+  },
+  {
+   "fieldname": "governing_level",
+   "fieldtype": "Select",
+   "label": "Cấp cơ quan chủ quản",
+   "options": "\nBộ, ngành trung ương\nTỉnh, thành phố\nDoanh nghiệp, tổ chức\nKhác"
+  },
+  {
+   "fieldname": "autonomy_level",
+   "fieldtype": "Select",
+   "label": "Mức tự chủ tài chính",
+   "options": "\nTự bảo đảm chi thường xuyên và chi đầu tư\nTự bảo đảm chi thường xuyên\nTự bảo đảm một phần chi thường xuyên\nNhà nước bảo đảm chi thường xuyên\nKhông áp dụng (ngoài công lập)"
+  },
+  {
+   "fieldname": "default_proceeds_handling",
+   "fieldtype": "Select",
+   "label": "Xử lý tiền thu mặc định",
+   "options": "\nNộp NSNN\nBổ sung quỹ phát triển hoạt động sự nghiệp\nKhác theo quyết định"
+  },
+  {
+   "fieldname": "disposal_authority_rules",
+   "fieldtype": "Table",
+   "label": "Phân cấp thẩm quyền xử lý tài sản",
+   "options": "IMM Disposal Authority Rule"
   }
  ],
  "permissions": [

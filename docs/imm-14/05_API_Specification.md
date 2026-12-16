@@ -391,3 +391,54 @@ export interface DecommissionRecord {
 - Sau `approveDecommission(name)` thành công → refetch `getDecommission` → `can_approve` về 0 (reason "…đã được duyệt."), badge `lifecycle_status`→"Đã giải nhiệm".
 
 *Hết file 05. §6 (write-path) + §7 (read/list) là CHỐT cho vòng 2; §8 (detail + approve gate) là CHỐT cho vòng 17; §1–§5 giữ làm catalog Đợt 3.*
+
+
+---
+
+## P1-E4 — API thanh lý, tiêu hủy (G8-03, G8-06) · bổ sung 15/12/2026
+
+> Envelope và mã lỗi như phần Conventions của file này (`utils/response.py:ErrorCode`, không thêm mã mới). Endpoint thêm vào `assetcore/api/imm14.py`. BR ở [`02_Analysis_Design.md` §P1-E4](./02_Analysis_Design.md). Trạng thái: **thiết kế, chưa code**; shape chi tiết do BE chốt rồi ghi lại đây.
+
+### P1-E4.1 Endpoint sửa
+
+| Endpoint | Thay đổi | BR |
+|---|---|---|
+| `create_decommission` | Nhận thêm `disposal_type`, `liquidation_form`, `liquidation_ground`, `dossier_no`, `transfer_ref`. `disposal_method` cũ vẫn nhận một bản phát hành (ánh xạ như patch) rồi bỏ. Trả `VALIDATION` khi hồ sơ bệnh viện chưa hoàn chỉnh | BR-14-09/10, ADR-IMM14-E4-04 |
+| `get_decommission` | Trả đủ trường §P1-E4.1 của 04; thêm `allowed_actions: [{action, to_state, label, blocked_reason}]` (server-driven, thay cặp `can_approve`/`approve_blocked_reason` — giữ hai khoá cũ một bản phát hành, `can_approve = 1` khi có action dẫn tới `Decided`/`Approved`); thêm `deadlines: {decision_due_date, execution_due_date, writeoff_due_date, overdue: [..]}`; `asset_holds` hiện tại của tài sản | G-E4-16, BR-14-20 |
+| `list_decommissions` | Lọc thêm `workflow_state`, `disposal_type`, `procedure_type`, `dossier_no`, `overdue` (0/1), `is_radiation_device`; cột thêm `disposal_type`, `workflow_state`, hạn gần nhất | BR-14-37 |
+| `approve_decommission` | **Giữ** cho tương thích: gọi `transition_decommission` với action tới `Decided`/`Approved`; trả `BAD_STATE` nếu hồ sơ không ở trạng thái liền trước | — |
+
+### P1-E4.2 Endpoint mới
+
+| Endpoint | Verb | Quyền | Mô tả | BR / lỗi |
+|---|---|---|---|---|
+| `update_decommission` | POST | Disposal User (Draft, Technical Assessment), Disposal Manager, Asset Accountant / Radiation Safety Officer (trường của mình, sau submit) | Sửa trường được phép ở trạng thái hiện tại | `VALIDATION`, `BAD_STATE`, `FORBIDDEN` |
+| `transition_decommission` | POST | Theo bảng T01–T19 (04 §P1-E4.2) | `{name, action, values?}` — `values` là các trường bắt buộc của bước (ví dụ `decision_no`, `decision_date`, `decision_file`, `decision_outcome`) ghi cùng lúc với chuyển trạng thái | BR-14-11…35 · `BUSINESS_RULE` (thông báo nêu văn bản, điều khoản), `BAD_STATE`, `FORBIDDEN` |
+| `bulk_transition_decommissions` | POST | Disposal Manager | `{dossier_no, action, values?}` — mọi hồ sơ cùng `dossier_no` và cùng trạng thái; tất cả hoặc không; lỗi trả `details: [{name, code, message}]` | ADR-IMM14-E4-03 |
+| `cancel_decommission` | POST | Disposal Manager | `{name, reason, revocation_file?}` | BR-14-30 · `BAD_STATE` (đã qua Executing), `VALIDATION` (thiếu lý do / văn bản thu hồi) |
+| `preview_disposal_rules` | GET | Disposal User/Manager | `{asset, disposal_type, liquidation_form?, estimated_repair_cost?, revalued_amount?}` → `{repair_cost_ratio, ratio_ok, sale_method, authority_level, legal_reference, useful_life_reached}` để form hiện kết quả trước khi lưu | BR-14-12/13/15/17 |
+| `list_disposal_candidates` | GET | Disposal Manager | Danh sách gợi ý (BR-14-38): tài sản, lý do gợi ý, số năm sử dụng, số ngày Out of Service | BR-14-38 |
+| `get_dossier_print` | GET | Disposal Manager, Auditor | `{dossier_no, template}` → URL PDF mẫu 01/TSC-XLTS; `{name, template}` cho 02/TSC-BBGN và báo cáo W-Decommissioning §3 | §P1-E4.7 của 02 |
+| `get_disposal_proceeds_register` | GET | Asset Accountant, Disposal Manager, Auditor | Sổ theo dõi tiền thu theo kỳ (`from_date`, `to_date`) | RP-E4-01 |
+| `get_disposal_deadline_widget` | GET | Disposal Manager | Số hồ sơ mở theo trạng thái, số quá hạn từng mốc | RP-E4-02 |
+
+Quy ước `action` (khớp tên action trong Workflow, FE không tự dịch): `send_assessment`, `submit_committee`, `approve_internal`, `return_assessment`, `reject_committee`, `submit_proposal`, `record_decision`, `escalate_superior`, `record_superior_decision`, `reject_decision`, `start_execution`, `request_radiation_clearance`, `confirm_executed`, `confirm_radiation_clearance`, `write_off`, `complete`, `withdraw`.
+
+### P1-E4.3 Thông báo (Notification contract)
+
+| Mã đề xuất | Khi nào | Người nhận |
+|---|---|---|
+| `MSG.IMM14_DECISION_OVERDUE` | Quá `decision_due_date`, chưa Decided | Disposal Manager |
+| `MSG.IMM14_EXECUTION_OVERDUE` | Quá `execution_due_date`, chưa Executed | Disposal Manager |
+| `MSG.IMM14_WRITEOFF_OVERDUE` | Quá `writeoff_due_date`, chưa Written Off | Asset Accountant |
+| `MSG.IMM14_RADIATION_CLEARANCE_REQUESTED` | Hồ sơ vào Radiation Clearance | Radiation Safety Officer |
+| `MSG.IMM14_WRITEOFF_REQUESTED` | Hồ sơ vào Executed | Asset Accountant |
+| `MSG.IMM14_MONTHLY_CANDIDATES` | Ngày 1 hằng tháng, có ≥ 1 gợi ý | Disposal Manager |
+
+### P1-E4.4 Trạng thái cài đặt (15/12/2026)
+
+- 9 endpoint mới đã cài trong `api/imm14.py`: GET `preview_disposal_rules`, `list_disposal_candidates`, `get_dossier_print`, `get_disposal_proceeds_register`, `get_disposal_deadline_widget`; POST `update_decommission`, `transition_decommission`, `bulk_transition_decommissions`, `cancel_decommission`. OAS baseline 548 → 557.
+- `approve_decommission(name, values="")` giữ một bản phát hành: chạy action dẫn tới Decided/Approved; ngoài bước đó trả `IMM14_INVALID_ACTION` (409).
+- `get_decommission` trả thêm `allowed_actions[] {action, label, to_state, required_fields, blocked_reason}`, `field_meta {fieldname: {label, fieldtype, options}}` (FE dựng hộp thoại từ đây), `deadlines`, `asset_holds`, `can_cancel`, `can_edit`.
+- Capability: endpoint cũ giữ `decommission.read/create/approve` (One-Version); endpoint mới dùng `disposal.write/submit` (+ `decommission.read` cho đọc). Cả hai họ cùng ánh xạ DocPerm `Asset Decommission`.
+- `get_dossier_print` trả `{template, html, count}` — HTML, chưa PDF.

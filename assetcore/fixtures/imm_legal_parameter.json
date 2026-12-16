@@ -152,5 +152,104 @@
   "legal_reference": "Tài liệu COO 14/12/2026 §8.3b, §8.6 (E7)",
   "effective_from": "2026-01-01",
   "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-DISPOSAL_DIRECT_SALE_MAX_REVALUED-2026-01-01",
+  "param_code": "DISPOSAL_DIRECT_SALE_MAX_REVALUED",
+  "value": "10000000",
+  "value_type": "Số",
+  "description": "Giá trị đánh giá lại dưới mức này ⇒ bán chỉ định (đồng).",
+  "legal_reference": "NĐ 186/2025/NĐ-CP Đ31",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-DISPOSAL_LISTED_PRICE_MAX_REVALUED-2026-01-01",
+  "param_code": "DISPOSAL_LISTED_PRICE_MAX_REVALUED",
+  "value": "50000000",
+  "value_type": "Số",
+  "description": "Giá trị đánh giá lại dưới mức này (và nguyên giá dưới ngưỡng) ⇒ bán niêm yết giá (đồng).",
+  "legal_reference": "NĐ 186/2025/NĐ-CP Đ31",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-DISPOSAL_LISTED_PRICE_MAX_ORIGINAL-2026-01-01",
+  "param_code": "DISPOSAL_LISTED_PRICE_MAX_ORIGINAL",
+  "value": "500000000",
+  "value_type": "Số",
+  "description": "Nguyên giá dưới mức này mới được bán niêm yết giá (đồng).",
+  "legal_reference": "NĐ 186/2025/NĐ-CP Đ31",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-DISPOSAL_PARTS_DIRECT_SALE_MAX-2026-01-01",
+  "param_code": "DISPOSAL_PARTS_DIRECT_SALE_MAX",
+  "value": "10000000",
+  "value_type": "Số",
+  "description": "Vật tư, phụ tùng thu hồi dưới mức này ⇒ bán chỉ định (đồng).",
+  "legal_reference": "NĐ 186/2025/NĐ-CP Đ13",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-DISPOSAL_PARTS_AUCTION_MIN-2026-01-01",
+  "param_code": "DISPOSAL_PARTS_AUCTION_MIN",
+  "value": "50000000",
+  "value_type": "Số",
+  "description": "Vật tư, phụ tùng thu hồi từ mức này ⇒ đấu giá (đồng).",
+  "legal_reference": "NĐ 186/2025/NĐ-CP Đ13",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-DISPOSAL_DECISION_WORKING_DAYS-2026-01-01",
+  "param_code": "DISPOSAL_DECISION_WORKING_DAYS",
+  "value": "20",
+  "value_type": "Số ngày",
+  "description": "Hạn cấp có thẩm quyền quyết định xử lý, tính theo ngày làm việc từ ngày nhận đủ hồ sơ.",
+  "legal_reference": "NĐ 186/2025/NĐ-CP Đ29",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-DISPOSAL_EXECUTION_DAYS-2026-01-01",
+  "param_code": "DISPOSAL_EXECUTION_DAYS",
+  "value": "30",
+  "value_type": "Số ngày",
+  "description": "Hạn tổ chức thực hiện xử lý kể từ ngày có quyết định (ngày lịch).",
+  "legal_reference": "NĐ 186/2025/NĐ-CP Đ29",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-DISPOSAL_WRITEOFF_DAYS-2026-01-01",
+  "param_code": "DISPOSAL_WRITEOFF_DAYS",
+  "value": "30",
+  "value_type": "Số ngày",
+  "description": "Hạn ghi giảm tài sản kể từ ngày hoàn thành xử lý (ngày lịch).",
+  "legal_reference": "NĐ 186/2025/NĐ-CP Đ29",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-DISPOSAL_SUGGEST_OOS_DAYS-2026-01-01",
+  "param_code": "DISPOSAL_SUGGEST_OOS_DAYS",
+  "value": "90",
+  "value_type": "Số ngày",
+  "description": "Thiết bị ngừng sử dụng liên tục quá số ngày này được gợi ý lập hồ sơ xử lý.",
+  "legal_reference": "Tài liệu COO §5.6",
+  "effective_from": "2026-01-01",
+  "effective_to": null
  }
 ]

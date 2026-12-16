@@ -61,3 +61,5 @@ assetcore.patches.v3_3.001_e8_recall_setup
 assetcore.patches.v3_3.002_e6b_ownership_default
 # ── P1-E7 ── Asset Commissioning.source_type mặc định Mua sắm cho phiếu nghiệm thu cũ
 assetcore.patches.v3_3.003_e7_commissioning_source_type
+# ── P1-E4 IMM-14 ── Asset Decommission sang workflow pháp lý (disposal_type, Completed)
+assetcore.patches.v3_3.001_e4_decommission_workflow

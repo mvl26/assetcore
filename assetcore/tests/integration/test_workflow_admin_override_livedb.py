@@ -185,7 +185,7 @@ class TestWorkflowAdminOverrideLiveDB(FrappeTestCase):
     def test_scope_is_assetcore_only_and_size_22(self) -> None:
         """Chỉ 22 Workflow AssetCore được check; foreign multi-app KHÔNG bị assert."""
         scope = _scope_names()
-        self.assertEqual(len(scope), 25)
+        self.assertEqual(len(scope), 26)
         for name in _FOREIGN_SAMPLE:
             self.assertNotIn(name, scope)
 

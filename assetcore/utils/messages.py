@@ -300,6 +300,35 @@ class MSG:
     # can_approve=0 reasons (server-driven CTA — GATE-8/LL-FE-51)
     IMM14_ALREADY_APPROVED = "IMM14-ALREADY-APPROVED"
     IMM14_NO_APPROVE_PERMISSION = "IMM14-NO-APPROVE-PERMISSION"
+    # ── P1-E4 — Thanh lý, tiêu hủy (NĐ 186/2025) + bức xạ (docs/imm-14/02 §P1-E4) ──
+    IMM14_DISPOSAL_TYPE_INVALID = "IMM14-DISPOSAL-TYPE-INVALID"
+    IMM14_STEP_FIELDS_REQUIRED = "IMM14-STEP-FIELDS-REQUIRED"
+    IMM14_DECISION_FIELDS_REQUIRED = "IMM14-DECISION-FIELDS-REQUIRED"
+    IMM14_REPAIR_RATIO_TOO_LOW = "IMM14-REPAIR-RATIO-TOO-LOW"
+    IMM14_REPAIR_BASE_MISSING = "IMM14-REPAIR-BASE-MISSING"
+    IMM14_USEFUL_LIFE_NOT_REACHED = "IMM14-USEFUL-LIFE-NOT-REACHED"
+    IMM14_AUTHORITY_RULE_MISSING = "IMM14-AUTHORITY-RULE-MISSING"
+    IMM14_RADIATION_NOT_CLEARED = "IMM14-RADIATION-NOT-CLEARED"
+    IMM14_RADIATION_OFFICER_ONLY = "IMM14-RADIATION-OFFICER-ONLY"
+    IMM14_DECONTAMINATION_REQUIRED = "IMM14-DECONTAMINATION-REQUIRED"
+    IMM14_CANCEL_NOT_ALLOWED_AFTER_EXECUTION = "IMM14-CANCEL-NOT-ALLOWED-AFTER-EXECUTION"
+    IMM14_CANCEL_REASON_REQUIRED = "IMM14-CANCEL-REASON-REQUIRED"
+    IMM14_REVOCATION_REQUIRED = "IMM14-REVOCATION-REQUIRED"
+    IMM14_DELETE_DECIDED = "IMM14-DELETE-DECIDED"
+    IMM14_OPEN_RECALL_ACTION = "IMM14-OPEN-RECALL-ACTION"
+    IMM14_TRANSFER_REF_INVALID = "IMM14-TRANSFER-REF-INVALID"
+    IMM14_INVALID_ACTION = "IMM14-INVALID-ACTION"
+    IMM14_FORBIDDEN = "IMM14-FORBIDDEN"
+    IMM14_NOT_EDITABLE = "IMM14-NOT-EDITABLE"
+    IMM14_DOSSIER_EMPTY = "IMM14-DOSSIER-EMPTY"
+    IMM14_DOSSIER_MIXED_STATE = "IMM14-DOSSIER-MIXED-STATE"
+    IMM14_PRINT_TEMPLATE_INVALID = "IMM14-PRINT-TEMPLATE-INVALID"
+    IMM14_DECISION_OVERDUE = "IMM14-DECISION-OVERDUE"
+    IMM14_EXECUTION_OVERDUE = "IMM14-EXECUTION-OVERDUE"
+    IMM14_WRITEOFF_OVERDUE = "IMM14-WRITEOFF-OVERDUE"
+    IMM14_RADIATION_CLEARANCE_REQUESTED = "IMM14-RADIATION-CLEARANCE-REQUESTED"
+    IMM14_WRITEOFF_REQUESTED = "IMM14-WRITEOFF-REQUESTED"
+    IMM14_MONTHLY_CANDIDATES = "IMM14-MONTHLY-CANDIDATES"
 
     # ── IMM-16 ∩ IMM-00 — Cổng hiệu quả CAPA (VR-06/VR-07, BR-00-26) ─────────
     # ServiceError(VALIDATION, message_code='FIN-007') khi đóng CAPA mà
@@ -1812,6 +1841,203 @@ MESSAGES: dict[str, MessageEntry] = {
         "action_hint": "Liên hệ người có quyền duyệt (Quản lý lắp đặt / Quản lý tuân thủ / Quản trị viên).",
         "severity": "warning",
         "http_status": 403,
+    },
+    # ── P1-E4 — Thanh lý, tiêu hủy + bức xạ ─────────────────────────────────
+    MSG.IMM14_DISPOSAL_TYPE_INVALID: {
+        "title": "Hình thức xử lý không hợp lệ",
+        "template": "Hình thức xử lý \"{value}\" không thuộc NĐ 186/2025 (Thanh lý, Tiêu hủy, Bán, Điều chuyển, Chuyển giao nguồn bức xạ).",
+        "action_hint": "Chọn lại hình thức xử lý. Tặng cho đơn vị khác dùng Điều chuyển; đổi cũ lấy mới dùng Bán.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM14_STEP_FIELDS_REQUIRED: {
+        "title": "Thiếu thông tin cho bước này",
+        "template": "Bước \"{state}\" cần: {missing}. Căn cứ: {legal}.",
+        "action_hint": "Nhập đủ các trường còn thiếu rồi thực hiện lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM14_DECISION_FIELDS_REQUIRED: {
+        "title": "Thiếu thông tin quyết định",
+        "template": "Chưa đủ thông tin quyết định xử lý tài sản ({missing}) — NĐ 186/2025 Đ29.",
+        "action_hint": "Nhập số quyết định, ngày quyết định, tải tệp quyết định và chọn kết quả.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM14_REPAIR_RATIO_TOO_LOW: {
+        "title": "Chưa đủ căn cứ thanh lý do hư hỏng",
+        "template": "Chi phí sửa ước tính bằng {ratio}% nguyên giá, không vượt {threshold}% — chưa đủ căn cứ thanh lý theo NĐ 186/2025 Đ28.",
+        "action_hint": "Cân nhắc tiếp tục sửa chữa, hoặc chọn căn cứ thanh lý khác.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM14_REPAIR_BASE_MISSING: {
+        "title": "Thiếu nguyên giá để tính tỷ lệ",
+        "template": "Thiết bị chưa có nguyên giá và chưa nhập giá thiết bị mới tương đương — không tính được tỷ lệ chi phí sửa (NĐ 186/2025 Đ28).",
+        "action_hint": "Nhập giá thiết bị mới tương đương rồi lưu lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM14_USEFUL_LIFE_NOT_REACHED: {
+        "title": "Chưa hết thời gian sử dụng theo chế độ",
+        "template": "Thiết bị mới dùng {years} năm, chưa đủ {useful_life} năm theo chế độ (TT 141/2025/TT-BTC Phụ lục 1).",
+        "action_hint": "Ghi rõ lý do đề nghị thanh lý trước hạn vào ô giải trình căn cứ.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM14_AUTHORITY_RULE_MISSING: {
+        "title": "Chưa khai báo phân cấp thẩm quyền",
+        "template": "Chưa khai báo phân cấp thẩm quyền cho hình thức {disposal_type}, giá trị {value} (NĐ 186/2025 Đ28–Đ33).",
+        "action_hint": "Nhờ quản trị dữ liệu nền thêm dòng phân cấp vào Hồ sơ bệnh viện theo quyết định của cơ quan chủ quản.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM14_RADIATION_NOT_CLEARED: {
+        "title": "Chưa xử lý nguồn bức xạ",
+        "template": "Thiết bị bức xạ chưa được xử lý nguồn và chưa thông báo cơ quan quản lý an toàn bức xạ — không được bán hoặc phá dỡ (Luật Năng lượng nguyên tử 94/2025/QH15, NĐ 332/2025).",
+        "action_hint": "Hoàn tất xử lý nguồn hoặc tải văn bản thông báo cơ quan quản lý trước.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM14_RADIATION_OFFICER_ONLY: {
+        "title": "Cần người phụ trách an toàn bức xạ",
+        "template": "Chỉ người phụ trách an toàn bức xạ được xác nhận bước này (Luật Năng lượng nguyên tử 94/2025/QH15).",
+        "action_hint": "Chuyển hồ sơ cho người phụ trách an toàn bức xạ xác nhận.",
+        "severity": "warning",
+        "http_status": 403,
+    },
+    MSG.IMM14_DECONTAMINATION_REQUIRED: {
+        "title": "Chưa khử nhiễm thiết bị",
+        "template": "Thiết bị phải được khử nhiễm trước khi xử lý (WHO Decommissioning medical devices §4).",
+        "action_hint": "Khử nhiễm thiết bị, ghi chú cách thực hiện rồi tích xác nhận.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM14_CANCEL_NOT_ALLOWED_AFTER_EXECUTION: {
+        "title": "Không thể huỷ hồ sơ",
+        "template": "Hồ sơ {name} đã qua bước thực hiện xử lý — không được huỷ (NĐ 186/2025 Đ29).",
+        "action_hint": "Nếu có sai sót, sửa đổi hồ sơ (amend) thay vì huỷ.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM14_CANCEL_REASON_REQUIRED: {
+        "title": "Thiếu lý do",
+        "template": "Vui lòng nhập lý do rút hoặc huỷ hồ sơ (ít nhất {min} ký tự).",
+        "action_hint": "Nhập lý do rồi thực hiện lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM14_REVOCATION_REQUIRED: {
+        "title": "Thiếu văn bản thu hồi quyết định",
+        "template": "Hồ sơ đã có quyết định chấp thuận — huỷ cần văn bản thu hồi quyết định của cấp có thẩm quyền.",
+        "action_hint": "Tải văn bản thu hồi quyết định rồi huỷ lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM14_DELETE_DECIDED: {
+        "title": "Không thể xoá hồ sơ",
+        "template": "Hồ sơ {name} đã có quyết định hoặc đã rời bước nháp — không được xoá, chỉ được rút hoặc huỷ có lý do.",
+        "action_hint": "Dùng chức năng rút hoặc huỷ hồ sơ.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM14_OPEN_RECALL_ACTION: {
+        "title": "Thiết bị đang trong đợt thu hồi",
+        "template": "Thiết bị còn thao tác thu hồi chưa đóng ({recall}) — phải xử lý theo thông báo thu hồi trước khi xử lý tài sản (BR-10-14).",
+        "action_hint": "Đóng thao tác thu hồi của thiết bị rồi xác nhận thực hiện.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM14_TRANSFER_REF_INVALID: {
+        "title": "Phiếu điều chuyển không hợp lệ",
+        "template": "Phiếu điều chuyển {ref} không phải phiếu điều chuyển ra ngoài của thiết bị {asset} (NĐ 186/2025 Đ20–Đ21).",
+        "action_hint": "Chọn phiếu điều chuyển ra ngoài đúng thiết bị.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM14_INVALID_ACTION: {
+        "title": "Thao tác không hợp lệ",
+        "template": "Không thể thực hiện \"{action}\" với hồ sơ xử lý ở trạng thái hiện tại.",
+        "action_hint": "Tải lại hồ sơ để xem các thao tác được phép.",
+        "severity": "error",
+        "http_status": 409,
+    },
+    MSG.IMM14_FORBIDDEN: {
+        "title": "Không đủ quyền",
+        "template": "Bạn không có quyền với hồ sơ xử lý tài sản này.",
+        "action_hint": "Liên hệ trưởng phòng Vật tư - TTBYT nếu cần quyền.",
+        "severity": "warning",
+        "http_status": 403,
+    },
+    MSG.IMM14_NOT_EDITABLE: {
+        "title": "Hồ sơ đã chốt",
+        "template": "Hồ sơ {name} ở trạng thái \"{state}\" — không sửa được trường {field}.",
+        "action_hint": "Chỉ sửa các trường của bước hiện tại.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM14_DOSSIER_EMPTY: {
+        "title": "Không có hồ sơ trong bộ",
+        "template": "Không có hồ sơ xử lý nào thuộc bộ hồ sơ {dossier_no}.",
+        "action_hint": "Kiểm tra lại số hồ sơ gom.",
+        "severity": "warning",
+        "http_status": 404,
+    },
+    MSG.IMM14_DOSSIER_MIXED_STATE: {
+        "title": "Bộ hồ sơ lệch trạng thái",
+        "template": "Các hồ sơ trong bộ {dossier_no} không cùng trạng thái — không thể xử lý đồng loạt.",
+        "action_hint": "Đưa các hồ sơ về cùng bước rồi thực hiện lại.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM14_PRINT_TEMPLATE_INVALID: {
+        "title": "Mẫu in không hợp lệ",
+        "template": "Mẫu in \"{template}\" không áp dụng cho hồ sơ này.",
+        "action_hint": "Chọn mẫu 01/TSC-XLTS (bộ hồ sơ tài sản công), 02/TSC-BBGN hoặc báo cáo ngừng sử dụng.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM14_DECISION_OVERDUE: {
+        "title": "Quá hạn quyết định xử lý",
+        "template": "Hồ sơ {name} ({asset}) đã quá hạn quyết định {due} (20 ngày làm việc — NĐ 186/2025 Đ29).",
+        "action_hint": "Đôn đốc cấp có thẩm quyền ra quyết định.",
+        "severity": "warning",
+        "http_status": 200,
+    },
+    MSG.IMM14_EXECUTION_OVERDUE: {
+        "title": "Quá hạn thực hiện xử lý",
+        "template": "Hồ sơ {name} ({asset}) đã quá hạn thực hiện xử lý {due} (30 ngày — NĐ 186/2025 Đ29).",
+        "action_hint": "Hoàn tất xử lý và cập nhật hồ sơ.",
+        "severity": "warning",
+        "http_status": 200,
+    },
+    MSG.IMM14_WRITEOFF_OVERDUE: {
+        "title": "Quá hạn ghi giảm tài sản",
+        "template": "Hồ sơ {name} ({asset}) đã quá hạn ghi giảm {due} (30 ngày — NĐ 186/2025 Đ29).",
+        "action_hint": "Ghi giảm tài sản trên sổ kế toán.",
+        "severity": "warning",
+        "http_status": 200,
+    },
+    MSG.IMM14_RADIATION_CLEARANCE_REQUESTED: {
+        "title": "Cần xác nhận an toàn bức xạ",
+        "template": "Hồ sơ {name} ({asset}) chờ xác nhận an toàn bức xạ.",
+        "action_hint": "Kiểm tra việc xử lý nguồn và xác nhận trên hồ sơ.",
+        "severity": "info",
+        "http_status": 200,
+    },
+    MSG.IMM14_WRITEOFF_REQUESTED: {
+        "title": "Cần ghi giảm tài sản",
+        "template": "Hồ sơ {name} ({asset}) đã thực hiện xử lý — chờ ghi giảm.",
+        "action_hint": "Ghi giảm tài sản trong 30 ngày.",
+        "severity": "info",
+        "http_status": 200,
+    },
+    MSG.IMM14_MONTHLY_CANDIDATES: {
+        "title": "Gợi ý lập hồ sơ xử lý",
+        "template": "Có {count} thiết bị nên xem xét lập hồ sơ xử lý (hết thời gian sử dụng hoặc ngừng sử dụng kéo dài).",
+        "action_hint": "Mở danh sách gợi ý để lập hồ sơ.",
+        "severity": "info",
+        "http_status": 200,
     },
     # ── IMM-00 Cấu hình — hồ sơ bệnh viện & bảng cấu hình pháp lý (P1 Đợt 0) ──
     MSG.IMM00_HOSPITAL_PROFILE_INCOMPLETE: {

@@ -50,21 +50,53 @@ def decommission_via_closure(
     Decommissioned (để verify side-effect: PM suspend, depreciation cancel, audit)
     phải đi qua closure flow này thay vì gọi transition_asset_status trực tiếp.
 
+    P1-E4: hồ sơ đi đủ workflow pháp lý (thủ tục nội bộ) tới Completed.
+    ``disposal_method`` giữ để tương thích chữ ký cũ (không còn dùng).
     Idempotent: asset đã Decommissioned → no-op, trả "".
     Returns: tên Asset Decommission record (hoặc "" nếu đã terminal).
     """
+    from frappe.utils import nowdate
+
     from assetcore.services import imm14
+    from assetcore.services import imm14_disposal as disposal
     from assetcore.services.shared import AssetStatus
+    from assetcore.tests._helpers.e5_norm import _HP_CACHE, _PROFILE, set_profile
 
     if frappe.db.get_value("AC Asset", asset_name, "lifecycle_status") == \
             AssetStatus.DECOMMISSIONED:
         return ""
-    rec = imm14.create_decommission(
-        asset=asset_name, disposal_method=disposal_method,
-        decommission_reason=reason, patient_data_sanitized=sanitized,
-        responsible=actor,
-    )["name"]
-    imm14.approve_decommission(rec)
+    # P1-E4: hồ sơ chụp thủ tục từ hồ sơ bệnh viện lúc tạo ⇒ tạm đặt "ngoài công lập"
+    # (thủ tục nội bộ, đường ngắn nhất) rồi trả lại giá trị cũ của site.
+    keys = ("ownership_type", "public_asset_rules_apply", "accounting_regime",
+            "governing_body", "norm_check_enabled")
+    prev = {k: frappe.db.get_single_value(_PROFILE, k) for k in keys}
+    set_profile(public=False)
+    try:
+        rec = imm14.create_decommission(
+            asset=asset_name, disposal_type=disposal.TYPE_LIQUIDATION,
+            decommission_reason=reason, responsible=actor,
+        )["name"]
+    finally:
+        for k, v in prev.items():
+            frappe.db.set_single_value(_PROFILE, k, v)
+        frappe.cache.delete_value(_HP_CACHE)
+    _file = "/private/files/_decommission_fixture.pdf"
+    go = disposal.transition_decommission
+    go(rec, "send_assessment", None)
+    # Chi phí sửa = 50% nguyên giá ⇒ luôn vượt ngưỡng 30% (NĐ 186/2025 Đ28).
+    gross = frappe.db.get_value("AC Asset", asset_name, "gross_purchase_amount") or 0
+    go(rec, "approve_internal", {
+        "liquidation_form": disposal.FORM_DISMANTLE,
+        "liquidation_ground": disposal.GROUND_REPAIR,
+        "estimated_repair_cost": max(100_000_000, gross * 0.5), "decision_file": _file,
+        "decision_date": nowdate()})
+    go(rec, "confirm_executed", {
+        "execution_done_date": nowdate(), "decontaminated": 1,
+        "decontamination_note": "Khử khuẩn bề mặt",
+        "patient_data_sanitized": int(sanitized),
+        "sanitization_note": "Xoá dữ liệu người bệnh" if sanitized else ""})
+    go(rec, "write_off", {"writeoff_date": nowdate()})
+    go(rec, "complete", None)
     frappe.db.commit()
     return rec
 

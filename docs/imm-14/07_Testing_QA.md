@@ -717,3 +717,76 @@ cd frontend && npm run typecheck                                                
 ---
 
 *Hết file 07 — IMM-14 planning skeleton (Phần I–VII) + test plan vòng 17 (Phần VIII CHỐT). Test case ID, coverage %, sign-off điền khi BE scaffold (Sprint W3-1) và UAT (W3-4).*
+
+
+---
+
+# Phần P1-E4 — Kiểm thử thanh lý, tiêu hủy và thiết bị bức xạ (G8-03, G8-06) · bổ sung 15/12/2026
+
+> BR ở [`02_Analysis_Design.md` §P1-E4](./02_Analysis_Design.md). Test viết **trước** code (TDD): mỗi tiêu chí nghiệm thu là một test service-layer RED. File đề xuất `assetcore/tests/imm14/test_disposal_e4.py` (hàm thuần: `test_disposal_rules_e4.py`); tên chốt theo `assetcore-structure`. Test hiện có của vòng 2/17 (cổng, duyệt một bước) phải sửa theo BR-14-28 và ADR-IMM14-E4-02, không xoá.
+
+### P1-E4.A Tiêu chí nghiệm thu E4 — chép nguyên văn tài liệu COO §5.8
+
+| Mã | Tiêu chí (nguyên văn) | Cách kiểm |
+|---|---|---|
+| TC-IMM14-E4-01 | **Cho trước** máy siêu âm nguyên giá 800 triệu, chi phí sửa ước tính 200 triệu. **Khi** lập hồ sơ thanh lý với căn cứ hư hỏng. **Thì** chặn, vì tỷ lệ 25% không vượt 30%. | Chuyển T03 (rút gọn: T04) → `BUSINESS_RULE` `IMM14_REPAIR_RATIO_TOO_LOW`, thông báo chứa "25" và "NĐ 186/2025"; `repair_cost_ratio = 25` |
+| TC-IMM14-E4-02 | **Cho trước** nguyên giá 300 triệu, giá trị đánh giá lại 20 triệu. **Thì** `sale_method = Niêm yết giá`. | `resolve_sale_method(300e6, 20e6)` và qua `validate` |
+| TC-IMM14-E4-03 | **Cho trước** hồ sơ nhận đủ ngày thứ Hai 04/01/2027. **Thì** `decision_due_date` là ngày sau 20 ngày làm việc theo Holiday List (bỏ thứ Bảy, Chủ nhật, ngày lễ). | Không ngày lễ trong khoảng → `01/02/2027`; thêm ngày lễ 15/01/2027 vào `IMM Hospital Profile.holidays` → `02/02/2027`. Nguồn ngày lễ là hồ sơ bệnh viện (D1), không phải Holiday List ERPNext |
+| TC-IMM14-E4-04 | **Cho trước** máy X-quang có `has_radiation = 1`. **Khi** chọn bán mà chưa có văn bản thông báo cơ quan quản lý an toàn bức xạ. **Thì** chặn. | Cờ bức xạ từ `AC Asset Category.has_radiation = 1` (G-E4-11); `liquidation_form = Bán`, `regulator_notification_file` trống → `IMM14_RADIATION_NOT_CLEARED`; lặp lại với `disposal_type = Bán` |
+| TC-IMM14-E4-05 | **Cho trước** hồ sơ `Completed`. **Thì** tài sản `Decommissioned`, không còn lịch PM tương lai, và kỳ hao mòn sau không tính cho tài sản này. | Sau T19: `lifecycle_status = Decommissioned`; không `PM Schedule`/`PM Work Order` mở có ngày > hôm nay; chạy `depreciation.run_due_depreciation` kỳ sau → không có dòng cho tài sản |
+
+### P1-E4.B Test quy tắc (service-layer)
+
+| Mã | Kịch bản | BR |
+|---|---|---|
+| TC-IMM14-E4-06 | Hồ sơ bệnh viện chưa hoàn chỉnh → tạo hồ sơ bị chặn | BR-14-09 |
+| TC-IMM14-E4-07 | Đổi `public_asset_rules_apply` sau khi tạo → `procedure_type` của hồ sơ cũ không đổi | BR-14-09 |
+| TC-IMM14-E4-08 | `disposal_type` ngoài 5 giá trị (vd `Trade-in`) → chặn | BR-14-10 |
+| TC-IMM14-E4-09 | Thanh lý thiếu `liquidation_form` / Tiêu hủy thiếu `destruction_ground` / Điều chuyển `transfer_ref` trỏ tài sản khác → chặn | BR-14-11 |
+| TC-IMM14-E4-10 | Nguyên giá 0, có `reference_new_price` 500 triệu, sửa 200 triệu → 40%, cho qua; thiếu cả hai → chặn | BR-14-12 |
+| TC-IMM14-E4-11 | Tỷ lệ đúng bằng 30% → chặn (phải **lớn hơn**) | BR-14-12 |
+| TC-IMM14-E4-12 | Hết thời gian sử dụng nhưng mới dùng 5/8 năm → cảnh báo, thiếu `ground_note` thì chặn, có thì cho qua | BR-14-13 |
+| TC-IMM14-E4-13 | Giá trị chụp làm mới tới Committee Review, khoá sau đó (sửa `AC Asset` không đổi hồ sơ) | BR-14-14 |
+| TC-IMM14-E4-14 | Bảng `resolve_sale_method`: (300tr, 9tr) → Bán chỉ định; (300tr, 10tr) → Niêm yết; (300tr, 50tr) → Đấu giá; (600tr, 20tr) → Đấu giá; đổi tham số trong `IMM Legal Parameter` → kết quả đổi | BR-14-15 |
+| TC-IMM14-E4-15 | Phụ tùng bán 60tr → Đấu giá; 30tr → Niêm yết; 5tr → Chỉ định; `Nhập kho dùng tiếp` → có phiếu nhập khi Executed | BR-14-16 |
+| TC-IMM14-E4-16 | `resolve_authority`: một dòng khớp; hai dòng chồng → cấp cao nhất; không dòng nào → chặn rời Committee Review; dòng hết hiệu lực bị bỏ | BR-14-17 |
+| TC-IMM14-E4-17 | `authority_level = Cơ quan quản lý cấp trên` → T09 không có, phải qua T10 → T11 | BR-14-18 |
+| TC-IMM14-E4-18 | Vào Decided thiếu `decision_file` → chặn; `Không chấp thuận` → chỉ có T13 → Rejected | BR-14-19 |
+| TC-IMM14-E4-19 | `execution_due_date` = `decision_date` + 30 ngày lịch; `writeoff_due_date` = `execution_done_date` + 30 | BR-14-20 |
+| TC-IMM14-E4-20 | Cờ bức xạ suy từ model / nhóm / phiếu nghiệm thu (3 trường hợp) | BR-14-21 |
+| TC-IMM14-E4-21 | Người không có `Radiation Safety Officer` gọi T17 → `FORBIDDEN`; RSO gọi thiếu `regulator_notification_file` → chặn; đủ → ghi `radiation_officer`, `radiation_cleared_on` | BR-14-23 |
+| TC-IMM14-E4-22 | Model `stores_patient_data = 1`, rủi ro Low, chưa xoá dữ liệu → không vào Executed; áp cả thủ tục rút gọn | BR-14-24 |
+| TC-IMM14-E4-23 | Thiếu `decontaminated` → không vào Executed | BR-14-25 |
+| TC-IMM14-E4-24 | Vào Decided (Chấp thuận) → tài sản `Out of Service`, khoá nguồn `Asset Decommission`, event `Disposal Decided` | BR-14-26, BR-14-29 |
+| TC-IMM14-E4-25 | `transition_asset_status(→ Decommissioned)` khi hồ sơ mới ở Decided → cổng chặn; ở Completed → cho | BR-14-28 |
+| TC-IMM14-E4-26 | Thiết bị bên thứ ba (E6b) → tạo hồ sơ bị chặn; trả chủ sở hữu vẫn đi qua cổng | BR-14-28 |
+| TC-IMM14-E4-27 | Huỷ ở Executing: thiếu `revocation_file` → chặn; đủ → docstatus 2, khoá gỡ, tài sản về `Active` nếu không còn khoá khác, giữ `Out of Service` (lý do = khoá sửa chữa) nếu còn khoá sửa chữa | BR-14-30b |
+| TC-IMM14-E4-28 | Huỷ ở Radiation Clearance / Executed / Written Off → `BAD_STATE` | BR-14-30c |
+| TC-IMM14-E4-29 | Rút ở Draft → Withdrawn, bắt buộc lý do | BR-14-30a |
+| TC-IMM14-E4-30 | Xoá hồ sơ có `decision_no` → chặn | BR-14-31 |
+| TC-IMM14-E4-31 | `proceeds_handling` mặc định theo hồ sơ bệnh viện; `proceeds_amount > 0` thiếu `proceeds_handling` → không vào Written Off | BR-14-33 |
+| TC-IMM14-E4-32 | Written Off chỉ `Asset Accountant`; có ánh xạ → Journal Entry Draft trỏ về hồ sơ; thiếu ánh xạ → vẫn chuyển, có cảnh báo | BR-14-34 |
+| TC-IMM14-E4-33 | Thủ tục rút gọn: Draft → Technical Assessment → Approved → Executed → Written Off → Completed; không có hạn 20/30/30, không cần phân cấp | BR-14-35 |
+| TC-IMM14-E4-34 | Hồ sơ thứ hai cho cùng tài sản khi hồ sơ đầu ở Executing → chặn; khi hồ sơ đầu Rejected → cho | BR-14-36 |
+| TC-IMM14-E4-35 | Job hằng ngày: 3 hồ sơ quá 3 mốc → 3 thông báo đúng người nhận; chạy hai lần cùng ngày không gửi lặp | BR-14-37 |
+| TC-IMM14-E4-36 | Job hằng tháng: tài sản đủ niên hạn + tài sản OOS 91 ngày → có trong gợi ý; tài sản đã có hồ sơ mở → không | BR-14-38 |
+| TC-IMM14-E4-37 | Tài sản có dòng thu hồi mở (E8) → không vào Executed | BR-14-40 |
+| TC-IMM14-E4-38 | `bulk_transition_decommissions`: 3 hồ sơ cùng `dossier_no`, một hồ sơ thiếu dữ liệu → không hồ sơ nào đổi, trả `details` | ADR-IMM14-E4-03 |
+| TC-IMM14-E4-39 | Patch: `Huỷ` → Thanh lý/Phá dỡ, hủy bỏ; docstatus 1 cũ → Completed; cổng vẫn cho tài sản đã Decommissioned | ADR-IMM14-E4-04 |
+
+### P1-E4.C Workflow và quyền
+
+| Mã | Kịch bản |
+|---|---|
+| TC-IMM14-E4-WF-01 | Fixture workflow có đủ 15 trạng thái và T01–T19; mọi transition có Super Admin (guard `test_workflow_admin_override`) |
+| TC-IMM14-E4-WF-02 | Mỗi role trong transition được ít nhất một Role Profile cấp, trừ role chuyên trách (`Radiation Safety Officer`, `Asset Accountant`) — guard INV-COV |
+| TC-IMM14-E4-WF-03 | Ma trận 2 thủ tục × bức xạ có/không × cấp trên có/không: đi hết tới Completed |
+| TC-IMM14-E4-SEC-01 | `Disposal User` hồ sơ trưởng khoa chỉ thấy hồ sơ thiết bị của khoa mình |
+| TC-IMM14-E4-SEC-02 | `Asset Accountant` không chuyển được bước khác ngoài T18; `Radiation Safety Officer` ngoài T17 |
+| TC-IMM14-E4-SEC-03 | Mỗi transition sinh đúng một `IMM Audit Trail`, chuỗi băm hợp lệ |
+
+### P1-E4.D FE
+
+- `DecommissionDetailView`: render nút đúng `allowed_actions` (mock 3 trạng thái); nút có `blocked_reason` bị vô hiệu và có tooltip; không chuỗi `workflow_state` tiếng Anh nào lọt ra DOM.
+- `DecommissionFormView`: tỷ lệ sửa hiện đỏ khi ≤ 30% (mock `preview_disposal_rules`); thiết bị bức xạ khoá tuỳ chọn Bán.
+- `DisposalDossierView`: lỗi `details` hiển thị theo từng hồ sơ.
