@@ -576,6 +576,30 @@ class TestMajorRepairFlag(_Base):
         self.assertIsNone(self._after_repair(asset, rep))
         self.assertNotIn(name, [h["source_name"] for h in _insp_holds(asset)])
 
+    def test_major_repair_reuses_open_inspection_instead_of_second_one(self) -> None:
+        """C8 — tài sản đã có phiếu kiểm định chưa xong ⇒ sửa chữa lớn dùng lại phiếu đó
+        (gắn phiếu sửa + khoá), không mở phiếu thứ hai; bỏ tích ⇒ gỡ gắn, không huỷ phiếu."""
+        asset = fx.make_asset(self.model, commissioning_date="2026-03-01")
+        existing = svc.ensure_planned(asset, svc.TYPE_PERIODIC)
+        rep = self._repair(asset)
+        doc = frappe.get_doc("Asset Repair", rep)
+        doc.major_repair = 1
+        doc.flags.ignore_links = True
+        doc.save(ignore_permissions=True)
+        open_names = frappe.get_all(fx.DT_INSP, {
+            "asset": asset, "docstatus": 0,
+            "workflow_state": ("in", list(svc.OPEN_STATES))}, pluck="name")
+        self.assertEqual(open_names, [existing])
+        self.assertEqual(frappe.db.get_value(fx.DT_INSP, existing, "linked_repair"), rep)
+        self.assertIn(existing, [h["source_name"] for h in _insp_holds(asset)])
+        doc.reload()
+        doc.major_repair = 0
+        doc.flags.ignore_links = True
+        doc.save(ignore_permissions=True)
+        self.assertFalse(frappe.db.get_value(fx.DT_INSP, existing, "linked_repair"))
+        self.assertNotEqual(frappe.db.get_value(fx.DT_INSP, existing, "workflow_state"),
+                            svc.InspectionState.CANCELLED)
+
     def test_asset_not_on_inspection_list_is_untouched(self) -> None:
         plain = fx.make_model(None)
         asset = fx.make_asset(plain, commissioning_date="2026-03-01")

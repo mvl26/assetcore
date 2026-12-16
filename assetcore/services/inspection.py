@@ -789,8 +789,19 @@ def on_repair_major_flag(doc, method: str | None = None) -> None:
         reg = effective_regulation_for_asset(asset)
         if not reg or not cint(reg.required_after_major_repair):
             return
-        name = ensure_planned(asset, TYPE_AFTER_REPAIR, regulation=reg.name,
-                              linked_repair=doc.name)
+        # C8: tài sản đã có phiếu kiểm định CHƯA XONG (định kỳ/lần đầu/sau sửa chữa khác)
+        # ⇒ dùng lại phiếu đó (một lần kiểm định xác nhận cả sau sửa chữa) thay vì mở
+        # phiếu thứ hai; gắn phiếu sửa để truy vết nếu phiếu chưa gắn.
+        name = InspectionRepo.open_for_asset(asset)
+        if name:
+            if not frappe.db.get_value(DT_INSPECTION, name, "linked_repair"):
+                frappe.db.set_value(DT_INSPECTION, name, "linked_repair", doc.name)
+            log_audit_event(
+                asset=asset, event_type="State Change", ref_doctype=DT_INSPECTION, ref_name=name,
+                change_summary=f"Sửa chữa lớn {doc.name}: dùng lại phiếu kiểm định đang mở {name}")
+        else:
+            name = ensure_planned(asset, TYPE_AFTER_REPAIR, regulation=reg.name,
+                                  linked_repair=doc.name)
         place_inspection_hold(asset, name, (
             f"Sửa chữa lớn ({doc.name}) — phải kiểm định lại trước khi sử dụng "
             f"({reg.legal_reference})"))
@@ -806,6 +817,16 @@ def on_repair_major_flag(doc, method: str | None = None) -> None:
             to_status=InspectionState.CANCELLED,
             change_summary=f"Huỷ phiếu kiểm định {pending}: bỏ đánh dấu sửa chữa lớn {doc.name}")
         release_inspection_holds(asset, "Bỏ đánh dấu sửa chữa lớn", source_name=pending)
+        return
+    # C8: phiếu khác loại được dùng lại cho sửa chữa lớn này ⇒ gỡ gắn + gỡ khoá đã đặt, rồi
+    # tính lại trạng thái kiểm định (khoá vốn có của phiếu đó, nếu còn hiệu lực, được đặt lại).
+    reused = frappe.db.get_value(DT_INSPECTION, {
+        "asset": asset, "linked_repair": doc.name, "docstatus": 0,
+        "workflow_state": ("in", list(OPEN_STATES))}, "name")
+    if reused:
+        frappe.db.set_value(DT_INSPECTION, reused, "linked_repair", None)
+        release_inspection_holds(asset, "Bỏ đánh dấu sửa chữa lớn", source_name=reused)
+        refresh_asset(asset)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
