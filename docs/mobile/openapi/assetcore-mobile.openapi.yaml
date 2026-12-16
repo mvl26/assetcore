@@ -9963,10 +9963,10 @@ components:
             allowed_transitions (bảng trạng-thái-kế là tầng emit, KHÔNG phải predicate hành động).
             (2) has_cap = HỘI (∩) của MỌI capability trên đường gọi — lớp API và lớp service có
             thể KHÁC nhau: assign_technician/submit_diagnosis/start_repair/request_spare_parts =
-            repair.write (api/imm09.py:123 assign_technician · api/imm09.py:130 submit_diagnosis ·
-            api/imm09.py:139 start_repair · api/imm09.py:145 request_spare_parts) ∩ repair.create
-            (service) · close_work_order = repair.create (api/imm09.py:167 close_work_order) ·
-            confirm_inspection = repair.submit (api/imm09.py:184 confirm_inspection). Đọc qua
+            repair.write (api/imm09.py:123 assign_technician · api/imm09.py:131 submit_diagnosis ·
+            api/imm09.py:141 start_repair · api/imm09.py:147 request_spare_parts) ∩ repair.create
+            (service) · close_work_order = repair.create (api/imm09.py:169 close_work_order) ·
+            confirm_inspection = repair.submit (api/imm09.py:186 confirm_inspection). Đọc qua
             rbac.can theo DocPerm Asset Repair, KHÔNG suy từ tên vai trò.
             (3) business_gate = HAI cổng nghiệp vụ, mỗi cổng dùng CHUNG predicate với enforcement:
             (3a) phân tách trách nhiệm (SoD, CR-41): phiếu Pending Inspection mà
@@ -12112,7 +12112,7 @@ components:
       required: [success, data]
 
     # ─── getRepairKpis data — GROUNDED services/imm09.py:1974-2014 (get_kpis return-dict) +
-    #   api/imm09.py:169 (get_repair_kpis wrapper). CR-31c (Mobile Trục B / R1 IMM-09 Dashboard KPI)
+    #   api/imm09.py:171 (get_repair_kpis wrapper). CR-31c (Mobile Trục B / R1 IMM-09 Dashboard KPI)
     #   — màn "Bảng chỉ số sửa chữa (CM)". Read-only, KPI on-the-fly phạm-vi THÁNG (year/month). 1 khối
     #   kpis (5-key VERBATIM) + root_cause_breakdown[] array — HÌNH DẠNG RIÊNG: KHÁC PmDashboardStats
     #   (trend_6months[] — ADR-056) VÀ KHÁC CalibrationKpisData (single-kpis only — ADR-057). ⚠️
@@ -12197,7 +12197,7 @@ components:
           additionalProperties: false
           description: >
             CR-36 — Kỳ báo-cáo ECHO ĐÚNG kỳ service tính (year/month server-resolve, KHÔNG
-            client-clock; no-param → today.year/today.month @api/imm09.py:169). FE/mobile render
+            client-clock; no-param → today.year/today.month @api/imm09.py:171). FE/mobile render
             header kỳ. Đối-xứng getPmDashboardStats.period.
           properties:
             year:
@@ -17731,19 +17731,19 @@ paths:
         không có bằng chứng nghiệm thu để chụp) — ADR-IMM09-EVIDENCE-04.
         Đường khắc phục: đính ảnh từng mục qua opId attachRepairChecklistPhoto
         (@services/imm09.py:1777 attach_repair_checklist_photo), rồi gọi lại closeWorkOrder.
-        Cap: repair.create (rbac.require @api/imm09.py:151 close_work_order) — KHÔNG repair.submit:
+        Cap: repair.create (rbac.require @api/imm09.py:153 close_work_order) — KHÔNG repair.submit:
         đó là cap của confirmInspection (nghiệm thu = doc.submit, SoD 2-actor).
         Responses (route-by-VALUE body.success — pattern C6/C7, KHÔNG HTTP status-line, KHÔNG
         discriminator): 200 = oneOf [CloseWorkOrderEnvelope (success:true, data {name,status,mttr_hours,
         sla_breached}) | Error (success:false)] CLOSED-SCHEMA disjoint required-set (Decision-B §5c). Lỗi
         nghiệp vụ (BR-09 invalid-transition IMM09_BAD_STATE services/imm09.py:1143 / NOT_FOUND :915 /
         IMM09_DEPT_HEAD_REQUIRED :930 / IMM09-EVIDENCE-PHOTO-REQUIRED AC-CR-84 / IDOR / cap-403
-        in-handler rbac.require api/imm09.py:167) ARRIVE
+        in-handler rbac.require api/imm09.py:169) ARRIVE
         HTTP-200 + Error body (route theo body.http_status) — gom vào nhánh Error 200-oneOf, KHÔNG
         status-line key.
         403 = SINGLE-SHAPE Forbidden (dispatcher-403 guest/no-token trip TRƯỚC handle() → HTTP-403 THẬT +
         FrappeRawError __init__.py:876). KHÁC reportIncident (DUAL-403 ReportIncidentForbidden) — in-handler
-        cap-403 (rbac.require @api/imm09.py:151 close_work_order — cap repair.create) đã PHỦ bởi nhánh Error 200-oneOf, nên 403-slot
+        cap-403 (rbac.require @api/imm09.py:153 close_work_order — cap repair.create) đã PHỦ bởi nhánh Error 200-oneOf, nên 403-slot
         CHỈ giữ dispatcher-403 (single-shape — mirror startRepair/startWork). 401 = Unauthorized401
         (bearer hết-hạn/invalid → HTTP-401 THẬT). Xem ADR-MOBILE-007 (04 §8.14).
       requestBody:
@@ -17788,7 +17788,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized401' }
         # C8-ACTION — 403 SINGLE-SHAPE Forbidden (dispatcher-403 guest/no-token, FrappeRawError, trip
         #   TRƯỚC handle() → HTTP-403 THẬT). KHÁC reportIncident DUAL-403: in-handler cap-403
-        #   (api/imm09.py:167 rbac.require('repair.create')) đã PHỦ bởi nhánh Error 200-oneOf ⇒ 403-slot
+        #   (api/imm09.py:169 rbac.require('repair.create')) đã PHỦ bởi nhánh Error 200-oneOf ⇒ 403-slot
         #   CHỈ giữ dispatcher-403 (sạch hơn — mirror startRepair/startWork). Xem ADR-MOBILE-007.
         '403': { $ref: '#/components/responses/Forbidden' }
 
@@ -17845,7 +17845,7 @@ paths:
         (422) — 2 lỗi này CŨNG ARRIVE HTTP-200 + Error body (gom nhánh Error, route body.http_status).
         403 = SINGLE-SHAPE Forbidden (dispatcher-403 guest/no-token trip TRƯỚC handle() → HTTP-403 THẬT +
         FrappeRawError __init__.py:876). KHÁC reportIncident (DUAL-403) — in-handler cap-403 (rbac.require
-        @api/imm09.py:182 confirm_inspection — cap repair.submit) đã PHỦ bởi nhánh Error 200-oneOf, nên 403-slot CHỈ giữ dispatcher-403
+        @api/imm09.py:184 confirm_inspection — cap repair.submit) đã PHỦ bởi nhánh Error 200-oneOf, nên 403-slot CHỈ giữ dispatcher-403
         (single-shape — mirror closeWorkOrder/submitCalibration). 401 = Unauthorized401 (bearer hết-hạn/invalid
         → HTTP-401 THẬT). Xem ADR-MOBILE-009 (04 §8.20).
       requestBody:
@@ -19699,9 +19699,9 @@ paths:
   # ─── DASHBOARD KPI R1 (CR-31c / Mobile Trục B / IMM-09) — getRepairKpis — MỞ NHÁNH màn "Bảng chỉ số sửa chữa (CM)" ─
   #   Endpoint THỨ-BA & HOÀN-TẤT-TRIAD của Dashboard KPI branch (sau getPmDashboardStats CR-31a / getCalibrationKpis CR-31b).
   #   BE sẵn imm09.get_repair_kpis:167 (bare @whitelist; GET; guest→dispatcher-403) → handle(
-  #   svc.get_kpis, int(year)|today.year, int(month)|today.month @api/imm09.py:170-173) → _ok({kpis 5-key +
+  #   svc.get_kpis, int(year)|today.year, int(month)|today.month @api/imm09.py:172-175) → _ok({kpis 5-key +
   #   root_cause_breakdown[]}) @services/imm09.py:1974-2014 / _err trên HTTP-200 (Decision-B). 2 param
-  #   year+month typed STRING optional (signature year: str = "" @api/imm09.py:169 — KHÁC imm11 year=None→integer).
+  #   year+month typed STRING optional (signature year: str = "" @api/imm09.py:171 — KHÁC imm11 year=None→integer).
   #   ⚠️ SINGLE kpis-object 5-key + root_cause_breakdown[] (HÌNH DẠNG RIÊNG: KHÁC trend_6months Pm & KHÁC single-kpis Cal) +
   #   mttr_avg_hours/sla_compliance_pct number NON-nullable (mirror Cal). CONTRACT-ONLY: handler LIVE @source, 0 .py/reload/migrate.
   /api/method/assetcore.api.imm09.get_repair_kpis:
@@ -19717,9 +19717,9 @@ paths:
         total_completed/mttr_avg_hours/sla_compliance_pct/repeat_failure_count/open_wos) + root_cause_breakdown[]
         (phân-tích nguyên-nhân-gốc, sắp giảm dần theo count). HÌNH DẠNG RIÊNG: KHÔNG trend_6months (KHÁC
         getPmDashboardStats) + CÓ root_cause_breakdown (KHÁC getCalibrationKpis single-kpis) — điểm KHÁC CỐT-LÕI.
-        Verified @source api/imm09.py:169 get_repair_kpis(year="", month="") → handle(svc.get_kpis,
+        Verified @source api/imm09.py:171 get_repair_kpis(year="", month="") → handle(svc.get_kpis,
         int(year)|today.year, int(month)|today.month) → _ok({kpis, root_cause_breakdown}) @services/imm09.py:1974-2014.
-        year/month bỏ trống ⇒ BE default today.year/today.month @api/imm09.py:170-173 (KHÔNG khai default YAML).
+        year/month bỏ trống ⇒ BE default today.year/today.month @api/imm09.py:172-175 (KHÔNG khai default YAML).
         ⚠️ mttr_avg_hours & sla_compliance_pct = number NON-nullable (0 khi total==0 @:1698-1700 — mirror Cal
         pass_rate_pct, KHÁC Pm compliance_rate_pct nullable). 200 = oneOf [RepairKpisEnvelope (success:true) |
         Error (success:false)] — CLOSED-SCHEMA Decision-B KHÔNG discriminator (read-path closure, mirror
@@ -19731,8 +19731,8 @@ paths:
           schema:
             type: string
           description: >
-            Năm (yyyy, string). Optional — bỏ trống ⇒ năm hiện-tại (today.year @api/imm09.py:172). Signature
-            year: str = "" @api/imm09.py:169 ⇒ type STRING (KHÁC getCalibrationKpis integer — imm11 year=None).
+            Năm (yyyy, string). Optional — bỏ trống ⇒ năm hiện-tại (today.year @api/imm09.py:174). Signature
+            year: str = "" @api/imm09.py:171 ⇒ type STRING (KHÁC getCalibrationKpis integer — imm11 year=None).
             KHÔNG khai default YAML (default động, không hằng).
           example: '2026'
         - name: month
@@ -19741,8 +19741,8 @@ paths:
           schema:
             type: string
           description: >
-            Tháng (1-12, string). Optional — bỏ trống ⇒ tháng hiện-tại (today.month @api/imm09.py:173).
-            Signature month: str = "" @api/imm09.py:169 ⇒ type STRING. KHÔNG khai default YAML (default động).
+            Tháng (1-12, string). Optional — bỏ trống ⇒ tháng hiện-tại (today.month @api/imm09.py:175).
+            Signature month: str = "" @api/imm09.py:171 ⇒ type STRING. KHÔNG khai default YAML (default động).
           example: '7'
       responses:
         '200':
