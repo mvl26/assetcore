@@ -539,6 +539,9 @@ class MSG:
     DEP_WEAR_RULE_NOT_FOUND = "DEP-WEAR-RULE-NOT-FOUND"
     DEP_WEAR_RULE_INVALID = "DEP-WEAR-RULE-INVALID"
     DEP_WEAR_REASON_REQUIRED = "DEP-WEAR-REASON-REQUIRED"
+    DEP_WEAR_IMPORT_FILE_INVALID = "DEP-WEAR-IMPORT-FILE-INVALID"
+    DEP_WEAR_IMPORT_ROW_REQUIRED = "DEP-WEAR-IMPORT-ROW-REQUIRED"
+    DEP_WEAR_IMPORT_ROW_INVALID = "DEP-WEAR-IMPORT-ROW-INVALID"
     DEP_START_DATE_MISSING = "DEP-START-DATE-MISSING"
     ACC_PREV_PERIOD_DRAFT = "ACC-PREV-PERIOD-DRAFT"
     ACC_ADAPTER_DISABLED = "ACC-ADAPTER-DISABLED"
@@ -3347,9 +3350,9 @@ MESSAGES: dict[str, MessageEntry] = {
         "http_status": 422,
     },
     MSG.DEP_WEAR_RULE_MISSING: {
-        "title": "Chưa cấu hình hao mòn TT 141/2025",
-        "template": "Thiết bị {asset} chưa có luật hao mòn TT 141/2025 còn hiệu lực nên chưa sinh lịch hao mòn.",
-        "action_hint": "Kế toán khai báo luật hao mòn và gán cho nhóm tài sản của thiết bị.",
+        "title": "Chưa cấu hình tỷ lệ hao mòn TT 141/2025",
+        "template": "Thiết bị {asset} chưa có tỷ lệ hao mòn TT 141/2025 còn hiệu lực cho loại tài sản của nó nên chưa sinh lịch hao mòn — hệ thống không áp tỷ lệ mặc định.",
+        "action_hint": "Kế toán nhập tỷ lệ theo Phụ lục 1 TT 141/2025 và gán cho nhóm tài sản của thiết bị.",
         "severity": "warning",
         "http_status": 422,
     },
@@ -3364,6 +3367,27 @@ MESSAGES: dict[str, MessageEntry] = {
         "title": "Luật hao mòn không hợp lệ",
         "template": "Số năm sử dụng phải lớn hơn 0 và tỷ lệ hao mòn trong khoảng 0–100% (nhận được: {years} năm, {rate}%).",
         "action_hint": "Nhập đúng số năm và tỷ lệ theo Phụ lục 1 TT 141/2025.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DEP_WEAR_IMPORT_FILE_INVALID: {
+        "title": "File tỷ lệ hao mòn không đọc được",
+        "template": "Không đọc được file {filename}: {reason}.",
+        "action_hint": "Dùng file mẫu tải từ màn «Luật hao mòn TT 141/2025» (.xlsx hoặc .csv, tối đa 2 MB).",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DEP_WEAR_IMPORT_ROW_REQUIRED: {
+        "title": "Thiếu dữ liệu bắt buộc",
+        "template": "Thiếu «{field}».",
+        "action_hint": "Điền đủ các cột bắt buộc theo file mẫu.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DEP_WEAR_IMPORT_ROW_INVALID: {
+        "title": "Giá trị không hợp lệ",
+        "template": "«{field}» không hợp lệ: {value}.",
+        "action_hint": "Sửa giá trị theo hướng dẫn ở dòng 4 của file mẫu.",
         "severity": "warning",
         "http_status": 422,
     },

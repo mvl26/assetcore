@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import frappe
 
-from assetcore.services import cost_ledger, depreciation_tt141
+from assetcore.services import cost_ledger, depreciation_tt141, wear_rate_import
 from assetcore.services.accounting import erpnext_adapter
 from assetcore.services.shared import rbac
 from assetcore.utils.api_handler import handle, parse_json
@@ -90,6 +90,23 @@ def save_wear_rate_rule(payload: str = "") -> dict:
     """F-05 — tạo/sửa luật hao mòn (+ gán cho nhóm tài sản qua ``categories``)."""
     rbac.require("accounting.configure")
     return handle(depreciation_tt141.save_wear_rate_rule, parse_json(payload, default={}))
+
+
+@frappe.whitelist(methods=["POST"])
+def import_wear_rate_rules(filename: str, content: str, dry_run: int = 1) -> dict:
+    """F-05b — kiểm tra / nhập bảng tỷ lệ TT 141 Phụ lục 1 từ Excel (``content`` base64)."""
+    rbac.require("accounting.configure")
+    return handle(wear_rate_import.import_wear_rate_rules, filename, content,
+                  bool(int(dry_run or 0)))
+
+
+@frappe.whitelist()
+def download_wear_rate_template() -> None:
+    """F-05b — file mẫu nhập tỷ lệ hao mòn (chỉ hướng dẫn, không có số)."""
+    rbac.require("accounting.configure")
+    frappe.local.response.filename = "mau_ty_le_hao_mon_tt141.xlsx"
+    frappe.local.response.filecontent = wear_rate_import.template_bytes()
+    frappe.local.response.type = "download"
 
 
 @frappe.whitelist(methods=["POST"])

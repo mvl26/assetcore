@@ -256,17 +256,21 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   imm00.update_hospital_profile (payload → parse_json, json_param +1) — màn "Hồ sơ bệnh viện",
   cap hospital_profile.read/write. +1 GET imm03.get_tt57_grouping_report (báo cáo "Phân nhóm TT 57
   theo gói thầu", cap procurement.read). Không guest; tag giữ nguyên (namespace imm00/imm03 sẵn có).
+2026-12-16 P1-#11 WEAR-IMPORT 631→633 / get 301→302 / post 330→331 / typed 631→633:
+  +1 POST finance.import_wear_rate_rules (nhập bảng tỷ lệ TT 141 Phụ lục 1 từ Excel, content base64,
+  dry_run) · +1 GET finance.download_wear_rate_template (file mẫu, không có số). Cap
+  accounting.configure; không parse_json ⇒ json_param GIỮ; không guest; tag 'Tài chính tài sản' sẵn có.
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 631
+BASELINE_TOTAL: int = 633
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
-BASELINE_GET: int = 301
+BASELINE_GET: int = 302
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
-BASELINE_POST: int = 330
+BASELINE_POST: int = 331
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.
 BASELINE_GUEST: int = 7
 # json_param operation-param dùng parse_json (JSON-string query param).

@@ -112,6 +112,28 @@ class WearRateRuleRepo(BaseRepository):
         )
 
 
+    @staticmethod
+    def versions_of(asset_class_name: str, regime: str | None) -> list[dict]:
+        """Mọi phiên bản (cùng loại tài sản + chế độ kế toán), cũ → mới theo hiệu lực."""
+        return frappe.get_all(
+            DT_RULE, filters={"asset_class_name": asset_class_name,
+                              "applies_to_regime": regime or ""},
+            fields=["name", "rule_code", "asset_class_name", "applies_to_regime",
+                    "useful_life_years", "annual_wear_rate", "legal_reference",
+                    "effective_from", "effective_to"],
+            order_by="effective_from asc")
+
+    @staticmethod
+    def categories_without_rule(limit: int = 50) -> tuple[int, list[str]]:
+        """Nhóm tài sản đang dùng chưa gán luật hao mòn: (tổng, tên ≤ ``limit``)."""
+        flt: dict = {"wear_rate_rule": ["is", "not set"]}
+        if frappe.get_meta("AC Asset Category").has_field("is_active"):
+            flt["is_active"] = 1
+        names = frappe.get_all("AC Asset Category", filters=flt, pluck="category_name",
+                               order_by="category_name asc", limit_page_length=0)
+        return len(names), names[:limit]
+
+
 class AccountingMappingRepo(BaseRepository):
     DOCTYPE = DT_MAPPING
 

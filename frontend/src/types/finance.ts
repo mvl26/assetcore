@@ -99,6 +99,9 @@ export interface WearRateRule {
   description?: string | null
   is_effective?: boolean
   category_count?: number
+  /** P1 #11 — thứ tự phiên bản trong (loại tài sản, chế độ kế toán), theo «hiệu lực từ». */
+  version_no?: number
+  version_count?: number
 }
 
 export interface WearRateRuleList {
@@ -106,6 +109,27 @@ export interface WearRateRuleList {
   can_configure: boolean
   regime?: string | null
   applies: boolean
+  /** P1 #11 — nhóm tài sản chưa gán tỷ lệ ⇒ không sinh hao mòn (không áp mặc định). */
+  unconfigured_category_count?: number
+  unconfigured_categories?: string[]
+}
+
+/** P1 #11 F-05b — kết quả kiểm tra / nhập bảng tỷ lệ từ Excel (từng dòng). */
+export interface WearRateImportRow {
+  row: number | null
+  rule_code: string | null
+  asset_class_name: string | null
+  action: 'created' | 'updated' | null
+  superseded: string | null
+  errors: string[]
+}
+
+export interface WearRateImportResult {
+  rows: WearRateImportRow[]
+  total: number
+  error_count: number
+  dry_run: boolean
+  committed: boolean
 }
 
 export interface WearRateRulePayload {
@@ -113,7 +137,7 @@ export interface WearRateRulePayload {
   rule_code?: string
   asset_class_name: string
   applies_to_regime?: string
-  useful_life_years: number
+  useful_life_years: number | null
   annual_wear_rate?: number | null
   legal_reference: string
   effective_from: string

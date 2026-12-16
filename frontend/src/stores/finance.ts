@@ -112,6 +112,8 @@ export const useFinanceStore = defineStore('finance', () => {
 
   const createManualCost = (p: Parameters<typeof api.createManualCostEntry>[0]) => _act(() => api.createManualCostEntry(p))
   const saveRule = (p: WearRateRulePayload) => _act(() => api.saveWearRateRule(p))
+  const importRules = (filename: string, contentBase64: string, dryRun: boolean) =>
+    _act(() => api.importWearRateRules(filename, contentBase64, dryRun))
   const changeWearRule = (asset: string, rule: string, reason: string) => _act(() => api.changeAssetWearRule(asset, rule, reason))
   const retry = (name: string) => _act(() => api.retryPosting(name))
   const saveMapping = (m: AccountingMapping) => _act(() => api.saveAccountingMapping(m))
@@ -123,6 +125,6 @@ export const useFinanceStore = defineStore('finance', () => {
     rules, rulesMeta, rulesLoading, rulesError, fetchRules,
     accStatus, postings, postingsTotal, postingsLoading, postingsError, mappings, reconciliation,
     fetchAccountingStatus, fetchPostings, fetchMappings, fetchReconciliation,
-    createManualCost, saveRule, changeWearRule, retry, saveMapping,
+    createManualCost, saveRule, importRules, changeWearRule, retry, saveMapping,
   }
 })

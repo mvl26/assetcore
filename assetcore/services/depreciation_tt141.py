@@ -29,7 +29,13 @@ DT_ASSET = "AC Asset"
 DT_CATEGORY = "AC Asset Category"
 DT_SCHED = "AC Asset Depreciation Schedule"
 
-REASON_RULE_MISSING = "Chưa cấu hình hao mòn TT 141/2025"
+#: P1 #11 — thiếu tỷ lệ cho loại tài sản ⇒ báo rõ, KHÔNG áp tỷ lệ mặc định (chờ kế toán nhập
+#: Phụ lục 1 TT 141/2025).
+REASON_RULE_MISSING = ("Chưa cấu hình tỷ lệ hao mòn TT 141/2025 cho loại tài sản này — "
+                       "không áp tỷ lệ mặc định")
+#: Khoá phiên bản: cùng loại tài sản + chế độ kế toán ⇒ các dòng là phiên bản nối tiếp theo
+#: ``effective_from`` (không được trùng khoảng hiệu lực).
+VERSION_KEY = ("asset_class_name", "applies_to_regime")
 STRAIGHT_LINE = "Straight Line"
 
 
@@ -74,7 +80,7 @@ def period_label(cutoff: date, frequency: str) -> str:
 def validate_wear_rate_rule(doc) -> None:
     """``validate`` của ``IMM Wear Rate Rule`` (BR-00-86): hợp đồng legal_config + số liệu."""
     doc.rule_code = (doc.rule_code or "").strip().upper()
-    legal_config.validate_legal_config(doc)
+    legal_config.validate_legal_config(doc, key_fields=VERSION_KEY)
     years = cint(doc.useful_life_years)
     if not flt(doc.annual_wear_rate) and years > 0:
         doc.annual_wear_rate = round(100.0 / years, 4)
@@ -96,9 +102,43 @@ def resolve_wear_rule(asset, on_date: Any = None, profile: dict | None = None) -
     regime = (profile or hospital_profile.get_hospital_profile()).get("accounting_regime")
     if rule.applies_to_regime and regime and rule.applies_to_regime != regime:
         return None
-    if not legal_config.is_effective(rule, on_date or getdate()):
+    on = getdate(on_date or getdate())
+    if legal_config.is_effective(rule, on):
+        return rule
+    # Luật gán là một phiên bản ⇒ lấy phiên bản cùng loại tài sản còn hiệu lực ở ngày đó.
+    for v in WearRateRuleRepo.versions_of(rule.asset_class_name, rule.applies_to_regime):
+        if legal_config.is_effective(v, on):
+            return v
+    return None
+
+
+def supersede_previous_version(doc) -> str | None:
+    """Phiên bản mới (``effective_from`` sau) ⇒ đóng phiên bản đang mở ngày hôm trước.
+
+    Trả mã phiên bản vừa đóng (để ghi vết) hoặc ``None``. Phiên bản cũ có ngày bắt đầu
+    ≥ ngày của dòng mới thì không đụng — validate sẽ báo trùng khoảng hiệu lực.
+    """
+    if not doc.get("effective_from") or not doc.get("asset_class_name"):
         return None
-    return rule
+    start = getdate(doc.effective_from)
+    for v in WearRateRuleRepo.versions_of(doc.asset_class_name, doc.get("applies_to_regime")):
+        if v.name == doc.get("name") or v.effective_to or getdate(v.effective_from) >= start:
+            continue
+        frappe.db.set_value(DT_RULE, v.name, "effective_to", add_days(start, -1))
+        return v.name
+    return None
+
+
+def _with_versions(rows: list[dict]) -> list[dict]:
+    """Gắn ``version_no`` / ``version_count`` theo nhóm (loại tài sản, chế độ kế toán)."""
+    groups: dict[tuple, list[dict]] = {}
+    for r in rows:
+        groups.setdefault((r.get("asset_class_name"), r.get("applies_to_regime") or ""), []).append(r)
+    for grp in groups.values():
+        grp.sort(key=lambda r: getdate(r.get("effective_from")))
+        for i, r in enumerate(grp, start=1):
+            r["version_no"], r["version_count"] = i, len(grp)
+    return rows
 
 
 def start_date_for(asset) -> date | None:
@@ -226,11 +266,15 @@ def list_wear_rate_rules(include_expired: bool = False) -> dict:
     for r in rows:
         r["is_effective"] = legal_config.is_effective(r, today)
         r["category_count"] = frappe.db.count(DT_CATEGORY, {"wear_rate_rule": r.name})
+    rows = _with_versions(rows)
     if not include_expired:
         rows = [r for r in rows if r["is_effective"] or getdate(r.effective_from) > today]
+    missing_total, missing = WearRateRuleRepo.categories_without_rule()
     return {"rows": rows, "can_configure": rbac.can("accounting.configure"),
             "regime": hospital_profile.get_hospital_profile().get("accounting_regime"),
-            "applies": is_tt141_regime()}
+            "applies": is_tt141_regime(),
+            "unconfigured_category_count": missing_total,
+            "unconfigured_categories": missing}
 
 
 def save_wear_rate_rule(payload: dict) -> dict:
@@ -249,15 +293,22 @@ def save_wear_rate_rule(payload: dict) -> dict:
         doc.save()
     else:
         doc = frappe.get_doc({"doctype": DT_RULE, **data})
+        closed = supersede_previous_version(doc)
         doc.insert()
+        if closed:
+            _log_rule_event(doc.name, f"Phiên bản mới {doc.rule_code} thay {closed} từ "
+                                      f"{getdate(doc.effective_from).strftime('%d/%m/%Y')}")
     cats = payload.get("categories")
     if isinstance(cats, list):
         for c in cats:
             if frappe.db.exists(DT_CATEGORY, c):
                 frappe.db.set_value(DT_CATEGORY, c, "wear_rate_rule", doc.name)
+    _log_rule_event(doc.name, f"Luật hao mòn {doc.rule_code}: {doc.useful_life_years} năm, "
+                              f"{flt(doc.annual_wear_rate):g}%/năm, căn cứ {doc.legal_reference}")
+    return {k: doc.get(k) for k in _RULE_FIELDS}
+
+
+def _log_rule_event(rule: str, summary: str) -> None:
     from assetcore.utils.lifecycle import log_audit_event
     log_audit_event(asset="", event_type="legal_parameter_changed", ref_doctype=DT_RULE,
-                    ref_name=doc.name,
-                    change_summary=f"Luật hao mòn {doc.rule_code}: {doc.useful_life_years} năm, "
-                                   f"{flt(doc.annual_wear_rate):g}%/năm, căn cứ {doc.legal_reference}")
-    return {k: doc.get(k) for k in _RULE_FIELDS}
+                    ref_name=rule, change_summary=summary)
