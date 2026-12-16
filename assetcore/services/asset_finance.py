@@ -88,8 +88,10 @@ def on_asset_minted(asset: str, commissioning_doc) -> None:
     try:
         patch: dict[str, Any] = {}
         third_party = (commissioning_doc.get("ownership") or OWNERSHIP_HOSPITAL) != OWNERSHIP_HOSPITAL
+        donated = is_donation_asset(asset, commissioning_doc)
         if _has("asset_origin") and not frappe.db.get_value(DT_ASSET, asset, "asset_origin"):
-            patch["asset_origin"] = AssetOrigin.PLACED if third_party else AssetOrigin.PURCHASE
+            patch["asset_origin"] = (AssetOrigin.PLACED if third_party
+                                     else AssetOrigin.DONATION if donated else AssetOrigin.PURCHASE)
         if _has("funding_source") and not third_party:
             fs = funding_source_for(commissioning_doc)
             if fs:
@@ -98,14 +100,29 @@ def on_asset_minted(asset: str, commissioning_doc) -> None:
             frappe.db.set_value(DT_ASSET, asset, patch, update_modified=False)
         if third_party:
             return  # BR-00-70/81: không dòng Mua sắm, không bút toán ghi tăng.
-        from assetcore.services import cost_ledger
-        cost_ledger.record_purchase(asset, commissioning_doc)
+        if not donated:
+            # COO §8.4 R7 / E7 BR-04-44: thiết bị tài trợ ⇒ dòng «Mua sắm» = 0 + chi phí bệnh
+            # viện tự chi do `donation.record_donation_costs` ghi (qua `asset_cost.record`).
+            from assetcore.services import cost_ledger
+            cost_ledger.record_purchase(asset, commissioning_doc)
         from assetcore.services.accounting import erpnext_adapter
         gross = flt(frappe.db.get_value(DT_ASSET, asset, "gross_purchase_amount"))
         if gross:
             erpnext_adapter.enqueue_posting("Ghi tăng", DT_ASSET, asset, gross)
     except Exception:
         frappe.log_error(frappe.get_traceback(), f"P1-E5 on_asset_minted {asset}")
+
+
+def is_donation_asset(asset: str, commissioning_doc=None) -> bool:
+    """Tài sản tiếp nhận từ hồ sơ tài trợ (E7) — ``donation_offer`` trên nghiệm thu hoặc tài sản.
+
+    Cột ``donation_offer`` chỉ có khi E7 đã gộp ⇒ đọc phòng thủ.
+    """
+    if commissioning_doc is not None and commissioning_doc.get("donation_offer"):
+        return True
+    if frappe.db.has_column(DT_ASSET, "donation_offer"):
+        return bool(frappe.db.get_value(DT_ASSET, asset, "donation_offer"))
+    return False
 
 
 def funding_source_for(commissioning_doc) -> str | None:

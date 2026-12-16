@@ -9,7 +9,7 @@ import frappe
 
 from assetcore.services import cost_ledger
 from assetcore.services.cost_ledger import CostBearer, CostType
-from assetcore.tests._helpers.e5_finance import THIRD_PARTY, FinanceFixture
+from assetcore.tests._helpers.e5_finance import THIRD_PARTY, FinanceTestBase
 from assetcore.utils.messages import MSG
 
 DT_COST = "IMM Asset Cost Entry"
@@ -21,7 +21,7 @@ def _active(asset: str) -> list[dict]:
                                   "source_doctype", "source_name", "department", "is_manual"])
 
 
-class TestSourceTotals(FinanceFixture):
+class TestSourceTotals(FinanceTestBase):
     """BR-00-68/69 — tổng chỉ đọc + mặc định bên chịu chi phí."""
 
     def test_pm_total_is_sum_of_inputs(self) -> None:
@@ -40,7 +40,7 @@ class TestSourceTotals(FinanceFixture):
         self.assertEqual(doc.cost_bearer, CostBearer.VENDOR)
 
 
-class TestRecordFromSource(FinanceFixture):
+class TestRecordFromSource(FinanceTestBase):
     """TC-01..04 — ghi sổ khi hoàn thành, idempotent, huỷ theo nguồn."""
 
     def test_submit_records_entry_with_snapshot(self) -> None:
@@ -91,7 +91,7 @@ class TestRecordFromSource(FinanceFixture):
         self.assertIsNone(cost_ledger.record(doc, CostType.PURCHASE, 50_000_000, asset=asset))
 
 
-class TestManualEntry(FinanceFixture):
+class TestManualEntry(FinanceTestBase):
     """TC-05/06 — chỉ nhập tay năng lượng; dòng do chứng từ sinh không sửa được."""
 
     def test_manual_energy_entry(self) -> None:
@@ -127,7 +127,7 @@ class TestManualEntry(FinanceFixture):
         self.assertHookMsg(MSG.COST_SOURCE_IMMUTABLE)
 
 
-class TestTco(FinanceFixture):
+class TestTco(FinanceTestBase):
     """TC-07/16 — TCO theo loại + COSR; báo cáo nhóm theo khoa."""
 
     def test_tco_by_type_and_cosr(self) -> None:
@@ -159,3 +159,32 @@ class TestTco(FinanceFixture):
         with self.assertRaises(ServiceError) as ctx:
             cost_ledger.get_tco("_E5F-NO-ASSET")
         self.assertMsg(ctx, MSG.COST_ASSET_NOT_FOUND)
+
+class TestDonationAsset(FinanceTestBase):
+    """Tương thích E7 (BR-04-44, COO §8.4 R7): thiết bị tài trợ — «Mua sắm» = 0, chi phí tự chi."""
+
+    def test_mint_from_donation_skips_gross_purchase_and_sets_origin(self) -> None:
+        from assetcore.services import asset_finance
+        from assetcore.services.asset_finance import AssetOrigin
+        asset = self.asset(gross_purchase_amount=80_000_000)
+        commissioning = frappe._dict(doctype="Asset Commissioning", name="_E5F-COMM-DON",
+                                     ownership=None, donation_offer="_E5F-DON-1", po_reference=None)
+        asset_finance.on_asset_minted(asset, commissioning)
+        self.assertEqual(_active(asset), [], "tài trợ ⇒ KHÔNG ghi «Mua sắm» bằng nguyên giá")
+        self.assertEqual(frappe.db.get_value("AC Asset", asset, "asset_origin"), AssetOrigin.DONATION)
+
+    def test_asset_cost_shim_records_zero_purchase_and_hospital_costs(self) -> None:
+        from assetcore.services import asset_cost
+        asset_doc = frappe.get_doc("AC Asset", self.asset(gross_purchase_amount=80_000_000))
+        self.assertTrue(asset_cost.record(asset_doc, "Mua sắm", 0, allow_zero=True))
+        # idempotent cho «Mua sắm»; 2 khoản tự chi cùng gộp loại sổ vẫn ghi đủ 2 dòng
+        asset_cost.record(asset_doc, "Mua sắm", 0, allow_zero=True)
+        self.assertTrue(asset_cost.record(asset_doc, "Vận chuyển", 300_000))
+        self.assertTrue(asset_cost.record(asset_doc, "Lắp đặt", 200_000))
+        self.assertIsNone(asset_cost.record(asset_doc, "Lắp đặt", 0))
+        rows = _active(asset_doc.name)
+        by_type: dict[str, list[float]] = {}
+        for r in rows:
+            by_type.setdefault(r.cost_type, []).append(float(r.amount))
+        self.assertEqual(by_type[CostType.PURCHASE], [0.0])
+        self.assertEqual(sorted(by_type[CostType.INSTALLATION]), [200_000.0, 300_000.0])

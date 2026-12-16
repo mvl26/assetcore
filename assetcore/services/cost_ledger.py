@@ -119,7 +119,8 @@ def _sum(doc, fields: tuple[str, ...]) -> float:
 
 def record(source_doc, cost_type: str, amount: float, *, asset: str | None = None,
            parts_component: float = 0, posting_date: Any = None,
-           cost_bearer: str | None = None) -> str | None:
+           cost_bearer: str | None = None, allow_zero: bool = False,
+           dedupe: bool = True, note: str = "") -> str | None:
     """Ghi 1 dòng chi phí cho chứng từ nguồn (BR-00-65, 67, 69, 70).
 
     Bỏ qua (trả ``None``) khi ``amount == 0``, bên chịu ≠ bệnh viện, hoặc dòng
@@ -127,7 +128,8 @@ def record(source_doc, cost_type: str, amount: float, *, asset: str | None = Non
     dòng ``Active`` thì trả tên dòng đó.
     """
     amount = round(flt(amount), 2)
-    if not amount:
+    if not amount and not allow_zero:
+        # ``allow_zero``: dòng 0 có chủ đích — vd «Mua sắm» = 0 của thiết bị tài trợ (E7 BR-04-44).
         return None
     if cost_bearer and cost_bearer != CostBearer.HOSPITAL:
         return None
@@ -141,9 +143,10 @@ def record(source_doc, cost_type: str, amount: float, *, asset: str | None = Non
         if is_third_party(asset):
             return None
 
-    existing = CostEntryRepo.lock_active(source_doc.doctype, source_doc.name, cost_type)
-    if existing:
-        return existing
+    if dedupe:
+        existing = CostEntryRepo.lock_active(source_doc.doctype, source_doc.name, cost_type)
+        if existing:
+            return existing
 
     snap = _asset_snapshot(asset)
     entry = frappe.get_doc({
@@ -157,6 +160,7 @@ def record(source_doc, cost_type: str, amount: float, *, asset: str | None = Non
         "source_doctype": source_doc.doctype,
         "source_name": source_doc.name,
         "is_manual": 0,
+        "note": note or "",
         **snap,
     })
     entry.flags.from_cost_ledger = True
