@@ -31,6 +31,7 @@ from typing import Callable
 import frappe
 from frappe.utils import now_datetime
 
+from assetcore.services.shared.constants import HoldReason
 from assetcore.utils.lifecycle import log_audit_event
 
 DOCTYPE = "AC Asset Service Hold"
@@ -63,6 +64,22 @@ def source_label(source_doctype: str) -> str:
     return SOURCE_LABELS.get(source_doctype or "", source_doctype or "Không rõ")
 
 
+def resolve_reason_code(source_doctype: str, reason_code: str | None = None) -> str:
+    """Lý do có cấu trúc (§10.1, #30): giá trị truyền vào nếu hợp lệ, không thì theo nguồn.
+
+    Nguồn lạ (doctype tương lai chưa có trong ``HoldReason.BY_SOURCE``) ⇒ ``Other`` — không
+    bao giờ để trống, để báo cáo đếm theo lý do luôn đủ.
+    """
+    if reason_code in HoldReason.ALL:
+        return reason_code
+    return HoldReason.BY_SOURCE.get(source_doctype or "", HoldReason.OTHER)
+
+
+def reason_code_label(reason_code: str | None) -> str:
+    """Nhãn VI của lý do có cấu trúc (rỗng ⇒ "Khác")."""
+    return HoldReason.LABELS.get(reason_code or "", HoldReason.LABELS[HoldReason.OTHER])
+
+
 # ─── Đọc ─────────────────────────────────────────────────────────────────────
 
 def active_holds(asset: str) -> list[dict]:
@@ -72,9 +89,37 @@ def active_holds(asset: str) -> list[dict]:
     return frappe.get_all(
         DOCTYPE,
         filters={"asset": asset, "is_active": 1},
-        fields=["name", "source_doctype", "source_name", "reason", "placed_at", "placed_by"],
+        fields=["name", "source_doctype", "source_name", "reason_code", "reason", "placed_at",
+                "placed_by"],
         order_by="placed_at asc, creation asc",
     )
+
+
+def list_holds(asset: str, *, include_released: bool = True, limit: int = 50) -> list[dict]:
+    """Khoá của thiết bị cho màn chi tiết tài sản: đang hiệu lực trước, rồi lịch sử mới nhất.
+
+    Mỗi dòng kèm nhãn VI của nguồn và lý do. Chỉ đọc; quyền đọc tài sản do endpoint gọi
+    kiểm (``api.imm00.get_asset``).
+    """
+    if not asset:
+        return []
+    filters: dict = {"asset": asset}
+    if not include_released:
+        filters["is_active"] = 1
+    rows = frappe.get_all(
+        DOCTYPE,
+        filters=filters,
+        fields=["name", "is_active", "source_doctype", "source_name", "reason_code", "reason",
+                "placed_at", "placed_by", "released_at", "released_by", "release_note"],
+        order_by="is_active desc, placed_at desc, creation desc",
+        limit_page_length=limit,
+    )
+    for r in rows:
+        r["is_active"] = int(r.get("is_active") or 0)
+        r["reason_code"] = r.get("reason_code") or resolve_reason_code(r.get("source_doctype"))
+        r["reason_label"] = reason_code_label(r["reason_code"])
+        r["source_label"] = source_label(r.get("source_doctype"))
+    return rows
 
 
 def has_active_hold(asset: str, source_doctype: str | None = None) -> bool:
@@ -111,9 +156,12 @@ def place_hold(
     source_name: str,
     *,
     reason: str = "",
+    reason_code: str | None = None,
     actor: str | None = None,
 ) -> str:
     """Đặt khoá ngừng hoạt động của 1 nguồn. Idempotent theo (asset, nguồn).
+
+    ``reason_code`` (``HoldReason``): bỏ trống ⇒ suy từ loại nguồn (``resolve_reason_code``).
 
     Returns: tên bản ghi khoá (khoá đã có ⇒ trả khoá cũ, không ghi audit lặp).
     """
@@ -131,6 +179,7 @@ def place_hold(
         "asset": asset,
         "source_doctype": source_doctype,
         "source_name": source_name,
+        "reason_code": resolve_reason_code(source_doctype, reason_code),
         "reason": (reason or "")[:1000],
         "is_active": 1,
         "placed_at": now_datetime(),

@@ -131,14 +131,16 @@ DocType folder path: `assetcore/assetcore/doctype/` (78 folders tổng — bản
 hoạt động dù nguồn kia chưa gỡ (vd sự cố đóng → Active dù hiệu chuẩn vẫn hỏng).
 
 **DocType `AC Asset Service Hold`** (`ASH-.YYYY.-.######`, `in_create`, mọi field read-only, không ai được xoá):
-`asset` · `source_doctype` (Link DocType) · `source_name` (Dynamic Link) · `reason` · `is_active` ·
+`asset` · `source_doctype` (Link DocType) · `source_name` (Dynamic Link) · `reason_code` (Select, #30) · `reason` · `is_active` ·
 `placed_at/placed_by` · `released_at/released_by/release_note`. Gỡ khoá = `is_active=0` (giữ lịch sử).
 
 **Service** `services/asset_hold.py` (không có endpoint whitelist):
 
 | Hàm | Vai trò |
 |---|---|
-| `place_hold(asset, source_doctype, source_name, reason=, actor=)` | Đặt khoá, idempotent theo nguồn; audit `State Change` (ref = bản ghi khoá) |
+| `place_hold(asset, source_doctype, source_name, reason=, reason_code=, actor=)` | Đặt khoá, idempotent theo nguồn; audit `State Change` (ref = bản ghi khoá). `reason_code` bỏ trống ⇒ suy từ nguồn |
+| `resolve_reason_code` / `reason_code_label` | Lý do có cấu trúc: giá trị hợp lệ truyền vào, không thì `HoldReason.BY_SOURCE[source_doctype]`, nguồn lạ ⇒ `Other` |
+| `list_holds(asset, include_released=True)` | Khoá cho màn chi tiết: đang hiệu lực trước, rồi lịch sử; kèm `source_label`, `reason_label`. `api.imm00.get_asset` trả trong `service_holds` |
 | `release_holds(asset, source_doctype, source_name=None, ...)` | Gỡ khoá của 1 nguồn (hoặc mọi khoá cùng loại nguồn); audit |
 | `release_all_holds(asset, ...)` | Thanh lý ⇒ gỡ hết |
 | `reconcile_holds` / `stale_holds` | Nguồn VẬN HÀNH đã đóng (Incident không còn mở; Repair/PM `Completed`/`Cancelled`) ⇒ khoá hết hiệu lực. `Cannot Repair`, hiệu chuẩn, khoá thủ công, nguồn pháp lý (E2/E8) **không** tự gỡ |
@@ -158,6 +160,14 @@ hoạt động dù nguồn kia chưa gỡ (vd sự cố đóng → Active dù hi
 Desk workflow: `ACAsset._validate_no_open_service_hold` chặn nút về Active khi còn khoá nguồn khác; `on_update`
 đặt/gỡ khoá thủ công tương ứng. Dữ liệu cũ: patch `v3_2.013_backfill_asset_service_hold` dựng 1 khoá cho thiết bị
 đang OoS chưa có khoá (nguồn = event gần nhất vào OoS). Test: `tests/imm00/test_imm00_service_hold.py`.
+
+**Lý do có cấu trúc (§10.1, #30 — 2026-12-16).** `reason_code` ∈ `HoldReason.ALL`
+(`services/shared/constants.py`): `Breakdown` (Sự cố) · `Repair` (Sửa chữa) · `Preventive Maintenance` (PM) ·
+`Calibration` (Hiệu chuẩn hỏng) · `Inspection` (Kiểm định chưa đạt/quá hạn) · `Recall` (Thu hồi) ·
+`Pending Disposal` (Chờ thanh lý) · `Manual` (Khoá tay) · `Other`. Mỗi nguồn trong `SOURCE_LABELS` có một mã mặc
+định (test ép hai bảng cùng tập khoá). `reason` (Small Text) giữ diễn giải tự do. Khoá cũ: patch
+`v3_3.005_hold_reason_code` điền theo nguồn, chỉ ghi dòng rỗng. FE: `components/asset/AssetServiceHolds.vue`
+trên tab Thông tin của `AssetDetailView` (khoá đang hiệu lực + lịch sử đã gỡ).
 
 > ⚠️ Hành vi mới liên-module: IMM-09 hoàn tất sửa chữa / IMM-12 đóng sự cố / IMM-08 hoàn tất PM **không còn** tự đưa
 > thiết bị về Active nếu nguồn khác (vd hiệu chuẩn hỏng) còn khoá — thiết bị ở lại `Out of Service`.

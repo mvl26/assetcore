@@ -23,6 +23,7 @@
   "source_doctype",
   "source_name",
   "section_reason",
+  "reason_code",
   "reason",
   "section_trace",
   "placed_at",
@@ -98,6 +99,17 @@
    "label": "Lý do"
   },
   {
+   "fieldname": "reason_code",
+   "fieldtype": "Select",
+   "label": "Nhóm lý do ngừng sử dụng",
+   "description": "Lý do có cấu trúc để báo cáo (§10.1). Mặc định theo loại nguồn khoá; do service ghi.",
+   "options": "\nBreakdown\nRepair\nPreventive Maintenance\nCalibration\nInspection\nRecall\nPending Disposal\nManual\nOther",
+   "search_index": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
    "fieldname": "reason",
    "fieldtype": "Small Text",
    "label": "Lý do ngừng hoạt động",
@@ -151,7 +163,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-14 00:00:00.000000",
+ "modified": "2026-12-16 00:00:00.000000",
  "modified_by": "Administrator",
  "name": "AC Asset Service Hold",
  "owner": "Administrator",

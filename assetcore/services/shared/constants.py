@@ -125,6 +125,49 @@ class AssetStatus:
     DOWNTIME = (UNDER_MAINTENANCE, UNDER_REPAIR, CALIBRATING, OUT_OF_SERVICE)
 
 
+class HoldReason:
+    """``AC Asset Service Hold.reason_code`` — lý do ngừng sử dụng có cấu trúc (§10.1, #30).
+
+    Đồng bộ với Select options của DocType. Mỗi nguồn khoá có lý do mặc định
+    (``BY_SOURCE``); nguồn gọi có thể truyền lý do cụ thể hơn. ``reason`` (Small Text) vẫn
+    giữ diễn giải tự do — ``reason_code`` là trục để đếm và báo cáo.
+    """
+
+    BREAKDOWN = "Breakdown"
+    REPAIR = "Repair"
+    PREVENTIVE_MAINTENANCE = "Preventive Maintenance"
+    CALIBRATION = "Calibration"
+    INSPECTION = "Inspection"
+    RECALL = "Recall"
+    PENDING_DISPOSAL = "Pending Disposal"
+    MANUAL = "Manual"
+    OTHER = "Other"
+    ALL = (BREAKDOWN, REPAIR, PREVENTIVE_MAINTENANCE, CALIBRATION, INSPECTION, RECALL,
+           PENDING_DISPOSAL, MANUAL, OTHER)
+    LABELS: dict[str, str] = {
+        BREAKDOWN: "Sự cố, hỏng hóc",
+        REPAIR: "Đang sửa chữa",
+        PREVENTIVE_MAINTENANCE: "Bảo trì định kỳ",
+        CALIBRATION: "Hiệu chuẩn không đạt",
+        INSPECTION: "Kiểm định chưa đạt hoặc quá hạn",
+        RECALL: "Thu hồi của nhà sản xuất",
+        PENDING_DISPOSAL: "Chờ thanh lý, xử lý tài sản",
+        MANUAL: "Khoá thủ công",
+        OTHER: "Khác",
+    }
+    #: Lý do mặc định theo loại nguồn khoá (``source_doctype``).
+    BY_SOURCE: dict[str, str] = {
+        "Incident Report": BREAKDOWN,
+        "Asset Repair": REPAIR,
+        "PM Work Order": PREVENTIVE_MAINTENANCE,
+        "IMM Asset Calibration": CALIBRATION,
+        "IMM Asset Inspection": INSPECTION,
+        "IMM Recall Asset Action": RECALL,
+        "Asset Decommission": PENDING_DISPOSAL,
+        "AC Asset": MANUAL,
+    }
+
+
 class CalibrationStatus:
     """AC Asset.calibration_status — thống kê vòng đời hiệu chuẩn."""
 

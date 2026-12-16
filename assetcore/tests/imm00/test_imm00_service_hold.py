@@ -230,3 +230,81 @@ class TestServiceHoldBackfillPatch(FrappeTestCase):
         before = len(asset_hold.active_holds(self.asset))
         patch.backfill()
         self.assertEqual(len(asset_hold.active_holds(self.asset)), before, "chạy lần 2 là no-op")
+
+
+class TestServiceHoldReasonCode(FrappeTestCase):
+    """#30 (§10.1): lý do ngừng sử dụng có cấu trúc + danh sách khoá cho màn chi tiết."""
+
+    def setUp(self) -> None:
+        frappe.set_user("Administrator")
+        self.asset = _make_asset(self._testMethodName[-12:])
+
+    def tearDown(self) -> None:
+        frappe.set_user("Administrator")
+        purge_asset(self.asset)
+        frappe.db.commit()
+
+    def test_reason_code_defaults_from_source(self) -> None:
+        from assetcore.services.shared.constants import HoldReason
+
+        a = _incident(self.asset)
+        transition_asset_status(self.asset, _OOS, root_doctype="Incident Report", root_record=a)
+        self.assertEqual(asset_hold.active_holds(self.asset)[0]["reason_code"], HoldReason.BREAKDOWN)
+        manual = asset_hold.place_hold(self.asset, "AC Asset", self.asset, reason="tay")
+        self.assertEqual(frappe.db.get_value(_HOLD, manual, "reason_code"), HoldReason.MANUAL)
+
+    def test_explicit_reason_code_wins_and_invalid_falls_back(self) -> None:
+        from assetcore.services.shared.constants import HoldReason
+
+        a, b = _incident(self.asset), _incident(self.asset)
+        h1 = asset_hold.place_hold(self.asset, "Incident Report", a,
+                                   reason_code=HoldReason.RECALL)
+        h2 = asset_hold.place_hold(self.asset, "Incident Report", b, reason_code="Bogus")
+        self.assertEqual(frappe.db.get_value(_HOLD, h1, "reason_code"), HoldReason.RECALL)
+        self.assertEqual(frappe.db.get_value(_HOLD, h2, "reason_code"), HoldReason.BREAKDOWN)
+        self.assertEqual(asset_hold.resolve_reason_code("Some Future DocType"), HoldReason.OTHER)
+
+    def test_every_source_has_a_label_and_a_reason(self) -> None:
+        from assetcore.services.shared.constants import HoldReason
+
+        self.assertEqual(set(HoldReason.BY_SOURCE), set(asset_hold.SOURCE_LABELS))
+        self.assertEqual(set(HoldReason.LABELS), set(HoldReason.ALL))
+        options = frappe.get_meta(_HOLD).get_field("reason_code").options.split("\n")
+        self.assertEqual([o for o in options if o], list(HoldReason.ALL))
+
+    def test_list_holds_active_first_with_labels_and_history(self) -> None:
+        a, b = _incident(self.asset), _incident(self.asset)
+        transition_asset_status(self.asset, _OOS, root_doctype="Incident Report", root_record=a)
+        transition_asset_status(self.asset, _OOS, root_doctype="Incident Report", root_record=b)
+        asset_hold.release_holds(self.asset, "Incident Report", a, note="đã xử lý")
+        rows = asset_hold.list_holds(self.asset)
+        self.assertEqual([r["source_name"] for r in rows], [b, a])
+        self.assertEqual([r["is_active"] for r in rows], [1, 0])
+        self.assertEqual(rows[0]["reason_label"], "Sự cố, hỏng hóc")
+        self.assertIn("Sự cố", rows[0]["source_label"])
+        self.assertEqual(rows[1]["release_note"], "đã xử lý")
+        self.assertEqual(len(asset_hold.list_holds(self.asset, include_released=False)), 1)
+
+    def test_get_asset_exposes_service_holds(self) -> None:
+        from assetcore.api.imm00 import get_asset
+
+        a = _incident(self.asset)
+        transition_asset_status(self.asset, _OOS, root_doctype="Incident Report", root_record=a)
+        res = get_asset(self.asset)
+        data = res.get("data") if isinstance(res, dict) else None
+        self.assertTrue(data, res)
+        self.assertEqual([h["source_name"] for h in data["service_holds"]], [a])
+
+    def test_backfill_patch_fills_missing_reason_code(self) -> None:
+        import importlib
+
+        from assetcore.services.shared.constants import HoldReason
+
+        a = _incident(self.asset)
+        hold = asset_hold.place_hold(self.asset, "Incident Report", a)
+        unknown = asset_hold.place_hold(self.asset, "AC Asset", self.asset)
+        frappe.db.set_value(_HOLD, hold, "reason_code", "")
+        frappe.db.set_value(_HOLD, unknown, {"reason_code": "", "source_doctype": "Some Future DocType"})
+        importlib.import_module("assetcore.patches.v3_3.005_hold_reason_code").execute()
+        self.assertEqual(frappe.db.get_value(_HOLD, hold, "reason_code"), HoldReason.BREAKDOWN)
+        self.assertEqual(frappe.db.get_value(_HOLD, unknown, "reason_code"), HoldReason.OTHER)

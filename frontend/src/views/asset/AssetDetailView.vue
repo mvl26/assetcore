@@ -23,6 +23,7 @@ import {
 import type { AssetOwnershipInfo } from '@/types/imm03'
 import { OWNERSHIP_THIRD_PARTY } from '@/constants/labels'
 import AssetDowntimeWidget from '@/components/asset/AssetDowntimeWidget.vue'
+import AssetServiceHolds from '@/components/asset/AssetServiceHolds.vue'
 import AssetDepreciationSchedule from '@/components/asset/AssetDepreciationSchedule.vue'
 import AssetLifecycleCost from '@/components/asset/AssetLifecycleCost.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -812,6 +813,9 @@ onMounted(loadAsset)
       <!-- Tab: Info -->
       <div v-if="activeTab === 'info'" class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <AssetDowntimeWidget class="md:col-span-2" :asset-name="store.currentAsset.name" />
+        <!-- #30 (§10.1): khoá ngừng sử dụng theo nguồn + lý do có cấu trúc (BE get_asset.service_holds). -->
+        <AssetServiceHolds v-if="store.currentAsset.service_holds?.length" class="md:col-span-2"
+          :holds="store.currentAsset.service_holds" />
         <div class="card p-4">
           <h3 class="text-sm font-semibold text-slate-700 mb-3">Thông tin chung</h3>
           <dl class="space-y-2 text-sm">

@@ -136,6 +136,30 @@ export interface AcAsset extends AcAssetListItem {
   internal_tag_qr?: string | null
   open_recall?: 0 | 1
   recall_block_use?: 0 | 1
+  // #30 (§10.1): khoá ngừng sử dụng theo nguồn — đang hiệu lực trước, rồi lịch sử (BE get_asset).
+  service_holds?: AssetServiceHold[]
+}
+
+/** Mã lý do ngừng sử dụng có cấu trúc — khớp Select `AC Asset Service Hold.reason_code`. */
+export type HoldReasonCode =
+  | 'Breakdown' | 'Repair' | 'Preventive Maintenance' | 'Calibration' | 'Inspection'
+  | 'Recall' | 'Pending Disposal' | 'Manual' | 'Other'
+
+/** Một khoá ngừng sử dụng (`AC Asset Service Hold`); nhãn VI do server trả. */
+export interface AssetServiceHold {
+  name: string
+  is_active: 0 | 1
+  source_doctype: string
+  source_name: string
+  source_label: string
+  reason_code: HoldReasonCode
+  reason_label: string
+  reason?: string | null
+  placed_at?: string | null
+  placed_by?: string | null
+  released_at?: string | null
+  released_by?: string | null
+  release_note?: string | null
 }
 
 export interface AcAuthorizedTechnician {
