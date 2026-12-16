@@ -11,14 +11,14 @@ import frappe
 
 from assetcore.services import asset_finance
 from assetcore.services.accounting import erpnext_adapter as acc
-from assetcore.tests._helpers.e5_finance import THIRD_PARTY, FinanceFixture
+from assetcore.tests._helpers.e5_finance import THIRD_PARTY, FinanceTestBase
 
 _MAP = {"asset_category": "CAT-A", "funding_source": "", "asset_account": "211",
         "offset_account_on_increase": "366", "donation_offset_account": "3662",
         "wear_expense_account": "614", "accumulated_wear_account": "214"}
 
 
-class TestPureBuilders(FinanceFixture):
+class TestPureBuilders(FinanceTestBase):
     """Hàm dựng dòng bút toán — thuần, không DB."""
 
     def test_increase_lines_balanced(self) -> None:
@@ -51,7 +51,7 @@ class TestPureBuilders(FinanceFixture):
         self.assertEqual(sum(x["credit"] for x in lines), 180)
 
 
-class TestAdapterDisabled(FinanceFixture):
+class TestAdapterDisabled(FinanceTestBase):
     """TC-17/24 — adapter tắt: không chặn nghiệp vụ, hàng đợi lưu Skipped + audit."""
 
     def test_disabled_reason(self) -> None:
@@ -93,7 +93,7 @@ class TestAdapterDisabled(FinanceFixture):
                          "Skipped")
 
 
-class TestHooksWiring(FinanceFixture):
+class TestHooksWiring(FinanceTestBase):
     """Hook chứng từ nguồn + scheduler đã nối (anti-pattern #7/#14)."""
 
     def test_doc_events_wired(self) -> None:
@@ -117,7 +117,7 @@ class TestHooksWiring(FinanceFixture):
             self.assertIn(fn, flat)
 
 
-class TestPublicAssetDeclaration(FinanceFixture):
+class TestPublicAssetDeclaration(FinanceTestBase):
     """TC-07/22 — tài sản công: cờ tự tính theo hồ sơ + sở hữu; kê khai chỉ lấy cờ = 1."""
 
     def test_flag_and_declaration(self) -> None:

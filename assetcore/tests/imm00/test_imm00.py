@@ -2903,6 +2903,7 @@ class TestRegenerateNoFalse422AfterInherit(FrappeTestCase):
             "doctype": "AC Asset",
             "asset_name": "_Test RegenAfterInh",
             "gross_purchase_amount": 100_000_000.0,
+            "depreciation_start_date": "2025-01-01",  # BR-00-73 (L-06): bắt buộc có mốc
             "lifecycle_status": "Active",
         }
         data.update(kw)

@@ -11,7 +11,7 @@ from frappe.utils import flt, getdate
 
 from assetcore.services import depreciation, depreciation_tt141 as tt141
 from assetcore.services.shared import ServiceError
-from assetcore.tests._helpers.e5_finance import TT99, FinanceFixture
+from assetcore.tests._helpers.e5_finance import TT99, FinanceTestBase
 from assetcore.utils.messages import MSG
 
 _GROSS = 120_000_000
@@ -25,7 +25,7 @@ def _schedule(asset: str) -> list[dict]:
                           order_by="period_number asc")
 
 
-class TestPureHelpers(FinanceFixture):
+class TestPureHelpers(FinanceTestBase):
     """Hàm thuần: cutoff theo kỳ, chia tháng."""
 
     def test_effective_cutoff_yearly(self) -> None:
@@ -45,7 +45,7 @@ class TestPureHelpers(FinanceFixture):
         self.assertEqual(tt141.monthly_amounts(0, _GROSS, 10, 12), [])
 
 
-class TestWearRateRule(FinanceFixture):
+class TestWearRateRule(FinanceTestBase):
     """TC-09 — luật hao mòn: tỷ lệ mặc định 100/năm; tỷ lệ ngoài (0;100] bị chặn."""
 
     def test_default_rate_from_years(self) -> None:
@@ -59,7 +59,7 @@ class TestWearRateRule(FinanceFixture):
         self.assertHookMsg(MSG.DEP_WEAR_RULE_INVALID)
 
 
-class TestScheduleTT141(FinanceFixture):
+class TestScheduleTT141(FinanceTestBase):
     """TC-10..12 — lịch hao mòn tháng theo luật nhóm tài sản."""
 
     def _asset_with_rule(self, years: int = 8, **extra) -> str:
@@ -113,7 +113,7 @@ class TestScheduleTT141(FinanceFixture):
             "event_type": "Hao mòn", "period": "2025", "status": "Skipped"}))
 
 
-class TestChangeWearRule(FinanceFixture):
+class TestChangeWearRule(FinanceTestBase):
     """TC-14/15 — đổi luật: giữ kỳ Executed, sinh lại Pending, bắt buộc lý do."""
 
     def test_change_rule_keeps_executed(self) -> None:

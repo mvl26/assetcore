@@ -752,6 +752,8 @@ class TestComputeAllNoNPlusOne(FrappeTestCase):
         doc = frappe.get_doc({
             "doctype": _DT_ASSET,
             "asset_name": f"_Test ComputeAll NPLUS1 {suffix}",
+            # BR-00-73 (L-06, P1-E5): không còn fallback "hôm nay" ⇒ phải có mốc.
+            "depreciation_start_date": frappe.utils.nowdate(),
             "gross_purchase_amount": gross,
             "depreciation_method": method,
             "total_depreciation_months": months,
@@ -940,6 +942,8 @@ class TestComputeAllBackfillsThenGenerates(FrappeTestCase):
         doc = frappe.get_doc({
             "doctype": _DT_ASSET,
             "asset_name": f"_Test ComputeAll {suffix}",
+            # BR-00-73 (L-06, P1-E5): không còn fallback "hôm nay" ⇒ phải có mốc.
+            "depreciation_start_date": frappe.utils.nowdate(),
             "gross_purchase_amount": gross,
             "depreciation_method": method,
             "total_depreciation_months": months,
@@ -1045,6 +1049,7 @@ class TestComputeAllIdempotent(FrappeTestCase):
         doc = frappe.get_doc({
             "doctype": _DT_ASSET,
             "asset_name": "_Test ComputeAll IDEMP A1",
+            "depreciation_start_date": frappe.utils.nowdate(),  # BR-00-73 (L-06)
             "gross_purchase_amount": 50_000_000.0,
             "depreciation_method": "",
             "total_depreciation_months": 0,
@@ -1822,6 +1827,8 @@ class _BulkRegenBase(FrappeTestCase):
         doc = frappe.get_doc({
             "doctype": _DT_ASSET,
             "asset_name": f"_Test BulkRegen {suffix}",
+            # BR-00-73 (L-06, P1-E5): không còn fallback "hôm nay" ⇒ phải có mốc.
+            "depreciation_start_date": frappe.utils.nowdate(),
             "gross_purchase_amount": gross,
             "depreciation_method": method,
             "total_depreciation_months": months,

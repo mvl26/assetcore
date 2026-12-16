@@ -28,7 +28,7 @@ def uid() -> str:
     return f"{int(time.time() * 1000) % 10_000_000}{frappe.generate_hash(length=4)}"
 
 
-class FinanceFixture(FrappeTestCase):
+class FinanceTestBase(FrappeTestCase):
     """Dựng hồ sơ bệnh viện, nhóm tài sản, luật hao mòn, tài sản, phiếu nguồn (bộ nhớ)."""
 
     def setUp(self) -> None:
@@ -102,11 +102,13 @@ class FinanceFixture(FrappeTestCase):
 
     @staticmethod
     def source(doctype: str, asset: str, **fields):
-        """Phiếu nguồn trong bộ nhớ (không insert) — đủ cho hook ghi sổ chi phí."""
+        """Phiếu nguồn tối thiểu, ghi thẳng 1 dòng DB (``db_insert`` — bỏ validate/workflow)
+        để Dynamic Link ``source_name`` của dòng chi phí trỏ tới bản ghi có thật; rollback theo savepoint."""
         doc = frappe.get_doc({"doctype": doctype, **fields})
         doc.name = f"_E5F-{doctype[:4]}-{uid()}"
         key = "asset" if doctype in ("IMM Asset Calibration", "IMM Asset Inspection") else "asset_ref"
         doc.set(key, asset)
+        doc.db_insert()
         return doc
 
     def assertMsg(self, ctx, code: str) -> None:  # noqa: N802
