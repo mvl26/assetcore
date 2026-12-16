@@ -584,7 +584,7 @@ Theo **tên file view** (`00 §3.1` cột 3):
 | **Khác** | phần còn lại (xác thực, công cụ, bước quy trình, màn hệ thống) | 42 |
 | | **Tổng** | **175** |
 
-14 route `redirect` **không có giao diện riêng** ⇒ ngoài phạm vi (mẫu số **135** đến vòng 10; **176** từ 2026-12-16 (P1 follow-up: +2 màn, −1 màn chuyển redirect; trước đó **175** từ 2026-12-15) sau 8 nhánh P1: E1 +5 route chấm điểm EM / IPM — dòng 44–48 của §11 · E2 +7 route kiểm định `/inspection*` — dòng 64–70 · E5 +5 route định mức `/equipment-norms*` + `/equipment-types` — dòng 134–138 · E6b +4 route thiết bị đặt `/procurement/placed-agreements*` + `/procurement/placed-equipment-report` — dòng 149–152 · E8 +5 route thu hồi `/recalls*` — dòng 164–168 · E3 +7 route kiểm kê `/stocktakes*` + `/asset-loss-cases*` + `/reports/public-assets` — dòng 169–175 · E7 +3 route tiếp nhận tài trợ `/donations*` — dòng 30–32 · E5 tài chính +4 route `/finance/*` — dòng 99–102). `InspectionDashboard.vue` không kết thúc `DashboardView.vue` ⇒ theo luật tất định rơi vào *Khác*.
+14 route `redirect` **không có giao diện riêng** ⇒ ngoài phạm vi (mẫu số **135** đến vòng 10; **177** từ 2026-12-16 (P1 follow-up: +3 màn gồm `/reports/public-asset-disclosure` #177, −1 màn chuyển redirect; trước đó **175** từ 2026-12-15) sau 8 nhánh P1: E1 +5 route chấm điểm EM / IPM — dòng 44–48 của §11 · E2 +7 route kiểm định `/inspection*` — dòng 64–70 · E5 +5 route định mức `/equipment-norms*` + `/equipment-types` — dòng 134–138 · E6b +4 route thiết bị đặt `/procurement/placed-agreements*` + `/procurement/placed-equipment-report` — dòng 149–152 · E8 +5 route thu hồi `/recalls*` — dòng 164–168 · E3 +7 route kiểm kê `/stocktakes*` + `/asset-loss-cases*` + `/reports/public-assets` — dòng 169–175 · E7 +3 route tiếp nhận tài trợ `/donations*` — dòng 30–32 · E5 tài chính +4 route `/finance/*` — dòng 99–102). `InspectionDashboard.vue` không kết thúc `DashboardView.vue` ⇒ theo luật tất định rơi vào *Khác*.
 
 ### 9.3 Luật gán đợt
 
@@ -893,8 +893,9 @@ Cột *Nợ* = các tiêu chí đang ❌ (Tải · Xương · Rỗng · Lỗi ·
 | 174 | `/asset-loss-cases` | `frontend/src/views/asset-loss/AssetLossCaseListView.vue` | Danh sách | B | P2 | Xương |
 | 175 | `/asset-loss-cases/:id` | `frontend/src/views/asset-loss/AssetLossCaseDetailView.vue` | Chi tiết | C | P2 | — |
 | 176 | `/reports/public-assets` | `frontend/src/views/report/PublicAssetReportView.vue` | Khác | E | P2 | — |
+| 177 | `/reports/public-asset-disclosure` | `frontend/src/views/report/PublicAssetDisclosureView.vue` | Khác | E | P2 | — |
 
-**Tổng: 176 route có view — Danh sách 51 · Chi tiết 44 · Biểu mẫu 30 · Bảng điều khiển 8 · Khác 43. Đợt A 11 · B 51 · C 42 · D 26 · E 46.**
+**Tổng: 177 route có view — Danh sách 51 · Chi tiết 44 · Biểu mẫu 30 · Bảng điều khiển 8 · Khác 44. Đợt A 11 · B 51 · C 42 · D 26 · E 47.**
 
 > 2026-12-15 P1-E6b: +4 route thiết bị đặt, mượn, thuê (#149–#152: `/procurement/placed-agreements*`, `/procurement/placed-equipment-report`).
 >

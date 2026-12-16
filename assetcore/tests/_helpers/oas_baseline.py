@@ -260,15 +260,19 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   +1 POST finance.import_wear_rate_rules (nhập bảng tỷ lệ TT 141 Phụ lục 1 từ Excel, content base64,
   dry_run) · +1 GET finance.download_wear_rate_template (file mẫu, không có số). Cap
   accounting.configure; không parse_json ⇒ json_param GIỮ; không guest; tag 'Tài chính tài sản' sẵn có.
+2026-12-16 P1-#17 PUBLIC-DISCLOSURE 633→635 / get 302→304 / typed 633→635:
+  +2 GET imm05.get_public_disclosure_report · imm05.export_public_disclosure_report (công khai tài sản
+  công NĐ 186/2025 Đ104–Đ105: hình thành · sử dụng · xử lý; cap stocktake.read | cost.read như BC-15).
+  Param str ⇒ json_param GIỮ; không guest; tag IMM-05 sẵn có.
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 633
+BASELINE_TOTAL: int = 635
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
-BASELINE_GET: int = 302
+BASELINE_GET: int = 304
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
 BASELINE_POST: int = 331
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.

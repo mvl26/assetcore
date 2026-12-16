@@ -104,6 +104,7 @@ export const MODULE_NAV: Record<string, ModuleNav> = {
       { label: 'Phiên kiểm kê',          path: '/stocktakes',            icon: 'clipboard',   cap: 'stocktake.read' },
       { label: 'Hồ sơ tài sản bị mất',   path: '/asset-loss-cases',      icon: 'alert',  cap: 'stocktake.read' },
       { label: 'Kê khai tài sản công',   path: '/reports/public-assets', icon: 'chart',  cap: 'stocktake.read' },
+      { label: 'Công khai tài sản công', path: '/reports/public-asset-disclosure', icon: 'chart', cap: 'stocktake.read' },
     ],
   },
   imm06: {
@@ -214,6 +215,7 @@ export const MODULE_NAV: Record<string, ModuleNav> = {
       { label: 'Chi phí vòng đời thiết bị', path: '/finance/lifecycle-cost', icon: 'trending', cap: 'cost.read' },
       { label: 'Luật hao mòn TT 141/2025', path: '/finance/wear-rate-rules', icon: 'list', cap: 'cost.read' },
       { label: 'Kê khai tài sản công', path: '/reports/public-assets', icon: 'list', cap: 'cost.read' },
+      { label: 'Công khai tài sản công', path: '/reports/public-asset-disclosure', icon: 'list', cap: 'cost.read' },
       { label: 'Kế toán ERPNext', path: '/finance/accounting', icon: 'database', cap: 'accounting.read' },
       { label: 'Quét mã QR',         path: '/qr-scan',           icon: 'qr'       },
       { label: 'Model thiết bị',     path: '/device-models',     icon: 'template', cap: 'data.read' },

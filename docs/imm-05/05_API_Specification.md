@@ -1352,12 +1352,16 @@ Hồ sơ chỉ được **tạo** qua S-09 «Lập hồ sơ thiếu mất» (kh�
 | R-01 | `get_public_asset_report` | GET | `stocktake.read` **hoặc** role `Asset Accountant` | `period_from` (reqd), `period_to` (reqd), `department?`, `category?` | `{template: {name, form_no, version, legal_reference}, columns: [{key, label, fmt}], rows: [{<column_key>: value}], movements: {increase: [{origin, qty, value}], decrease: [{method, qty, value}]}, totals: {qty, gross_value, accumulated_wear, residual_value}, deadline: null}` | BR-05-BC15-01…05, 08 |
 | R-02 | `export_public_asset_report` | GET | như R-01 | như R-01 | **binary** `.xlsx`, sheet «Danh sách» + «Biến động», đúng thứ tự cột template | BR-05-BC15-06 |
 | R-03 | `list_report_templates` | GET | `stocktake.read` hoặc role `Asset Accountant` | `report_code?` | `[{name, report_code, report_name, form_no, version, applies_to_regime, legal_reference, effective_from, effective_to, is_effective}]` | ADR-IMM05-12 |
+| R-04 | `get_public_disclosure_report` | GET | như R-01 | `period_from?`, `period_to?` (mặc định năm trước) | `{period_from, period_to, legal_basis, excluded_note, sections: {formation, usage, disposal}}`; mỗi phần `{template: {name, report_name, form_no, version, columns[], form_confirmed}, rows[], totals, count}` | P1 #17 — NĐ 186/2025 Đ104–Đ105 |
+| R-05 | `export_public_disclosure_report` | GET | như R-01 | như R-04 | **binary** `.xlsx`, 3 sheet «Hinh thanh» · «Su dung» · «Xu ly», hàng 1 = tên mẫu + số hiệu/phiên bản, hàng 3 = nhãn cột theo mẫu | P1 #17 |
 
 > **Bổ sung 16/12/2026 (P1 #4/#12 — một bản BC-15 duy nhất):** R-01/R-02 gate theo capability `stocktake.read` **hoặc** `cost.read` (bỏ so tên role); thêm tham số `funding_source?`, `asset_origin?`; `data` thêm `by_funding_source: [{funding_source, qty, gross_value, accumulated_wear, residual_value}]`, `filter_options: {funding_source[], asset_origin[]}`, và `deadline` lấy từ dòng `BC15_PUBLIC_ASSET` của bảng `report_deadlines` trong Hồ sơ bệnh viện (không khai ⇒ `null`). Excel thêm sheet «Theo nguon von». Nhãn cột template BC15: «Nguồn vốn», «Nguồn hình thành»; mã CSDL quốc gia lấy từ `national_db_code`. Số hiệu mẫu TT 120/2025 (`form_no`) **chờ xác nhận** — fixture vẫn ghi "BC-15". Endpoint `finance.get_public_asset_declaration` đã gỡ.
 
 Lỗi: R-01/R-02 `IMM00-HOSPITAL-PROFILE-INCOMPLETE`, `IMM05-BC15-NOT-PUBLIC`, `IMM05-BC15-PERIOD-INVALID`, `IMM05-RPT-TEMPLATE-MISSING`, `PermissionError` 403.
 
-**Tổng: 21 endpoint** (S-03 gồm 2 hàm `create_stocktake` + `update_stocktake`): 14 phiên + 4 hồ sơ mất + 3 báo cáo/mẫu.
+> **Bổ sung 16/12/2026 (P1 #17 — công khai tài sản công):** R-04/R-05 dùng 3 mẫu `IMM Report Template` có phiên bản: `PUBLIC_DISCLOSURE_FORMATION` (hình thành trong kỳ — sổ tài sản `asset_origin`/`funding_source` + nhà tài trợ, số QĐ từ `IMM Donation Offer`), `PUBLIC_DISCLOSURE_USAGE` (quản lý, sử dụng tại cuối kỳ — tổng theo loại tài sản: số lượng, nguyên giá, hao mòn lũy kế theo sổ đã chạy, còn lại, tình trạng), `PUBLIC_DISCLOSURE_DISPOSAL` (xử lý trong kỳ — `Asset Decommission` đã duyệt + `IMM Asset Loss Case` đã ghi giảm). Số hiệu mẫu và bộ cột **chờ xác nhận**: fixture ghi `form_no = "Chờ xác nhận"` ⇒ `form_confirmed = false`, màn hình và Excel ghi rõ; khi có số hiệu đúng, kế toán thêm phiên bản mẫu mới (không sửa code). Phạm vi tài sản, kỳ, quyền, lỗi dùng chung BC-15.
+
+**Tổng: 23 endpoint** (S-03 gồm 2 hàm `create_stocktake` + `update_stocktake`): 14 phiên + 4 hồ sơ mất + 5 báo cáo/mẫu.
 
 ### §P1-E3.4 TypeScript (FE — `types/imm05.ts` bổ sung)
 

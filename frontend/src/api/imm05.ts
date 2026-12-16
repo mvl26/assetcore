@@ -422,7 +422,7 @@ import type {
   StocktakePage, StocktakeListItem, StocktakeListFilters, StocktakeDoc, StocktakePayload,
   StocktakeLine, StocktakeLineFilters, ScanResult, SurplusPayload, StocktakeMinutes,
   LocationRateTrendRow, LossCaseListItem, LossCaseDoc, PublicAssetReport,
-  PublicAssetReportFilters,
+  PublicAssetReportFilters, PublicDisclosureReport,
 } from '@/types/imm05'
 
 /** Tệp nhị phân tải về (S-12, R-02). */
@@ -585,6 +585,17 @@ export function exportPublicAssetReport(f: PublicAssetReportFilters): Promise<Bi
     period_from: f.period_from, period_to: f.period_to, department: f.department ?? '',
     category: f.category ?? '', funding_source: f.funding_source ?? '', asset_origin: f.asset_origin ?? '',
   }, `bc15-ke-khai-tai-san-cong-${f.period_to.slice(0, 4)}.xlsx`)
+}
+
+/** R-04 — công khai tài sản công (hình thành · sử dụng · xử lý). */
+export function getPublicDisclosureReport(period_from: string, period_to: string): Promise<PublicDisclosureReport> {
+  return frappeGet(`${BASE}.get_public_disclosure_report`, { period_from, period_to })
+}
+
+/** R-05 — tệp .xlsx công khai tài sản công (mỗi phần một sheet). */
+export function exportPublicDisclosureReport(period_from: string, period_to: string): Promise<BinaryFile> {
+  return getBinary('export_public_disclosure_report', { period_from, period_to },
+    `cong-khai-tai-san-cong-${period_to.slice(0, 4)}.xlsx`)
 }
 
 /** R-03 */

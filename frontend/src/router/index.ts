@@ -374,6 +374,13 @@ export const routes: RouteRecordRaw[] = [
     // BC-15 DUY NHẤT (PO chốt 16/12/2026) — kiểm kê HOẶC kế toán chi phí (khớp BE `_can_read`).
     meta: { requiresAuth: true, title: 'Kê khai tài sản công', requiredCapabilities: ['stocktake.read', 'cost.read'] },
   },
+  {
+    path: '/reports/public-asset-disclosure',
+    name: 'PublicAssetDisclosure',
+    component: () => import('@/views/report/PublicAssetDisclosureView.vue'),
+    // P1 #17 — công khai NĐ 186/2025 Đ104–Đ105; cùng quyền đọc với BC-15 (BE `_can_read`).
+    meta: { requiresAuth: true, title: 'Công khai tài sản công', requiredCapabilities: ['stocktake.read', 'cost.read'] },
+  },
 
   // ─── 5. IMM-08 — Preventive Maintenance ───────────────────────────────────
   { path: '/pm', redirect: '/pm/dashboard' },
@@ -1363,6 +1370,7 @@ const MODULE_RULES: Array<[RegExp, string]> = [
   [/^\/stocktakes/,            'imm05'],   // P1-E3 Kiểm kê
   [/^\/asset-loss-cases/,      'imm05'],   // P1-E3 Hồ sơ tài sản bị mất
   [/^\/reports\/public-assets/, 'imm05'],   // P1-E3 BC-15
+  [/^\/reports\/public-asset-disclosure/, 'imm05'],   // P1 #17 công khai NĐ 186
   [/^\/imm06/,                 'imm06'],
   // Khối 3 — Vận hành & Bảo trì
   [/^\/pm/,                    'imm08'],
