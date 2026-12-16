@@ -81,6 +81,11 @@ def assert_decommission_gate(asset: str, *, root_record: str | None = None) -> N
     from assetcore.services.imm03_placed import is_owner_return
     if is_owner_return(asset, root_record):
         return
+    # P1-E3 (BR-05-E3-22): tài sản bị mất đã có quyết định xử lý (NĐ 186/2025 Đ35) —
+    # ghi giảm qua IMM Asset Loss Case, không cần Asset Decommission.
+    from assetcore.services.imm05_stocktake import is_loss_writeoff
+    if is_loss_writeoff(asset, root_record):
+        return
     # Record đang submit ngay lúc này: doc đã set docstatus=1 in-memory nhưng
     # transition chạy trong cùng on_submit (chưa commit). Chấp nhận nếu record
     # trỏ đúng asset và đang ở docstatus=1.

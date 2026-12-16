@@ -1,0 +1,394 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "stocktake",
+  "line_key",
+  "section_book",
+  "asset",
+  "asset_name",
+  "asset_code",
+  "asset_category",
+  "is_third_party",
+  "column_break_book",
+  "book_department",
+  "book_location",
+  "book_lifecycle_status",
+  "book_value",
+  "book_accumulated_wear",
+  "book_residual_value",
+  "section_actual",
+  "scan_status",
+  "actual_department",
+  "actual_location",
+  "actual_condition",
+  "column_break_actual",
+  "scan_method",
+  "scanned_by",
+  "scanned_at",
+  "scan_count",
+  "photo",
+  "surplus_description",
+  "surplus_serial",
+  "section_discrepancy",
+  "discrepancy_type",
+  "condition_mismatch",
+  "resolution",
+  "resolution_ref_doctype",
+  "resolution_ref",
+  "column_break_resolution",
+  "resolution_note",
+  "resolved_by",
+  "resolved_at",
+  "accounting_approved",
+  "accounting_approved_by",
+  "accounting_approved_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "stocktake",
+   "fieldtype": "Link",
+   "label": "Phiên kiểm kê",
+   "options": "IMM Asset Stocktake",
+   "reqd": 1,
+   "search_index": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "line_key",
+   "fieldtype": "Data",
+   "label": "Khoá dòng",
+   "unique": 1,
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "section_book",
+   "fieldtype": "Section Break",
+   "label": "Theo sổ"
+  },
+  {
+   "fieldname": "asset",
+   "fieldtype": "Link",
+   "label": "Tài sản",
+   "options": "AC Asset",
+   "search_index": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "asset_name",
+   "fieldtype": "Data",
+   "label": "Tên tài sản",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "asset_code",
+   "fieldtype": "Data",
+   "label": "Mã tài sản",
+   "read_only": 1
+  },
+  {
+   "fieldname": "asset_category",
+   "fieldtype": "Link",
+   "label": "Nhóm tài sản",
+   "options": "AC Asset Category",
+   "read_only": 1
+  },
+  {
+   "fieldname": "is_third_party",
+   "fieldtype": "Check",
+   "label": "Tài sản bên thứ ba",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_book",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "book_department",
+   "fieldtype": "Link",
+   "label": "Khoa theo sổ",
+   "options": "AC Department",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "book_location",
+   "fieldtype": "Link",
+   "label": "Vị trí theo sổ",
+   "options": "AC Location",
+   "read_only": 1
+  },
+  {
+   "fieldname": "book_lifecycle_status",
+   "fieldtype": "Data",
+   "label": "Trạng thái theo sổ",
+   "read_only": 1
+  },
+  {
+   "fieldname": "book_value",
+   "fieldtype": "Currency",
+   "label": "Nguyên giá",
+   "read_only": 1
+  },
+  {
+   "fieldname": "book_accumulated_wear",
+   "fieldtype": "Currency",
+   "label": "Hao mòn lũy kế",
+   "read_only": 1
+  },
+  {
+   "fieldname": "book_residual_value",
+   "fieldtype": "Currency",
+   "label": "Giá trị còn lại",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_actual",
+   "fieldtype": "Section Break",
+   "label": "Thực tế"
+  },
+  {
+   "fieldname": "scan_status",
+   "fieldtype": "Select",
+   "label": "Kết quả kiểm",
+   "options": "Chưa kiểm\nCó\nKhông tìm thấy\nThừa",
+   "default": "Chưa kiểm",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "actual_department",
+   "fieldtype": "Link",
+   "label": "Khoa thực tế",
+   "options": "AC Department"
+  },
+  {
+   "fieldname": "actual_location",
+   "fieldtype": "Link",
+   "label": "Vị trí thực tế",
+   "options": "AC Location"
+  },
+  {
+   "fieldname": "actual_condition",
+   "fieldtype": "Select",
+   "label": "Tình trạng thực tế",
+   "options": "\nTốt\nHoạt động nhưng cần sửa\nHỏng\nKhông sử dụng\nChờ thanh lý"
+  },
+  {
+   "fieldname": "column_break_actual",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "scan_method",
+   "fieldtype": "Select",
+   "label": "Cách ghi nhận",
+   "options": "\nQR\nNhập tay\nHội đồng xác nhận"
+  },
+  {
+   "fieldname": "scanned_by",
+   "fieldtype": "Link",
+   "label": "Người kiểm",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "scanned_at",
+   "fieldtype": "Datetime",
+   "label": "Thời điểm kiểm",
+   "read_only": 1
+  },
+  {
+   "fieldname": "scan_count",
+   "fieldtype": "Int",
+   "label": "Số lần quét",
+   "read_only": 1,
+   "default": "0"
+  },
+  {
+   "fieldname": "photo",
+   "fieldtype": "Attach Image",
+   "label": "Ảnh"
+  },
+  {
+   "fieldname": "surplus_description",
+   "fieldtype": "Small Text",
+   "label": "Mô tả thiết bị thừa"
+  },
+  {
+   "fieldname": "surplus_serial",
+   "fieldtype": "Data",
+   "label": "Số serial (thiết bị thừa)"
+  },
+  {
+   "fieldname": "section_discrepancy",
+   "fieldtype": "Section Break",
+   "label": "Chênh lệch và xử lý"
+  },
+  {
+   "fieldname": "discrepancy_type",
+   "fieldtype": "Select",
+   "label": "Loại chênh lệch",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "default": "Không",
+   "options": "Không\nThiếu\nThừa\nSai vị trí\nSai tình trạng"
+  },
+  {
+   "fieldname": "condition_mismatch",
+   "fieldtype": "Check",
+   "label": "Sai tình trạng",
+   "read_only": 1
+  },
+  {
+   "fieldname": "resolution",
+   "fieldtype": "Select",
+   "label": "Hướng xử lý",
+   "in_standard_filter": 1,
+   "options": "\nCập nhật vị trí\nCập nhật tình trạng\nGhi tăng tài sản\nTài sản của bên khác\nLập hồ sơ thiếu mất\nTìm thấy sau"
+  },
+  {
+   "fieldname": "resolution_ref_doctype",
+   "fieldtype": "Link",
+   "label": "Loại chứng từ xử lý",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "resolution_ref",
+   "fieldtype": "Dynamic Link",
+   "label": "Chứng từ xử lý",
+   "options": "resolution_ref_doctype",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_resolution",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "resolution_note",
+   "fieldtype": "Small Text",
+   "label": "Ghi chú xử lý"
+  },
+  {
+   "fieldname": "resolved_by",
+   "fieldtype": "Link",
+   "label": "Người xử lý",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "resolved_at",
+   "fieldtype": "Datetime",
+   "label": "Thời điểm xử lý",
+   "read_only": 1
+  },
+  {
+   "fieldname": "accounting_approved",
+   "fieldtype": "Check",
+   "label": "Kế toán đã duyệt điều chỉnh",
+   "read_only": 1
+  },
+  {
+   "fieldname": "accounting_approved_by",
+   "fieldtype": "Link",
+   "label": "Kế toán duyệt",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "accounting_approved_at",
+   "fieldtype": "Datetime",
+   "label": "Thời điểm duyệt",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Asset Stocktake Line",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "AssetCore Super Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Stocktake Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Stocktake User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Asset Accountant",
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore Auditor",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore System User",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "hash",
+ "naming_rule": "Random",
+ "title_field": "asset_name",
+ "show_title_field_in_link": 1,
+ "search_fields": "asset,stocktake,scan_status",
+ "description": "Dòng kiểm kê — DocType riêng (không phải bảng con) để chịu vài nghìn dòng và nhiều người quét song song (P1-E3, BR-05-E3-04/06)."
+}

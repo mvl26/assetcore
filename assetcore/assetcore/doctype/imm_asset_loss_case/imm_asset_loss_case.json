@@ -1,0 +1,359 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "section_asset",
+  "asset",
+  "asset_name",
+  "department",
+  "column_break_asset",
+  "source_stocktake",
+  "source_line",
+  "discovered_date",
+  "investigation_deadline",
+  "section_book",
+  "book_value",
+  "book_accumulated_wear",
+  "column_break_book",
+  "book_residual_value",
+  "section_investigation",
+  "cause",
+  "responsible_persons",
+  "compensation_amount",
+  "column_break_investigation",
+  "proposal_form_file",
+  "authority_level",
+  "found_note",
+  "section_decision",
+  "decision_no",
+  "decision_date",
+  "decision_file",
+  "column_break_decision",
+  "writeoff_deadline",
+  "book_writeoff_date",
+  "section_status",
+  "last_reminder_mark",
+  "workflow_state",
+  "status",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "ALC-.YYYY.-.####",
+   "default": "ALC-.YYYY.-.####",
+   "reqd": 1,
+   "hidden": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "section_asset",
+   "fieldtype": "Section Break",
+   "label": "Tài sản"
+  },
+  {
+   "fieldname": "asset",
+   "fieldtype": "Link",
+   "label": "Tài sản",
+   "options": "AC Asset",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "asset_name",
+   "fieldtype": "Data",
+   "label": "Tên tài sản",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Khoa phòng",
+   "options": "AC Department",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "column_break_asset",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "source_stocktake",
+   "fieldtype": "Link",
+   "label": "Phiên kiểm kê phát hiện",
+   "options": "IMM Asset Stocktake",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "source_line",
+   "fieldtype": "Link",
+   "label": "Dòng kiểm kê",
+   "options": "IMM Asset Stocktake Line",
+   "read_only": 1
+  },
+  {
+   "fieldname": "discovered_date",
+   "fieldtype": "Date",
+   "label": "Ngày phát hiện",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "investigation_deadline",
+   "fieldtype": "Date",
+   "label": "Hạn xác định nguyên nhân",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "section_book",
+   "fieldtype": "Section Break",
+   "label": "Giá trị theo sổ"
+  },
+  {
+   "fieldname": "book_value",
+   "fieldtype": "Currency",
+   "label": "Nguyên giá",
+   "read_only": 1
+  },
+  {
+   "fieldname": "book_accumulated_wear",
+   "fieldtype": "Currency",
+   "label": "Hao mòn lũy kế",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_book",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "book_residual_value",
+   "fieldtype": "Currency",
+   "label": "Giá trị còn lại",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_investigation",
+   "fieldtype": "Section Break",
+   "label": "Xác định nguyên nhân và trách nhiệm"
+  },
+  {
+   "fieldname": "cause",
+   "fieldtype": "Text",
+   "label": "Nguyên nhân"
+  },
+  {
+   "fieldname": "responsible_persons",
+   "fieldtype": "Table",
+   "label": "Người chịu trách nhiệm",
+   "options": "IMM Loss Responsible Person"
+  },
+  {
+   "fieldname": "compensation_amount",
+   "fieldtype": "Currency",
+   "label": "Tổng mức bồi thường"
+  },
+  {
+   "fieldname": "column_break_investigation",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "proposal_form_file",
+   "fieldtype": "Attach",
+   "label": "Văn bản đề nghị xử lý"
+  },
+  {
+   "fieldname": "authority_level",
+   "fieldtype": "Select",
+   "label": "Cấp có thẩm quyền quyết định",
+   "options": "\nĐơn vị tự quyết\nCơ quan cấp trên\nBộ, UBND tỉnh"
+  },
+  {
+   "fieldname": "found_note",
+   "fieldtype": "Small Text",
+   "label": "Ghi chú tìm thấy"
+  },
+  {
+   "fieldname": "section_decision",
+   "fieldtype": "Section Break",
+   "label": "Quyết định xử lý"
+  },
+  {
+   "fieldname": "decision_no",
+   "fieldtype": "Data",
+   "label": "Số quyết định",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "decision_date",
+   "fieldtype": "Date",
+   "label": "Ngày quyết định",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "decision_file",
+   "fieldtype": "Attach",
+   "label": "Tệp quyết định",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "column_break_decision",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "writeoff_deadline",
+   "fieldtype": "Date",
+   "label": "Hạn ghi giảm sổ",
+   "read_only": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "book_writeoff_date",
+   "fieldtype": "Date",
+   "label": "Ngày ghi giảm sổ",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "section_status",
+   "fieldtype": "Section Break",
+   "label": "Trạng thái"
+  },
+  {
+   "fieldname": "last_reminder_mark",
+   "fieldtype": "Int",
+   "label": "Mốc nhắc gần nhất",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "workflow_state",
+   "fieldtype": "Link",
+   "label": "Trạng thái quy trình",
+   "options": "Workflow State",
+   "read_only": 1,
+   "no_copy": 1,
+   "hidden": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Trạng thái",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "allow_on_submit": 1,
+   "default": "Draft",
+   "options": "Draft\nInvestigating\nSubmitted to Authority\nDecided\nWritten Off\nFound"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "options": "IMM Asset Loss Case",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Asset Loss Case",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "AssetCore Super Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Stocktake Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Stocktake User",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Asset Accountant",
+   "read": 1,
+   "write": 1,
+   "submit": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore Auditor",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore System User",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "is_submittable": 1,
+ "autoname": "naming_series:",
+ "naming_rule": "By \"Naming Series\" field",
+ "track_changes": 1,
+ "title_field": "asset_name",
+ "show_title_field_in_link": 1,
+ "search_fields": "asset,status,source_stocktake",
+ "description": "Hồ sơ tài sản bị mất, hủy hoại (NĐ 186/2025/NĐ-CP Đ34–Đ35, Đ61). P1-E3, BR-05-E3-17/22/23."
+}

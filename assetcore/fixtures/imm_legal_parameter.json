@@ -86,5 +86,49 @@
   "legal_reference": "Tài liệu COO §7.5 (OQ-E6b-09)",
   "effective_from": "2026-01-01",
   "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-STOCKTAKE_LOSS_INVESTIGATION_DAYS-2026-01-01",
+  "param_code": "STOCKTAKE_LOSS_INVESTIGATION_DAYS",
+  "value": "30",
+  "value_type": "Số ngày",
+  "description": "Hạn xác định nguyên nhân, trách nhiệm khi phát hiện tài sản bị mất (tính từ ngày phát hiện).",
+  "legal_reference": "NĐ 186/2025/NĐ-CP Đ35, Đ61",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-STOCKTAKE_LOSS_WRITEOFF_DAYS-2026-01-01",
+  "param_code": "STOCKTAKE_LOSS_WRITEOFF_DAYS",
+  "value": "30",
+  "value_type": "Số ngày",
+  "description": "Hạn ghi giảm sổ kế toán sau khi có quyết định xử lý tài sản bị mất.",
+  "legal_reference": "NĐ 186/2025/NĐ-CP Đ35",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-STOCKTAKE_LOSS_REMINDER_DAYS-2026-01-01",
+  "param_code": "STOCKTAKE_LOSS_REMINDER_DAYS",
+  "value": "20,27,30",
+  "value_type": "Số ngày",
+  "description": "Các mốc (ngày kể từ ngày phát hiện) nhắc hạn hồ sơ tài sản bị mất.",
+  "legal_reference": "Tài liệu COO §4.6",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-STOCKTAKE_ANNUAL_REMINDER_DATE-2026-01-01",
+  "param_code": "STOCKTAKE_ANNUAL_REMINDER_DATE",
+  "value": "2026-11-01",
+  "value_type": "Ngày",
+  "description": "Ngày hằng năm nhắc lập phiên kiểm kê định kỳ (chỉ dùng ngày và tháng).",
+  "legal_reference": "TT 141/2025/TT-BTC Đ5; tài liệu COO §4.6",
+  "effective_from": "2026-01-01",
+  "effective_to": null
  }
 ]

@@ -296,6 +296,56 @@ export const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, title: 'Yêu cầu Hồ sơ', requiredCapabilities: ['doc.approve'] },
   },
 
+  // P1-E3 — Kiểm kê thiết bị + hồ sơ tài sản bị mất + BC-15 (docs/imm-05/06 §P1-E3.1).
+  // Gate capability `stocktake.*` (BE rbac miền Stocktake). Nút/thao tác do server lái
+  // (`allowed_transitions`, cờ `can_*`). BC-15: Asset Accountant có DocPerm read phiên kiểm kê
+  // ⇒ có `stocktake.read` — một cap đủ phủ «stocktake.read hoặc role Asset Accountant».
+  {
+    path: '/stocktakes',
+    name: 'StocktakeList',
+    component: () => import('@/views/stocktake/StocktakeListView.vue'),
+    meta: { requiresAuth: true, title: 'Phiên kiểm kê', requiredCapabilities: ['stocktake.read'] },
+  },
+  {
+    path: '/stocktakes/new',
+    name: 'StocktakeCreate',
+    component: () => import('@/views/stocktake/StocktakeFormView.vue'),
+    meta: { requiresAuth: true, title: 'Tạo phiên kiểm kê', requiredCapabilities: ['stocktake.create'] },
+  },
+  {
+    path: '/stocktakes/:id',
+    name: 'StocktakeDetail',
+    component: () => import('@/views/stocktake/StocktakeDetailView.vue'),
+    props: true,
+    meta: { requiresAuth: true, title: 'Chi tiết phiên kiểm kê', requiredCapabilities: ['stocktake.read'] },
+  },
+  {
+    path: '/stocktakes/:id/scan',
+    name: 'StocktakeScan',
+    component: () => import('@/views/stocktake/StocktakeScanView.vue'),
+    props: true,
+    meta: { requiresAuth: true, title: 'Quét kiểm kê', requiredCapabilities: ['stocktake.write'] },
+  },
+  {
+    path: '/asset-loss-cases',
+    name: 'AssetLossCaseList',
+    component: () => import('@/views/asset-loss/AssetLossCaseListView.vue'),
+    meta: { requiresAuth: true, title: 'Hồ sơ tài sản bị mất', requiredCapabilities: ['stocktake.read'] },
+  },
+  {
+    path: '/asset-loss-cases/:id',
+    name: 'AssetLossCaseDetail',
+    component: () => import('@/views/asset-loss/AssetLossCaseDetailView.vue'),
+    props: true,
+    meta: { requiresAuth: true, title: 'Chi tiết hồ sơ tài sản bị mất', requiredCapabilities: ['stocktake.read'] },
+  },
+  {
+    path: '/reports/public-assets',
+    name: 'PublicAssetReport',
+    component: () => import('@/views/report/PublicAssetReportView.vue'),
+    meta: { requiresAuth: true, title: 'Kê khai tài sản công', requiredCapabilities: ['stocktake.read'] },
+  },
+
   // ─── 5. IMM-08 — Preventive Maintenance ───────────────────────────────────
   { path: '/pm', redirect: '/pm/dashboard' },
   {
@@ -1252,6 +1302,9 @@ const MODULE_RULES: Array<[RegExp, string]> = [
   // Khối 2 — Triển khai & Lắp đặt
   [/^\/commissioning/,         'imm04'],
   [/^\/documents/,             'imm05'],
+  [/^\/stocktakes/,            'imm05'],   // P1-E3 Kiểm kê
+  [/^\/asset-loss-cases/,      'imm05'],   // P1-E3 Hồ sơ tài sản bị mất
+  [/^\/reports\/public-assets/, 'imm05'],   // P1-E3 BC-15
   [/^\/imm06/,                 'imm06'],
   // Khối 3 — Vận hành & Bảo trì
   [/^\/pm/,                    'imm08'],

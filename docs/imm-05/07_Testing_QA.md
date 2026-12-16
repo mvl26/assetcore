@@ -958,3 +958,128 @@ Screenshot SonarQube + Lighthouse gắn vào `09_Release.md §Release Notes` khi
 ### §P1-E1.E Điểm còn mở ảnh hưởng test
 
 - OQ-E1-01, -02, -03, -08 **đã chốt 15/12/2026** (02 §P1-E1.9). TC-IMM05-E1-07/08/11/13/14/15 viết ngay theo phương án đã chốt.
+
+
+---
+
+# Phần P1-E3 — Kiểm thử kiểm kê thiết bị + BC-15 · bổ sung 15/12/2026
+
+> BR ở [`02_Analysis_Design.md` Phần P1-E3](./02_Analysis_Design.md); MSG ở [`04_Backend_Design.md` §P1-E3.7](./04_Backend_Design.md); endpoint ở [`05_API_Specification.md` §P1-E3](./05_API_Specification.md). Test viết **trước** code (TDD, CLAUDE.md §17). Epic E3 chỉ xong khi đạt **toàn bộ** tiêu chí §P1-E3.A (COO §0).
+
+### §P1-E3.A Tiêu chí nghiệm thu — chép nguyên văn tài liệu COO
+
+> Nguồn: "AssetCore – Tài liệu phân tích nghiệp vụ 16 yêu cầu bắt buộc còn thiếu" (COO Miyano, 14/12/2026) §4.8 (E3) và §6.8 dòng 4–5 (BC-15). Chép **nguyên văn**, không sửa câu chữ.
+
+| Mã AC | Tiêu chí (nguyên văn) | BR |
+|---|---|---|
+| AC-E3-01 | **Cho trước** khoa Hồi sức có 40 thiết bị trên sổ. **Khi** mở phiên kiểm kê toàn viện. **Thì** phiên có 40 dòng của khoa Hồi sức với giá trị sổ được chụp lại. | BR-05-E3-04 |
+| AC-E3-02 | **Cho trước** thiết bị thuộc khoa A được quét ở khoa B. **Thì** dòng đó là `Sai vị trí`, và chọn `Cập nhật vị trí` sẽ tạo `Asset Transfer` nội bộ. | BR-05-E3-08, 15 |
+| AC-E3-03 | **Cho trước** phiên còn 3 dòng `Chưa kiểm`. **Khi** bấm đóng phiên. **Thì** hệ thống chặn và liệt kê 3 thiết bị. | BR-05-E3-13 |
+| AC-E3-04 | **Cho trước** dòng `Thiếu` chọn `Lập hồ sơ thiếu mất`. **Thì** có `IMM Asset Loss Case` với hạn điều tra 30 ngày, và thiết bị chưa bị ghi giảm cho tới khi có quyết định. | BR-05-E3-17, 22 |
+| AC-E3-05 | **Cho trước** quét một mã QR không thuộc tài sản nào. **Thì** người quét được nhập dòng `Thừa` kèm ảnh bắt buộc. | BR-05-E3-10 |
+| AC-BC15-01 | **Cho trước** 1 máy mua bằng NSNN và 1 máy đặt của nhà thầu. **Thì** báo cáo kê khai tài sản công chỉ có máy mua. | BR-05-BC15-02 |
+| AC-BC15-02 | File Excel kê khai mở được và có đủ cột theo mẫu đã xác nhận. | BR-05-BC15-03, 06 |
+
+Ghi chú AC-E3-01: "mở phiên" = action *Bắt đầu kiểm kê* (sinh dòng). AC-BC15-02: "mẫu đã xác nhận" = dòng `BC15_PUBLIC_ASSET` trong `IMM Report Template` (14 cột fixture); số hiệu mẫu còn `[Cần xác nhận]` (OQ-E3-07).
+
+### §P1-E3.B Test case
+
+File đề xuất (tên chốt theo `assetcore-structure`): BE `assetcore/tests/imm05/test_e3_stocktake.py`, `test_e3_stocktake_scan.py`, `test_e3_loss_case.py`, `test_bc15_public_asset_report.py`, `test_e3_report_template.py`; FE `frontend/src/views/stocktake/tests/*.test.ts`, `frontend/src/views/report/tests/*.test.ts`.
+
+| Mã TC | Tầng | Kịch bản | AC / BR |
+|---|---|---|---|
+| TC-IMM05-E3-01 | Service | Hồ sơ bệnh viện chưa hoàn chỉnh ⇒ `create_stocktake` trả `IMM00-HOSPITAL-PROFILE-INCOMPLETE` | BR-05-E3-01 |
+| TC-IMM05-E3-02 | Service | Thiếu `reference_date` ⇒ chặn; `end_date < start_date` ⇒ `IMM05-STK-DATES-INVALID` | BR-05-E3-02 |
+| TC-IMM05-E3-03 | Service | Phiên B chồng tài sản với phiên A đang `In Progress` ⇒ *Bắt đầu kiểm kê* B trả `IMM05-STK-SCOPE-OVERLAP` nêu tên A; A `Closed` ⇒ B bắt đầu được | BR-05-E3-03 |
+| TC-IMM05-E3-04 | Integration | Khoa Hồi sức 40 tài sản (+ 1 `Decommissioned`, + 1 đã huỷ) ⇒ bắt đầu phiên toàn viện có đúng 40 dòng khoa Hồi sức, `book_value`/`book_accumulated_wear`/`book_residual_value` = giá trị sổ lúc đó | AC-E3-01, BR-05-E3-04 |
+| TC-IMM05-E3-05 | Integration | Phạm vi khoa + nhóm ⇒ chỉ sinh dòng giao của hai điều kiện; tài sản bên thứ ba có dòng với `is_third_party = 1`; phiên ghi `accounting_regime`, `report_template`, `opened_at` | BR-05-E3-04 |
+| TC-IMM05-E3-06 | Hiệu năng | Phiên 3.000 tài sản: bắt đầu kiểm kê < 30 giây, dùng bulk insert (đếm câu INSERT) | BR-05-E3-04 |
+| TC-IMM05-E3-07 | Integration | Tạo `Asset Transfer` cho tài sản trong phiên `In Progress` ⇒ lưu được + có `IMM05-STK-TRANSFER-WARNING`; phiên `Closed` ⇒ không cảnh báo | BR-05-E3-05 |
+| TC-IMM05-E3-08 | API | Quét khi phiên `Approved` ⇒ `IMM05-STK-NOT-OPEN`; người dùng không có `Stocktake User/Manager` ⇒ `PermissionError` (HTTP 403) | BR-05-E3-06 |
+| TC-IMM05-E3-09 | Service | Quét bằng token trần, `/a/<token>`, URL đầy đủ, mã tài sản, serial ⇒ cùng một dòng | BR-05-E3-06 |
+| TC-IMM05-E3-10 | Service | Quét trùng ⇒ `scan_count = 2`, số dòng phiên không đổi, chỉ một `stocktake_found` | BR-05-E3-06, 21 |
+| TC-IMM05-E3-11 | Concurrency | Hai luồng quét hai tài sản khác nhau cùng lúc ⇒ cả hai thành công, không ghi phiếu cha (`modified` phiếu không đổi); hai luồng quét cùng tài sản ⇒ `scan_count = 2` | BR-05-E3-06, ADR-IMM05-10 |
+| TC-IMM05-E3-12 | Service | Tài sản có trong sổ nhưng ngoài phạm vi ⇒ `IMM05-STK-ASSET-OUT-OF-SCOPE` | BR-05-E3-07 |
+| TC-IMM05-E3-13 | Service | Tài sản khoa A quét ở khoa B ⇒ `Sai vị trí` | AC-E3-02, BR-05-E3-08 |
+| TC-IMM05-E3-14 | Unit | `compute_discrepancy`: bảng ánh xạ 5 tình trạng × 8 lifecycle; lệch cả hai ⇒ `Sai vị trí` + `condition_mismatch = 1` | BR-05-E3-09 |
+| TC-IMM05-E3-15 | API | Mã không thuộc tài sản ⇒ `result: "not_found"`; `record_stocktake_surplus` thiếu ảnh ⇒ `IMM05-STK-SURPLUS-PHOTO-REQUIRED`, thiếu mô tả cũng vậy; đủ ⇒ dòng `Thừa` | AC-E3-05, BR-05-E3-10 |
+| TC-IMM05-E3-16 | Service | *Kết thúc quét* khi còn dòng `Chưa kiểm` ⇒ sang `Reconciling` | BR-05-E3-11 |
+| TC-IMM05-E3-17 | Service | `mark_unchecked_missing` ở `In Progress` ⇒ `IMM05-STK-ACTION-INVALID`; ở `Reconciling` ⇒ mọi dòng chưa kiểm thành `Không tìm thấy` / `Thiếu`, mỗi dòng một `stocktake_missing` | BR-05-E3-12, 21 |
+| TC-IMM05-E3-18 | Service | Còn 3 dòng `Chưa kiểm` ⇒ *Đóng phiên* trả `IMM05-STK-UNCHECKED-LINES`, `context` liệt kê đúng 3 mã; 25 dòng ⇒ liệt kê 20 + `total = 25` | AC-E3-03, BR-05-E3-13 |
+| TC-IMM05-E3-19 | Service | Dòng `Thiếu` / `Thừa` / `Sai vị trí` / `Sai tình trạng` chưa xử lý ⇒ `IMM05-STK-UNRESOLVED-LINES`; hướng xử lý sai loại ⇒ `IMM05-STK-RESOLUTION-INVALID`; thiếu `minutes_file` ⇒ `IMM05-STK-MINUTES-REQUIRED` | BR-05-E3-14 |
+| TC-IMM05-E3-20 | Integration | Đóng phiên hợp lệ ⇒ `Closed`, `docstatus = 1`, số đếm trên phiếu = `GROUP BY`, `location_rate` đúng, `closed_at` có | BR-05-E3-14, 25 |
+| TC-IMM05-E3-21 | Integration | «Cập nhật vị trí» ⇒ `Asset Transfer` `Internal`, `Pending Approval`, từ khoa sổ sang khoa thực tế; `resolution_ref` trỏ đúng; `AC Asset.department` chưa đổi | AC-E3-02, BR-05-E3-15 |
+| TC-IMM05-E3-22 | Service | «Cập nhật tình trạng» thiếu ghi chú ⇒ `IMM05-STK-RESOLUTION-NOTE-REQUIRED`; có ghi chú ⇒ `lifecycle_status` tài sản không đổi | BR-05-E3-16 |
+| TC-IMM05-E3-23 | Integration | «Lập hồ sơ thiếu mất» ⇒ `IMM Asset Loss Case` Draft, `investigation_deadline = discovered_date + 30`; `AC Asset.lifecycle_status` không đổi | AC-E3-04, BR-05-E3-17 |
+| TC-IMM05-E3-24 | Service | «Tìm thấy sau» bằng quét lại ở `Reconciling` và bằng ghi chú ⇒ `scan_status = Có`, `discrepancy_type` tính lại | BR-05-E3-18 |
+| TC-IMM05-E3-25 | Integration | «Ghi tăng tài sản» ⇒ `AC Asset` `Draft` với tên, nhóm, khoa, serial từ dòng thừa (`asset_origin` chỉ ghi khi trường tồn tại); «Tài sản của bên khác» thiếu ghi chú ⇒ chặn | BR-05-E3-19 |
+| TC-IMM05-E3-26 | Service | `approve_line_adjustment`: `Asset Accountant` duyệt dòng `Thiếu` ⇒ cờ + người + giờ + audit; dòng `Sai vị trí` ⇒ `IMM05-STK-ADJUSTMENT-NOT-APPLICABLE`; `Stocktake User` gọi ⇒ cap-403; không có Journal Entry nào được tạo | BR-05-E3-20 |
+| TC-IMM05-E3-27 | Integration | Mỗi chuyển trạng thái phiên và mỗi resolution có một dòng `IMM Audit Trail` (`asset = ""` mức phiếu, `asset = <mã>` mức dòng) | BR-05-E3-21 |
+| TC-IMM05-E3-28 | Service | Loss Case: *Trình cấp có thẩm quyền* thiếu `cause`/`proposal_form_file`/`authority_level` ⇒ `IMM05-ALC-SUBMIT-INCOMPLETE`; *Ghi nhận quyết định* thiếu số/ngày/tệp ⇒ `IMM05-ALC-DECISION-REQUIRED`; đủ ⇒ `Decided`, `writeoff_deadline = decision_date + 30` | BR-05-E3-22 |
+| TC-IMM05-E3-29 | Integration | *Ghi giảm sổ* `book_writeoff_date < decision_date` ⇒ `IMM05-ALC-WRITEOFF-DATE-INVALID`; hợp lệ ⇒ `Written Off`, `AC Asset` `Decommissioned` (lý do «Mất»), có `Asset Lifecycle Event` `decommissioned` root = hồ sơ; trước `Decided` thì tài sản chưa bị ghi giảm | AC-E3-04, BR-05-E3-22, ADR-IMM05-13 |
+| TC-IMM05-E3-30 | Integration | Cổng IMM-14: `assert_decommission_gate` cho qua với Loss Case `Decided` đúng tài sản; Loss Case của tài sản khác / chưa `Decided` ⇒ vẫn chặn `IMM14-GATE-NO-CLOSURE` | BR-05-E3-22 |
+| TC-IMM05-E3-31 | Service | Ghi giảm quá `writeoff_deadline` ⇒ vẫn `Written Off`, không chặn ([ROADMAP] cảnh báo quá hạn ghi giảm) | BR-05-E3-22 |
+| TC-IMM05-E3-32 | Service | *Đã tìm thấy* thiếu ghi chú ⇒ `IMM05-ALC-FOUND-NOTE-REQUIRED`; đủ ⇒ `Found`, dòng nguồn resolution «Tìm thấy sau», `scan_status = Có` | BR-05-E3-23 |
+| TC-IMM05-E3-33 | Scheduler | Ngày 01/11 chưa có phiên `Định kỳ năm` ⇒ gửi thông báo nhắc lập phiên năm cho `Stocktake Manager`; đã có ⇒ không gửi; ngày khác ⇒ không gửi | BR-05-E3-24a |
+| TC-IMM05-E3-34 | Scheduler | Phiên `In Progress` ⇒ thông báo tiến độ có tiến độ từng khoa cho thành viên hội đồng | BR-05-E3-24b |
+| TC-IMM05-E3-35 | Scheduler | Loss Case ngày 20, 27, 30 ⇒ mỗi mốc gửi một lần (chạy job hai lần cùng ngày không gửi lặp nhờ `last_reminder_mark`); quá hạn ⇒ thông báo quá hạn + audit `loss_case_overdue`; `Decided` ⇒ không nhắc | BR-05-E3-24c |
+| TC-IMM05-E3-36 | API | `get_location_rate_trend` trả mỗi năm một giá trị từ phiên `Closed` `Định kỳ năm` | BR-05-E3-25 |
+| TC-IMM05-E3-37 | API | `list_stocktake_lines` / `list_stocktakes` / `list_loss_cases`: `total` bằng số dòng đi qua toàn bộ trang với cùng bộ lọc (count == rows) | §P1-E3.0 (05) |
+| TC-IMM05-E3-38 | API | `get_stocktake_minutes` chọn mẫu theo `accounting_regime` (HCSN → `C53-HD`, DN → `05-TSCĐ`, «Khác» → fallback); dòng bên thứ ba không vào giá trị | BR-05-E3-04; COO §11.5 |
+| TC-IMM05-E3-39 | Unit | `IMM Report Template`: hai bản cùng (`report_code`, `applies_to_regime`) chồng hiệu lực ⇒ chặn; `resolve` ưu tiên đúng chế độ rồi `Tất cả` | ADR-IMM05-12 |
+| TC-IMM05-E3-40 | Guard | DocPerm khớp mọi cạnh 2 workflow (D2); capability `stocktake.*` đã ở `_DOMAIN_PRIMARY` | §P1-E3.2 (04) |
+| TC-IMM05-E3-41 | FE | `StocktakeScanView`: `CODE-NOT-FOUND` mở form dòng thừa, ảnh bắt buộc; không có BarcodeDetector ⇒ chỉ nhập tay | AC-E3-05 |
+| TC-IMM05-E3-42 | FE | `QrResolveView`: có `ac_active_stocktake` của phiên `In Progress` ⇒ chuyển `StocktakeScan`; không có ⇒ luồng cũ | §P1-E3.2 (06) |
+| TC-IMM05-BC15-01 | Service | `public_asset_rules_apply = 0` ⇒ `IMM05-BC15-NOT-PUBLIC` | BR-05-BC15-01 |
+| TC-IMM05-BC15-02 | Integration | 1 máy mua (sở hữu bệnh viện) + 1 máy đặt của nhà thầu ⇒ báo cáo chỉ có máy mua; máy chưa đưa vào sử dụng trước cuối kỳ ⇒ không có | AC-BC15-01, BR-05-BC15-02 |
+| TC-IMM05-BC15-03 | Service | Cột và thứ tự theo template hiệu lực ngày cuối kỳ; không có template ⇒ `IMM05-RPT-TEMPLATE-MISSING` | BR-05-BC15-03 |
+| TC-IMM05-BC15-04 | Service | Hao mòn lũy kế chỉ tính kỳ `Executed` có `scheduled_date ≤` cuối kỳ; giá trị còn lại = nguyên giá − hao mòn | BR-05-BC15-04 |
+| TC-IMM05-BC15-05 | Service | Biến động: tài sản mới trong kỳ vào «Mua sắm» (khi không có `asset_origin`); tài sản mất có Loss Case `Written Off` vào «Mất»; có `Asset Decommission` vào «Thanh lý» | BR-05-BC15-05 |
+| TC-IMM05-BC15-06 | API | `export_public_asset_report` trả `.xlsx` mở được bằng openpyxl, có sheet «Danh sách», «Biến động», tiêu đề cột đúng thứ tự 14 cột template | AC-BC15-02, BR-05-BC15-06 |
+| TC-IMM05-BC15-07 | API | Người có role `Asset Accountant` (không có `stocktake.read`) xem được; người không có cả hai ⇒ `PermissionError` 403; Guest ⇒ dispatcher-403 | BR-05-BC15-07 |
+| TC-IMM05-BC15-08 | API | `deadline = null` khi hồ sơ chưa có `report_deadlines` | BR-05-BC15-08 |
+
+### §P1-E3.C BR → Test
+
+| BR | Test |
+|---|---|
+| BR-05-E3-01 | TC-IMM05-E3-01 |
+| BR-05-E3-02 | TC-IMM05-E3-02 |
+| BR-05-E3-03 | TC-IMM05-E3-03 |
+| BR-05-E3-04 | TC-IMM05-E3-04, -05, -06, -38 |
+| BR-05-E3-05 | TC-IMM05-E3-07 |
+| BR-05-E3-06 | TC-IMM05-E3-08, -09, -10, -11 |
+| BR-05-E3-07 | TC-IMM05-E3-12 |
+| BR-05-E3-08 | TC-IMM05-E3-13 |
+| BR-05-E3-09 | TC-IMM05-E3-14 |
+| BR-05-E3-10 | TC-IMM05-E3-15, -41 |
+| BR-05-E3-11 | TC-IMM05-E3-16 |
+| BR-05-E3-12 | TC-IMM05-E3-17 |
+| BR-05-E3-13 | TC-IMM05-E3-18 |
+| BR-05-E3-14 | TC-IMM05-E3-19, -20 |
+| BR-05-E3-15 | TC-IMM05-E3-21 |
+| BR-05-E3-16 | TC-IMM05-E3-22 |
+| BR-05-E3-17 | TC-IMM05-E3-23 |
+| BR-05-E3-18 | TC-IMM05-E3-24 |
+| BR-05-E3-19 | TC-IMM05-E3-25 |
+| BR-05-E3-20 | TC-IMM05-E3-26 |
+| BR-05-E3-21 | TC-IMM05-E3-10, -17, -27 |
+| BR-05-E3-22 | TC-IMM05-E3-28, -29, -30, -31 |
+| BR-05-E3-23 | TC-IMM05-E3-32 |
+| BR-05-E3-24 | TC-IMM05-E3-33, -34, -35 |
+| BR-05-E3-25 | TC-IMM05-E3-20, -36 |
+| BR-05-BC15-01…08 | TC-IMM05-BC15-01…08 (cùng số) |
+
+### §P1-E3.D UAT
+
+| Mã | Kịch bản | Tài khoản |
+|---|---|---|
+| UAT-IMM05-E3-01 | Lập phiên năm cho 2 khoa, duyệt, bắt đầu; hai tổ quét song song trên điện thoại (QR + nhập tay); một thiết bị lạ ⇒ dòng thừa có ảnh | `Stocktake User` ×2, `Stocktake Manager` |
+| UAT-IMM05-E3-02 | Kết thúc quét, chuyển chưa kiểm thành không tìm thấy, xử lý 4 loại chênh lệch, kế toán duyệt, in biên bản theo chế độ kế toán, tải biên bản ký, đóng phiên | `Stocktake Manager`, `Asset Accountant` |
+| UAT-IMM05-E3-03 | Hồ sơ thiếu mất đi hết Draft → Written Off; kiểm tài sản `Decommissioned` lý do «Mất» | `Stocktake Manager`, `Asset Accountant` |
+| UAT-IMM05-BC15-01 | Xuất BC-15 cả năm, mở Excel, đối chiếu cột với mẫu kế toán đang dùng | `Asset Accountant` |
+
+### §P1-E3.E Điểm còn mở ảnh hưởng test
+
+- OQ-E3-01…14 **đã chốt 15/12/2026** (02 §P1-E3.9). Số hiệu mẫu `C53-HD` / `05-TSCĐ` còn `[Cần xác nhận với kế toán đơn vị]`: TC-IMM05-E3-38 kiểm theo dữ liệu fixture, không viết cứng trong code.
+- TC-IMM05-BC15-05 nhánh `asset_origin` và cột nguồn vốn chạy đủ khi E5 thêm trường (OQ-E3-14).

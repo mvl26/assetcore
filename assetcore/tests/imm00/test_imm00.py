@@ -4231,15 +4231,15 @@ class TestAssetCapabilityEnablement(FrappeTestCase):
         self.assertNotEqual(CAP_SET_VERSION, "v89.2df4c16c2bbd",
                             "CAP_SET_VERSION phải đổi sau khi thêm 6 cap asset.* "
                             "(quên bump = FE giữ cap-set rỗng asset.*)")
-        self.assertTrue(CAP_SET_VERSION.startswith("v123."),
+        self.assertTrue(CAP_SET_VERSION.startswith("v129."),
                         f"105 cap (89 + 6 asset.* + 2 D6 print/rotate + 1 firmware.approve "
                         f"+ 6 purchase.* IMM-03 Vòng 19 + 1 pm.read_history AC-CR-119) → "
-                        f"version prefix 'v123.' (hiện {CAP_SET_VERSION})")
-        self.assertEqual(len(CAPABILITY_MAP), 123,
+                        f"version prefix 'v129.' (hiện {CAP_SET_VERSION})")
+        self.assertEqual(len(CAPABILITY_MAP), 129,
                          "89 + 6 cap asset.* + 2 cap D6 (asset.print/asset.qr.rotate) "
                          "+ 1 firmware.approve (IMM-09 Vòng 10) "
                          "+ 6 purchase.* (IMM-03 Vòng 19) "
-                         "+ 1 pm.read_history (AC-CR-119) + 6 norm.* (P1-E5) + 6 inspection.* (P1-E2) + 6 recall.* (P1-E8) = 123")
+                         "+ 1 pm.read_history (AC-CR-119) + 6 norm.* (P1-E5) + 6 inspection.* (P1-E2) + 6 recall.* (P1-E8) + 6 stocktake.* (P1-E3) = 129")
 
 
 class TestResolveQrToken(FrappeTestCase):
@@ -8966,7 +8966,7 @@ class TestLabelWriteCapability(FrappeTestCase):
         """D6 phương án B: thêm asset.print + asset.qr.rotate → version ĐỔI.
 
         White-box: CAP_SET_VERSION KHÔNG còn v95.3388ee5629c1 (giá trị cũ); giá trị
-        HIỆN HÀNH v123.be1bb65c2f16 (105 cap — v104 + pm.read_history, AC-CR-119).
+        HIỆN HÀNH v129.0214f1f3238e (105 cap — v104 + pm.read_history, AC-CR-119).
         FE auth.ts::CAP_SET_VERSION PHẢI bump khớp →
         isCapCacheStale tự bỏ persisted-caps cũ. 2 cap mới bind đúng permtype.
         KHÔNG còn asset.print_label (tên cũ trong roadmap đã đổi đúng theo ADR).
@@ -8974,10 +8974,10 @@ class TestLabelWriteCapability(FrappeTestCase):
         from assetcore.services.shared.rbac import CAP_SET_VERSION, CAPABILITY_MAP
         self.assertNotEqual(CAP_SET_VERSION, "v95.3388ee5629c1",
                             "thêm 2 cap (D6) → CAP_SET_VERSION PHẢI đổi giá trị cũ")
-        self.assertEqual(CAP_SET_VERSION, "v123.be1bb65c2f16",
+        self.assertEqual(CAP_SET_VERSION, "v129.0214f1f3238e",
                          "105 cap (D6 + firmware.approve + purchase.* + "
                          "AC-CR-119 +pm.read_history) → version "
-                         "v123.be1bb65c2f16 (khớp FE auth.ts CAP_SET_VERSION)")
+                         "v129.0214f1f3238e (khớp FE auth.ts CAP_SET_VERSION)")
         self.assertIn("asset.print", CAPABILITY_MAP,
                       "asset.print (D6 phương án B) phải có trong CAPABILITY_MAP")
         self.assertEqual(CAPABILITY_MAP["asset.print"], ("AC Asset", "print"),
@@ -9602,9 +9602,9 @@ class TestRegenerateQrToken(FrappeTestCase):
     def test_rotate_cap_in_map_and_version_changed(self):
         """D6: rotate gate asset.qr.rotate→(AC Asset,write); CAP_SET_VERSION ĐỔI."""
         from assetcore.services.shared.rbac import CAP_SET_VERSION, CAPABILITY_MAP
-        self.assertEqual(CAP_SET_VERSION, "v123.be1bb65c2f16",
+        self.assertEqual(CAP_SET_VERSION, "v129.0214f1f3238e",
                          "thêm asset.print + asset.qr.rotate → version đổi; giá trị "
-                         "hiện hành v123.be1bb65c2f16 (AC-CR-119 +pm.read_history)")
+                         "hiện hành v129.0214f1f3238e (AC-CR-119 +pm.read_history)")
         self.assertEqual(CAPABILITY_MAP.get("asset.qr.rotate"), ("AC Asset", "write"),
                          "asset.qr.rotate bind ('AC Asset','write') — rotate=GHI")
 
@@ -9915,9 +9915,9 @@ class TestQrResolveRateLimit(FrappeTestCase):
     def test_cap_set_version_unchanged(self):
         from assetcore.services.shared.rbac import CAP_SET_VERSION
         self.assertEqual(
-            CAP_SET_VERSION, "v123.be1bb65c2f16",
+            CAP_SET_VERSION, "v129.0214f1f3238e",
             "@rate_limit (decorator) KHÔNG đổi CAPABILITY_MAP; giá trị hiện hành "
-            "v123.be1bb65c2f16 (AC-CR-119 +pm.read_history)")
+            "v129.0214f1f3238e (AC-CR-119 +pm.read_history)")
 
 
 # ──────────────────────────────────────────────────────────────────────────
@@ -10209,9 +10209,9 @@ class TestQrRegenerateRateLimit(FrappeTestCase):
     def test_regen_cap_set_version_unchanged(self):
         from assetcore.services.shared.rbac import CAP_SET_VERSION
         self.assertEqual(
-            CAP_SET_VERSION, "v123.be1bb65c2f16",
+            CAP_SET_VERSION, "v129.0214f1f3238e",
             "@rate_limit lên rotate KHÔNG đổi CAPABILITY_MAP; giá trị hiện hành "
-            "v123.be1bb65c2f16 (AC-CR-119 +pm.read_history)")
+            "v129.0214f1f3238e (AC-CR-119 +pm.read_history)")
 
 
 # ──────────────────────────────────────────────────────────────────────────
@@ -10571,9 +10571,9 @@ class TestLabelMarkBatchRateLimit(FrappeTestCase):
     def test_cap_set_version_unchanged(self):
         from assetcore.services.shared.rbac import CAP_SET_VERSION
         self.assertEqual(
-            CAP_SET_VERSION, "v123.be1bb65c2f16",
+            CAP_SET_VERSION, "v129.0214f1f3238e",
             "@rate_limit lên mark/batch KHÔNG đổi CAPABILITY_MAP; giá trị hiện "
-            "hành v123.be1bb65c2f16 (AC-CR-119 +pm.read_history)")
+            "hành v129.0214f1f3238e (AC-CR-119 +pm.read_history)")
 
 
 # ──────────────────────────────────────────────────────────────────────────
@@ -10941,9 +10941,9 @@ class TestLabelDataRateLimit(FrappeTestCase):
     def test_cap_set_version_unchanged(self):
         from assetcore.services.shared.rbac import CAP_SET_VERSION
         self.assertEqual(
-            CAP_SET_VERSION, "v123.be1bb65c2f16",
+            CAP_SET_VERSION, "v129.0214f1f3238e",
             "@rate_limit lên single KHÔNG đổi CAPABILITY_MAP; giá trị hiện hành "
-            "v123.be1bb65c2f16 (AC-CR-119 +pm.read_history)")
+            "v129.0214f1f3238e (AC-CR-119 +pm.read_history)")
 
 
 # ─── B (hardening) — base-URL công khai cấu hình được cho deep-link QR ─────────
@@ -11100,11 +11100,11 @@ class TestQrBaseUrl(FrappeTestCase):
                 _purge_asset(n)
             frappe.db.commit()
 
-    # (9) regression: cap-set version hiện hành v123.be1bb65c2f16 (AC-CR-119 +pm.read_history).
+    # (9) regression: cap-set version hiện hành v129.0214f1f3238e (AC-CR-119 +pm.read_history).
     def test_cap_set_version_unchanged(self):
         from assetcore.services.shared.rbac import CAP_SET_VERSION
         self.assertEqual(
-            CAP_SET_VERSION, "v123.be1bb65c2f16",
+            CAP_SET_VERSION, "v129.0214f1f3238e",
             "base-URL deep-link là logic dựng URL — KHÔNG thêm cap "
             "(AC-CR-119 +pm.read_history mới đổi version)")
 
@@ -11119,7 +11119,7 @@ class TestQrBaseUrl(FrappeTestCase):
 # Deep-link vẫn dùng qua qr_url (build_asset_label_data server-side, A3/A4).
 # Test-case RED viết TRƯỚC fix (test_get_asset_no_raw_qr_token fail vì as_dict
 # leak). KHÔNG cap/field/DocType/enum mới ở vòng này (CAP_SET_VERSION hiện hành
-# v123.be1bb65c2f16 — AC-CR-119 +pm.read_history mới đổi version).
+# v129.0214f1f3238e — AC-CR-119 +pm.read_history mới đổi version).
 # ──────────────────────────────────────────────────────────────────────────
 class TestGetAssetNoRawQrToken(FrappeTestCase):
     """B — no-raw-token parity MỌI đường đọc AC Asset (ADR-001 D4 rule 9)."""
@@ -11408,8 +11408,8 @@ class TestGetAssetNoRawQrToken(FrappeTestCase):
         """strip qr_token = logic API-response — KHÔNG cap/field/DocType/enum."""
         from assetcore.services.shared.rbac import CAP_SET_VERSION
         self.assertEqual(
-            CAP_SET_VERSION, "v123.be1bb65c2f16",
-            "no-raw-token strip KHÔNG thêm cap; giá trị hiện hành v123.be1bb65c2f16 (AC-CR-119 +pm.read_history)")
+            CAP_SET_VERSION, "v129.0214f1f3238e",
+            "no-raw-token strip KHÔNG thêm cap; giá trị hiện hành v129.0214f1f3238e (AC-CR-119 +pm.read_history)")
 
 
 class TestGetAssetIdentityPayload(FrappeTestCase):

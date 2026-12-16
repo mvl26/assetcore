@@ -577,24 +577,24 @@ Theo **tên file view** (`00 §3.1` cột 3):
 
 | Nhóm | Luật | Số route |
 |---|---|---|
-| **Danh sách** | tên file kết thúc `ListView.vue` | 46 |
-| **Chi tiết** | kết thúc `DetailView.vue` | 41 |
-| **Biểu mẫu** | kết thúc `CreateView.vue` / `EditView.vue` / `FormView.vue` | 28 |
+| **Danh sách** | tên file kết thúc `ListView.vue` | 48 |
+| **Chi tiết** | kết thúc `DetailView.vue` | 43 |
+| **Biểu mẫu** | kết thúc `CreateView.vue` / `EditView.vue` / `FormView.vue` | 29 |
 | **Bảng điều khiển** | kết thúc `DashboardView.vue`, hoặc tên chứa `Calendar` / `Heatmap` | 8 |
-| **Khác** | phần còn lại (xác thực, công cụ, bước quy trình, màn hệ thống) | 38 |
-| | **Tổng** | **161** |
+| **Khác** | phần còn lại (xác thực, công cụ, bước quy trình, màn hệ thống) | 40 |
+| | **Tổng** | **168** |
 
-13 route `redirect` **không có giao diện riêng** ⇒ ngoài phạm vi (mẫu số **135** đến vòng 10; **161** từ 2026-12-15 sau 5 nhánh P1: E1 +5 route chấm điểm EM / IPM — dòng 41–45 của §11 · E2 +7 route kiểm định `/inspection*` — dòng 61–67 · E5 +5 route định mức `/equipment-norms*` + `/equipment-types` — dòng 127–131 · E6b +4 route thiết bị đặt `/procurement/placed-agreements*` + `/procurement/placed-equipment-report` — dòng 142–145 · E8 +5 route thu hồi `/recalls*` — dòng 157–161). `InspectionDashboard.vue` không kết thúc `DashboardView.vue` ⇒ theo luật tất định rơi vào *Khác*.
+13 route `redirect` **không có giao diện riêng** ⇒ ngoài phạm vi (mẫu số **135** đến vòng 10; **168** từ 2026-12-15 sau 6 nhánh P1: E1 +5 route chấm điểm EM / IPM — dòng 41–45 của §11 · E2 +7 route kiểm định `/inspection*` — dòng 61–67 · E5 +5 route định mức `/equipment-norms*` + `/equipment-types` — dòng 127–131 · E6b +4 route thiết bị đặt `/procurement/placed-agreements*` + `/procurement/placed-equipment-report` — dòng 142–145 · E8 +5 route thu hồi `/recalls*` — dòng 157–161 · E3 +7 route kiểm kê `/stocktakes*` + `/asset-loss-cases*` + `/reports/public-assets` — dòng 162–168). `InspectionDashboard.vue` không kết thúc `DashboardView.vue` ⇒ theo luật tất định rơi vào *Khác*.
 
 ### 9.3 Luật gán đợt
 
 | Đợt | Nội dung | Số route |
 |---|---|---|
 | **A** | **Mọi route mức đau P0**, bất kể nhóm — làn ưu tiên | 11 |
-| **B** | Nhóm *Danh sách* còn lại (khuôn `ListPageShell` đã có ⇒ rẻ nhất) | 46 |
-| **C** | Nhóm *Chi tiết* còn lại (khuôn `DetailPageShell` đã có) | 39 |
-| **D** | Nhóm *Biểu mẫu* còn lại (**phải dựng `FormField` + `IconButton` trước** — AC-UX-039) | 24 |
-| **E** | *Bảng điều khiển* + *Khác* còn lại (phần lớn chưa có khuôn) | 41 |
+| **B** | Nhóm *Danh sách* còn lại (khuôn `ListPageShell` đã có ⇒ rẻ nhất) | 48 |
+| **C** | Nhóm *Chi tiết* còn lại (khuôn `DetailPageShell` đã có) | 41 |
+| **D** | Nhóm *Biểu mẫu* còn lại (**phải dựng `FormField` + `IconButton` trước** — AC-UX-039) | 25 |
+| **E** | *Bảng điều khiển* + *Khác* còn lại (phần lớn chưa có khuôn) | 43 |
 
 **Bất biến:** `đợt == 'A'` ⟺ `đau == 'P0'` (guard §12 kiểm tra 2 chiều).
 
@@ -686,7 +686,7 @@ Phân lớp con để chia lô (không phải nhóm riêng — guard chỉ biế
 
 ---
 
-## §11. Bảng phân hoạch 161 route (nguồn của guard §12)
+## §11. Bảng phân hoạch 168 route (nguồn của guard §12)
 
 > 2026-12-15 P1-E1: +5 route chấm điểm EM / chương trình IPM (#41–#45), đánh số lại phía sau.
 >
@@ -695,6 +695,8 @@ Phân lớp con để chia lô (không phải nhóm riêng — guard chỉ biế
 > 2026-12-15 P1-E5: +5 route định mức `/equipment-norms*` + `/equipment-types` (#127–#131), đánh số lại phía sau.
 >
 > 2026-12-15 P1-E6b: +4 route thiết bị đặt, mượn, thuê `/procurement/placed-agreements*` + `/procurement/placed-equipment-report` (#142–#145), đánh số lại phía sau.
+>
+> 2026-12-15 P1-E3: +7 route kiểm kê thiết bị, hồ sơ tài sản bị mất, BC-15 (`/stocktakes*`, `/asset-loss-cases*`, `/reports/public-assets` — #162–#168, gộp sau P1-E8 nên nối cuối bảng). Ô *Đau*/*Nợ* = bộ dò đo LIVE.
 
 > 2026-12-15 P1-E8: +5 route thu hồi thiết bị `/recalls*` (#157–#161, cuối bảng — khai báo cuối router).
 
@@ -871,12 +873,21 @@ Cột *Nợ* = các tiêu chí đang ❌ (Tải · Xương · Rỗng · Lỗi ·
 | 159 | `/recalls/my-department` | `frontend/src/views/compliance/RecallDepartmentActionsView.vue` | Khác | E | P1 | Xương Rỗng RWD A11y |
 | 160 | `/recalls/:id/edit` | `frontend/src/views/compliance/RecallNoticeFormView.vue` | Biểu mẫu | D | P1 | Xương Rỗng Lỗi A11y |
 | 161 | `/recalls/:id` | `frontend/src/views/compliance/RecallNoticeDetailView.vue` | Chi tiết | C | P1 | Xương RWD A11y |
+| 162 | `/stocktakes` | `frontend/src/views/stocktake/StocktakeListView.vue` | Danh sách | B | P2 | Xương |
+| 163 | `/stocktakes/new` | `frontend/src/views/stocktake/StocktakeFormView.vue` | Biểu mẫu | D | P1 | Tải Xương Lỗi |
+| 164 | `/stocktakes/:id` | `frontend/src/views/stocktake/StocktakeDetailView.vue` | Chi tiết | C | P2 | — |
+| 165 | `/stocktakes/:id/scan` | `frontend/src/views/stocktake/StocktakeScanView.vue` | Khác | E | P2 | — |
+| 166 | `/asset-loss-cases` | `frontend/src/views/asset-loss/AssetLossCaseListView.vue` | Danh sách | B | P2 | Xương |
+| 167 | `/asset-loss-cases/:id` | `frontend/src/views/asset-loss/AssetLossCaseDetailView.vue` | Chi tiết | C | P2 | — |
+| 168 | `/reports/public-assets` | `frontend/src/views/report/PublicAssetReportView.vue` | Khác | E | P2 | — |
 
-**Tổng: 161 route có view — Danh sách 46 · Chi tiết 41 · Biểu mẫu 28 · Bảng điều khiển 8 · Khác 38. Đợt A 11 · B 46 · C 39 · D 24 · E 41.**
+**Tổng: 168 route có view — Danh sách 48 · Chi tiết 43 · Biểu mẫu 29 · Bảng điều khiển 8 · Khác 40. Đợt A 11 · B 48 · C 41 · D 25 · E 43.**
 
 > 2026-12-15 P1-E6b: +4 route thiết bị đặt, mượn, thuê (#142–#145: `/procurement/placed-agreements*`, `/procurement/placed-equipment-report`).
 >
 > 2026-12-15 P1-E8: +5 route thu hồi thiết bị (#157–#161: `/recalls*`).
+>
+> 2026-12-15 P1-E3 (gộp sau P1-E8): +7 route kiểm kê (#162–#168: `/stocktakes*`, `/asset-loss-cases*`, `/reports/public-assets`).
 
 ---
 

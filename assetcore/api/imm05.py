@@ -165,3 +165,160 @@ def get_device_class_register(filters: str = "") -> dict:
     except ServiceError as e:
         return _err(e.message, e.code, http_status=e.http_status)
     return _handle(device_class.get_device_class_register, f)
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# P1-E3 — Kiểm kê thiết bị + hồ sơ tài sản bị mất + BC-15 (docs/imm-05/05 §P1-E3)
+# Gate capability nằm ở service (stocktake.* — miền D3 Stocktake); quyền dòng theo DocPerm.
+# ═════════════════════════════════════════════════════════════════════════════
+from assetcore.services import imm05_public_asset as svc_bc15  # noqa: E402
+from assetcore.services import imm05_stocktake as svc_stk  # noqa: E402
+
+
+def _binary(result: tuple[str, bytes]) -> None:
+    filename, content = result
+    frappe.local.response.filename = filename
+    frappe.local.response.filecontent = content
+    frappe.local.response.type = "binary"
+
+
+def _page_size(value, default: int, cap: int) -> int:
+    return max(1, min(int(value or default), cap))
+
+
+@frappe.whitelist()
+def list_stocktakes(filters: str = "", page: int = 1, page_size: int = 20) -> dict:
+    """S-01 — danh sách phiên kiểm kê (lọc trạng thái/loại/năm/tìm tên)."""
+    return _handle(svc_stk.list_stocktakes, _parse_json(filters, default={}),
+                   page=int(page or 1), page_size=_page_size(page_size, 20, 100))
+
+
+@frappe.whitelist()
+def get_stocktake(name: str) -> dict:
+    """S-02 — phiên + số tổng hợp + tiến độ theo khoa + allowed_transitions + cờ can_*."""
+    return _handle(svc_stk.get_stocktake, name)
+
+
+@frappe.whitelist(methods=["POST"])
+def create_stocktake(payload: str = "") -> dict:
+    """S-03 — tạo phiên kiểm kê (Nháp)."""
+    return _handle(svc_stk.create_stocktake, _parse_json(payload, default={}))
+
+
+@frappe.whitelist(methods=["POST"])
+def update_stocktake(name: str, payload: str = "") -> dict:
+    """S-03 — sửa phiên (sau khi mở quét chỉ còn ghi chú, ngày kết thúc, biên bản)."""
+    return _handle(svc_stk.update_stocktake, name, _parse_json(payload, default={}))
+
+
+@frappe.whitelist(methods=["POST"])
+def transition_stocktake(name: str, action: str) -> dict:
+    """S-04 — Duyệt kế hoạch / Trả lại / Bắt đầu / Kết thúc quét / Mở lại / Đóng / Huỷ."""
+    return _handle(svc_stk.transition_stocktake, name, action)
+
+
+@frappe.whitelist()
+def list_stocktake_lines(stocktake: str, filters: str = "", page: int = 1,
+                         page_size: int = 50) -> dict:
+    """S-05 — dòng kiểm kê phân trang."""
+    return _handle(svc_stk.list_lines, stocktake, _parse_json(filters, default={}),
+                   page=int(page or 1), page_size=_page_size(page_size, 50, 200))
+
+
+@frappe.whitelist(methods=["POST"])
+def scan_stocktake_asset(stocktake: str, code: str = "", department: str = "",
+                         location: str = "", condition: str = "", method: str = "") -> dict:
+    """S-06 — ghi nhận một thiết bị (QR hoặc nhập tay); quét trùng cập nhật dòng cũ."""
+    return _handle(svc_stk.scan_asset, stocktake, code, department or None, location or None,
+                   condition or None, method or None)
+
+
+@frappe.whitelist(methods=["POST"])
+def record_stocktake_surplus(stocktake: str, payload: str = "") -> dict:
+    """S-07 — dòng «Thừa» (ảnh + mô tả bắt buộc)."""
+    return _handle(svc_stk.record_surplus, stocktake, _parse_json(payload, default={}))
+
+
+@frappe.whitelist(methods=["POST"])
+def mark_unchecked_missing(stocktake: str) -> dict:
+    """S-08 — Hội đồng chuyển dòng «Chưa kiểm» thành «Không tìm thấy»."""
+    return _handle(svc_stk.mark_unchecked_missing, stocktake)
+
+
+@frappe.whitelist(methods=["POST"])
+def resolve_stocktake_line(line: str, resolution: str, note: str = "",
+                           payload: str = "") -> dict:
+    """S-09 — chọn hướng xử lý chênh lệch (sinh Asset Transfer / Loss Case / AC Asset)."""
+    return _handle(svc_stk.resolve_line, line, resolution, note or None,
+                   _parse_json(payload, default={}))
+
+
+@frappe.whitelist(methods=["POST"])
+def approve_line_adjustment(line: str) -> dict:
+    """S-10 — kế toán tài sản duyệt điều chỉnh giá trị sau kiểm kê."""
+    return _handle(svc_stk.approve_line_adjustment, line)
+
+
+@frappe.whitelist()
+def get_stocktake_minutes(stocktake: str, department: str = "") -> dict:
+    """S-11 — biên bản kiểm kê (HTML) theo mẫu của chế độ kế toán."""
+    return _handle(svc_stk.get_minutes, stocktake, department or None)
+
+
+@frappe.whitelist()
+def export_stocktake_discrepancies(stocktake: str) -> None:
+    """S-12 — tệp .xlsx danh sách chênh lệch và hướng xử lý."""
+    _binary(svc_stk.export_discrepancies(stocktake))
+
+
+@frappe.whitelist()
+def get_location_rate_trend() -> dict:
+    """S-13 — KPI tỷ lệ định vị được thiết bị qua các năm."""
+    return _handle(svc_stk.get_location_rate_trend)
+
+
+@frappe.whitelist()
+def list_loss_cases(filters: str = "", page: int = 1, page_size: int = 20) -> dict:
+    """L-01 — danh sách hồ sơ tài sản bị mất."""
+    return _handle(svc_stk.list_loss_cases, _parse_json(filters, default={}),
+                   page=int(page or 1), page_size=_page_size(page_size, 20, 100))
+
+
+@frappe.whitelist()
+def get_loss_case(name: str) -> dict:
+    """L-02 — hồ sơ tài sản bị mất + allowed_transitions."""
+    return _handle(svc_stk.get_loss_case, name)
+
+
+@frappe.whitelist(methods=["POST"])
+def update_loss_case(name: str, payload: str = "") -> dict:
+    """L-03 — cập nhật nguyên nhân, trách nhiệm, quyết định, ngày ghi giảm."""
+    return _handle(svc_stk.update_loss_case, name, _parse_json(payload, default={}))
+
+
+@frappe.whitelist(methods=["POST"])
+def transition_loss_case(name: str, action: str) -> dict:
+    """L-04 — Bắt đầu điều tra / Trình / Trả lại / Ghi nhận quyết định / Ghi giảm / Tìm thấy."""
+    return _handle(svc_stk.transition_loss_case, name, action)
+
+
+@frappe.whitelist()
+def get_public_asset_report(period_from: str = "", period_to: str = "", department: str = "",
+                            category: str = "") -> dict:
+    """R-01 — BC-15 báo cáo kê khai tài sản công (NĐ 186/2025, TT 120/2025)."""
+    return _handle(svc_bc15.build_report, period_from or None, period_to or None,
+                   department or None, category or None)
+
+
+@frappe.whitelist()
+def export_public_asset_report(period_from: str = "", period_to: str = "",
+                               department: str = "", category: str = "") -> None:
+    """R-02 — BC-15 xuất .xlsx đúng cột mẫu."""
+    _binary(svc_bc15.export_report(period_from or None, period_to or None, department or None,
+                                   category or None))
+
+
+@frappe.whitelist()
+def list_report_templates(report_code: str = "") -> dict:
+    """R-03 — biểu mẫu báo cáo có phiên bản (đang hiệu lực + lịch sử)."""
+    return _handle(svc_stk.list_report_templates, report_code or None)

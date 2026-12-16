@@ -950,3 +950,252 @@ Ghi chú `fetch_from` của `Asset Commissioning`: phiếu hiện liên kết mo
 | Import Excel | `services/import_validators.py`, `utils/import_helpers.py`, mẫu `02_imm00_ncc_model_hopdong_sla.xlsx` | Cột `byt_device_class` (nhãn A–D) + `classification_basis` (bắt buộc) + `classification_doc`; bỏ cột `medical_device_class`. |
 
 Test: `tests/imm05/test_e1_device_class.py` (14), `tests/imm04/test_imm04_e1_risk_class.py` (6), `tests/imm09/test_imm09_e1_sla.py` (3), guard `tests/guards/test_device_class_rules.py`.
+
+
+---
+
+## §P1-E3 — Backend: kiểm kê thiết bị, hồ sơ thiếu mất, BC-15 · bổ sung 15/12/2026
+
+> Nghiệp vụ, BR-05-E3-01…25, BR-05-BC15-01…08, ADR-IMM05-10…13, gap, OQ-E3: [`02_Analysis_Design.md` Phần P1-E3](./02_Analysis_Design.md). Sơ đồ: [`03_Diagrams.md` Phần P1-E3](./03_Diagrams.md). Trạng thái: **spec chốt, code đang viết** (nhánh `feat/p1-e3-stocktake`). Tên DocType/trường/trạng thái/action/MSG dưới đây là hợp đồng — không đổi khi chưa sửa phần này.
+
+### §P1-E3.1 DocType
+
+**a) `IMM Asset Stocktake`** — submittable, workflow, `naming_series` `STK-.YYYY.-.####`, `track_changes = 1`.
+
+| Fieldname | Kiểu | Thuộc tính | BR |
+|---|---|---|---|
+| `title` | Data | reqd | — |
+| `stocktake_type` | Select `Định kỳ năm` / `Đột xuất` / `Bàn giao` / `Theo yêu cầu kiểm toán` | reqd, default `Định kỳ năm` | BR-05-E3-24a |
+| `reference_date` | Date | reqd (ngày chốt sổ) | BR-05-E3-02 |
+| `start_date`, `end_date` | Date | `end_date ≥ start_date` | BR-05-E3-02 |
+| `decision_no`, `decision_file` | Data / Attach | quyết định thành lập hội đồng | — |
+| `scope_departments` | Table MultiSelect `IMM Stocktake Department` | trống = toàn viện | BR-05-E3-04 |
+| `scope_categories` | Table MultiSelect `IMM Stocktake Category` | trống = mọi nhóm | BR-05-E3-04 |
+| `committee` | Table `IMM Stocktake Member Row` | — | — |
+| `book_count`, `checked_count`, `found_count`, `missing_count`, `surplus_count`, `mislocated_count`, `wrong_condition_count`, `unchecked_count` | Int | read_only; chỉ ghi lúc *Đóng phiên* (ADR-IMM05-10) | BR-05-E3-14 |
+| `location_rate` | Percent | read_only = `found_count / book_count × 100` | BR-05-E3-25 |
+| `accounting_regime` | Data | read_only, chụp từ hồ sơ lúc *Bắt đầu kiểm kê* | BR-05-E3-04 |
+| `report_template` | Link `IMM Report Template` | read_only, mẫu `STOCKTAKE_MINUTES` hiệu lực | BR-05-E3-04 |
+| `minutes_file` | Attach | `allow_on_submit = 1`; bắt buộc khi đóng | BR-05-E3-14 |
+| `opened_at`, `closed_at` | Datetime | read_only | BR-05-E3-04, 14 |
+| `notes` | Small Text | — | — |
+| `workflow_state` | Link `Workflow State` | read_only | — |
+| `status` | Select (rollup = `workflow_state`) | read_only, in_list_view | — |
+| `amended_from` | Link | — | — |
+
+Định nghĩa đếm (dùng chung cho `get_stocktake` và lúc đóng): `book_count` = số dòng có `asset`; `checked_count` = dòng `scan_status ≠ Chưa kiểm`; `found_count` = `scan_status = Có`; `missing_count` = `Không tìm thấy`; `surplus_count` = `Thừa`; `mislocated_count` = `discrepancy_type = Sai vị trí`; `wrong_condition_count` = `discrepancy_type = Sai tình trạng` **hoặc** `condition_mismatch = 1`; `unchecked_count` = `Chưa kiểm`.
+
+**b) Bảng con của phiên**
+
+| DocType | Trường |
+|---|---|
+| `IMM Stocktake Department` | `department` (Link `AC Department`, reqd) |
+| `IMM Stocktake Category` | `asset_category` (Link `AC Asset Category`, reqd) |
+| `IMM Stocktake Member Row` | `user` (Link User, reqd), `full_name` (Data, read_only, fetch `user.full_name`), `committee_role` (Select `Chủ tịch hội đồng` / `Thành viên hội đồng` / `Thư ký` / `Tổ kiểm kê` / `Kế toán tài sản`), `department` (Link `AC Department`) |
+
+**c) `IMM Asset Stocktake Line`** — DocType riêng, không submit, `autoname: hash`. Index: `stocktake`, (`stocktake`, `scan_status`), (`stocktake`, `book_department`), `asset`. `line_key` unique.
+
+| Fieldname | Kiểu | Thuộc tính | BR |
+|---|---|---|---|
+| `stocktake` | Link `IMM Asset Stocktake` | reqd, index | — |
+| `line_key` | Data | unique, hidden: `<stocktake>::<asset>`; dòng thừa `<stocktake>::S::<hash>` | ADR-IMM05-10 |
+| `asset` | Link `AC Asset` | trống với dòng thừa | — |
+| `asset_name`, `asset_code` | Data | read_only, chụp | — |
+| `asset_category` | Link `AC Asset Category` | read_only | — |
+| `is_third_party` | Check | read_only, từ `imm03_placed.is_third_party` | BR-05-E3-04 |
+| `book_department` | Link `AC Department` | read_only | BR-05-E3-04, 08 |
+| `book_location` | Link `AC Location` | read_only | BR-05-E3-04 |
+| `book_lifecycle_status` | Data | read_only | BR-05-E3-09 |
+| `book_value`, `book_accumulated_wear`, `book_residual_value` | Currency | read_only, chụp từ `gross_purchase_amount`, `accumulated_depreciation`, `current_book_value` | BR-05-E3-04 |
+| `scan_status` | Select `Chưa kiểm` / `Có` / `Không tìm thấy` / `Thừa` | default `Chưa kiểm` | BR-05-E3-06, 12 |
+| `actual_department` | Link `AC Department` | — | BR-05-E3-08 |
+| `actual_location` | Link `AC Location` | — | — |
+| `actual_condition` | Select `Tốt` / `Hoạt động nhưng cần sửa` / `Hỏng` / `Không sử dụng` / `Chờ thanh lý` | — | BR-05-E3-09 |
+| `scan_method` | Select `QR` / `Nhập tay` / `Hội đồng xác nhận` | — | BR-05-E3-06, 18 |
+| `scanned_by` | Link User | read_only | — |
+| `scanned_at` | Datetime | read_only | — |
+| `scan_count` | Int | read_only | BR-05-E3-06 |
+| `photo` | Attach Image | bắt buộc với dòng `Thừa` | BR-05-E3-10 |
+| `surplus_description` | Small Text | bắt buộc với dòng `Thừa` | BR-05-E3-10 |
+| `surplus_serial` | Data | — | BR-05-E3-19 |
+| `discrepancy_type` | Select `Không` / `Thiếu` / `Thừa` / `Sai vị trí` / `Sai tình trạng` | read_only, tính ở service | BR-05-E3-08, 09 |
+| `condition_mismatch` | Check | read_only | BR-05-E3-09 |
+| `resolution` | Select `Cập nhật vị trí` / `Cập nhật tình trạng` / `Ghi tăng tài sản` / `Tài sản của bên khác` / `Lập hồ sơ thiếu mất` / `Tìm thấy sau` | chỉ ghi qua `resolve_stocktake_line` | BR-05-E3-14…19 |
+| `resolution_ref_doctype` | Link DocType | read_only | — |
+| `resolution_ref` | Dynamic Link (`resolution_ref_doctype`) | read_only | — |
+| `resolution_note` | Small Text | bắt buộc với «Cập nhật tình trạng», «Tìm thấy sau» (không quét lại), «Tài sản của bên khác» | BR-05-E3-16, 18, 19 |
+| `resolved_by`, `resolved_at` | Link User / Datetime | read_only | — |
+| `accounting_approved` | Check | read_only (chỉ đặt qua S-10) | BR-05-E3-20 |
+| `accounting_approved_by`, `accounting_approved_at` | Link User / Datetime | read_only | BR-05-E3-20 |
+
+Tính `discrepancy_type` (hàm thuần `compute_discrepancy(line) -> tuple[str, int]`): `Thừa` nếu dòng thừa; `Thiếu` nếu `Không tìm thấy`; `Không` nếu `Chưa kiểm`; nếu `Có`: khoa lệch ⇒ `Sai vị trí` (+ `condition_mismatch` nếu tình trạng lệch), chỉ tình trạng lệch ⇒ `Sai tình trạng`, còn lại `Không`. Bảng ánh xạ tình trạng ở BR-05-E3-09 đặt **một chỗ** (`services/shared/constants.py`, hằng `STOCKTAKE_CONDITION_LIFECYCLE`).
+
+**d) `IMM Asset Loss Case`** — submittable, workflow, `ALC-.YYYY.-.####`, `track_changes = 1`.
+
+| Fieldname | Kiểu | Thuộc tính | BR |
+|---|---|---|---|
+| `asset` | Link `AC Asset` | reqd | — |
+| `asset_name` | Data | read_only, fetch | — |
+| `department` | Link `AC Department` | read_only, khoa sổ | — |
+| `source_stocktake` | Link `IMM Asset Stocktake` | read_only | BR-05-E3-17 |
+| `source_line` | Link `IMM Asset Stocktake Line` | read_only | BR-05-E3-23 |
+| `discovered_date` | Date | reqd | BR-05-E3-17 |
+| `investigation_deadline` | Date | read_only = `discovered_date` + `STOCKTAKE_LOSS_INVESTIGATION_DAYS` | BR-05-E3-17, 24c |
+| `book_value`, `book_accumulated_wear`, `book_residual_value` | Currency | read_only, chụp lúc tạo | — |
+| `cause` | Text | bắt buộc khi *Trình cấp có thẩm quyền* | BR-05-E3-22 |
+| `responsible_persons` | Table `IMM Loss Responsible Person` | — | — |
+| `compensation_amount` | Currency | — | — |
+| `proposal_form_file` | Attach | bắt buộc khi trình | BR-05-E3-22 |
+| `authority_level` | Select `Đơn vị tự quyết` / `Cơ quan cấp trên` / `Bộ, UBND tỉnh` | bắt buộc khi trình | BR-05-E3-22 |
+| `decision_no`, `decision_date`, `decision_file` | Data / Date / Attach | bắt buộc khi *Ghi nhận quyết định* | BR-05-E3-22 |
+| `writeoff_deadline` | Date | read_only = `decision_date` + `STOCKTAKE_LOSS_WRITEOFF_DAYS` | BR-05-E3-22 |
+| `book_writeoff_date` | Date | `allow_on_submit = 1`; bắt buộc khi *Ghi giảm sổ*, `≥ decision_date` | BR-05-E3-22 |
+| `found_note` | Small Text | bắt buộc khi *Đã tìm thấy* | BR-05-E3-23 |
+| `last_reminder_mark` | Int | hidden, mốc nhắc đã gửi (0/20/27/30) | BR-05-E3-24c |
+| `workflow_state`, `status`, `amended_from` | — | như phiên | — |
+
+`IMM Loss Responsible Person`: `person_name` (Data, reqd), `user` (Link User), `position` (Data), `liability_amount` (Currency).
+
+**e) `IMM Report Template`** — cấu hình pháp lý (hợp đồng legal_config BR-00-64), không workflow. `autoname: hash`; bản ghi fixture đặt tên tường minh `RPT-{report_code}-{chế độ}-{năm}` (vd `RPT-STOCKTAKE_MINUTES-HCSN-2026`) để 3 mẫu biên bản theo chế độ kế toán không trùng tên. Validate qua `services/shared/legal_config.validate_legal_config(doc, key_fields=("report_code", "applies_to_regime"))`: không chồng hiệu lực cùng khoá.
+
+| Fieldname | Kiểu | Ghi chú |
+|---|---|---|
+| `report_code` | Select `STOCKTAKE_MINUTES` / `STOCKTAKE_DISCREPANCY` / `BC15_PUBLIC_ASSET` | reqd |
+| `report_name` | Data | reqd |
+| `form_no` | Data | số hiệu mẫu (dữ liệu, OQ-E3-07) |
+| `version` | Data | reqd |
+| `applies_to_regime` | Select `Tất cả` + 3 giá trị `accounting_regime` của hồ sơ | reqd |
+| `legal_reference`, `effective_from`, `effective_to` | Data / Date / Date | `effective_from` reqd |
+| `template_path` | Data | đường dẫn Jinja trong app, vd `templates/reports/stocktake_minutes_hcsn.html` |
+| `print_format` | Data | tuỳ chọn, chưa Link (ADR-IMM05-12) |
+| `columns` | Table `IMM Report Template Column` | `column_key`, `column_label`, `source_field`, `fmt` (`Text` / `Số` / `Tiền` / `Ngày`) |
+| `notes` | Small Text | — |
+
+Chọn mẫu hiệu lực: `report_template.resolve(report_code, regime, on_date)` — ưu tiên dòng khớp đúng `applies_to_regime`, sau đó `Tất cả`; không có ⇒ `IMM05-RPT-TEMPLATE-MISSING` (biên bản) hoặc `IMM05-RPT-TEMPLATE-MISSING` (BC-15).
+
+### §P1-E3.2 Workflow + DocPerm (fixture RIÊNG `fixtures/imm_asset_stocktake_workflow.json`)
+
+Fixture chứa cả 2 workflow, các `Workflow State` mới (`Reconciling`, `Submitted to Authority`, `Decided`, `Written Off`, `Found`) và `Workflow Action Master` mới. Dùng lại state đã có: `Draft`, `Approved`, `In Progress`, `Closed`, `Cancelled`, `Investigating`. Mọi cạnh có thêm `AssetCore Super Admin` + `System Manager`.
+
+**"IMM-05 Stocktake Workflow"**
+
+| From (docstatus) | Action | To (docstatus) | Role | Điều kiện service |
+|---|---|---|---|---|
+| Draft (0) | Duyệt kế hoạch | Approved (0) | `Stocktake Manager` | BR-05-E3-01, 02 |
+| Approved (0) | Trả lại | Draft (0) | `Stocktake Manager` | — |
+| Approved (0) | Bắt đầu kiểm kê | In Progress (0) | `Stocktake Manager` | BR-05-E3-03, 04 |
+| In Progress (0) | Kết thúc quét | Reconciling (0) | `Stocktake Manager` | BR-05-E3-11 |
+| Reconciling (0) | Mở lại quét | In Progress (0) | `Stocktake Manager` | — |
+| Reconciling (0) | Đóng phiên | Closed (1) | `Stocktake Manager` | BR-05-E3-13, 14 |
+| Draft (0) / Approved (0) | Huỷ phiên | Cancelled (0) | `Stocktake Manager` | kết thúc |
+
+**"IMM-05 Asset Loss Case Workflow"**
+
+| From | Action | To | Role | Điều kiện |
+|---|---|---|---|---|
+| Draft (0) | Bắt đầu điều tra | Investigating (0) | `Stocktake Manager` | — |
+| Investigating (0) | Trình cấp có thẩm quyền | Submitted to Authority (0) | `Stocktake Manager` | BR-05-E3-22 |
+| Submitted to Authority (0) | Trả lại | Investigating (0) | `Stocktake Manager` | — |
+| Submitted to Authority (0) | Ghi nhận quyết định | Decided (1) | `Stocktake Manager` | BR-05-E3-22 |
+| Decided (1) | Ghi giảm sổ | Written Off (1) | `Asset Accountant`, `Stocktake Manager` | BR-05-E3-22 |
+| Draft (0) / Investigating (0) | Đã tìm thấy | Found (0) | `Stocktake Manager` | BR-05-E3-23 |
+
+Action master mới (tên đúng như cột Action): Duyệt kế hoạch, Bắt đầu kiểm kê, Kết thúc quét, Mở lại quét, Đóng phiên, Huỷ phiên, Bắt đầu điều tra, Trình cấp có thẩm quyền, Ghi nhận quyết định, Ghi giảm sổ, Đã tìm thấy («Trả lại» đã có — dùng chung).
+
+**DocPerm (D2 — khớp mọi cạnh)**
+
+| DocType | `Stocktake Manager` | `Stocktake User` | `Asset Accountant` | `AssetCore Auditor`, `AssetCore System User` | Super Admin, System Manager |
+|---|---|---|---|---|---|
+| `IMM Asset Stocktake` | read, write, create, submit, cancel, amend | read, write, create | read | read | đủ + delete |
+| `IMM Asset Stocktake Line` | read, write, create | read, write, create | read, write (chỉ dùng cho S-10) | read | read, write, create, delete |
+| `IMM Asset Loss Case` | read, write, create, submit, cancel, amend | read | read, write, submit | read | đủ + delete |
+| `IMM Report Template` | read | read | read, write, create | read | read, write, create, delete (+ `Data Manager` read, write, create) |
+
+Capability: chuyển miền `Stocktake` từ `PLANNED_DOMAIN_PRIMARY` sang `_DOMAIN_PRIMARY` ⇒ `stocktake.{read,write,create,delete,submit,cancel}` → (`IMM Asset Stocktake`, ptype); thêm `"Stocktake"` vào `PROMOTED_P1_DOMAINS`; tăng `CAP_SET_VERSION` (FE tự làm mới cap đã lưu). Endpoint Loss Case và duyệt kế toán kiểm `frappe.has_permission` trên đúng DocType (Asset Accountant không có `stocktake.write`).
+
+### §P1-E3.3 Service và repository (tên file đề xuất theo `assetcore-structure`)
+
+| File | Hàm chính | BR |
+|---|---|---|
+| `services/stocktake.py` | `create_stocktake(payload)`, `update_stocktake(name, payload)`, `transition(name, action)` (gọi `apply_workflow`, kiểm điều kiện trước); `start_stocktake(doc)` (sinh dòng); `scan(stocktake, code, department, location, condition, method)`; `record_surplus(stocktake, payload)`; `mark_unchecked_missing(stocktake)`; `resolve_line(line, resolution, note, payload)`; `approve_line_adjustment(line)`; `compute_discrepancy(line)`; `get_counts(stocktake)`; `progress_by_department(stocktake)`; `assert_can_close(doc)`; `render_minutes(stocktake, department)`; `export_discrepancies(stocktake)`; `location_rate_trend()`; `warn_transfer_in_open_session(doc, method)` (hook); `daily_stocktake_jobs()` | BR-05-E3-01…21, 24a/b, 25 |
+| `services/asset_loss.py` | `create_from_line(line)`, `update_loss_case(name, payload)`, `transition(name, action)`, `is_loss_writeoff(asset, root_record) -> bool`, `daily_loss_case_jobs()` | BR-05-E3-17, 22, 23, 24c |
+| `services/report_template.py` | `resolve(report_code, regime, on_date)`, `list_templates(report_code)`, `validate_report_template(doc)` — dùng chung E4/E5 | BR-05-E3-04, BR-05-BC15-03 |
+| `services/public_asset_report.py` | `build_report(period_from, period_to, department, category)`, `export_xlsx(...)` | BR-05-BC15-01…08 |
+| `repositories/stocktake_repo.py` | `bulk_insert_lines(rows)`, `lock_line(line_key)` (`FOR UPDATE`), `count_by_status(stocktake)` (`GROUP BY`), `lines_in_open_sessions(assets)`, `find_asset_by_code(code)` (token QR → `qr_token`; mã → `asset_code`; serial → `manufacturer_sn`) | ADR-IMM05-10 |
+
+Controller (`imm_asset_stocktake.py`, `imm_asset_loss_case.py`, `imm_asset_stocktake_line.py`, `imm_report_template.py`) chỉ uỷ quyền sang service (CLAUDE.md §15). Gọi module khác bằng lazy-import trong thân hàm, truyền khoá chính.
+
+Quét (`scan`): (1) kiểm trạng thái phiên (`In Progress`; `Reconciling` chỉ cho dòng `Không tìm thấy`); (2) chuẩn hoá mã: bỏ tiền tố `/a/` hoặc URL đầy đủ, `strip()`; tra `qr_token` qua `imm00.resolve_qr_token`, không có thì `asset_code`, rồi `manufacturer_sn`; (3) không tìm thấy tài sản ⇒ `result: "not_found"`; tài sản không có dòng trong phiên ⇒ `IMM05-STK-ASSET-OUT-OF-SCOPE`; (4) `lock_line` → cập nhật `scan_status = Có`, `actual_*`, `scan_method`, `scanned_by`, `scanned_at`, `scan_count += 1`, tính lại `discrepancy_type`; (5) `stocktake_found` nếu lần đầu sang `Có`. Không ghi phiếu cha.
+
+### §P1-E3.4 Hook và scheduler (`hooks.py`, khối riêng cuối file — chỉ thêm)
+
+| Loại | Đăng ký | BR |
+|---|---|---|
+| `doc_events["Asset Transfer"]["validate"]` | `assetcore.services.stocktake.warn_transfer_in_open_session` (append, không thay hook cũ) | BR-05-E3-05 |
+| `scheduler_events["daily"]` | `assetcore.services.stocktake.daily_stocktake_jobs` | BR-05-E3-24a, 24b |
+| `scheduler_events["daily"]` | `assetcore.services.asset_loss.daily_loss_case_jobs` | BR-05-E3-24c |
+| `fixtures` | `{"dt": "IMM Report Template", "filters": [["name", "in", [4 tên fixture]]]}` | ADR-IMM05-12 |
+
+Sửa ở module khác: `services/imm14.py:67` `assert_decommission_gate` thêm `from assetcore.services.asset_loss import is_loss_writeoff` (lazy) và `if is_loss_writeoff(asset, root_record): return` (ADR-IMM05-13). `services/shared/rbac.py` theo §P1-E3.2.
+
+### §P1-E3.5 Fixture
+
+| File | Nội dung |
+|---|---|
+| `fixtures/imm_asset_stocktake_workflow.json` (mới) | 2 workflow + 5 state + 11 action master (§P1-E3.2) |
+| `fixtures/imm_report_template.json` (mới) | 4 dòng: `STOCKTAKE_MINUTES` / TT 24/2024 (HCSN) `form_no = C53-HD`, `template_path = templates/reports/stocktake_minutes_hcsn.html`; `STOCKTAKE_MINUTES` / TT 99/2025 (DN) `form_no = 05-TSCĐ`, `stocktake_minutes_dn.html`; `STOCKTAKE_MINUTES` / `Tất cả` `form_no = Mẫu nội bộ`, template hcsn; `BC15_PUBLIC_ASSET` / `Tất cả` "Báo cáo kê khai tài sản công", `legal_reference = TT 120/2025/TT-BTC; NĐ 186/2025 Đ104–105`, 14 cột. Số hiệu mẫu `[Cần xác nhận với kế toán đơn vị]` |
+| `fixtures/imm_legal_parameter.json` (thêm cuối) | `STOCKTAKE_LOSS_INVESTIGATION_DAYS` = 30, `STOCKTAKE_LOSS_WRITEOFF_DAYS` = 30, `STOCKTAKE_LOSS_REMINDER_DAYS` = "20,27,30", `STOCKTAKE_ANNUAL_REMINDER_DATE` = 2026-11-01 (kiểu Ngày, chỉ dùng ngày/tháng) |
+| `assetcore/templates/reports/` (mới) | `stocktake_minutes_hcsn.html`, `stocktake_minutes_dn.html`, `bc15_public_asset.html` (Jinja) |
+
+Không cần patch dữ liệu: các DocType mới tạo bảng rỗng qua `bench migrate`; không đổi dữ liệu `AC Asset`.
+
+### §P1-E3.6 Audit trail và sự kiện
+
+- `Asset Lifecycle Event` (loại đã có trong `asset_lifecycle_event.json`): `stocktake_found`, `stocktake_missing` (from = to = `lifecycle_status` hiện tại, `root_doctype = IMM Asset Stocktake`). Ghi giảm mất: `decommissioned` do `transition_asset_status` tự ghi (`root_doctype = IMM Asset Loss Case`).
+- `log_audit_event` (`event_type`): `stocktake_{approved,returned,started,scan_closed,reopened,closed,cancelled}`, `stocktake_lines_marked_missing`, `stocktake_line_resolved`, `stocktake_surplus_asset_created`, `stocktake_adjustment_approved`, `loss_case_{created,investigating,submitted,returned,decided,written_off,found}`, `loss_case_writeoff_overdue`. Sự kiện mức phiếu `asset = ""`; mức dòng có tài sản `asset = <mã>`.
+
+### §P1-E3.7 Mã thông báo (`utils/messages.py`, khối `IMM05_STK_*`, `IMM05_ALC_*`, `IMM05_BC15_*`)
+
+Mọi lỗi nghiệp vụ `nthrow(MSG.…)`; API bọc `handle(...)` ⇒ **HTTP 200** + error envelope (`success: false`, `http_status` trong thân). Cột http là giá trị `http_status` trong envelope.
+
+| message_code | severity | http | Tiêu đề (nguồn: `utils/messages.py`) |
+|---|---|---|---|
+| `IMM05-STK-NOT-FOUND` | error | 404 | Không tìm thấy phiên kiểm kê |
+| `IMM05-STK-DATES-INVALID` | warning | 422 | Ngày kiểm kê không hợp lệ |
+| `IMM05-STK-ACTION-INVALID` | warning | 409 | Thao tác không hợp lệ |
+| `IMM05-STK-NOT-OPEN` | warning | 409 | Phiên chưa mở quét |
+| `IMM05-STK-CODE-REQUIRED` | warning | 422 | Chưa có mã thiết bị |
+| `IMM05-STK-ASSET-OUT-OF-SCOPE` | warning | 422 | Thiết bị ngoài phạm vi phiên |
+| `IMM05-STK-SCOPE-EMPTY` | warning | 422 | Phạm vi không có thiết bị |
+| `IMM05-STK-SCOPE-OVERLAP` | warning | 409 | Thiết bị đang thuộc phiên kiểm kê khác |
+| `IMM05-STK-UNCHECKED-LINES` | warning | 409 | Còn thiết bị chưa kiểm |
+| `IMM05-STK-UNRESOLVED-LINES` | warning | 409 | Còn chênh lệch chưa xử lý |
+| `IMM05-STK-MINUTES-REQUIRED` | warning | 422 | Thiếu biên bản kiểm kê |
+| `IMM05-STK-SURPLUS-PHOTO-REQUIRED` | warning | 422 | Thiếu ảnh hoặc mô tả thiết bị thừa |
+| `IMM05-STK-RESOLUTION-INVALID` | warning | 422 | Hướng xử lý không phù hợp |
+| `IMM05-STK-RESOLUTION-NOTE-REQUIRED` | warning | 422 | Thiếu ghi chú xử lý |
+| `IMM05-STK-SURPLUS-CATEGORY-REQUIRED` | warning | 422 | Thiếu nhóm tài sản |
+| `IMM05-STK-LINE-NOT-FOUND` | error | 404 | Không tìm thấy dòng kiểm kê |
+| `IMM05-STK-TRANSFER-WARNING` | info | 200 | Thiết bị đang được kiểm kê |
+| `IMM05-STK-ADJUSTMENT-NOT-APPLICABLE` | warning | 409 | Không cần duyệt điều chỉnh |
+| `IMM05-STK-ACCOUNTANT-ONLY` | warning | 403 | Chỉ kế toán tài sản được duyệt |
+| `IMM05-ALC-NOT-FOUND` | error | 404 | Không tìm thấy hồ sơ |
+| `IMM05-ALC-ACTION-INVALID` | warning | 409 | Thao tác không hợp lệ |
+| `IMM05-ALC-DUPLICATE` | warning | 409 | Đã có hồ sơ mất cho thiết bị |
+| `IMM05-ALC-SUBMIT-INCOMPLETE` | warning | 422 | Hồ sơ chưa đủ để trình |
+| `IMM05-ALC-DECISION-REQUIRED` | warning | 422 | Thiếu quyết định xử lý |
+| `IMM05-ALC-WRITEOFF-DATE-INVALID` | warning | 422 | Ngày ghi giảm không hợp lệ |
+| `IMM05-ALC-FOUND-NOTE-REQUIRED` | warning | 422 | Thiếu ghi chú tìm thấy |
+| `IMM05-BC15-NOT-PUBLIC` | warning | 409 | Không áp dụng báo cáo tài sản công |
+| `IMM05-BC15-PERIOD-INVALID` | warning | 422 | Kỳ báo cáo không hợp lệ |
+| `IMM05-RPT-TEMPLATE-MISSING` | warning | 422 | Chưa có biểu mẫu |
+
+Quyền: thiếu capability (`rbac.require`) hoặc DocPerm ⇒ `frappe.PermissionError` (HTTP 403, không có `message_code` riêng); riêng duyệt kế toán dùng `IMM05-STK-ACCOUNTANT-ONLY`. Mã không thuộc tài sản nào KHÔNG phải lỗi: `scan_stocktake_asset` trả `result: "not_found"` + `can_record_surplus: 1` để FE mở form dòng thừa. Sau khi mở quét, `update_stocktake` bỏ qua các trường ngoài `notes`/`end_date`/`minutes_file` (không báo lỗi). Nhắc kiểm kê năm, tiến độ theo khoa và nhắc mốc hồ sơ mất là thông báo (notification) do job ngày gửi, không phải mã MSG; quá mốc cuối ghi audit `loss_case_overdue`. Ghi giảm sau `writeoff_deadline` không bị chặn; cảnh báo quá hạn ghi giảm là [ROADMAP].
+
+Dùng lại: `IMM00-HOSPITAL-PROFILE-INCOMPLETE` (BR-05-E3-01). Sau khi thêm mã: `python scripts/gen_fe_messages.py`.
+
+### §P1-E3.8 Boundaries
+
+- **Always:** khoá dòng, không khoá phiếu khi quét; số đếm tính bằng `GROUP BY`; chuyển trạng thái qua `apply_workflow` (không set thô `workflow_state`); kiểm chủ sở hữu qua `imm03_placed.is_third_party`.
+- **Ask first:** thêm trạng thái/action vào 2 workflow; đổi bảng ánh xạ tình trạng; thêm trường vào `AC Asset`.
+- **Never:** ghi `lifecycle_status`, `department`, giá trị kế toán của `AC Asset` từ service kiểm kê (trừ ghi giảm qua `transition_asset_status` ở BR-05-E3-22); viết cứng số hiệu mẫu, số tài khoản.

@@ -618,3 +618,20 @@ permission_query_conditions["IMM Recall Asset Action"] = (
     "assetcore.permissions.imm_recall_asset_action_query")
 has_permission["IMM Recall Asset Action"] = (
     "assetcore.permissions.imm_recall_asset_action_has_permission")
+
+# ──────────────────────────────────────────────
+# P1-E3 — IMM-05 Kiểm kê thiết bị + hồ sơ tài sản bị mất + BC-15 (docs/imm-05/04 §P1-E3).
+# Khối riêng, CHỈ THÊM. Workflow "IMM-05 Stocktake Workflow" + "IMM-05 Asset Loss Case
+# Workflow" + 5 Workflow State + 14 Workflow Action Master nằm trong fixture RIÊNG
+# fixtures/imm_asset_stocktake_workflow.json (cùng cách E5/E6b) — sync_fixtures nạp mọi
+# *.json trong fixtures/. Biểu mẫu báo cáo có phiên bản: fixtures/imm_report_template.json.
+# ──────────────────────────────────────────────
+_E3 = "assetcore.services.imm05_stocktake"
+fixtures.append({"dt": "IMM Report Template"})
+# BR-05-E3-05: điều chuyển thiết bị đang được kiểm kê ⇒ cảnh báo (không chặn).
+_at_validate = doc_events.setdefault("Asset Transfer", {}).get("validate") or []
+doc_events["Asset Transfer"]["validate"] = (
+    [_at_validate] if isinstance(_at_validate, str) else list(_at_validate)
+) + [f"{_E3}.warn_transfer_during_stocktake"]
+# BR-05-E3-24: nhắc kiểm kê năm, tiến độ theo khoa, mốc hạn hồ sơ mất 20/27/30 ngày.
+scheduler_events["daily"].append(f"{_E3}.daily_stocktake_jobs")

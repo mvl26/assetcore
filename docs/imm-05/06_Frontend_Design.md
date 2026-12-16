@@ -674,3 +674,65 @@ Thêm guard test FE: không file `.vue` nào trong `views/` render chuỗi `Clas
 - Nghiệm thu: `CommissioningCreateView` lấy `risk_class` từ model; `CommissioningForm` hiển thị chỉ đọc, bỏ lựa chọn `Radiation`; `stores/imm04.ts::isHighRisk` = C/D hoặc cờ bức xạ.
 - Guard TC-IMM05-E1-10: `frontend/src/guards/bytDeviceClassLabels.guard.test.ts` (không SFC nào còn `medical_device_class` hay nhãn "Loại I/II/III — Rủi ro").
 - **Chưa làm**: báo cáo FE "Danh mục thiết bị theo loại A/B/C/D" (BE đã có `get_device_class_register`); lọc theo loại trên `AssetListView`.
+
+
+---
+
+## §P1-E3 — Frontend: kiểm kê thiết bị, hồ sơ thiếu mất, BC-15 · bổ sung 15/12/2026
+
+> BR ở [`02_Analysis_Design.md` Phần P1-E3](./02_Analysis_Design.md); endpoint ở [`05_API_Specification.md` §P1-E3](./05_API_Specification.md). Trạng thái: **spec chốt, code đang viết**. Vị trí và tên file theo skill `assetcore-structure` (view ở `views/stocktake/`, `views/report/`; store `stores/stocktake.ts`; API client `api/imm05.ts` bổ sung). Sau khi thêm route, cập nhật sổ route ở `docs/ui-ux/00_AUDIT_HIEN_TRANG.md` và `04_PHUONG_AN_SUA_TOAN_BO.md` (như E6b).
+
+### §P1-E3.1 Route (7)
+
+| Route | Tên route | View | Quyền xem (`routeAccess`) | Nội dung |
+|---|---|---|---|---|
+| `/stocktakes` | `StocktakeList` | `StocktakeListView.vue` | `stocktake.read` | Bảng phiên (S-01): tiêu đề, loại, ngày chốt sổ, trạng thái, đã kiểm / sổ, tỷ lệ định vị; lọc trạng thái, loại, năm; nút "Tạo phiên" khi có `stocktake.create`. Khối nhỏ "Tỷ lệ định vị qua các năm" (S-13) |
+| `/stocktakes/new` | `StocktakeCreate` | `StocktakeFormView.vue` | `stocktake.create` | Form S-03: tiêu đề, loại, ngày chốt sổ (bắt buộc), từ ngày / đến ngày, quyết định thành lập + tệp, phạm vi khoa (chọn nhiều, trống = toàn viện), phạm vi nhóm, hội đồng (người, vai trò, khoa) |
+| `/stocktakes/:id` | `StocktakeDetail` | `StocktakeDetailView.vue` | `stocktake.read` | 4 tab: **Tổng quan** (thông tin, số đếm S-02, nút workflow theo `allowed_transitions`, tải biên bản ký, xem biên bản S-11) · **Dòng kiểm kê** (S-05, lọc trạng thái quét / khoa / tìm kiếm, phân trang server) · **Chênh lệch** (S-05 `discrepancy_type ≠ Không`, chọn hướng xử lý S-09, duyệt kế toán S-10, nút "Chuyển chưa kiểm thành không tìm thấy" S-08, xuất Excel S-12) · **Tiến độ khoa** (`progress_by_department`, thanh đã quét / tổng) |
+| `/stocktakes/:id/scan` | `StocktakeScan` | `StocktakeScanView.vue` | `stocktake.write` | Màn quét mobile-first (§P1-E3.2) |
+| `/asset-loss-cases` | `AssetLossCaseList` | `AssetLossCaseListView.vue` | quyền đọc `IMM Asset Loss Case` (cap `stocktake.read` hoặc role `Asset Accountant`) | Bảng L-01: tài sản, khoa, phiên nguồn, ngày phát hiện, hạn điều tra (số ngày còn lại, đỏ khi quá hạn), trạng thái; lọc "Quá hạn" |
+| `/asset-loss-cases/:id` | `AssetLossCaseDetail` | `AssetLossCaseDetailView.vue` | như trên | L-02/L-03/L-04: thông tin tài sản + giá trị sổ, nguyên nhân, người chịu trách nhiệm (bảng), mức bồi thường, tệp đề nghị, cấp thẩm quyền, quyết định, ngày ghi giảm; nút theo `allowed_transitions`; cảnh báo quá hạn |
+| `/reports/public-assets` | `PublicAssetReport` | `PublicAssetReportView.vue` | `stocktake.read` hoặc role `Asset Accountant` | BC-15 (§P1-E3.4) |
+
+Sidebar / launcher: nhóm "Kiểm kê" gồm "Phiên kiểm kê", "Hồ sơ thiếu mất"; "Kê khai tài sản công" ở nhóm báo cáo, **ẩn** khi hồ sơ bệnh viện `public_asset_rules_apply = 0` (BR-05-BC15-01).
+
+### §P1-E3.2 Màn quét `/stocktakes/:id/scan` (mobile-first)
+
+- Bố cục một cột, nút lớn (≥ 44 px), dùng tốt trên điện thoại trong khoa. Đầu màn: tên phiên + "Đã quét X / Y" của khoa đang chọn.
+- **Ngữ cảnh quét** (giữ giữa các lần quét, lưu `localStorage`): khoa thực tế (bắt buộc), vị trí (tuỳ chọn), tình trạng mặc định `Tốt`.
+- **Camera**: dùng lại `composables/useQrCameraScanner.ts` (BarcodeDetector). Trình duyệt không hỗ trợ ⇒ ẩn camera, chỉ hiện nhập tay. Ô **nhập tay** (mã tài sản / serial / token) luôn có.
+- Quét thành công (S-06): thẻ kết quả tên + mã tài sản, khoa sổ, nhãn chênh lệch (`Sai vị trí` / `Sai tình trạng` màu cảnh báo), "Đã quét N lần" khi `scan_count > 1`; rung nhẹ nếu thiết bị hỗ trợ. Có thể đổi tình trạng của lần quét vừa rồi (gửi lại S-06).
+- `result: "not_found"` ⇒ mở form **dòng thừa** (S-07): chụp ảnh (bắt buộc, `capture="environment"`), mô tả (bắt buộc), serial, khoa thực tế điền sẵn từ ngữ cảnh.
+- `IMM05-STK-ASSET-OUT-OF-SCOPE` ⇒ thông báo + nút "Ghi như dòng thừa".
+- `IMM05-STK-NOT-OPEN` ⇒ khoá màn quét, nút quay lại chi tiết phiên.
+- Danh sách "Vừa quét" (10 dòng gần nhất trong phiên làm việc). Không có chế độ offline (OQ-E3-13, `[ROADMAP]`).
+- **Vào từ nhãn QR**: khi mở màn quét, lưu `localStorage.ac_active_stocktake = <id>`. `views/system/QrResolveView.vue` (`/a/:token`): nếu có `ac_active_stocktake` và phiên đó còn `In Progress` ⇒ chuyển sang `StocktakeScan` kèm `?code=<token>` để quét luôn; ngược lại giữ luồng hiện tại (màn thông tin tài sản). Rời màn quét bằng nút "Kết thúc quét trên máy này" ⇒ xoá khoá.
+
+### §P1-E3.3 Nút và cờ quyền (server lái, GATE-8 / LL-FE-51)
+
+| Nút | Hiện khi | Gọi |
+|---|---|---|
+| Nút workflow phiên | có trong `allowed_transitions` | S-04 |
+| "Quét" | `can_scan = 1` | điều hướng `StocktakeScan` |
+| "Chuyển chưa kiểm thành không tìm thấy" | `can_mark_missing = 1` | S-08 (hộp xác nhận nêu số dòng) |
+| "Xử lý" trên dòng chênh lệch | `can_resolve = 1` | S-09; chỉ liệt kê hướng hợp lệ với loại chênh lệch (BR-05-E3-14) |
+| "Duyệt điều chỉnh" | `can_approve_adjustment = 1` và dòng `Thiếu`/`Thừa` chưa duyệt | S-10 |
+| "Đóng phiên" | `can_close = 1` | S-04; lỗi `UNCHECKED-LINES` / `UNRESOLVED-LINES` hiển thị danh sách mã trong `context` |
+| Nút workflow hồ sơ mất | `allowed_transitions` | L-04 |
+
+FE không tự suy quyền từ role.
+
+### §P1-E3.4 BC-15 `/reports/public-assets`
+
+- Bộ lọc: kỳ từ / đến (bắt buộc), khoa, nhóm. Đầu trang: tên mẫu, số hiệu, phiên bản, căn cứ (từ `template`), hạn nộp (`deadline`, hiện "Chưa khai báo" khi `null`).
+- Tab "Danh sách": bảng cột **động** theo `columns` (định dạng theo `fmt`: Tiền / Số / Ngày / Text), dòng tổng. Tab "Biến động": tăng theo nguồn hình thành, giảm theo hình thức.
+- Nút "Xuất Excel" (R-02). `IMM05-BC15-NOT-PUBLIC` ⇒ trang trống có giải thích (không phải lỗi đỏ).
+
+### §P1-E3.5 Nhãn (SSoT `constants/labels.ts`)
+
+Giá trị Select đã là tiếng Việt, hiển thị nguyên văn. Trạng thái workflow (tiếng Anh) dịch: Draft "Nháp", Approved "Đã duyệt kế hoạch", In Progress "Đang kiểm kê", Reconciling "Đang đối chiếu", Closed "Đã đóng", Cancelled "Đã huỷ"; Investigating "Đang điều tra", Submitted to Authority "Đã trình cấp có thẩm quyền", Decided "Đã có quyết định", Written Off "Đã ghi giảm", Found "Đã tìm thấy". Không để chữ tiếng Anh lọt ra UI.
+
+### §P1-E3.6 Trạng thái rỗng / lỗi / tải
+
+- Danh sách dòng vài nghìn: phân trang server (S-05), không tải hết. Tab "Tiến độ khoa" tự làm mới 30 giây khi phiên `In Progress`.
+- Lỗi nghiệp vụ qua `useNotify.fromError(store.lastApiError)`; `message_code` lấy từ registry đã sinh (`scripts/gen_fe_messages.py`).

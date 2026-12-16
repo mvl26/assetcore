@@ -119,7 +119,7 @@ _PTYPES = ("read", "write", "create", "delete", "submit", "cancel")
 # Disposal: `Asset Decommission` đã có nhưng DocPerm thuộc miền Commissioning — E4
 # viết lại và cấp quyền Disposal.
 # Đã chuyển (promoted) sang `_DOMAIN_PRIMARY`: Norm (E5 — IMM-01).
-PROMOTED_P1_DOMAINS: tuple[str, ...] = ("Norm", "Inspection")  # Inspection: khối P1-E2 bên dưới
+PROMOTED_P1_DOMAINS: tuple[str, ...] = ("Norm", "Inspection", "Stocktake")  # khối P1-E2/E3 bên dưới
 PLANNED_DOMAIN_PRIMARY: dict[str, str] = {
     "Inspection": "IMM Asset Inspection",       # E2 — IMM-11 (phân hệ Kiểm định)
     "Stocktake":  "IMM Asset Stocktake",        # E3 — IMM-05 (phân hệ Kiểm kê)
@@ -152,6 +152,21 @@ _DOMAIN_DOCTYPES["Recall"] = ["IMM Recall Notice", "IMM Recall Asset Action",
                               "IMM Recall Affected Model"]
 DOCTYPE_DOMAIN.update({dt: "Recall" for dt in _DOMAIN_DOCTYPES["Recall"]})
 PROMOTED_P1_DOMAINS = PROMOTED_P1_DOMAINS + ("Recall",)
+
+# ── P1-E3 (IMM-05 Kiểm kê) — DocType + DocPerm thật đã có ⇒ cap `stocktake.*` hiệu lực.
+# Khối riêng (chuyển miền khỏi PLANNED) để gộp song song với các epic P1 khác dễ. Thêm 6 cap
+# → CAP_SET_VERSION đổi → FE auto-invalidate persisted-caps stale.
+_DOMAIN_PRIMARY["Stocktake"] = PLANNED_DOMAIN_PRIMARY.pop("Stocktake")
+_DOMAIN_DOCTYPES["Stocktake"] = ["IMM Asset Stocktake", "IMM Asset Stocktake Line",
+                                 "IMM Stocktake Department", "IMM Stocktake Category",
+                                 "IMM Stocktake Member Row", "IMM Asset Loss Case",
+                                 "IMM Loss Responsible Person"]
+DOCTYPE_DOMAIN.update({dt: "Stocktake" for dt in _DOMAIN_DOCTYPES["Stocktake"]})
+# Biểu mẫu báo cáo có phiên bản (COO §11.3) — cấu hình, miền Data như IMM Legal Parameter.
+for _e3_dt in ("IMM Report Template", "IMM Report Template Column"):
+    if _e3_dt not in _DOMAIN_DOCTYPES["Data"]:
+        _DOMAIN_DOCTYPES["Data"].append(_e3_dt)
+    DOCTYPE_DOMAIN[_e3_dt] = "Data"
 
 CAPABILITY_MAP: dict[str, tuple[str, str]] = {}
 for _dom, _dt in _DOMAIN_PRIMARY.items():

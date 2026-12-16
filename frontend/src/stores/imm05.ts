@@ -298,3 +298,184 @@ export const useImm05Store = defineStore('imm05', () => {
     changePage, clearError,
   }
 })
+
+// ─── P1-E3 — Kiểm kê thiết bị, hồ sơ tài sản bị mất, BC-15 (docs/imm-05/06 §P1-E3) ─────
+// Store riêng (cùng file theo quy ước stores IMM-coded) — tách khỏi state Kho hồ sơ.
+// Mọi hành động ghi: lỗi → `lastApiError` (view gọi notify.fromError), trả null.
+
+import * as stkApi from '@/api/imm05'
+import type {
+  StocktakeListItem, StocktakeListFilters, StocktakeDoc, StocktakePayload, StocktakeLine,
+  StocktakeLineFilters, ScanResult, SurplusPayload, StocktakeMinutes, LocationRateTrendRow,
+  LossCaseListItem, LossCaseDoc, PublicAssetReport, PublicAssetReportFilters,
+} from '@/types/imm05'
+
+export const useStocktakeStore = defineStore('imm05-stocktake', () => {
+  // Danh sách phiên (S-01) + xu hướng tỷ lệ định vị (S-13)
+  const items = ref<StocktakeListItem[]>([])
+  const total = ref(0)
+  const trend = ref<LocationRateTrendRow[]>([])
+  // Chi tiết phiên (S-02) + dòng (S-05)
+  const current = ref<StocktakeDoc | null>(null)
+  const lines = ref<StocktakeLine[]>([])
+  const linesTotal = ref(0)
+  const linesLoading = ref(false)
+  const linesError = ref<string | null>(null)
+  // Hồ sơ mất (L-01, L-02)
+  const lossItems = ref<LossCaseListItem[]>([])
+  const lossTotal = ref(0)
+  const currentLoss = ref<LossCaseDoc | null>(null)
+  // BC-15 (R-01)
+  const report = ref<PublicAssetReport | null>(null)
+
+  const loading = ref(false)
+  const saving = ref(false)
+  const error = ref<string | null>(null)
+  const lastApiError = ref<ApiError | null>(null)
+
+  function _capture(e: unknown): void {
+    const err = toApiError(e)
+    lastApiError.value = err
+    error.value = err.message
+  }
+
+  async function _act<T>(fn: () => Promise<T>): Promise<T | null> {
+    saving.value = true
+    lastApiError.value = null
+    try {
+      return await fn()
+    } catch (e: unknown) {
+      lastApiError.value = toApiError(e)
+      return null
+    } finally {
+      saving.value = false
+    }
+  }
+
+  // ── Phiên ──
+  async function fetchList(filters: StocktakeListFilters = {}, page = 1, pageSize = 20): Promise<void> {
+    loading.value = true
+    error.value = null
+    try {
+      const res = await stkApi.listStocktakes(filters, page, pageSize)
+      items.value = res.items
+      total.value = res.pagination?.total ?? res.items.length
+    } catch (e: unknown) { _capture(e) } finally { loading.value = false }
+  }
+
+  /** S-13 — phụ: lỗi không làm hỏng danh sách (fail-safe, chỉ rỗng). */
+  async function fetchTrend(): Promise<void> {
+    try { trend.value = (await stkApi.getLocationRateTrend()).items ?? [] } catch { trend.value = [] }
+  }
+
+  async function fetchOne(name: string): Promise<StocktakeDoc | null> {
+    loading.value = true
+    error.value = null
+    lastApiError.value = null
+    try {
+      current.value = await stkApi.getStocktake(name)
+      return current.value
+    } catch (e: unknown) {
+      _capture(e)
+      return null
+    } finally { loading.value = false }
+  }
+
+  /** Làm mới chi tiết KHÔNG bật cờ loading (tránh nháy khung xương khi auto-refresh). */
+  async function refreshOne(name: string): Promise<void> {
+    try { current.value = await stkApi.getStocktake(name) } catch { /* giữ bản cũ */ }
+  }
+
+  async function fetchLines(stocktake: string, filters: StocktakeLineFilters = {}, page = 1,
+                            pageSize = 50): Promise<void> {
+    linesLoading.value = true
+    linesError.value = null
+    try {
+      const res = await stkApi.listStocktakeLines(stocktake, filters, page, pageSize)
+      lines.value = res.items
+      linesTotal.value = res.pagination?.total ?? res.items.length
+    } catch (e: unknown) {
+      linesError.value = toApiError(e).message
+    } finally { linesLoading.value = false }
+  }
+
+  function create(payload: StocktakePayload) { return _act(() => stkApi.createStocktake(payload)) }
+  function update(name: string, payload: StocktakePayload) { return _act(() => stkApi.updateStocktake(name, payload)) }
+  function transition(name: string, action: string) { return _act(() => stkApi.transitionStocktake(name, action)) }
+  function scan(stocktake: string, args: Parameters<typeof stkApi.scanStocktakeAsset>[1]): Promise<ScanResult | null> {
+    return _act(() => stkApi.scanStocktakeAsset(stocktake, args))
+  }
+  function recordSurplus(stocktake: string, payload: SurplusPayload) {
+    return _act(() => stkApi.recordStocktakeSurplus(stocktake, payload))
+  }
+  function markMissing(stocktake: string) { return _act(() => stkApi.markUncheckedMissing(stocktake)) }
+  function resolveLine(line: string, resolution: string, note = '', payload: Record<string, unknown> = {}) {
+    return _act(() => stkApi.resolveStocktakeLine(line, resolution, note, payload))
+  }
+  function approveAdjustment(line: string) { return _act(() => stkApi.approveLineAdjustment(line)) }
+  function fetchMinutes(stocktake: string, department = ''): Promise<StocktakeMinutes | null> {
+    return _act(() => stkApi.getStocktakeMinutes(stocktake, department))
+  }
+  function exportDiscrepancies(stocktake: string) { return _act(() => stkApi.exportStocktakeDiscrepancies(stocktake)) }
+
+  // ── Hồ sơ mất ──
+  async function fetchLossList(filters: Record<string, unknown> = {}, page = 1, pageSize = 20): Promise<void> {
+    loading.value = true
+    error.value = null
+    try {
+      const res = await stkApi.listLossCases(filters, page, pageSize)
+      lossItems.value = res.items
+      lossTotal.value = res.pagination?.total ?? res.items.length
+    } catch (e: unknown) { _capture(e) } finally { loading.value = false }
+  }
+
+  async function fetchLoss(name: string): Promise<LossCaseDoc | null> {
+    loading.value = true
+    error.value = null
+    lastApiError.value = null
+    try {
+      currentLoss.value = await stkApi.getLossCase(name)
+      return currentLoss.value
+    } catch (e: unknown) {
+      _capture(e)
+      return null
+    } finally { loading.value = false }
+  }
+
+  async function updateLoss(name: string, payload: Record<string, unknown>) {
+    const res = await _act(() => stkApi.updateLossCase(name, payload))
+    if (res) currentLoss.value = await stkApi.getLossCase(name).catch(() => currentLoss.value)
+    return res
+  }
+
+  async function transitionLoss(name: string, action: string) {
+    const res = await _act(() => stkApi.transitionLossCase(name, action))
+    if (res) currentLoss.value = await stkApi.getLossCase(name).catch(() => currentLoss.value)
+    return res
+  }
+
+  // ── BC-15 ──
+  async function fetchReport(f: PublicAssetReportFilters): Promise<PublicAssetReport | null> {
+    loading.value = true
+    error.value = null
+    lastApiError.value = null
+    try {
+      report.value = await stkApi.getPublicAssetReport(f)
+      return report.value
+    } catch (e: unknown) {
+      report.value = null
+      _capture(e)
+      return null
+    } finally { loading.value = false }
+  }
+
+  function exportReport(f: PublicAssetReportFilters) { return _act(() => stkApi.exportPublicAssetReport(f)) }
+
+  return {
+    items, total, trend, current, lines, linesTotal, linesLoading, linesError, lossItems, lossTotal,
+    currentLoss, report, loading, saving, error, lastApiError,
+    fetchList, fetchTrend, fetchOne, refreshOne, fetchLines, create, update, transition, scan,
+    recordSurplus, markMissing, resolveLine, approveAdjustment, fetchMinutes, exportDiscrepancies,
+    fetchLossList, fetchLoss, updateLoss, transitionLoss, fetchReport, exportReport,
+  }
+})

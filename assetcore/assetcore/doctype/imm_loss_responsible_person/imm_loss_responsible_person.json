@@ -1,0 +1,51 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "person_name",
+  "user",
+  "position",
+  "liability_amount"
+ ],
+ "fields": [
+  {
+   "fieldname": "person_name",
+   "fieldtype": "Data",
+   "label": "Họ tên",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "Tài khoản",
+   "options": "User"
+  },
+  {
+   "fieldname": "position",
+   "fieldtype": "Data",
+   "label": "Chức vụ",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "liability_amount",
+   "fieldtype": "Currency",
+   "label": "Mức bồi thường",
+   "in_list_view": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Loss Responsible Person",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

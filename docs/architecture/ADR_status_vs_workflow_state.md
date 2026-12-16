@@ -75,6 +75,8 @@ khác giá trị là HỢP LỆ (vd CAPA `workflow_state=Investigating` ⇒ `sta
 | IMM Equipment Norm | IMM-01 (P1-E5) | `workflow_state` | rollup qua `shared.state.rollup_status` (thêm Published/Expired theo hiệu lực) |
 | IMM Placed Equipment Agreement | IMM-03 (P1-E6b) | `workflow_state` | rollup (đọc `workflow_state` trước, `status` chỉ dự phòng) |
 | IMM Recall Notice | IMM-10 (P1-E8) | `workflow_state` | rollup Draft/Active/Closed cho API mobile (`services/recall.py::_STATUS_ROLLUP`, ADR-IMM10-03) |
+| IMM Asset Stocktake | IMM-05 (P1-E3) | `workflow_state` | rollup (đọc `workflow_state` trước, `status` chỉ dự phòng) |
+| IMM Asset Loss Case | IMM-05 (P1-E3) | `workflow_state` | rollup (đọc `workflow_state` trước, `status` chỉ dự phòng) |
 | IMM RCA Record | IMM-12 | `status` (đồng bộ) | — *(service ghi cả 2, giữ khớp)* |
 | IMM Stock Cycle Count | IMM-15 | `workflow_state` | rollup |
 

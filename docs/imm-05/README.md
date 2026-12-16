@@ -93,3 +93,7 @@ Spec phân loại TTBYT A/B/C/D theo NĐ98 Đ4–Đ7, viết theo tài liệu CO
 | [07 Testing](./07_Testing_QA.md) | Phần P1-E1: 6 tiêu chí nghiệm thu E1 nguyên văn, TC-IMM05-E1-01…15 |
 
 Phần điểm EM (NT-12) của cùng epic: [`../imm-08/README.md`](../imm-08/README.md).
+
+## Bổ sung P1 — Epic E3 Kiểm kê định kỳ thiết bị + BC-15 (15/12/2026)
+
+Spec kiểm kê, hồ sơ thiếu mất và báo cáo kê khai tài sản công theo tài liệu COO 14/12/2026 §4, §6.1/§6.7/§6.8, §11.3 và `PLAN_trien_khai_16_yeu_cau_P1.md` (Đợt 5). Trạng thái: **spec chốt, code đang viết** (nhánh `feat/p1-e3-stocktake`): 02 Phần P1-E3 (BR-05-E3-01…25, BR-05-BC15-01…08, ADR-IMM05-10…13, OQ-E3-01…14 đã chốt) · 03 Phần P1-E3 · 04 §P1-E3 (9 DocType, 2 workflow, MSG `IMM05-STK/ALC/BC15-*`) · 05 §P1-E3 (21 endpoint S/L/R) · 06 §P1-E3 (7 route) · 07 Phần P1-E3 (AC nguyên văn COO, TC-IMM05-E3-01…42, TC-IMM05-BC15-01…08) · 08 §P1-E3.

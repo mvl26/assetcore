@@ -428,6 +428,36 @@ class MSG:
     IMM10_RECALL_ACTION_OVERDUE = "IMM10-RECALL-ACTION-OVERDUE"
     IMM10_RECALL_REPORT_DUE = "IMM10-RECALL-REPORT-DUE"
     IMM10_RECALL_MATCH_ON_INTAKE = "IMM10-RECALL-MATCH-ON-INTAKE"
+    # ── P1-E3 — IMM-05 kiểm kê thiết bị + hồ sơ tài sản bị mất + BC-15 ──
+    IMM05_STK_NOT_FOUND = "IMM05-STK-NOT-FOUND"
+    IMM05_STK_DATES_INVALID = "IMM05-STK-DATES-INVALID"
+    IMM05_STK_ACTION_INVALID = "IMM05-STK-ACTION-INVALID"
+    IMM05_STK_NOT_OPEN = "IMM05-STK-NOT-OPEN"
+    IMM05_STK_CODE_REQUIRED = "IMM05-STK-CODE-REQUIRED"
+    IMM05_STK_ASSET_OUT_OF_SCOPE = "IMM05-STK-ASSET-OUT-OF-SCOPE"
+    IMM05_STK_SCOPE_EMPTY = "IMM05-STK-SCOPE-EMPTY"
+    IMM05_STK_SCOPE_OVERLAP = "IMM05-STK-SCOPE-OVERLAP"
+    IMM05_STK_UNCHECKED_LINES = "IMM05-STK-UNCHECKED-LINES"
+    IMM05_STK_UNRESOLVED_LINES = "IMM05-STK-UNRESOLVED-LINES"
+    IMM05_STK_MINUTES_REQUIRED = "IMM05-STK-MINUTES-REQUIRED"
+    IMM05_STK_SURPLUS_PHOTO_REQUIRED = "IMM05-STK-SURPLUS-PHOTO-REQUIRED"
+    IMM05_STK_RESOLUTION_INVALID = "IMM05-STK-RESOLUTION-INVALID"
+    IMM05_STK_RESOLUTION_NOTE_REQUIRED = "IMM05-STK-RESOLUTION-NOTE-REQUIRED"
+    IMM05_STK_SURPLUS_CATEGORY_REQUIRED = "IMM05-STK-SURPLUS-CATEGORY-REQUIRED"
+    IMM05_STK_LINE_NOT_FOUND = "IMM05-STK-LINE-NOT-FOUND"
+    IMM05_STK_TRANSFER_WARNING = "IMM05-STK-TRANSFER-WARNING"
+    IMM05_STK_ADJUSTMENT_NOT_APPLICABLE = "IMM05-STK-ADJUSTMENT-NOT-APPLICABLE"
+    IMM05_STK_ACCOUNTANT_ONLY = "IMM05-STK-ACCOUNTANT-ONLY"
+    IMM05_ALC_NOT_FOUND = "IMM05-ALC-NOT-FOUND"
+    IMM05_ALC_ACTION_INVALID = "IMM05-ALC-ACTION-INVALID"
+    IMM05_ALC_DUPLICATE = "IMM05-ALC-DUPLICATE"
+    IMM05_ALC_SUBMIT_INCOMPLETE = "IMM05-ALC-SUBMIT-INCOMPLETE"
+    IMM05_ALC_DECISION_REQUIRED = "IMM05-ALC-DECISION-REQUIRED"
+    IMM05_ALC_WRITEOFF_DATE_INVALID = "IMM05-ALC-WRITEOFF-DATE-INVALID"
+    IMM05_ALC_FOUND_NOTE_REQUIRED = "IMM05-ALC-FOUND-NOTE-REQUIRED"
+    IMM05_BC15_NOT_PUBLIC = "IMM05-BC15-NOT-PUBLIC"
+    IMM05_BC15_PERIOD_INVALID = "IMM05-BC15-PERIOD-INVALID"
+    IMM05_RPT_TEMPLATE_MISSING = "IMM05-RPT-TEMPLATE-MISSING"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -2512,6 +2542,209 @@ MESSAGES: dict[str, MessageEntry] = {
         "action_hint": "Xem thông báo thu hồi trước khi đưa thiết bị vào sử dụng.",
         "severity": "warning",
         "http_status": 200,
+    },
+    MSG.IMM05_STK_NOT_FOUND: {
+        "title": "Không tìm thấy phiên kiểm kê",
+        "template": "Không tìm thấy phiên kiểm kê {name}.",
+        "action_hint": "Kiểm tra lại mã phiên hoặc tải lại danh sách.",
+        "severity": "error",
+        "http_status": 404,
+    },
+    MSG.IMM05_STK_DATES_INVALID: {
+        "title": "Ngày kiểm kê không hợp lệ",
+        "template": "Ngày kết thúc ({end}) phải sau hoặc bằng ngày bắt đầu ({start}).",
+        "action_hint": "Sửa lại ngày bắt đầu hoặc ngày kết thúc.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM05_STK_ACTION_INVALID: {
+        "title": "Thao tác không hợp lệ",
+        "template": "Không thể «{action}» khi phiên kiểm kê đang ở trạng thái {state}.",
+        "action_hint": "Tải lại trang để xem các thao tác còn được phép.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM05_STK_NOT_OPEN: {
+        "title": "Phiên chưa mở quét",
+        "template": "Phiên kiểm kê {name} đang ở trạng thái {state}: chỉ ghi nhận kết quả khi phiên «Đang kiểm kê» (hoặc «Đang đối chiếu» với thiết bị tìm thấy sau).",
+        "action_hint": "Đề nghị Trưởng ban kiểm kê bắt đầu hoặc mở lại phiên quét.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM05_STK_CODE_REQUIRED: {
+        "title": "Chưa có mã thiết bị",
+        "template": "Chưa quét hoặc nhập mã thiết bị.",
+        "action_hint": "Quét nhãn QR hoặc nhập mã tài sản, số serial.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM05_STK_ASSET_OUT_OF_SCOPE: {
+        "title": "Thiết bị ngoài phạm vi phiên",
+        "template": "Thiết bị {asset} không có trên sổ của phiên kiểm kê {name} (khác khoa hoặc nhóm trong phạm vi).",
+        "action_hint": "Nếu thiết bị thực sự đang ở đây, ghi nhận thành dòng «Thừa» kèm ảnh.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM05_STK_SCOPE_EMPTY: {
+        "title": "Phạm vi không có thiết bị",
+        "template": "Phạm vi phiên kiểm kê không có thiết bị nào trên sổ.",
+        "action_hint": "Kiểm tra lại khoa phòng, nhóm tài sản trong phạm vi.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM05_STK_SCOPE_OVERLAP: {
+        "title": "Thiết bị đang thuộc phiên kiểm kê khác",
+        "template": "Các thiết bị {assets} đang thuộc một phiên kiểm kê khác chưa đóng. Mỗi thiết bị chỉ được kiểm trong một phiên đang mở.",
+        "action_hint": "Đóng phiên đang mở hoặc thu hẹp phạm vi phiên này.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM05_STK_UNCHECKED_LINES: {
+        "title": "Còn thiết bị chưa kiểm",
+        "template": "Còn {count} thiết bị «Chưa kiểm»: {assets}. Theo TT 141/2025/TT-BTC Đ5, mọi tài sản trên sổ phải có kết quả kiểm kê trước khi lập biên bản.",
+        "action_hint": "Quét tiếp, hoặc để Hội đồng chuyển các dòng chưa kiểm thành «Không tìm thấy».",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM05_STK_UNRESOLVED_LINES: {
+        "title": "Còn chênh lệch chưa xử lý",
+        "template": "Còn {count} dòng chênh lệch chưa có hướng xử lý: {assets}.",
+        "action_hint": "Chọn hướng xử lý cho từng dòng ở thẻ «Chênh lệch» rồi đóng phiên.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM05_STK_MINUTES_REQUIRED: {
+        "title": "Thiếu biên bản kiểm kê",
+        "template": "Phải đính kèm biên bản kiểm kê đã ký trước khi đóng phiên.",
+        "action_hint": "In biên bản, lấy chữ ký Hội đồng rồi tải tệp lên.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM05_STK_SURPLUS_PHOTO_REQUIRED: {
+        "title": "Thiếu ảnh hoặc mô tả thiết bị thừa",
+        "template": "Dòng «Thừa» bắt buộc có ảnh chụp và mô tả thiết bị (model, số serial).",
+        "action_hint": "Chụp ảnh thiết bị và nhập mô tả.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM05_STK_RESOLUTION_INVALID: {
+        "title": "Hướng xử lý không phù hợp",
+        "template": "Hướng xử lý «{resolution}» không áp dụng cho chênh lệch «{discrepancy}».",
+        "action_hint": "Chọn một hướng xử lý trong danh sách gợi ý của dòng.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM05_STK_RESOLUTION_NOTE_REQUIRED: {
+        "title": "Thiếu ghi chú xử lý",
+        "template": "Hướng xử lý «{resolution}» cần ghi chú giải trình.",
+        "action_hint": "Nhập ghi chú rồi lưu lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM05_STK_SURPLUS_CATEGORY_REQUIRED: {
+        "title": "Thiếu nhóm tài sản",
+        "template": "Ghi tăng thiết bị thừa cần nhóm tài sản và tên thiết bị.",
+        "action_hint": "Chọn nhóm tài sản, nhập tên thiết bị.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM05_STK_LINE_NOT_FOUND: {
+        "title": "Không tìm thấy dòng kiểm kê",
+        "template": "Không tìm thấy dòng kiểm kê {name}.",
+        "action_hint": "Tải lại danh sách dòng kiểm kê.",
+        "severity": "error",
+        "http_status": 404,
+    },
+    MSG.IMM05_STK_TRANSFER_WARNING: {
+        "title": "Thiết bị đang được kiểm kê",
+        "template": "Thiết bị {asset} đang thuộc phiên kiểm kê {stocktakes} chưa đóng. Điều chuyển lúc này có thể làm lệch kết quả kiểm kê.",
+        "action_hint": "Báo Ban kiểm kê để cập nhật khoa thực tế của thiết bị.",
+        "severity": "info",
+        "http_status": 200,
+    },
+    MSG.IMM05_STK_ADJUSTMENT_NOT_APPLICABLE: {
+        "title": "Không cần duyệt điều chỉnh",
+        "template": "Dòng {name} không có điều chỉnh giá trị chờ kế toán duyệt (chỉ dòng Thiếu/Thừa đã có hướng xử lý).",
+        "action_hint": "Chọn dòng Thiếu hoặc Thừa đã xử lý.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM05_STK_ACCOUNTANT_ONLY: {
+        "title": "Chỉ kế toán tài sản được duyệt",
+        "template": "Điều chỉnh giá trị sau kiểm kê do kế toán tài sản duyệt (TT 141/2025/TT-BTC Đ5).",
+        "action_hint": "Đề nghị kế toán tài sản duyệt dòng này.",
+        "severity": "warning",
+        "http_status": 403,
+    },
+    MSG.IMM05_ALC_NOT_FOUND: {
+        "title": "Không tìm thấy hồ sơ",
+        "template": "Không tìm thấy hồ sơ tài sản bị mất {name}.",
+        "action_hint": "Kiểm tra lại mã hồ sơ.",
+        "severity": "error",
+        "http_status": 404,
+    },
+    MSG.IMM05_ALC_ACTION_INVALID: {
+        "title": "Thao tác không hợp lệ",
+        "template": "Không thể «{action}» khi hồ sơ đang ở trạng thái {state}.",
+        "action_hint": "Tải lại trang để xem các thao tác còn được phép.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM05_ALC_DUPLICATE: {
+        "title": "Đã có hồ sơ mất cho thiết bị",
+        "template": "Thiết bị {asset} đã có hồ sơ tài sản bị mất {other} đang xử lý.",
+        "action_hint": "Mở hồ sơ {other} để tiếp tục.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM05_ALC_SUBMIT_INCOMPLETE: {
+        "title": "Hồ sơ chưa đủ để trình",
+        "template": "Theo NĐ 186/2025/NĐ-CP Đ35, hồ sơ trình cấp có thẩm quyền phải có: {missing}.",
+        "action_hint": "Bổ sung các mục còn thiếu rồi trình lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM05_ALC_DECISION_REQUIRED: {
+        "title": "Thiếu quyết định xử lý",
+        "template": "Ghi nhận quyết định xử lý tài sản bị mất cần: {missing}.",
+        "action_hint": "Nhập số, ngày và đính kèm quyết định.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM05_ALC_WRITEOFF_DATE_INVALID: {
+        "title": "Ngày ghi giảm không hợp lệ",
+        "template": "Ngày ghi giảm sổ phải có và không trước ngày quyết định ({decision_date}) — NĐ 186/2025/NĐ-CP Đ35.",
+        "action_hint": "Nhập ngày ghi giảm sổ hợp lệ.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM05_ALC_FOUND_NOTE_REQUIRED: {
+        "title": "Thiếu ghi chú tìm thấy",
+        "template": "Đóng hồ sơ vì đã tìm thấy tài sản cần ghi rõ nơi, thời điểm tìm thấy.",
+        "action_hint": "Nhập ghi chú tìm thấy.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM05_BC15_NOT_PUBLIC: {
+        "title": "Không áp dụng báo cáo tài sản công",
+        "template": "Báo cáo kê khai tài sản công (NĐ 186/2025/NĐ-CP) chỉ áp dụng cho đơn vị công lập. Hồ sơ bệnh viện đang tắt «Áp dụng quy định tài sản công».",
+        "action_hint": "Kiểm tra cấu hình Hồ sơ bệnh viện.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM05_BC15_PERIOD_INVALID: {
+        "title": "Kỳ báo cáo không hợp lệ",
+        "template": "Kỳ báo cáo không hợp lệ: từ ngày {period_from} đến ngày {period_to}.",
+        "action_hint": "Chọn lại kỳ báo cáo (từ ngày ≤ đến ngày).",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM05_RPT_TEMPLATE_MISSING: {
+        "title": "Chưa có biểu mẫu",
+        "template": "Chưa có biểu mẫu «{report_code}» hiệu lực cho chế độ kế toán «{regime}».",
+        "action_hint": "Khai báo biểu mẫu trong IMM Report Template.",
+        "severity": "warning",
+        "http_status": 422,
     },
 }
 

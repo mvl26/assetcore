@@ -1,0 +1,48 @@
+{% autoescape true %}
+{#- Thân biên bản kiểm kê dùng chung (P1-E3, BR-05-E3 §4.7). Cột lấy từ IMM Report Template. -#}
+<style>
+  .ac-minutes { font-family: "Times New Roman", serif; font-size: 12px; color: #000; }
+  .ac-minutes h2 { text-align: center; margin: 8px 0 2px; font-size: 16px; }
+  .ac-minutes .sub { text-align: center; margin: 0 0 10px; }
+  .ac-minutes table.grid { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  .ac-minutes table.grid th, .ac-minutes table.grid td { border: 1px solid #000; padding: 3px 4px; }
+  .ac-minutes table.grid th { text-align: center; font-weight: bold; }
+  .ac-minutes td.num { text-align: right; white-space: nowrap; }
+  .ac-minutes .sign { display: flex; justify-content: space-around; margin-top: 24px; text-align: center; }
+  .ac-minutes .sign div { width: 30%; min-height: 80px; }
+</style>
+<p>Thời điểm kiểm kê: {{ fmt_date(doc.start_date) }} – {{ fmt_date(doc.end_date) }};
+   thời điểm chốt sổ: {{ fmt_date(doc.reference_date) }}.
+   {% if doc.decision_no %}Căn cứ quyết định số {{ doc.decision_no }} thành lập Hội đồng kiểm kê.{% endif %}</p>
+<p>Phạm vi: {{ department }}. Chế độ kế toán: {{ regime or "—" }}.</p>
+<p><b>Thành phần Hội đồng kiểm kê:</b></p>
+<ul>
+  {% for m in committee %}<li>{{ m.full_name or m.user }} — {{ m.committee_role }}</li>{% endfor %}
+</ul>
+<table class="grid">
+  <thead><tr>{% for c in columns %}<th>{{ c.label }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for r in rows %}
+    {% set row_idx = loop.index %}
+    <tr>
+    {% for c in columns %}
+      {% if c.key == "stt" %}<td class="num">{{ row_idx }}</td>
+      {% elif c.fmt == "Tiền" %}<td class="num">{{ fmt_money(r.get(c.source or c.key)) }}</td>
+      {% elif c.fmt == "Số" %}<td class="num">{{ r.get(c.source or c.key) }}</td>
+      {% else %}<td>{{ r.get(c.source or c.key) or "" }}</td>{% endif %}
+    {% endfor %}
+    </tr>
+  {% endfor %}
+    <tr>
+    {% for c in columns %}
+      {% if loop.first %}<td><b>Tổng cộng</b></td>
+      {% elif totals.get(c.source or c.key) is not none and c.fmt == "Tiền" %}<td class="num"><b>{{ fmt_money(totals.get(c.source or c.key)) }}</b></td>
+      {% elif totals.get(c.source or c.key) is not none %}<td class="num"><b>{{ totals.get(c.source or c.key)|int }}</b></td>
+      {% else %}<td></td>{% endif %}
+    {% endfor %}
+    </tr>
+  </tbody>
+</table>
+{% if third_party_count %}<p><i>Ngoài ra có {{ third_party_count }} thiết bị đặt, mượn, thuê của bên thứ ba được kiểm hiện vật, không ghi vào giá trị biên bản.</i></p>{% endif %}
+<p>Kết luận và kiến nghị xử lý chênh lệch: theo danh sách chênh lệch kèm theo.</p>
+{% endautoescape %}

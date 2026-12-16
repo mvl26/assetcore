@@ -97,6 +97,10 @@ export const MODULE_NAV: Record<string, ModuleNav> = {
     items: [
       { label: 'Kho tài liệu',  path: '/documents',          icon: 'folder', cap: 'document.read' },
       { label: 'Yêu cầu hồ sơ', path: '/documents/requests', icon: 'inbox',  cap: 'doc.approve' },
+      // P1-E3 — Kiểm kê thiết bị + hồ sơ tài sản bị mất + BC-15 (docs/imm-05/06 §P1-E3.1)
+      { label: 'Phiên kiểm kê',          path: '/stocktakes',            icon: 'clipboard',   cap: 'stocktake.read' },
+      { label: 'Hồ sơ tài sản bị mất',   path: '/asset-loss-cases',      icon: 'alert',  cap: 'stocktake.read' },
+      { label: 'Kê khai tài sản công',   path: '/reports/public-assets', icon: 'chart',  cap: 'stocktake.read' },
     ],
   },
   imm06: {

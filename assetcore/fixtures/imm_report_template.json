@@ -1,0 +1,483 @@
+[
+ {
+  "doctype": "IMM Report Template",
+  "name": "RPT-STOCKTAKE_MINUTES-HCSN-2026",
+  "report_code": "STOCKTAKE_MINUTES",
+  "report_name": "Biên bản kiểm kê tài sản cố định",
+  "form_no": "C53-HD",
+  "version": "2026.1",
+  "applies_to_regime": "TT 24/2024/TT-BTC (hành chính, sự nghiệp)",
+  "legal_reference": "TT 24/2024/TT-BTC (chế độ kế toán hành chính, sự nghiệp); TT 141/2025/TT-BTC Đ5",
+  "effective_from": "2026-01-01",
+  "effective_to": null,
+  "template_path": "assetcore/templates/reports/stocktake_minutes_hcsn.html",
+  "print_format": null,
+  "notes": "Số hiệu mẫu là dữ liệu cấu hình — kế toán đối chiếu mẫu đơn vị đang dùng (OQ-E3-07).",
+  "columns": [
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "stt",
+    "column_label": "STT",
+    "source_field": "",
+    "fmt": "Số"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "asset_code",
+    "column_label": "Mã tài sản",
+    "source_field": "asset_code",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "asset_name",
+    "column_label": "Tên tài sản",
+    "source_field": "asset_name",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "department",
+    "column_label": "Khoa phòng",
+    "source_field": "book_department",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "book_qty",
+    "column_label": "Số lượng theo sổ",
+    "source_field": "book_qty",
+    "fmt": "Số"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "book_value",
+    "column_label": "Nguyên giá theo sổ",
+    "source_field": "book_value",
+    "fmt": "Tiền"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "book_accumulated_wear",
+    "column_label": "Hao mòn lũy kế theo sổ",
+    "source_field": "book_accumulated_wear",
+    "fmt": "Tiền"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "book_residual_value",
+    "column_label": "Giá trị còn lại theo sổ",
+    "source_field": "book_residual_value",
+    "fmt": "Tiền"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "actual_qty",
+    "column_label": "Số lượng thực tế",
+    "source_field": "actual_qty",
+    "fmt": "Số"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "actual_value",
+    "column_label": "Nguyên giá thực tế",
+    "source_field": "actual_value",
+    "fmt": "Tiền"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "actual_residual_value",
+    "column_label": "Giá trị còn lại thực tế",
+    "source_field": "actual_residual_value",
+    "fmt": "Tiền"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "diff_qty",
+    "column_label": "Chênh lệch số lượng",
+    "source_field": "diff_qty",
+    "fmt": "Số"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "diff_value",
+    "column_label": "Chênh lệch nguyên giá",
+    "source_field": "diff_value",
+    "fmt": "Tiền"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "discrepancy_type",
+    "column_label": "Loại chênh lệch",
+    "source_field": "discrepancy_type",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "note",
+    "column_label": "Ghi chú",
+    "source_field": "resolution",
+    "fmt": "Text"
+   }
+  ]
+ },
+ {
+  "doctype": "IMM Report Template",
+  "name": "RPT-STOCKTAKE_MINUTES-DN-2026",
+  "report_code": "STOCKTAKE_MINUTES",
+  "report_name": "Biên bản kiểm kê tài sản cố định",
+  "form_no": "05-TSCĐ",
+  "version": "2026.1",
+  "applies_to_regime": "TT 99/2025/TT-BTC (doanh nghiệp)",
+  "legal_reference": "TT 99/2025/TT-BTC (chế độ kế toán doanh nghiệp, thay TT 200/2014)",
+  "effective_from": "2026-01-01",
+  "effective_to": null,
+  "template_path": "assetcore/templates/reports/stocktake_minutes_dn.html",
+  "print_format": null,
+  "notes": "Số hiệu mẫu là dữ liệu cấu hình — kế toán đối chiếu mẫu đơn vị đang dùng (OQ-E3-07).",
+  "columns": [
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "stt",
+    "column_label": "STT",
+    "source_field": "",
+    "fmt": "Số"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "asset_code",
+    "column_label": "Mã tài sản",
+    "source_field": "asset_code",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "asset_name",
+    "column_label": "Tên tài sản",
+    "source_field": "asset_name",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "department",
+    "column_label": "Khoa phòng",
+    "source_field": "book_department",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "book_qty",
+    "column_label": "Số lượng theo sổ",
+    "source_field": "book_qty",
+    "fmt": "Số"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "book_value",
+    "column_label": "Nguyên giá theo sổ",
+    "source_field": "book_value",
+    "fmt": "Tiền"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "book_accumulated_wear",
+    "column_label": "Hao mòn lũy kế theo sổ",
+    "source_field": "book_accumulated_wear",
+    "fmt": "Tiền"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "book_residual_value",
+    "column_label": "Giá trị còn lại theo sổ",
+    "source_field": "book_residual_value",
+    "fmt": "Tiền"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "actual_qty",
+    "column_label": "Số lượng thực tế",
+    "source_field": "actual_qty",
+    "fmt": "Số"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "actual_value",
+    "column_label": "Nguyên giá thực tế",
+    "source_field": "actual_value",
+    "fmt": "Tiền"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "actual_residual_value",
+    "column_label": "Giá trị còn lại thực tế",
+    "source_field": "actual_residual_value",
+    "fmt": "Tiền"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "diff_qty",
+    "column_label": "Chênh lệch số lượng",
+    "source_field": "diff_qty",
+    "fmt": "Số"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "diff_value",
+    "column_label": "Chênh lệch nguyên giá",
+    "source_field": "diff_value",
+    "fmt": "Tiền"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "discrepancy_type",
+    "column_label": "Loại chênh lệch",
+    "source_field": "discrepancy_type",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "note",
+    "column_label": "Ghi chú",
+    "source_field": "resolution",
+    "fmt": "Text"
+   }
+  ]
+ },
+ {
+  "doctype": "IMM Report Template",
+  "name": "RPT-STOCKTAKE_MINUTES-ALL-2026",
+  "report_code": "STOCKTAKE_MINUTES",
+  "report_name": "Biên bản kiểm kê thiết bị y tế",
+  "form_no": "Mẫu nội bộ",
+  "version": "2026.1",
+  "applies_to_regime": "Tất cả",
+  "legal_reference": "TT 141/2025/TT-BTC Đ5; NĐ 98/2021/NĐ-CP Đ63",
+  "effective_from": "2026-01-01",
+  "effective_to": null,
+  "template_path": "assetcore/templates/reports/stocktake_minutes_hcsn.html",
+  "print_format": null,
+  "notes": "Mẫu dự phòng khi chế độ kế toán là «Khác».",
+  "columns": [
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "stt",
+    "column_label": "STT",
+    "source_field": "",
+    "fmt": "Số"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "asset_code",
+    "column_label": "Mã tài sản",
+    "source_field": "asset_code",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "asset_name",
+    "column_label": "Tên tài sản",
+    "source_field": "asset_name",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "department",
+    "column_label": "Khoa phòng",
+    "source_field": "book_department",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "book_qty",
+    "column_label": "Số lượng theo sổ",
+    "source_field": "book_qty",
+    "fmt": "Số"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "book_value",
+    "column_label": "Nguyên giá theo sổ",
+    "source_field": "book_value",
+    "fmt": "Tiền"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "book_accumulated_wear",
+    "column_label": "Hao mòn lũy kế theo sổ",
+    "source_field": "book_accumulated_wear",
+    "fmt": "Tiền"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "book_residual_value",
+    "column_label": "Giá trị còn lại theo sổ",
+    "source_field": "book_residual_value",
+    "fmt": "Tiền"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "actual_qty",
+    "column_label": "Số lượng thực tế",
+    "source_field": "actual_qty",
+    "fmt": "Số"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "actual_value",
+    "column_label": "Nguyên giá thực tế",
+    "source_field": "actual_value",
+    "fmt": "Tiền"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "actual_residual_value",
+    "column_label": "Giá trị còn lại thực tế",
+    "source_field": "actual_residual_value",
+    "fmt": "Tiền"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "diff_qty",
+    "column_label": "Chênh lệch số lượng",
+    "source_field": "diff_qty",
+    "fmt": "Số"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "diff_value",
+    "column_label": "Chênh lệch nguyên giá",
+    "source_field": "diff_value",
+    "fmt": "Tiền"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "discrepancy_type",
+    "column_label": "Loại chênh lệch",
+    "source_field": "discrepancy_type",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "note",
+    "column_label": "Ghi chú",
+    "source_field": "resolution",
+    "fmt": "Text"
+   }
+  ]
+ },
+ {
+  "doctype": "IMM Report Template",
+  "name": "RPT-BC15_PUBLIC_ASSET-2026",
+  "report_code": "BC15_PUBLIC_ASSET",
+  "report_name": "Báo cáo kê khai, tình hình quản lý, sử dụng tài sản công",
+  "form_no": "BC-15",
+  "version": "2026.1",
+  "applies_to_regime": "Tất cả",
+  "legal_reference": "NĐ 186/2025/NĐ-CP Đ104–Đ106; TT 120/2025/TT-BTC; TT 141/2025/TT-BTC Phụ lục 1",
+  "effective_from": "2026-01-01",
+  "effective_to": null,
+  "template_path": "",
+  "print_format": null,
+  "notes": "Thứ tự cột là dữ liệu — khi Bộ Tài chính đổi mẫu thêm phiên bản mới (OQ-E3-11).",
+  "columns": [
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "stt",
+    "column_label": "STT",
+    "source_field": "",
+    "fmt": "Số"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "asset_code",
+    "column_label": "Mã tài sản",
+    "source_field": "asset_code",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "national_db_code",
+    "column_label": "Mã tài sản trên CSDL quốc gia",
+    "source_field": "national_db_code",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "asset_name",
+    "column_label": "Tên tài sản",
+    "source_field": "asset_name",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "asset_category",
+    "column_label": "Loại tài sản",
+    "source_field": "asset_category",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "department",
+    "column_label": "Bộ phận sử dụng",
+    "source_field": "department",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "in_service_year",
+    "column_label": "Năm đưa vào sử dụng",
+    "source_field": "in_service_year",
+    "fmt": "Số"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "funding_source",
+    "column_label": "Nguồn hình thành / nguồn kinh phí",
+    "source_field": "funding_source",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "asset_origin",
+    "column_label": "Nguồn gốc",
+    "source_field": "asset_origin",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "original_cost",
+    "column_label": "Nguyên giá",
+    "source_field": "original_cost",
+    "fmt": "Tiền"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "accumulated_wear",
+    "column_label": "Hao mòn lũy kế",
+    "source_field": "accumulated_wear",
+    "fmt": "Tiền"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "residual_value",
+    "column_label": "Giá trị còn lại",
+    "source_field": "residual_value",
+    "fmt": "Tiền"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "condition",
+    "column_label": "Tình trạng sử dụng",
+    "source_field": "condition",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "note",
+    "column_label": "Ghi chú",
+    "source_field": "note",
+    "fmt": "Text"
+   }
+  ]
+ }
+]

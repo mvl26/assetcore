@@ -1,0 +1,392 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "section_plan",
+  "title",
+  "stocktake_type",
+  "reference_date",
+  "column_break_plan",
+  "start_date",
+  "end_date",
+  "decision_no",
+  "decision_file",
+  "section_scope",
+  "scope_departments",
+  "column_break_scope",
+  "scope_categories",
+  "section_committee",
+  "committee",
+  "section_result",
+  "book_count",
+  "checked_count",
+  "found_count",
+  "missing_count",
+  "column_break_result",
+  "surplus_count",
+  "mislocated_count",
+  "wrong_condition_count",
+  "unchecked_count",
+  "location_rate",
+  "section_minutes",
+  "accounting_regime",
+  "report_template",
+  "minutes_file",
+  "column_break_minutes",
+  "opened_at",
+  "closed_at",
+  "notes",
+  "section_status",
+  "workflow_state",
+  "status",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "STK-.YYYY.-.####",
+   "default": "STK-.YYYY.-.####",
+   "reqd": 1,
+   "hidden": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "section_plan",
+   "fieldtype": "Section Break",
+   "label": "Kế hoạch kiểm kê"
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Tên phiên kiểm kê",
+   "reqd": 1,
+   "in_list_view": 1,
+   "bold": 1
+  },
+  {
+   "fieldname": "stocktake_type",
+   "fieldtype": "Select",
+   "label": "Loại kiểm kê",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "options": "Định kỳ năm\nĐột xuất\nBàn giao\nTheo yêu cầu kiểm toán",
+   "default": "Định kỳ năm"
+  },
+  {
+   "fieldname": "reference_date",
+   "fieldtype": "Date",
+   "label": "Thời điểm chốt sổ",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "column_break_plan",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "start_date",
+   "fieldtype": "Date",
+   "label": "Ngày bắt đầu"
+  },
+  {
+   "fieldname": "end_date",
+   "fieldtype": "Date",
+   "label": "Ngày kết thúc"
+  },
+  {
+   "fieldname": "decision_no",
+   "fieldtype": "Data",
+   "label": "Số quyết định thành lập hội đồng"
+  },
+  {
+   "fieldname": "decision_file",
+   "fieldtype": "Attach",
+   "label": "Tệp quyết định"
+  },
+  {
+   "fieldname": "section_scope",
+   "fieldtype": "Section Break",
+   "label": "Phạm vi"
+  },
+  {
+   "fieldname": "scope_departments",
+   "fieldtype": "Table MultiSelect",
+   "label": "Khoa phòng (trống = toàn viện)",
+   "options": "IMM Stocktake Department"
+  },
+  {
+   "fieldname": "column_break_scope",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "scope_categories",
+   "fieldtype": "Table MultiSelect",
+   "label": "Nhóm tài sản (trống = mọi nhóm)",
+   "options": "IMM Stocktake Category"
+  },
+  {
+   "fieldname": "section_committee",
+   "fieldtype": "Section Break",
+   "label": "Hội đồng và tổ kiểm kê"
+  },
+  {
+   "fieldname": "committee",
+   "fieldtype": "Table",
+   "label": "Thành viên",
+   "options": "IMM Stocktake Member Row"
+  },
+  {
+   "fieldname": "section_result",
+   "fieldtype": "Section Break",
+   "label": "Kết quả tổng hợp"
+  },
+  {
+   "fieldname": "book_count",
+   "fieldtype": "Int",
+   "label": "Số trên sổ",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "checked_count",
+   "fieldtype": "Int",
+   "label": "Đã kiểm",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "found_count",
+   "fieldtype": "Int",
+   "label": "Có",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "missing_count",
+   "fieldtype": "Int",
+   "label": "Thiếu",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_result",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "surplus_count",
+   "fieldtype": "Int",
+   "label": "Thừa",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "mislocated_count",
+   "fieldtype": "Int",
+   "label": "Sai vị trí",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "wrong_condition_count",
+   "fieldtype": "Int",
+   "label": "Sai tình trạng",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "unchecked_count",
+   "fieldtype": "Int",
+   "label": "Chưa kiểm",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "location_rate",
+   "fieldtype": "Percent",
+   "label": "Tỷ lệ định vị được",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "section_minutes",
+   "fieldtype": "Section Break",
+   "label": "Biên bản"
+  },
+  {
+   "fieldname": "accounting_regime",
+   "fieldtype": "Data",
+   "label": "Chế độ kế toán áp dụng",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "report_template",
+   "fieldtype": "Link",
+   "label": "Mẫu biên bản",
+   "options": "IMM Report Template",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "minutes_file",
+   "fieldtype": "Attach",
+   "label": "Biên bản đã ký",
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_minutes",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "opened_at",
+   "fieldtype": "Datetime",
+   "label": "Mở quét lúc",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "closed_at",
+   "fieldtype": "Datetime",
+   "label": "Đóng phiên lúc",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Ghi chú"
+  },
+  {
+   "fieldname": "section_status",
+   "fieldtype": "Section Break",
+   "label": "Trạng thái"
+  },
+  {
+   "fieldname": "workflow_state",
+   "fieldtype": "Link",
+   "label": "Trạng thái quy trình",
+   "options": "Workflow State",
+   "read_only": 1,
+   "no_copy": 1,
+   "hidden": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Trạng thái",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "allow_on_submit": 1,
+   "default": "Draft",
+   "options": "Draft\nApproved\nIn Progress\nReconciling\nClosed\nCancelled"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "options": "IMM Asset Stocktake",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Asset Stocktake",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "AssetCore Super Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Stocktake Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Stocktake User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Asset Accountant",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore Auditor",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore System User",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "is_submittable": 1,
+ "autoname": "naming_series:",
+ "naming_rule": "By \"Naming Series\" field",
+ "track_changes": 1,
+ "title_field": "title",
+ "show_title_field_in_link": 1,
+ "search_fields": "title,stocktake_type,status",
+ "description": "Phiên kiểm kê thiết bị y tế (TT 141/2025/TT-BTC Đ5; NĐ 98/2021 Đ63). P1-E3, BR-05-E3-01…25."
+}
