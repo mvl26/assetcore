@@ -23,6 +23,7 @@ from assetcore.repositories.finance_repo import (
     CostEntryRepo,
 )
 from assetcore.services.shared import legal_config, rbac
+from assetcore.services.shared.permissions import rowscoped
 from assetcore.utils.messages import MSG
 from assetcore.utils.notify import nthrow, nthrow_in_hook
 
@@ -372,8 +373,13 @@ def get_source_costs(doctype: str, name: str) -> dict:
             "input_fields": list(spec["inputs"]), **data, "can_edit_costs": bool(can_edit)}
 
 
+@rowscoped
 def list_cost_entries(filters: dict, page: int = 1, page_size: int = 20) -> dict:
-    """F-02 — danh sách dòng chi phí (mới nhất trước, BR-00-TL-08)."""
+    """F-02 — danh sách dòng chi phí (mới nhất trước, BR-00-TL-08).
+
+    ``CostEntryRepo.list`` chạy ``scope="user"`` (``frappe.get_list``) ⇒ persona thiếu
+    DocPerm read nhận 403 envelope qua ``@rowscoped`` thay vì PermissionError trần.
+    """
     rbac.require("cost.read")
     allowed = ("asset", "device_model", "department", "cost_type", "status")
     flt_: dict[str, Any] = {k: filters[k] for k in allowed if filters.get(k)}

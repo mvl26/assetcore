@@ -25,6 +25,7 @@ from frappe.utils import add_days, cint, flt, getdate, nowdate
 
 from assetcore.services import asset_hold
 from assetcore.services.shared import legal_config, working_days
+from assetcore.services.shared.permissions import assert_doctype_read_permission, rowscoped
 from assetcore.utils.errors import ServiceError
 from assetcore.utils.lifecycle import create_lifecycle_event, log_audit_event
 from assetcore.utils.messages import MSG
@@ -1367,8 +1368,25 @@ def _fmt(d: Any) -> str:
     return getdate(d).strftime("%d/%m/%Y") if d else ""
 
 
+@rowscoped
 def list_disposal_candidates(today: Any = None) -> list[dict]:
-    """BR-14-38: đủ thời gian sử dụng ∨ Out of Service quá N ngày; chưa có hồ sơ mở."""
+    """BR-14-38 (bề mặt người dùng): thiết bị nên xem xét lập hồ sơ xử lý tài sản.
+
+    Gate DocPerm read cấp vai trò trên ``Asset Decommission`` TRƯỚC khi chạy: bước loại
+    "đã có hồ sơ mở" đọc RAW toàn bảng (sự thật của tổ chức — một hồ sơ mở do người
+    khác lập vẫn phải loại thiết bị khỏi danh sách gợi ý), nên không được để persona
+    thiếu quyền đọc hồ sơ dùng endpoint này dò ra tập thiết bị đang có hồ sơ.
+    Danh sách ``Asset`` vẫn đi ``frappe.get_list`` (row-scope của người gọi).
+    """
+    assert_doctype_read_permission(DT)
+    return _disposal_candidates(today)
+
+
+def _disposal_candidates(today: Any = None) -> list[dict]:
+    """BR-14-38: đủ thời gian sử dụng ∨ Out of Service quá N ngày; chưa có hồ sơ mở.
+
+    Lõi dùng chung cho endpoint (đã gate) và scheduler hằng tháng (không có client).
+    """
     d = getdate(today or nowdate())
     params = _params_or_none(d)
     oos_days = cint(params["DISPOSAL_SUGGEST_OOS_DAYS"]) if params else 90
@@ -1407,7 +1425,7 @@ def list_disposal_candidates(today: Any = None) -> list[dict]:
 
 def suggest_disposal_candidates(today: Any = None) -> dict:
     """BR-14-38 (monthly): gửi Disposal Manager số thiết bị nên xem xét lập hồ sơ."""
-    rows = list_disposal_candidates(today)
+    rows = _disposal_candidates(today)
     sent = 0
     if rows:
         doc = frappe._dict(name="disposal-candidates", asset="")
