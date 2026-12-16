@@ -77,6 +77,13 @@ describe('CMChecklistView — render ảnh bằng chứng mục', () => {
     expect(imgs[0].attributes('src')).toBe('/private/files/bc-1.jpg')
   })
 
+  it('nhóm phép đo hiện nhãn tiếng Việt (An toàn), không lộ mã "Safety"', async () => {
+    currentWO.value = makeWO([row(1), row(2)])
+    const w = await mountView()
+    expect(w.text()).toContain('An toàn')
+    expect(w.text()).not.toContain('Safety')
+  })
+
   it('mục photo null → không crash, không img, nút Đính ảnh còn bật', async () => {
     currentWO.value = makeWO([row(1, { photo: null })])
     const w = await mountView()

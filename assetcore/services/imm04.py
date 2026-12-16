@@ -1351,7 +1351,7 @@ def search_link(
     for row in results:
         value = row.get("name") or row.get(label_field, "")
         label = row.get(label_field) or value
-        desc_parts = [str(row[f]) for f in extra_fields if f != label_field and row.get(f)]
+        desc_parts = [_link_desc(doctype, f, row[f]) for f in extra_fields if f != label_field and row.get(f)]
         items.append({"value": value, "label": label, "description": " | ".join(desc_parts)})
     return items
 
@@ -2451,3 +2451,13 @@ def _donation_source_fields(doc) -> dict:
         "donation_offer_state": (frappe.db.get_value("IMM Donation Offer", offer, "workflow_state")
                                  or "") if offer else "",
     }
+
+
+def _link_desc(doctype: str, field: str, value: object) -> str:
+    """Mô tả phụ của một gợi ý search_link: giá trị lựa chọn (Select) đổi sang nhãn tiếng
+    Việt theo SSoT ``ENUM_DISPLAY_BY_DOCTYPE`` (vd. lifecycle_status «Active» ⇒ «Đang hoạt
+    động», vendor_type «Service» ⇒ «Dịch vụ»); trường tự do giữ nguyên."""
+    from assetcore.utils.import_helpers import ENUM_DISPLAY_BY_DOCTYPE  # noqa: PLC0415
+
+    labels = ENUM_DISPLAY_BY_DOCTYPE.get(doctype, {}).get(field) or {}
+    return labels.get(str(value), str(value))

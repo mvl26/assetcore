@@ -841,6 +841,16 @@ export function resultClass(v: string)    { return RESULT_CLASS[v]     ?? 'bg-gr
 export function repairTypeLabel(v: string){ return REPAIR_TYPE_LABEL[v]?? v }
 export function rootCauseLabel(v: string) { return ROOT_CAUSE_LABEL[v] ?? v }
 
+// ─── Nhóm phép đo checklist nghiệm thu sửa chữa (Repair Checklist.test_category) ──
+export const REPAIR_TEST_CATEGORY_LABEL: Record<string, string> = {
+  'Electrical':  'Điện',
+  'Mechanical':  'Cơ khí',
+  'Software':    'Phần mềm',
+  'Safety':      'An toàn',
+  'Performance': 'Hiệu năng',
+}
+export function repairTestCategoryLabel(v?: string | null) { return tLabel(REPAIR_TEST_CATEGORY_LABEL, v) }
+
 // ═══ Enum hiển thị thô → nhãn VI (wiring binding; value gốc giữ nguyên) ═══════
 // Kết quả tổng thể PM / hiệu chuẩn / đánh giá — gộp mọi biến thể value BE phát.
 export const OVERALL_RESULT_LABEL: Record<string, string> = {

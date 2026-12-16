@@ -106,7 +106,32 @@ const donationCols = computed<RuleColumn[]>(() => [
   { key: 'decision_file', label: 'Quyết định', type: 'file' },
 ])
 
+/** Kiểm tra của app (form `novalidate`): ô bắt buộc trong bảng con còn trống ⇒ báo tiếng
+ *  Việt theo bảng + dòng, thay bong bóng trình duyệt "Please fill out this field.". */
+const TABLE_TITLE: Record<ProfileTableKey, string> = {
+  holidays: 'Ngày nghỉ', report_deadlines: 'Hạn nộp báo cáo',
+  disposal_authority_rules: 'Thẩm quyền thanh lý', donation_authority_rules: 'Thẩm quyền tiếp nhận tài trợ',
+}
+function missingCells(): string[] {
+  const cols: Record<ProfileTableKey, RuleColumn[]> = {
+    holidays: holidayCols.value, report_deadlines: deadlineCols.value,
+    disposal_authority_rules: disposalCols.value, donation_authority_rules: donationCols.value,
+  }
+  const out: string[] = []
+  for (const k of Object.keys(cols) as ProfileTableKey[]) {
+    tables.value[k].forEach((r, i) => {
+      const empty = cols[k].filter(c => c.required && (r[c.key] === null || r[c.key] === undefined
+        || String(r[c.key]).trim() === '')).map(c => c.label)
+      if (empty.length) out.push(`${TABLE_TITLE[k]} dòng ${i + 1}: ${empty.join(', ')}`)
+    })
+  }
+  return out
+}
+const formError = ref('')
 async function save(): Promise<void> {
+  const missing = missingCells()
+  formError.value = missing.length ? `Vui lòng nhập đủ — ${missing.join('; ')}.` : ''
+  if (missing.length) return
   const res = await store.save({ values: values.value, tables: tables.value, modified: store.profile?.modified ?? null })
   if (res) notify.show({ code: MSG.UI_SAVE_SUCCESS, ctx: { entity: 'hồ sơ bệnh viện' } })
   else notify.fromError(store.lastApiError)
@@ -122,7 +147,7 @@ onMounted(() => store.fetch())
 
     <SkeletonLoader v-if="store.loading && !store.profile" />
     <ErrorState v-else-if="store.error" :message="store.error" @retry="store.fetch()" />
-    <form v-else-if="store.profile" class="space-y-4" data-testid="hospital-profile-form" @submit.prevent="save">
+    <form v-else-if="store.profile" class="space-y-4" data-testid="hospital-profile-form" novalidate @submit.prevent="save">
       <p v-if="!store.profile.is_complete" class="rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" data-testid="profile-incomplete">
         Hồ sơ chưa đủ — còn thiếu: {{ missingText }}. Kiểm kê, thanh lý, tài trợ và kê khai tài chính sẽ bị chặn cho tới khi khai đủ.
       </p>
@@ -185,6 +210,7 @@ onMounted(() => store.fetch())
         <p v-if="canEdit" class="mt-2 text-xs text-slate-400">Tệp quyết định đính kèm qua bản ghi gốc; dòng đã có giữ nguyên tệp khi lưu.</p>
       </section>
 
+      <p v-if="formError" class="text-sm text-danger-600" role="alert" data-testid="hospital-profile-form-error">{{ formError }}</p>
       <div v-if="canEdit" class="flex justify-end">
         <button type="submit" class="btn-primary" :disabled="store.saving">Lưu hồ sơ</button>
       </div>

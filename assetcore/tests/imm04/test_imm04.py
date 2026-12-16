@@ -1068,6 +1068,16 @@ class TestSearchLinkRuntime(FrappeTestCase):
                 self.assertIn("label", r)
                 self.assertIn("description", r)
 
+    def test_select_values_in_description_are_vietnamese(self):
+        """Gợi ý ô chọn không lộ giá trị lựa chọn tiếng Anh («Active», «Service»)."""
+        from assetcore.services import imm04 as svc
+
+        self.assertEqual(svc._link_desc("AC Asset", "lifecycle_status", "Active"), "Đang hoạt động")
+        self.assertEqual(svc._link_desc("AC Supplier", "vendor_type", "Service"), "Dịch vụ")
+        self.assertEqual(svc._link_desc("AC Asset", "asset_code", "AC-01"), "AC-01")
+        for r in svc.search_link("AC Asset", query=""):
+            self.assertNotIn("Active", r["description"].split(" | "))
+
 
 # ─── B-3: Dedup generate_qr_label → asset deep-link (vòng 13 / ADR-001 §D6.1) ──
 #

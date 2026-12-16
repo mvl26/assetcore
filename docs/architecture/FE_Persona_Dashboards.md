@@ -210,7 +210,7 @@ drill: {
 |---|---|---|
 | opsmgr / admin | KPI "Thiết bị đang hoạt động" | `/assets?lifecycle_status=Active` |
 | opsmgr | Donut `asset_status_breakdown` segment | `/assets?lifecycle_status=<code segment>` |
-| opsmgr | KPI "Sự cố mở (Critical)" | `/incidents/list?severity=Critical&status=open` *(Round ≥2 khi IncidentList đọc query)* |
+| opsmgr | KPI "Sự cố nghiêm trọng đang mở" | `/incidents/list?severity=Critical&status=open` *(Round ≥2 khi IncidentList đọc query)* |
 
 > Round 2-5 mở rộng: PM/CM/calibration/incident/inventory KPI + bars → list view tương ứng,
 > sau khi mỗi list view đích đã đọc query (gate như §9.3).
@@ -219,7 +219,7 @@ drill: {
 
 | Nguồn (persona) | Widget | Drill tới | Ghi chú round-trip |
 |---|---|---|---|
-| opsmgr | KPI "Sự cố mở (Critical)" | `/incidents/list?severity=Critical` | KPI đếm `severity=Critical ∧ status∈{Open,Under Investigation}` (compound). List filter `severity=Critical` đơn lẻ → tập **bao** KPI (gồm cả Critical đã đóng). Người dùng vẫn lọc thêm `status` trong list. Không claim count khớp tuyệt đối cho KPI compound — §9.5 #10 chỉ ràng buộc KPI single-filter. |
+| opsmgr | KPI "Sự cố nghiêm trọng đang mở" | `/incidents/list?severity=Critical` | KPI đếm `severity=Critical ∧ status∈{Open,Under Investigation}` (compound). List filter `severity=Critical` đơn lẻ → tập **bao** KPI (gồm cả Critical đã đóng). Người dùng vẫn lọc thêm `status` trong list. Không claim count khớp tuyệt đối cho KPI compound — §9.5 #10 chỉ ràng buộc KPI single-filter. |
 
 - `IncidentListView` đọc `route.query`: keys `severity`, `status`, `asset` (gate §9.3).
 - Donut/segment incident (nếu thêm) dùng cùng canonical code rule §9.2.

@@ -608,6 +608,8 @@ class TestDashboardDrillDown(unittest.TestCase):
         data = self._payload("opsmgr")
         kmap = {k["key"]: k for k in data["kpis"]}
         crit = kmap["incidents_critical"]
+        # Nhãn thẻ thuần tiếng Việt — không lộ "(Critical)" lên dashboard.
+        self.assertEqual(crit["label_vi"], "Sự cố nghiêm trọng đang mở")
         self.assertIsNotNone(crit.get("drill"))
         self.assertEqual(crit["drill"]["route"], "/incidents/list")
         self.assertEqual(crit["drill"]["query"]["severity"], "Critical")

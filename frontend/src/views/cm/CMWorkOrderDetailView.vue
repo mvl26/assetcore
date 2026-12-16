@@ -5,7 +5,7 @@ import type { SparePartRow, AvailableAction } from '@/api/imm09'
 import { useRouter } from 'vue-router'
 import { useNotify } from '@/composables/useNotify'
 import { MSG } from '@/locales/messages'
-import { cmStatusLabel, cmStatusClass, priorityLabel, priorityClass, rootCauseLabel, repairTypeLabel, resultLabel, lifecycleStatusLabel, lifecycleStatusClass, riskClassificationLabel } from '@/constants/labels'
+import { cmStatusLabel, cmStatusClass, priorityLabel, priorityClass, rootCauseLabel, repairTypeLabel, resultLabel, lifecycleStatusLabel, lifecycleStatusClass, riskClassificationLabel, repairTestCategoryLabel } from '@/constants/labels'
 import ApproverSelect from '@/components/commissioning/ApproverSelect.vue'
 import { useCapabilities } from '@/composables/useCapabilities'
 import { useDetailAccess } from '@/composables/useDetailAccess'
@@ -757,7 +757,7 @@ Phiếu bảo trì {{ wo.source_pm_wo }} →
               ]">{{ item.result ? resultLabel(item.result) : '?' }}</span>
               <div>
                 <div class="text-sm text-slate-800">{{ item.test_description }}</div>
-                <div class="text-xs text-slate-400">{{ item.test_category }}</div>
+                <div class="text-xs text-slate-400">{{ repairTestCategoryLabel(item.test_category) }}</div>
                 <div v-if="item.notes" class="text-xs text-slate-600 mt-1 italic">{{ item.notes }}</div>
                 <!-- AC-CR-84 (U2) — dòng nằm trong tập SERVER báo thiếu ảnh. Nhãn CHỮ
                      (không chỉ màu); nguồn là `evidence_photo_missing_idxs`, KHÔNG suy từ

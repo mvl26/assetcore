@@ -624,7 +624,7 @@ def _build_opsmgr(ov: dict) -> dict:
              drill=_drill("/pm/work-orders", due_before=add_days(today(), 7))),
         # §9.4.1: click → /incidents/list?severity=Critical&open=1 (open-set khớp KPI
         # count: card count == số dòng list sau drill, byte-for-byte). open=1 áp SoT.
-        _kpi("incidents_critical", "Sự cố mở (Critical)", inc.get("critical_open", 0),
+        _kpi("incidents_critical", "Sự cố nghiêm trọng đang mở", inc.get("critical_open", 0),
              f"{inc.get('open', 0)} sự cố mở", "danger",
              drill={"route": "/incidents/list", "query": {"severity": "Critical", "open": "1"}}),
         _kpi("needs_pending", "Đề xuất chờ duyệt", needs_pending, "Chưa phê duyệt", "info"),
@@ -906,7 +906,7 @@ def _build_qa(ov: dict) -> dict:
         # §9.4.8 (R10): predicate compound chuyên biệt (mở AND rca_required AND
         # root_cause_summary trống) — không có list filter 1-1 chung → KHÔNG drill
         # (canonical-value rule §9.5 #10). Section 'capa_todo'/findings backing.
-        _kpi("rca_incomplete", "RCA chưa hoàn tất", rca_incomplete, "Critical/Chronic", "info"),
+        _kpi("rca_incomplete", "RCA chưa hoàn tất", rca_incomplete, "Nghiêm trọng/Tái diễn", "info"),
         _kpi("compliance_score", "Điểm tuân thủ", score,
              "Chưa có scorecard kỳ này" if score is None else "Mục tiêu ≥ 85", "ok"),
     ]

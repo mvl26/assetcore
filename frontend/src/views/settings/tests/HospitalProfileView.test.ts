@@ -101,4 +101,18 @@ describe('/settings/hospital-profile', () => {
     const w = await mountView()
     expect(w.find('[data-testid="profile-incomplete"]').text()).toContain('Chế độ kế toán, Cơ quan chủ quản')
   })
+
+  it('(f) ô bắt buộc trong bảng con trống ⇒ app báo tiếng Việt, không gọi lưu, form novalidate', async () => {
+    fakeStore.fetch.mockImplementation(async () => {
+      fakeStore.profile = profile({ tables: { holidays: [], disposal_authority_rules: [], donation_authority_rules: [],
+        report_deadlines: [{ name: 'r1', report_code: '', report_name: 'Kê khai', frequency: 'Năm', due_day: 31 }] } })
+    })
+    const w = await mountView()
+    const form = w.find('[data-testid="hospital-profile-form"]')
+    expect(form.attributes('novalidate')).toBeDefined()
+    await form.trigger('submit')
+    await flushPromises()
+    expect(fakeStore.save).not.toHaveBeenCalled()
+    expect(w.find('[data-testid="hospital-profile-form-error"]').text()).toContain('Hạn nộp báo cáo dòng 1: Mã báo cáo')
+  })
 })

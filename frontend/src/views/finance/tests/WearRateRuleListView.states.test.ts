@@ -105,3 +105,32 @@ describe('/finance/wear-rate-rules — 4 trạng thái loại trừ + thử lạ
     expect(w.find('[data-testid="wear-not-applies"]').text()).toContain('TT 99/2025')
   })
 })
+
+describe('/finance/wear-rate-rules — kiểm tra của app thay bong bóng trình duyệt', () => {
+  beforeEach(() => {
+    fakeStore.saveRule.mockReset()
+    fakeStore.fetchRules.mockReset().mockImplementation(async () => {
+      fakeStore.rules = ROWS
+      fakeStore.rulesMeta = META
+    })
+  })
+
+  it('form novalidate; thiếu ô bắt buộc ⇒ thông báo tiếng Việt, không gọi lưu', async () => {
+    const w = mount(WearRateRuleListView, { global: { stubs: { ...stubs,
+      BaseModal: { props: ['error'], template: '<div data-testid="modal"><p data-testid="modal-error">{{ error }}</p><slot /><slot name="footer" /></div>' },
+    } } })
+    await flushPromises()
+    await w.findAll('button').find(b => /Thêm luật/.test(b.text()))!.trigger('click')
+    await flushPromises()
+    const form = w.find('#wear-rule-form')
+    expect(form.attributes('novalidate')).toBeDefined()
+    await form.trigger('submit')
+    await flushPromises()
+    expect(fakeStore.saveRule).not.toHaveBeenCalled()
+    const msg = w.find('[data-testid="modal-error"]').text()
+    expect(msg).toContain('Vui lòng nhập')
+    expect(msg).toContain('Mã luật')
+    expect(msg).toContain('Hiệu lực từ')
+    expect(msg).not.toContain('Căn cứ pháp lý') // đã điền sẵn
+  })
+})

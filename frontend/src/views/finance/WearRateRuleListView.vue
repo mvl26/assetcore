@@ -52,8 +52,25 @@ function openEdit(r: WearRateRule): void {
     effective_from: r.effective_from, effective_to: r.effective_to ?? null, description: r.description ?? '' }
   dialog.value = true
 }
+/** Kiểm tra của app (form `novalidate`): thông báo tiếng Việt thay bong bóng trình duyệt
+ *  "Please fill out this field." — liệt kê đủ ô còn thiếu một lần. */
+function missingFields(): string[] {
+  const f = form.value
+  const out: string[] = []
+  if (!f.name && !String(f.rule_code ?? '').trim()) out.push('Mã luật')
+  if (!String(f.asset_class_name ?? '').trim()) out.push('Loại tài sản')
+  if (!(Number(f.useful_life_years) >= 1)) out.push('Thời gian sử dụng (năm)')
+  if (!String(f.legal_reference ?? '').trim()) out.push('Căn cứ pháp lý')
+  if (!f.effective_from) out.push('Hiệu lực từ')
+  return out
+}
 async function save(): Promise<void> {
   modalError.value = null
+  const missing = missingFields()
+  if (missing.length) {
+    modalError.value = `Vui lòng nhập: ${missing.join(', ')}.`
+    return
+  }
   const res = await store.saveRule(form.value)
   if (!res) {
     modalError.value = store.lastApiError?.message || 'Không lưu được luật hao mòn.'
@@ -190,7 +207,7 @@ onMounted(load)
   </ListPageShell>
 
   <BaseModal v-if="dialog" :title="form.name ? 'Sửa luật hao mòn' : 'Thêm luật hao mòn'" :error="modalError" @close="dialog = false">
-    <form id="wear-rule-form" class="grid gap-3 sm:grid-cols-2" @submit.prevent="save">
+    <form id="wear-rule-form" class="grid gap-3 sm:grid-cols-2" novalidate @submit.prevent="save">
       <label v-if="!form.name" class="text-sm">
         <span class="block text-xs text-slate-500">Mã luật</span>
         <input v-model="form.rule_code" class="form-input w-full" required aria-label="Mã luật" />

@@ -6,6 +6,7 @@ import { useNotify } from '@/composables/useNotify'
 import { MSG } from '@/locales/messages'
 import { attachRepairChecklistPhoto, type RepairChecklistRow } from '@/api/imm09'
 import { ApiError } from '@/api/errors'
+import { repairTestCategoryLabel } from '@/constants/labels'
 
 const props = defineProps<{ id: string }>()
 const store = useImm09Store()
@@ -296,7 +297,7 @@ async function handleComplete() {
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-2 mb-1">
                 <span class="text-xs font-semibold text-slate-400">#{{ item.idx }}</span>
-                <span class="text-xs bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">{{ item.test_category }}</span>
+                <span class="text-xs bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">{{ repairTestCategoryLabel(item.test_category) }}</span>
               </div>
               <p class="text-sm font-medium text-slate-800">{{ item.test_description }}</p>
               <div v-if="item.expected_value || item.measured_value" class="flex gap-4 mt-1.5 text-xs text-slate-500">
