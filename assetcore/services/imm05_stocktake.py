@@ -356,10 +356,23 @@ def _audit_stk_transition(doc, prev: str | None, cur: str) -> None:
 
 
 def _open_scan(doc) -> None:
-    """BR-05-E3-04 — sinh dòng + chụp giá trị sổ + chế độ kế toán/mẫu biên bản."""
+    """BR-05-E3-04 — sinh dòng + chụp giá trị sổ + chế độ kế toán/mẫu biên bản.
+
+    Tra hồ sơ bệnh viện/mẫu biên bản TRƯỚC khi chèn dòng: lỗi ở đây không được để lại
+    phiên «Đang kiểm kê» có dòng mà thiếu ``opened_at`` (envelope lỗi nghiệp vụ vẫn được
+    Frappe commit). Phiên đã có dòng nhưng thiếu ``opened_at`` (dữ liệu cũ) ⇒ không sinh
+    lại dòng, chỉ đóng dấu mở phiên.
+    """
     from assetcore.services.imm03_placed import is_third_party
 
+    profile = _require_profile()
+    regime = profile.get("accounting_regime") or ""
+    tpl = resolve_template(REPORT_MINUTES, regime, doc.reference_date, required=False)
+    stamp = {"opened_at": now_datetime(), "accounting_regime": regime,
+             "report_template": tpl.name if tpl else None}
     if Repo.line_count(doc.name):
+        doc.db_set(stamp, update_modified=False)
+        refresh_counts(doc.name)
         return
     deps, cats = scope_of(doc)
     rows = []
@@ -376,11 +389,7 @@ def _open_scan(doc) -> None:
             else flt(a.gross_purchase_amount) - flt(a.accumulated_depreciation),
         })
     Repo.bulk_insert_lines(rows)
-    profile = _require_profile()
-    regime = profile.get("accounting_regime") or ""
-    tpl = resolve_template(REPORT_MINUTES, regime, doc.reference_date, required=False)
-    doc.db_set({"opened_at": now_datetime(), "accounting_regime": regime,
-                "report_template": tpl.name if tpl else None}, update_modified=False)
+    doc.db_set(stamp, update_modified=False)
     refresh_counts(doc.name)
 
 
@@ -417,6 +426,15 @@ def unresolved_lines(stocktake: str) -> list:
         if r.resolution not in ALLOWED_RESOLUTIONS.get(r.discrepancy_type, ()):
             out.append(r)
     return out
+
+
+def has_scan_lines(doc) -> bool:
+    """Phiên đã sinh dòng kiểm kê — nguồn duy nhất cho số tổng hợp (tab Tổng quan + biên bản).
+
+    Không dựa riêng vào ``opened_at``: phiên mở dở (lỗi sau khi chèn dòng) có dòng đã kiểm
+    nhưng thiếu dấu mở phiên ⇒ trước đây tab Tổng quan luôn báo 0.
+    """
+    return bool(doc.get("opened_at")) or bool(Repo.line_count(doc.name))
 
 
 def refresh_counts(stocktake: str) -> dict:
@@ -540,13 +558,14 @@ def transition_stocktake(name: str, action: str) -> dict:
         nthrow(MSG.IMM05_STK_ACTION_INVALID, action=action or "", state=state)
     if action == STKAction.START:
         _assert_scope_ok(doc)
+        _require_profile()  # chặn TRƯỚC khi chuyển trạng thái/sinh dòng (không ghi dở)
     elif action == STKAction.CLOSE:
         refresh_counts(doc.name)
         problem = close_blockers(doc)
         if problem:
             nthrow(problem[0], **problem[1])
     doc = _apply(doc, action)
-    counts = refresh_counts(doc.name) if doc.opened_at else {}
+    counts = refresh_counts(doc.name) if has_scan_lines(doc) else {}
     return {"name": doc.name, "workflow_state": doc.workflow_state, "docstatus": doc.docstatus,
             "counts": counts}
 
@@ -911,7 +930,8 @@ def get_stocktake(name: str) -> dict:
     _require_read()
     doc = _stocktake_or_404(name)
     doc.check_permission("read")
-    counts = refresh_counts(doc.name) if doc.opened_at else {}
+    opened = has_scan_lines(doc)
+    counts = refresh_counts(doc.name) if opened else {}
     if counts:
         doc.update(counts)
     data = doc.as_dict(no_default_fields=False)
@@ -927,7 +947,7 @@ def get_stocktake(name: str) -> dict:
                                  "category_name": cats.get(r.asset_category) or r.asset_category}
                                 for r in doc.scope_categories]
     data["status"] = state
-    data["progress_by_department"] = Repo.progress_by_department(doc.name) if doc.opened_at else []
+    data["progress_by_department"] = Repo.progress_by_department(doc.name) if opened else []
     data["allowed_transitions"] = (_user_actions(STK_TRANSITIONS, state)
                                    if rbac.can("stocktake.submit") else [])
     is_open = state in OPEN_STATES
