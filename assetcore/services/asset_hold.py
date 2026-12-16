@@ -140,6 +140,12 @@ def format_reason(holds: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def blocking_text(holds: list[dict]) -> str:
+    """Danh sách khoá cho câu thông báo chặn (một dòng, ngăn bằng «; »): bỏ dấu câu cuối
+    của từng lý do để câu bao ngoài không thành «..» (C10)."""
+    return "; ".join(line.rstrip(" .;") for line in format_reason(holds).split("\n"))
+
+
 def sync_out_of_service_reason(asset: str) -> str:
     """Tính lại ``AC Asset.out_of_service_reason`` từ các khoá đang hiệu lực."""
     text = format_reason(active_holds(asset))

@@ -1786,11 +1786,11 @@ def _remaining_holds_for_activation(
 
     blocking = asset_hold.blocking_holds(asset_name, except_source=source)
     if blocking:
-        text = asset_hold.format_reason(blocking).replace("\n", "; ")
+        text = asset_hold.blocking_text(blocking)
         if manual:
             raise InvalidAssetTransition(
                 f"Không thể đưa '{asset_name}' trở lại hoạt động: còn khoá ngừng hoạt "
-                f"động chưa gỡ — {text}. Cần xử lý xong các nguồn khoá trước (BR-00-59)."
+                f"động chưa gỡ — {text}. Cần xử lý xong các nguồn khoá trước."
             )
     asset_hold.release_holds(
         asset_name, source[0], source[1], actor=actor,

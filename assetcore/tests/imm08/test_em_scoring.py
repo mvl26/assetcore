@@ -531,6 +531,9 @@ class TestLowEmInspectionWarning(FrappeTestCase):
         msg = em.low_em_warnings(self._doc(model, 11))[0]["message"]
         self.assertIn("kiểm định", msg)
         self.assertIn("11", msg)
+        # C10: thông báo nêu TÊN model, không nêu mã bản ghi.
+        self.assertIn(frappe.db.get_value("IMM Device Model", model, "model_name"), msg)
+        self.assertNotIn(model, msg)
 
     def test_not_on_inspection_list_class_b_no_warning(self):
         model = make_device_model(_uniq("B-plain"), self.cat, byt_class="B")

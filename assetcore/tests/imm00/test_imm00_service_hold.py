@@ -173,8 +173,15 @@ class TestServiceHoldMultiSource(FrappeTestCase):
     def test_manual_return_to_active_with_open_holds_is_refused(self) -> None:
         a = _incident(self.asset)
         self._oos(a)
-        with self.assertRaises(InvalidAssetTransition):
+        with self.assertRaises(InvalidAssetTransition) as ctx:
             transition_asset_status(self.asset, "Active", reason="thao tác tay")
+        # C10: thông báo không lộ mã quy tắc, không «..» dù lý do khoá kết thúc bằng dấu chấm.
+        msg = str(ctx.exception)
+        self.assertNotIn("BR-00-59", msg)
+        self.assertNotIn("..", msg)
+        one = asset_hold.blocking_text([{"source_doctype": "Incident Report", "source_name": a,
+                                         "reason": "Hỏng nguồn."}])
+        self.assertTrue(one.endswith("Hỏng nguồn"), one)
         self.assertEqual(_lifecycle(self.asset), _OOS)
         self.assertEqual(_active_sources(self.asset), [("Incident Report", a)])
 

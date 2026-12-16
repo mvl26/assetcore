@@ -184,15 +184,17 @@ def low_em_warnings(doc) -> list[dict]:
     if em_number >= IPM_THRESHOLD:
         return []
     model = doc.get("device_model")
+    # C10: người duyệt đọc TÊN model, không đọc mã bản ghi (IMM-MODEL-…).
+    model_label = (frappe.db.get_value("IMM Device Model", model, "model_name") if model else None) or model
     out: list[dict] = []
     cls = doc.get("byt_device_class") or ""
     if cls in BytDeviceClass.HIGH:
-        out.append(_warning(MSG.IMM08_EM_LOW_FOR_CLASS, model=model, cls=cls, em=em_number))
+        out.append(_warning(MSG.IMM08_EM_LOW_FOR_CLASS, model=model_label, cls=cls, em=em_number))
     from assetcore.services.inspection import effective_regulation_for_model  # noqa: PLC0415
 
     reg = effective_regulation_for_model(model)
     if reg:
-        out.append(_warning(MSG.IMM08_EM_LOW_FOR_INSPECTION, model=model, em=em_number,
+        out.append(_warning(MSG.IMM08_EM_LOW_FOR_INSPECTION, model=model_label, em=em_number,
                             regulation=reg.get("device_type_name") or reg.get("name")))
     return out
 

@@ -320,8 +320,8 @@ class ACAsset(Document):
         if blocking:
             frappe.throw(_(
                 "Không thể đưa thiết bị trở lại hoạt động: còn khoá ngừng hoạt động chưa "
-                "gỡ — {0} (BR-00-59)."
-            ).format(asset_hold.format_reason(blocking).replace("\n", "; ")))
+                "gỡ — {0}."
+            ).format(asset_hold.blocking_text(blocking)))
 
     def _validate_dates(self) -> None:
         """VR-00-04/05: purchase_date không được ở tương lai; warranty phải sau purchase."""

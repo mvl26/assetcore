@@ -110,6 +110,15 @@ describe('EquipmentNormDetailView', () => {
     expect(payload.lines).toHaveLength(1)
   })
 
+  it('C10 — ô chọn chủng loại giữ bề rộng tối thiểu (không bị bảng bóp cắt chữ) + title đủ tên', async () => {
+    const w = mount(EquipmentNormDetailView, { props: {}, global: { stubs } })
+    await flushPromises()
+    const sel = w.find('[data-testid="norm-line-type"]')
+    expect(sel.classes()).toContain('min-w-[16rem]')
+    await sel.setValue('MAY-THO')
+    expect(sel.attributes('title')).toBe('Máy thở')
+  })
+
   it('đã ban hành: chỉ-đọc, hiện nhãn trạng thái tiếng Việt', async () => {
     fakeStore.currentNorm = norm({ workflow_state: 'Issued', docstatus: 1, can_edit: false,
       can_publish_edit: true, allowed_transitions: [{ action: 'Công khai', next_state: 'Published' }] })

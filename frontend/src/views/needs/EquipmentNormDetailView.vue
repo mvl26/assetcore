@@ -243,7 +243,9 @@ onMounted(load)
             <tbody>
               <tr v-for="(l, i) in form.lines" :key="i">
                 <td>
-                  <select v-if="editable" v-model="l.equipment_type" class="form-input w-full" :aria-label="`Chủng loại dòng ${i + 1}`">
+                  <!-- C10: bảng tự co cột ⇒ ô chọn bị bóp, cắt chữ tên chủng loại; giữ bề rộng tối thiểu + title đủ tên. -->
+                  <select v-if="editable" v-model="l.equipment_type" class="form-input w-full min-w-[16rem]" data-testid="norm-line-type"
+                    :title="l.equipment_type ? store.typeName(l.equipment_type) : ''" :aria-label="`Chủng loại dòng ${i + 1}`">
                     <option value="" disabled>— Chọn —</option>
                     <option v-for="t in store.typeOptions" :key="t.name" :value="t.name">{{ t.type_name }}</option>
                   </select>
