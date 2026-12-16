@@ -299,6 +299,8 @@ export interface ImmDeviceModel {
   medical_device_class?: MedicalDeviceClass | ''
   /** P1-E1 — loại A–D theo NĐ98, bắt buộc (BR-05-26). */
   byt_device_class: BytDeviceClass | ''
+  /** P1-E2 (#8, BR-11-21): loại thiết bị thuộc danh mục phải kiểm định (`IMM Inspection Regulation`). */
+  inspection_regulation?: string | null
   /** Căn cứ phân loại — bắt buộc mọi loại (BR-05-27). */
   classification_basis?: string
   /** Tệp kết quả phân loại — bắt buộc loại C/D (BR-05-27). */
