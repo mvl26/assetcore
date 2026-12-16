@@ -1956,7 +1956,7 @@ def create_work_order(*, asset_ref: str, repair_type: str, priority: str,
     """
     rbac.require("repair.create")
     asset_data = AssetRepo.get_value(
-        asset_ref, ["asset_name", "risk_classification", "lifecycle_status"], as_dict=True)
+        asset_ref, ["asset_name", "risk_classification", "lifecycle_status", "manufacturer_sn"], as_dict=True)
     if not asset_data:
         nthrow(MSG.IMM09_ASSET_NOT_FOUND, asset=asset_ref)
 
@@ -1992,7 +1992,7 @@ def create_work_order(*, asset_ref: str, repair_type: str, priority: str,
     doc = frappe.get_doc({
         "doctype": RepairRepo.DOCTYPE,
         "asset_ref": asset_ref,
-        "asset_name": asset_data.get("asset_name") or "",
+        "asset_name": asset_data.get("asset_name") or "", "serial_no": asset_data.get("manufacturer_sn") or "",
         "repair_type": repair_type,
         "priority": priority,
         "failure_description": failure_description,

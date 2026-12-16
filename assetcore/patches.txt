@@ -72,3 +72,5 @@ assetcore.patches.v3_3.005_e4_contract_ref_dynamic_link
 assetcore.patches.v3_3.005_hold_reason_code
 # ── #23 (P1-E8) ── recall_level Data → Select: chuẩn hoá giá trị cũ
 assetcore.patches.v3_3.006_e8_recall_level_select
+# ── C4 ── Asset Repair.serial_no lấy từ AC Asset.manufacturer_sn (phiếu cũ)
+assetcore.patches.v3_3.007_cm_serial_no_backfill

@@ -98,6 +98,7 @@
    "fieldtype": "Data",
    "label": "Số serial",
    "read_only": 1,
+   "fetch_from": "asset_ref.manufacturer_sn",
    "in_global_search": 1
   },
   {
