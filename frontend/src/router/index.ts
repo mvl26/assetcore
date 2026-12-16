@@ -1219,6 +1219,13 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/procurement/PlacedEquipmentReportView.vue'),
     meta: { requiresAuth: true, title: 'Thiết bị đặt, mượn đang sử dụng', requiredCapabilities: ['procurement.read'] },
   },
+  // P1 #25 — báo cáo "Phân nhóm TT 57 theo gói thầu" (COO §7.5).
+  {
+    path: '/procurement/tt57-grouping-report',
+    name: 'Tt57GroupingReport',
+    component: () => import('@/views/procurement/Tt57GroupingReportView.vue'),
+    meta: { requiresAuth: true, title: 'Phân nhóm TT 57 theo gói thầu', requiredCapabilities: ['procurement.read'] },
+  },
 
   // ─── IMM-06 — Training & Competency ────────────────────────────────────────
   { path: '/imm06', redirect: '/imm06/programs' },

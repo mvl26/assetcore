@@ -6,7 +6,7 @@ import { ref } from 'vue'
 import * as api from '@/api/imm03'
 import type {
   EvalListItem, EvalDoc, AvlListItem, DecisionListItem, DecisionDoc, DashboardKpis,
-  ProcurementItem,
+  ProcurementItem, Tt57GroupingReport,
 } from '@/types/imm03'
 import { ApiError, toApiError } from '@/api/errors'
 
@@ -121,14 +121,23 @@ export const useImm03Store = defineStore('imm03', () => {
     }
   }
 
+  // P1 #25 — báo cáo phân nhóm TT 57 theo gói thầu.
+  const tt57Report = ref<Tt57GroupingReport | null>(null)
+  async function fetchTt57Report(params: { plan_ref?: string; from_date?: string; to_date?: string }): Promise<void> {
+    loading.value = true; error.value = null; lastApiError.value = null
+    try { tt57Report.value = await api.getTt57GroupingReport(params) }
+    catch (e: unknown) { lastApiError.value = toApiError(e); _setError(e) }
+    finally { loading.value = false }
+  }
+
   async function fetchKpis() {
     try { kpis.value = await api.getDashboardKpis() } catch (e) { _setError(e) }
   }
 
   return {
     evaluations, currentEval, avlEntries, decisions, decisionTotal, currentDecision,
-    loading, error, lastApiError, kpis,
-    clearError,
+    loading, error, lastApiError, kpis, tt57Report,
+    clearError, fetchTt57Report,
     fetchEvaluations, fetchEvaluation,
     fetchAvl, fetchDecisions, fetchDecision, fetchKpis, saveDecisionItems,
     approveAvlEntry, suspendAvlEntry, setAvlConditional,

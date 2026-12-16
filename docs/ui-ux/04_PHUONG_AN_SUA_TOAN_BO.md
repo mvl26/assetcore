@@ -584,7 +584,7 @@ Theo **tên file view** (`00 §3.1` cột 3):
 | **Khác** | phần còn lại (xác thực, công cụ, bước quy trình, màn hệ thống) | 42 |
 | | **Tổng** | **175** |
 
-14 route `redirect` **không có giao diện riêng** ⇒ ngoài phạm vi (mẫu số **135** đến vòng 10; **175** từ 2026-12-16 (P1 follow-up: +1 màn, −1 màn chuyển redirect; trước đó **175** từ 2026-12-15) sau 8 nhánh P1: E1 +5 route chấm điểm EM / IPM — dòng 44–48 của §11 · E2 +7 route kiểm định `/inspection*` — dòng 64–70 · E5 +5 route định mức `/equipment-norms*` + `/equipment-types` — dòng 134–138 · E6b +4 route thiết bị đặt `/procurement/placed-agreements*` + `/procurement/placed-equipment-report` — dòng 149–152 · E8 +5 route thu hồi `/recalls*` — dòng 164–168 · E3 +7 route kiểm kê `/stocktakes*` + `/asset-loss-cases*` + `/reports/public-assets` — dòng 169–175 · E7 +3 route tiếp nhận tài trợ `/donations*` — dòng 30–32 · E5 tài chính +4 route `/finance/*` — dòng 99–102). `InspectionDashboard.vue` không kết thúc `DashboardView.vue` ⇒ theo luật tất định rơi vào *Khác*.
+14 route `redirect` **không có giao diện riêng** ⇒ ngoài phạm vi (mẫu số **135** đến vòng 10; **176** từ 2026-12-16 (P1 follow-up: +2 màn, −1 màn chuyển redirect; trước đó **175** từ 2026-12-15) sau 8 nhánh P1: E1 +5 route chấm điểm EM / IPM — dòng 44–48 của §11 · E2 +7 route kiểm định `/inspection*` — dòng 64–70 · E5 +5 route định mức `/equipment-norms*` + `/equipment-types` — dòng 134–138 · E6b +4 route thiết bị đặt `/procurement/placed-agreements*` + `/procurement/placed-equipment-report` — dòng 149–152 · E8 +5 route thu hồi `/recalls*` — dòng 164–168 · E3 +7 route kiểm kê `/stocktakes*` + `/asset-loss-cases*` + `/reports/public-assets` — dòng 169–175 · E7 +3 route tiếp nhận tài trợ `/donations*` — dòng 30–32 · E5 tài chính +4 route `/finance/*` — dòng 99–102). `InspectionDashboard.vue` không kết thúc `DashboardView.vue` ⇒ theo luật tất định rơi vào *Khác*.
 
 ### 9.3 Luật gán đợt
 
@@ -686,7 +686,7 @@ Phân lớp con để chia lô (không phải nhóm riêng — guard chỉ biế
 
 ---
 
-## §11. Bảng phân hoạch 175 route (nguồn của guard §12)
+## §11. Bảng phân hoạch 176 route (nguồn của guard §12)
 
 > 2026-12-15 P1-E1: +5 route chấm điểm EM / chương trình IPM (#44–#48), đánh số lại phía sau.
 >
@@ -694,7 +694,7 @@ Phân lớp con để chia lô (không phải nhóm riêng — guard chỉ biế
 >
 > 2026-12-15 P1-E5: +5 route định mức `/equipment-norms*` + `/equipment-types` (#134–#138), đánh số lại phía sau.
 >
-> 2026-12-16 P1 follow-up: +1 `/settings/hospital-profile` (#25) · −1 `/finance/public-asset-declaration` (thành redirect, không còn view) ⇒ 175 route có view; đánh số lại.
+> 2026-12-16 P1 follow-up: +1 `/settings/hospital-profile` (#25) · +1 `/procurement/tt57-grouping-report` (#153) · −1 `/finance/public-asset-declaration` (thành redirect, không còn view) ⇒ 176 route có view; đánh số lại.
 > 2026-12-15 P1-E6b: +4 route thiết bị đặt, mượn, thuê `/procurement/placed-agreements*` + `/procurement/placed-equipment-report` (#149–#152), đánh số lại phía sau.
 >
 > 2026-12-15 P1-E3: +7 route kiểm kê thiết bị, hồ sơ tài sản bị mất, BC-15 (`/stocktakes*`, `/asset-loss-cases*`, `/reports/public-assets` — #169–#175, gộp sau P1-E8 nên nối cuối bảng). Ô *Đau*/*Nợ* = bộ dò đo LIVE.
@@ -869,31 +869,32 @@ Cột *Nợ* = các tiêu chí đang ❌ (Tải · Xương · Rỗng · Lỗi ·
 | 150 | `/procurement/placed-agreements/new` | `frontend/src/views/procurement/PlacedAgreementDetailView.vue` | Chi tiết | C | P2 | Rỗng |
 | 151 | `/procurement/placed-agreements/:id` | `frontend/src/views/procurement/PlacedAgreementDetailView.vue` | Chi tiết | C | P2 | Rỗng |
 | 152 | `/procurement/placed-equipment-report` | `frontend/src/views/procurement/PlacedEquipmentReportView.vue` | Khác | E | P2 | — |
-| 153 | `/imm06/programs` | `frontend/src/views/training/ProgramListView.vue` | Danh sách | B | P2 | A11y |
-| 154 | `/imm06/programs/new` | `frontend/src/views/training/ProgramDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
-| 155 | `/imm06/programs/:name` | `frontend/src/views/training/ProgramDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
-| 156 | `/imm06/sessions` | `frontend/src/views/training/SessionListView.vue` | Danh sách | B | P2 | A11y |
-| 157 | `/imm06/sessions/new` | `frontend/src/views/training/SessionDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
-| 158 | `/imm06/sessions/:name` | `frontend/src/views/training/SessionDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
-| 159 | `/imm06/dashboard` | `frontend/src/views/training/TrainingDashboardView.vue` | Bảng điều khiển | E | P2 | Rỗng |
-| 160 | `/imm06/competencies` | `frontend/src/views/training/CompetencyListView.vue` | Danh sách | B | P2 | A11y |
-| 161 | `/imm06/competencies/:name` | `frontend/src/views/training/CompetencyDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
-| 162 | `/debug/asset-dashboard` | `frontend/src/components/commissioning/AssetDashboard.vue` | Khác | E | P1 | Tải Xương Rỗng |
-| 163 | `/:pathMatch(.*)*` | `frontend/src/views/system/NotFoundView.vue` | Khác | E | P2 | — |
-| 164 | `/recalls` | `frontend/src/views/compliance/RecallNoticeListView.vue` | Danh sách | B | P1 | Xương Rỗng RWD |
-| 165 | `/recalls/new` | `frontend/src/views/compliance/RecallNoticeFormView.vue` | Biểu mẫu | D | P1 | Xương Rỗng Lỗi A11y |
-| 166 | `/recalls/my-department` | `frontend/src/views/compliance/RecallDepartmentActionsView.vue` | Khác | E | P1 | Xương Rỗng RWD A11y |
-| 167 | `/recalls/:id/edit` | `frontend/src/views/compliance/RecallNoticeFormView.vue` | Biểu mẫu | D | P1 | Xương Rỗng Lỗi A11y |
-| 168 | `/recalls/:id` | `frontend/src/views/compliance/RecallNoticeDetailView.vue` | Chi tiết | C | P1 | Xương RWD A11y |
-| 169 | `/stocktakes` | `frontend/src/views/stocktake/StocktakeListView.vue` | Danh sách | B | P2 | Xương |
-| 170 | `/stocktakes/new` | `frontend/src/views/stocktake/StocktakeFormView.vue` | Biểu mẫu | D | P1 | Tải Xương Lỗi |
-| 171 | `/stocktakes/:id` | `frontend/src/views/stocktake/StocktakeDetailView.vue` | Chi tiết | C | P2 | — |
-| 172 | `/stocktakes/:id/scan` | `frontend/src/views/stocktake/StocktakeScanView.vue` | Khác | E | P2 | — |
-| 173 | `/asset-loss-cases` | `frontend/src/views/asset-loss/AssetLossCaseListView.vue` | Danh sách | B | P2 | Xương |
-| 174 | `/asset-loss-cases/:id` | `frontend/src/views/asset-loss/AssetLossCaseDetailView.vue` | Chi tiết | C | P2 | — |
-| 175 | `/reports/public-assets` | `frontend/src/views/report/PublicAssetReportView.vue` | Khác | E | P2 | — |
+| 153 | `/procurement/tt57-grouping-report` | `frontend/src/views/procurement/Tt57GroupingReportView.vue` | Khác | E | P2 | — |
+| 154 | `/imm06/programs` | `frontend/src/views/training/ProgramListView.vue` | Danh sách | B | P2 | A11y |
+| 155 | `/imm06/programs/new` | `frontend/src/views/training/ProgramDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
+| 156 | `/imm06/programs/:name` | `frontend/src/views/training/ProgramDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
+| 157 | `/imm06/sessions` | `frontend/src/views/training/SessionListView.vue` | Danh sách | B | P2 | A11y |
+| 158 | `/imm06/sessions/new` | `frontend/src/views/training/SessionDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
+| 159 | `/imm06/sessions/:name` | `frontend/src/views/training/SessionDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
+| 160 | `/imm06/dashboard` | `frontend/src/views/training/TrainingDashboardView.vue` | Bảng điều khiển | E | P2 | Rỗng |
+| 161 | `/imm06/competencies` | `frontend/src/views/training/CompetencyListView.vue` | Danh sách | B | P2 | A11y |
+| 162 | `/imm06/competencies/:name` | `frontend/src/views/training/CompetencyDetailView.vue` | Chi tiết | C | P2 | Xương A11y |
+| 163 | `/debug/asset-dashboard` | `frontend/src/components/commissioning/AssetDashboard.vue` | Khác | E | P1 | Tải Xương Rỗng |
+| 164 | `/:pathMatch(.*)*` | `frontend/src/views/system/NotFoundView.vue` | Khác | E | P2 | — |
+| 165 | `/recalls` | `frontend/src/views/compliance/RecallNoticeListView.vue` | Danh sách | B | P1 | Xương Rỗng RWD |
+| 166 | `/recalls/new` | `frontend/src/views/compliance/RecallNoticeFormView.vue` | Biểu mẫu | D | P1 | Xương Rỗng Lỗi A11y |
+| 167 | `/recalls/my-department` | `frontend/src/views/compliance/RecallDepartmentActionsView.vue` | Khác | E | P1 | Xương Rỗng RWD A11y |
+| 168 | `/recalls/:id/edit` | `frontend/src/views/compliance/RecallNoticeFormView.vue` | Biểu mẫu | D | P1 | Xương Rỗng Lỗi A11y |
+| 169 | `/recalls/:id` | `frontend/src/views/compliance/RecallNoticeDetailView.vue` | Chi tiết | C | P1 | Xương RWD A11y |
+| 170 | `/stocktakes` | `frontend/src/views/stocktake/StocktakeListView.vue` | Danh sách | B | P2 | Xương |
+| 171 | `/stocktakes/new` | `frontend/src/views/stocktake/StocktakeFormView.vue` | Biểu mẫu | D | P1 | Tải Xương Lỗi |
+| 172 | `/stocktakes/:id` | `frontend/src/views/stocktake/StocktakeDetailView.vue` | Chi tiết | C | P2 | — |
+| 173 | `/stocktakes/:id/scan` | `frontend/src/views/stocktake/StocktakeScanView.vue` | Khác | E | P2 | — |
+| 174 | `/asset-loss-cases` | `frontend/src/views/asset-loss/AssetLossCaseListView.vue` | Danh sách | B | P2 | Xương |
+| 175 | `/asset-loss-cases/:id` | `frontend/src/views/asset-loss/AssetLossCaseDetailView.vue` | Chi tiết | C | P2 | — |
+| 176 | `/reports/public-assets` | `frontend/src/views/report/PublicAssetReportView.vue` | Khác | E | P2 | — |
 
-**Tổng: 175 route có view — Danh sách 51 · Chi tiết 44 · Biểu mẫu 30 · Bảng điều khiển 8 · Khác 42. Đợt A 11 · B 51 · C 42 · D 26 · E 45.**
+**Tổng: 176 route có view — Danh sách 51 · Chi tiết 44 · Biểu mẫu 30 · Bảng điều khiển 8 · Khác 43. Đợt A 11 · B 51 · C 42 · D 26 · E 46.**
 
 > 2026-12-15 P1-E6b: +4 route thiết bị đặt, mượn, thuê (#149–#152: `/procurement/placed-agreements*`, `/procurement/placed-equipment-report`).
 >

@@ -27,7 +27,8 @@
           <tr>
             <th class="py-2 pr-3">STT</th><th class="py-2 pr-3">Hàng hoá</th><th class="py-2 pr-3">Số lượng</th>
             <th class="py-2 pr-3">Hình thức</th><th class="py-2 pr-3">Nhóm</th>
-            <th class="py-2 pr-3">Tài liệu chứng minh</th><th class="py-2">Căn cứ phân nhóm</th>
+            <th class="py-2 pr-3">Tài liệu chứng minh</th><th class="py-2 pr-3">Căn cứ phân nhóm</th>
+            <th class="py-2">Văn bản phân nhóm</th>
           </tr>
         </thead>
         <tbody>
@@ -36,12 +37,18 @@
             <td class="py-2 pr-3">
               {{ r.item_description }}
               <div v-if="r.technical_standards" class="text-xs text-neutral-500">{{ r.technical_standards }}</div>
+              <div v-if="r.byt_device_class" class="text-xs text-neutral-500">Loại TTBYT {{ r.byt_device_class }}</div>
             </td>
             <td class="py-2 pr-3">{{ r.quantity ?? 1 }}</td>
             <td class="py-2 pr-3">{{ r.contract_model || '—' }}</td>
             <td class="py-2 pr-3">{{ r.tt57_group || '—' }}</td>
             <td class="py-2 pr-3">{{ r.standard_evidence_type || '—' }}</td>
-            <td class="py-2 whitespace-pre-line">{{ r.group_justification || '—' }}</td>
+            <td class="py-2 pr-3 whitespace-pre-line">{{ r.group_justification || '—' }}</td>
+            <td class="py-2">
+              <a v-if="r.grouping_doc" :href="r.grouping_doc" target="_blank" rel="noopener"
+                 class="text-emerald-700 hover:underline" data-testid="item-grouping-doc-link">Xem tệp</a>
+              <span v-else>—</span>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -88,6 +95,15 @@
             <textarea v-model="r.group_justification" required rows="2" class="form-input mt-1 w-full"
                       placeholder="Nêu điều khoản TT 57 / cơ quan tham chiếu làm căn cứ xếp nhóm" />
           </label>
+          <div class="md:col-span-6 text-sm" data-testid="item-grouping-doc">
+            <FileUploadField v-if="decisionName" :model-value="r.grouping_doc || ''"
+                             @update:model-value="(v: string) => (r.grouping_doc = v)"
+                             doctype="IMM Procurement Item" fieldname="grouping_doc"
+                             parent-doctype="IMM Procurement Decision" :docname="decisionName"
+                             label="Văn bản phân nhóm được duyệt"
+                             hint="Tải văn bản phân nhóm đã được duyệt (pdf, ảnh — tối đa 10MB). Bấm «Lưu hàng hoá» để ghi vào dòng." />
+            <p v-if="r.byt_device_class" class="mt-1 text-xs text-neutral-500">Loại TTBYT theo model: {{ r.byt_device_class }}</p>
+          </div>
         </div>
         <div class="mt-2 flex justify-end">
           <button type="button" :aria-label="`Xoá dòng ${i + 1}`"
@@ -110,6 +126,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import type { ProcurementItem } from '@/types/imm03'
+import FileUploadField from '@/components/common/FileUploadField.vue'
 import {
   TT57_GROUP_OPTIONS, TT57_EVIDENCE_BY_GROUP, TT57_UNGROUPED, PROCUREMENT_CONTRACT_MODEL_OPTIONS,
 } from '@/constants/labels'
@@ -118,7 +135,11 @@ import {
  * Bảng dòng hàng hoá TT 57 — presentational: nhận `items`, giữ bản nháp cục bộ,
  * phát `save(rows)`. KHÔNG tự gọi API; luật phân nhóm do BE `validate_decision` chốt.
  */
-const props = defineProps<{ items: ProcurementItem[]; editable: boolean; saving?: boolean }>()
+const props = defineProps<{
+  items: ProcurementItem[]; editable: boolean; saving?: boolean
+  /** Mã quyết định — cần để gắn tệp phân nhóm tải lên (P1 #25). */
+  decisionName?: string
+}>()
 const emit = defineEmits<{ save: [rows: ProcurementItem[]] }>()
 
 type DraftRow = ProcurementItem & { _key: number }

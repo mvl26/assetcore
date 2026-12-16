@@ -470,8 +470,8 @@ def tt57_evidence_admissible(group: str, evidence: str) -> bool:
     return evidence in _TT57_EVIDENCE_BY_GROUP.get(group, frozenset())
 
 
-#: Field của `IMM Procurement Item` cho phép ghi qua API (`grouping_doc` là
-#: Attach — giữ nguyên giá trị của dòng cũ cùng `name`, không nhận từ client).
+#: Field của `IMM Procurement Item` cho phép ghi qua API. `grouping_doc` (Attach) xử lý
+#: riêng ở `_grouping_doc_for`: chỉ nhận tệp đã tải lên gắn với CHÍNH quyết định này.
 _PROCUREMENT_ITEM_FIELDS = (
     "device_model", "item_description", "quantity", "contract_model",
     "tt57_group", "standard_evidence_type", "technical_standards",
@@ -482,6 +482,27 @@ _MAX_PROCUREMENT_ITEMS = 200
 #: Từ "Award Recommended" trở đi hồ sơ đang chờ duyệt — docstatus vẫn 0 nhưng
 #: KHÔNG được đổi hàng hoá dưới tay người duyệt. FE mirror: DecisionDetailView.
 _ITEMS_EDITABLE_STATES = frozenset({"Draft", "Method Selected", "Negotiation"})
+
+
+def _grouping_doc_for(decision: str, raw: dict, kept_docs: dict) -> str | None:
+    """Văn bản phân nhóm của 1 dòng (P1 #25 — tải lên từ SPA).
+
+    * Client không gửi khoá ``grouping_doc`` ⇒ giữ giá trị dòng cũ cùng ``name``.
+    * Gửi rỗng ⇒ gỡ tệp khỏi dòng.
+    * Gửi URL ⇒ chỉ nhận nếu là ``File`` đính kèm CHÍNH quyết định này (tải qua
+      ``assetcore.api.files.upload_attachment`` với ``parent_doctype``) hoặc trùng giá trị
+      cũ — chặn trỏ dòng sang tệp của hồ sơ khác.
+    """
+    kept = kept_docs.get(raw.get("name"))
+    if "grouping_doc" not in raw:
+        return kept
+    url = (raw.get("grouping_doc") or "").strip()
+    if not url:
+        return None
+    if url == kept or frappe.db.exists("File", {"file_url": url, "attached_to_doctype": _DT_PD,
+                                                "attached_to_name": decision}):
+        return url
+    nthrow(MSG.VAL_INVALID_PARAMS, field="grouping_doc")
 
 
 def save_decision_items(name: str, items: list) -> dict:
@@ -506,7 +527,7 @@ def save_decision_items(name: str, items: list) -> dict:
     rows = []
     for raw in items:
         row = {k: raw.get(k) for k in _PROCUREMENT_ITEM_FIELDS}
-        row["grouping_doc"] = kept_docs.get(raw.get("name"))
+        row["grouping_doc"] = _grouping_doc_for(name, raw, kept_docs)
         rows.append(row)
     doc.set("items", rows)
     doc.save()
@@ -553,6 +574,92 @@ def _validate_tt57_grouping(doc: Document) -> None:
             nthrow_in_hook(MSG.IMM03_TT57_EVIDENCE_NOT_ADMISSIBLE,
                            evidence=row.standard_evidence_type, **ctx)
 
+
+
+# ─── Báo cáo "Phân nhóm TT 57 theo gói thầu" (COO §7.5, P1 #25) ─────────────────
+
+TT57_GROUPS = ("Nhóm 1", "Nhóm 2", "Nhóm 3", "Nhóm 4", "Nhóm 5", "Nhóm 6", TT57_UNGROUPED)
+_TT57_REPORT_ITEM_FIELDS = ["parent", "idx", "device_model", "byt_device_class",
+                            "item_description", "quantity", "contract_model", "tt57_group",
+                            "standard_evidence_type", "grouping_doc"]
+
+
+def tt57_grouping_report(plan_ref: str | None = None, from_date=None, to_date=None,
+                         limit: int = 500) -> dict:
+    """Mỗi quyết định mua sắm (gói thầu) chưa huỷ: số dòng theo nhóm TT 57, dòng thiếu nhóm
+    (khi gói thuộc diện áp dụng), dòng thiếu văn bản phân nhóm.
+
+    Danh sách quyết định qua ``frappe.get_list`` (áp quyền người xem). Lọc theo kế hoạch
+    LCNT và khoảng ngày tạo quyết định.
+    """
+    filters: dict = {"docstatus": ("<", 2)}
+    if plan_ref:
+        filters["plan_ref"] = plan_ref
+    if from_date and to_date:
+        filters["creation"] = ("between", [getdate(from_date), f"{getdate(to_date)} 23:59:59"])
+    elif from_date:
+        filters["creation"] = (">=", getdate(from_date))
+    elif to_date:
+        filters["creation"] = ("<=", f"{getdate(to_date)} 23:59:59")
+    decisions = frappe.get_list(
+        _DT_PD, filters=filters,
+        fields=["name", "plan_ref", "workflow_state", "winner_supplier", "procurement_method",
+                "creation"],
+        order_by="creation desc", page_length=max(1, min(int(limit or 500), 1000)))
+    names = [d.name for d in decisions]
+    items = frappe.get_all("IMM Procurement Item",
+                           filters={"parenttype": _DT_PD, "parent": ("in", names or [""])},
+                           fields=_TT57_REPORT_ITEM_FIELDS, order_by="parent asc, idx asc")
+    by_parent: dict[str, list] = {}
+    for it in items:
+        by_parent.setdefault(it.parent, []).append(it)
+    plan_dates = {}
+    plans = {d.plan_ref for d in decisions if d.plan_ref}
+    if plans:
+        plan_dates = {r.name: r.approved_date for r in frappe.get_all(
+            _DT_PP, filters={"name": ("in", list(plans))}, fields=["name", "approved_date"])}
+    effective_from = _tt57_effective_from()
+    supplier_names = {}
+    sups = {d.winner_supplier for d in decisions if d.winner_supplier}
+    if sups:
+        supplier_names = {r.name: r.supplier_name for r in frappe.get_all(
+            "AC Supplier", filters={"name": ("in", list(sups))}, fields=["name", "supplier_name"])}
+
+    totals = {"packages": 0, "items": 0, "missing_group": 0, "missing_doc": 0,
+              "by_group": dict.fromkeys(TT57_GROUPS, 0)}
+    packages = []
+    for d in decisions:
+        rows = by_parent.get(d.name, [])
+        approved = plan_dates.get(d.plan_ref)
+        applies = bool(approved) and getdate(approved) >= effective_from
+        by_group = dict.fromkeys(TT57_GROUPS, 0)
+        missing_group = missing_doc = 0
+        for r in rows:
+            if r.tt57_group in by_group:
+                by_group[r.tt57_group] += 1
+            elif applies:
+                missing_group += 1
+            if r.tt57_group and r.tt57_group != TT57_UNGROUPED and not r.grouping_doc:
+                missing_doc += 1
+        packages.append({
+            "decision": d.name, "plan_ref": d.plan_ref, "plan_approved_date": approved,
+            "applies": applies, "workflow_state": d.workflow_state,
+            "procurement_method": d.procurement_method,
+            "winner_supplier": d.winner_supplier,
+            "winner_supplier_name": supplier_names.get(d.winner_supplier),
+            "items_count": len(rows), "by_group": by_group,
+            "missing_group": missing_group, "missing_doc": missing_doc,
+            "items": [{k: r.get(k) for k in _TT57_REPORT_ITEM_FIELDS if k != "parent"}
+                      for r in rows],
+        })
+        totals["packages"] += 1
+        totals["items"] += len(rows)
+        totals["missing_group"] += missing_group
+        totals["missing_doc"] += missing_doc
+        for g, n in by_group.items():
+            totals["by_group"][g] += n
+    return {"groups": list(TT57_GROUPS), "effective_from": str(effective_from),
+            "packages": packages, "totals": totals}
 
 def before_submit_decision(doc: Document) -> None:
     _vr05_winner_avl_required(doc)

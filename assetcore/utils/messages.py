@@ -417,6 +417,8 @@ class MSG:
     IMM03_PEA_ASSET_IN_OTHER_AGREEMENT = "IMM03-PEA-ASSET-IN-OTHER-AGREEMENT"
     IMM03_PEA_ASSET_NOT_ATTACHABLE = "IMM03-PEA-ASSET-NOT-ATTACHABLE"
     IMM03_PEA_NOT_ATTACHABLE = "IMM03-PEA-NOT-ATTACHABLE"
+    IMM03_TT57_LICENCE_MISSING = "IMM03-TT57-LICENCE-MISSING"
+    IMM03_TT57_GROUP_NOT_MET = "IMM03-TT57-GROUP-NOT-MET"
     IMM03_PEA_ACTION_INVALID = "IMM03-PEA-ACTION-INVALID"
     IMM03_PEA_OPEN_ASSETS = "IMM03-PEA-OPEN-ASSETS"
     IMM03_PEA_TERMINATION_REASON_REQUIRED = "IMM03-PEA-TERMINATION-REASON-REQUIRED"
@@ -2544,6 +2546,20 @@ MESSAGES: dict[str, MessageEntry] = {
         "action_hint": "Chỉ gắn thiết bị vào hợp đồng đang soạn hoặc còn hiệu lực.",
         "severity": "warning",
         "http_status": 409,
+    },
+    MSG.IMM03_TT57_LICENCE_MISSING: {
+        "title": "Chưa có giấy phép lưu hành của hàng trúng thầu",
+        "template": "Đơn hàng {purchase} thuộc gói phân nhóm theo TT 57/2025 nhưng chưa khai giấy phép lưu hành nào.",
+        "action_hint": "Nhập giấy phép lưu hành (cơ quan, số giấy phép, bản giấy phép) trên đơn hàng rồi nghiệm thu lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM03_TT57_GROUP_NOT_MET: {
+        "title": "Hàng trúng thầu chưa đáp ứng điều kiện nhóm",
+        "template": "Đơn hàng {purchase}: giấy phép lưu hành chưa đáp ứng điều kiện {group} theo TT 57/2025.",
+        "action_hint": "Bổ sung giấy phép phù hợp hoặc nhập xác nhận của tổ thẩm định trên đơn hàng.",
+        "severity": "warning",
+        "http_status": 422,
     },
     MSG.IMM03_PEA_ACTION_INVALID: {
         "title": "Thao tác không hợp lệ",

@@ -84,6 +84,7 @@ export const MODULE_NAV: Record<string, ModuleNav> = {
       // P1-E6b — thiết bị đặt, mượn, thuê của bên thứ ba
       { label: 'Hợp đồng đặt, mượn thiết bị', path: '/procurement/placed-agreements', icon: 'contract', cap: 'procurement.read' },
       { label: 'Thiết bị đặt, mượn đang dùng', path: '/procurement/placed-equipment-report', icon: 'list', cap: 'procurement.read' },
+      { label: 'Phân nhóm TT 57 theo gói thầu', path: '/procurement/tt57-grouping-report', icon: 'chart', cap: 'procurement.read' },
     ],
   },
   imm04: {

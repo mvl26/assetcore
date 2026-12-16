@@ -710,6 +710,11 @@ _e5_hook_list("Service Contract", "on_update").append(f"{_E5_COST}.sync_service_
 for _e6_dt in ("PM Work Order", "IMM Asset Calibration", "IMM Asset Inspection"):
     _e5_hook_list(_e6_dt, "validate").insert(
         0, "assetcore.services.imm03_placed_maintenance.apply_vendor_defaults")
+# P1-E6 #14: giấy phép lưu hành hàng trúng thầu (TT 57) trên AC Purchase + chặn nghiệm thu.
+_E6_AWARD = "assetcore.services.imm03_tt57_award"
+_e5_hook_list("AC Purchase", "validate").append(f"{_E6_AWARD}.apply_award_fields")
+_e5_hook_list("AC Purchase", "before_update_after_submit").append(f"{_E6_AWARD}.apply_award_fields")
+_e5_hook_list("Asset Commissioning", "before_submit").append(f"{_E6_AWARD}.gate_commissioning")
 # BR-00-71: is_public_asset tính, chỉ đọc.
 _e5_hook_list("AC Asset", "validate").append(
     "assetcore.services.asset_finance.apply_asset_finance_fields")

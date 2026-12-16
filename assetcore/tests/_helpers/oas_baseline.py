@@ -250,20 +250,21 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   (D9 12 cross-cut, D15 27 tag).
 2026-12-16 GỘP (E8+E3+E7+E4: 613/290/323/107) với P1-E5 (+16 / get +10 / post +6 / json_param +3)
   ⇒ 629 / get 300 / post 329 / json_param 110 / guest 7 / typed 629.
-2026-12-16 P1-FOLLOWUPS 629→630 / get 300 / post 329→330 / json_param 110→111 / typed 629→630:
+2026-12-16 P1-FOLLOWUPS 629→631 / get 300→301 / post 329→330 / json_param 110→111 / typed 629→631:
   −1 GET finance.get_public_asset_declaration (BC-15 hợp nhất về imm05.get_public_asset_report,
   route FE cũ chuyển redirect). +1 GET imm00.get_hospital_profile · +1 POST
   imm00.update_hospital_profile (payload → parse_json, json_param +1) — màn "Hồ sơ bệnh viện",
-  cap hospital_profile.read/write. Không guest; tag giữ nguyên (namespace imm00 sẵn có).
+  cap hospital_profile.read/write. +1 GET imm03.get_tt57_grouping_report (báo cáo "Phân nhóm TT 57
+  theo gói thầu", cap procurement.read). Không guest; tag giữ nguyên (namespace imm00/imm03 sẵn có).
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 630
+BASELINE_TOTAL: int = 631
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
-BASELINE_GET: int = 300
+BASELINE_GET: int = 301
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
 BASELINE_POST: int = 330
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.

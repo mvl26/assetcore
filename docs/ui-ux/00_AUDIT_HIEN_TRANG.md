@@ -159,12 +159,12 @@ không "sửa" nhầm bên nào:
 > ⇒ Quy ước tạm thời: **mọi DELTA của vòng 3–4 chấm bằng BỘ DÒ** (chạy TRƯỚC/SAU, so số), **không** chấm bằng
 > bảng tay. Bảng tay giữ nguyên làm ảnh chụp vòng 1.
 
-### 2.2 Phân bố mức đau (189 route)
+### 2.2 Phân bố mức đau (190 route)
 | Mức | Số route | Ghi chú |
 |---|---|---|
 | P0 | **11** | dồn ở màn tạo/sửa (form) và 2 màn quản trị |
 | P1 | **64** | +2 `/assets`, `/assets/:id` · −1 `/compliance/heatmap` (§3.4) · +4 P1-E1 (`/pm/em-scorings`, `/new`, `/:id/edit`, `/pm/ipm-program`) · +1 P1-E5 `/equipment-types` · +4 P1-E2 (`/inspection`, `/new`, `/regulations`, `/:id`) · +5 P1-E8 (`/recalls`, `/new`, `/my-department`, `/:id/edit`, `/:id`) · +1 P1-E3 `/stocktakes/new` |
-| P2 | **114** | gồm 14 route redirect (mặc định P2; +1 `/finance/public-asset-declaration` → `/reports/public-assets`) · +1 P1 follow-up (`/settings/hospital-profile`) · +1 P1-E1 `/pm/em-scorings/:id` · +4 route định mức P1-E5 (`/equipment-norms`, `/new`, `/status`, `/:id`) · +3 P1-E2 (`/inspection/dashboard`, `/reports/plan`, `/reports/roadmap`) · +4 P1-E6b (`/procurement/placed-agreements`, `/new`, `/:id`, `/procurement/placed-equipment-report`) · +6 P1-E3 (`/stocktakes`, `/:id`, `/:id/scan`, `/asset-loss-cases`, `/asset-loss-cases/:id`, `/reports/public-assets`) · +3 P1-E7 (`/donations`, `/new`, `/:id`) · +4 P1-E5 tài chính (`/finance/lifecycle-cost`, `/finance/wear-rate-rules`, `/finance/public-asset-declaration`, `/finance/accounting`) |
+| P2 | **115** | gồm 14 route redirect (mặc định P2; +1 `/finance/public-asset-declaration` → `/reports/public-assets`) · +2 P1 follow-up (`/settings/hospital-profile`, `/procurement/tt57-grouping-report`) · +1 P1-E1 `/pm/em-scorings/:id` · +4 route định mức P1-E5 (`/equipment-norms`, `/new`, `/status`, `/:id`) · +3 P1-E2 (`/inspection/dashboard`, `/reports/plan`, `/reports/roadmap`) · +4 P1-E6b (`/procurement/placed-agreements`, `/new`, `/:id`, `/procurement/placed-equipment-report`) · +6 P1-E3 (`/stocktakes`, `/:id`, `/:id/scan`, `/asset-loss-cases`, `/asset-loss-cases/:id`, `/reports/public-assets`) · +3 P1-E7 (`/donations`, `/new`, `/:id`) · +4 P1-E5 tài chính (`/finance/lifecycle-cost`, `/finance/wear-rate-rules`, `/finance/public-asset-declaration`, `/finance/accounting`) |
 
 > 2026-12-15 P1-E1: router 148 → **153** route (+5 chấm điểm EM / chương trình IPM, §3.1 #56–#60). Ô của 5 dòng mới = bộ dò đo LIVE; token nợ cột *Lỗi+Thử lại* (sổ AC-UX-047) **không đổi** (cả 5 màn có lối «Thử lại»).
 >
@@ -184,16 +184,17 @@ không "sửa" nhầm bên nào:
 
 ---
 
-## §3. Bảng hiện trạng — 189 route × 7 tiêu chí
+## §3. Bảng hiện trạng — 190 route × 7 tiêu chí
 
 Đọc bảng: `✅` đạt · `❌` nợ · `n/a` không áp dụng (§1.3). Cột *view file* là đường dẫn
 tương đối repo, đã kiểm tra tồn tại trên đĩa. Dòng `— (redirect)` là route chuyển hướng,
 không có giao diện riêng. Thứ tự dòng = thứ tự khai báo trong `frontend/src/router/index.ts`.
 
-> 2026-12-16 P1 follow-up (hồ sơ bệnh viện · BC-15 hợp nhất): §3.1 +1 dòng — **#28**
-> `/settings/hospital-profile` (khai ngay sau `/reference-data`), đánh số lại phía sau; dòng **#116**
+> 2026-12-16 P1 follow-up (hồ sơ bệnh viện · BC-15 hợp nhất · TT 57): §3.1 +2 dòng — **#28**
+> `/settings/hospital-profile` (khai ngay sau `/reference-data`) và **#173** `/procurement/tt57-grouping-report`
+> (ngay sau `/procurement/placed-equipment-report`), đánh số lại phía sau; dòng **#116**
 > `/finance/public-asset-declaration` thành redirect sang `/reports/public-assets` (một bản BC-15 duy nhất)
-> ⇒ tổng **189** route (175 có view + 14 redirect). Ô màn mới chấm theo mã nguồn (có Skeleton + «Thử lại»).
+> ⇒ tổng **190** route (176 có view + 14 redirect). Ô 2 màn mới chấm theo mã nguồn (có Skeleton + «Thử lại»).
 
 ### 3.1 Bảng đầy đủ
 
@@ -399,23 +400,24 @@ không có giao diện riêng. Thứ tự dòng = thứ tự khai báo trong `fr
 | 170 | `/procurement/placed-agreements/new` | `frontend/src/views/procurement/PlacedAgreementDetailView.vue` | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | P2 |
 | 171 | `/procurement/placed-agreements/:id` | `frontend/src/views/procurement/PlacedAgreementDetailView.vue` | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | P2 |
 | 172 | `/procurement/placed-equipment-report` | `frontend/src/views/procurement/PlacedEquipmentReportView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 173 | `/imm06` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
-| 174 | `/imm06/programs` | `frontend/src/views/training/ProgramListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 175 | `/imm06/programs/new` | `frontend/src/views/training/ProgramDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 176 | `/imm06/programs/:name` | `frontend/src/views/training/ProgramDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 177 | `/imm06/sessions` | `frontend/src/views/training/SessionListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 178 | `/imm06/sessions/new` | `frontend/src/views/training/SessionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 179 | `/imm06/sessions/:name` | `frontend/src/views/training/SessionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 180 | `/imm06/dashboard` | `frontend/src/views/training/TrainingDashboardView.vue` | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | n/a | P2 |
-| 181 | `/imm06/competencies` | `frontend/src/views/training/CompetencyListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 182 | `/imm06/competencies/:name` | `frontend/src/views/training/CompetencyDetailView.vue` | ✅ | ❌ | n/a | ✅ | ✅ | ✅ | ❌ | P2 |
-| 183 | `/debug/asset-dashboard` | `frontend/src/components/commissioning/AssetDashboard.vue` | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | n/a | P1 |
-| 184 | `/:pathMatch(.*)*` | `frontend/src/views/system/NotFoundView.vue` | n/a | n/a | n/a | n/a | ✅ | ✅ | n/a | P2 |
-| 185 | `/recalls` | `frontend/src/views/compliance/RecallNoticeListView.vue` | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | P1 |
-| 186 | `/recalls/new` | `frontend/src/views/compliance/RecallNoticeFormView.vue` | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | P1 |
-| 187 | `/recalls/my-department` | `frontend/src/views/compliance/RecallDepartmentActionsView.vue` | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 188 | `/recalls/:id/edit` | `frontend/src/views/compliance/RecallNoticeFormView.vue` | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | P1 |
-| 189 | `/recalls/:id` | `frontend/src/views/compliance/RecallNoticeDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 173 | `/procurement/tt57-grouping-report` | `frontend/src/views/procurement/Tt57GroupingReportView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 174 | `/imm06` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
+| 175 | `/imm06/programs` | `frontend/src/views/training/ProgramListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 176 | `/imm06/programs/new` | `frontend/src/views/training/ProgramDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 177 | `/imm06/programs/:name` | `frontend/src/views/training/ProgramDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 178 | `/imm06/sessions` | `frontend/src/views/training/SessionListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 179 | `/imm06/sessions/new` | `frontend/src/views/training/SessionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 180 | `/imm06/sessions/:name` | `frontend/src/views/training/SessionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 181 | `/imm06/dashboard` | `frontend/src/views/training/TrainingDashboardView.vue` | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | n/a | P2 |
+| 182 | `/imm06/competencies` | `frontend/src/views/training/CompetencyListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 183 | `/imm06/competencies/:name` | `frontend/src/views/training/CompetencyDetailView.vue` | ✅ | ❌ | n/a | ✅ | ✅ | ✅ | ❌ | P2 |
+| 184 | `/debug/asset-dashboard` | `frontend/src/components/commissioning/AssetDashboard.vue` | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | n/a | P1 |
+| 185 | `/:pathMatch(.*)*` | `frontend/src/views/system/NotFoundView.vue` | n/a | n/a | n/a | n/a | ✅ | ✅ | n/a | P2 |
+| 186 | `/recalls` | `frontend/src/views/compliance/RecallNoticeListView.vue` | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | P1 |
+| 187 | `/recalls/new` | `frontend/src/views/compliance/RecallNoticeFormView.vue` | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | P1 |
+| 188 | `/recalls/my-department` | `frontend/src/views/compliance/RecallDepartmentActionsView.vue` | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 189 | `/recalls/:id/edit` | `frontend/src/views/compliance/RecallNoticeFormView.vue` | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | P1 |
+| 190 | `/recalls/:id` | `frontend/src/views/compliance/RecallNoticeDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
 
 ### 3.2 Bằng chứng đo — 11 route P0
 
