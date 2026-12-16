@@ -52,7 +52,13 @@
   "cannot_repair_reason",
   "technician_notes",
   "attachments",
-  "workflow_state"
+  "workflow_state",
+  "section_cost_e5",
+  "labor_cost",
+  "external_service_cost",
+  "column_break_cost_e5",
+  "total_repair_cost",
+  "cost_bearer"
  ],
  "fields": [
   {
@@ -360,6 +366,43 @@
    "options": "Workflow State",
    "read_only": 1,
    "hidden": 1
+  },
+  {
+   "fieldname": "section_cost_e5",
+   "fieldtype": "Section Break",
+   "label": "Chi phí (P1-E5)",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "labor_cost",
+   "fieldtype": "Currency",
+   "label": "Chi phí nhân công",
+   "options": "VND"
+  },
+  {
+   "fieldname": "external_service_cost",
+   "fieldtype": "Currency",
+   "label": "Chi phí thuê ngoài",
+   "options": "VND"
+  },
+  {
+   "fieldname": "column_break_cost_e5",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "total_repair_cost",
+   "fieldtype": "Currency",
+   "label": "Tổng chi phí sửa chữa",
+   "options": "VND",
+   "read_only": 1,
+   "description": "= chi phí phụ tùng + nhân công + thuê ngoài."
+  },
+  {
+   "fieldname": "cost_bearer",
+   "fieldtype": "Select",
+   "label": "Bên chịu chi phí",
+   "options": "Bệnh viện\nNhà cung cấp\nTheo hợp đồng dịch vụ",
+   "description": "Mặc định «Nhà cung cấp» khi là yêu cầu bảo hành."
   }
  ],
  "is_submittable": 1,

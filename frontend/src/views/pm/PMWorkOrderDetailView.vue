@@ -4,6 +4,7 @@ import { useToast } from '@/composables/useToast'
 import { MSG } from '@/locales/messages'
 import DateInput from '@/components/common/DateInput.vue'
 import RelatedRecords from '@/components/common/RelatedRecords.vue'
+import SourceCostPanel from '@/components/finance/SourceCostPanel.vue'
 import DetailPageShell from '@/components/common/DetailPageShell.vue'
 import { onMounted, computed, ref } from 'vue'
 import { useImm08Store } from '@/stores/imm08'
@@ -637,6 +638,8 @@ function runServerAction(a: AvailableAction): void {
           <div class="text-sm">Kết quả: {{ overallResultLabel(wo.overall_result) }} · Ngày: {{ wo.completion_date }}</div>
         </div>
       </div>
+      <!-- P1-E5 (BR-00-68/69): chi phí phiếu → sổ chi phí vòng đời khi hoàn thành -->
+      <SourceCostPanel doctype="PM Work Order" :name="wo.name" class="mt-4" />
       </div>
 
       <!-- Bản ghi liên quan: TAB RIÊNG, mount LƯỜI (v-if) — nội dung do đồ thị liên kết

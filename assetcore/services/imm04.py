@@ -840,6 +840,11 @@ def create_ac_asset(doc: Document) -> str:
     except Exception as e:
         frappe.logger().warning(f"Document transfer failed for {asset.name}: {e}")
 
+    # P1-E5: nguồn hình thành/nguồn vốn + dòng chi phí «Mua sắm» (BR-00-70) + bút toán
+    # ghi tăng (§11.2) — best-effort, không chặn mint.
+    from assetcore.services import asset_finance
+    asset_finance.on_asset_minted(asset.name, doc)
+
     # Auto-generate depreciation schedule (Phase 2)
     try:
         from assetcore.services import depreciation as depr_svc

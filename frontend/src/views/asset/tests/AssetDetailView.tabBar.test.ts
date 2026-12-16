@@ -85,8 +85,8 @@ const stubs = {
   'router-link': { template: '<a><slot /></a>' },
 }
 
-/** 6 tab, ĐÚNG thứ tự nguồn — thứ tự cũng là hợp đồng (người dùng nhớ vị trí). */
-const TAB_KEYS = ['info', 'depreciation', 'timeline', 'kpi', 'audit', 'related'] as const
+/** 7 tab (P1-E5 +«Chi phí vòng đời»), ĐÚNG thứ tự nguồn — thứ tự cũng là hợp đồng (người dùng nhớ vị trí). */
+const TAB_KEYS = ['info', 'depreciation', 'cost', 'timeline', 'kpi', 'audit', 'related'] as const
 
 async function mountDetail() {
   const w = mount(AssetDetailView, { props: { id: currentAsset.name }, global: { stubs } })
@@ -105,20 +105,20 @@ beforeEach(() => {
   })
 })
 
-describe('TC-UXTAB-01 — 6 tab render QUA SSoT DetailTabBar', () => {
+describe('TC-UXTAB-01 — 7 tab render QUA SSoT DetailTabBar', () => {
   it('màn dùng ĐÚNG 1 DetailTabBar (không còn thanh tab tự chế song song)', async () => {
     const w = await mountDetail()
     expect(w.findAllComponents(DetailTabBar)).toHaveLength(1)
     expect(w.findAll('[role="tablist"]')).toHaveLength(1)
   })
 
-  it('đủ 6 testid tab-<key> đúng thứ tự, nhãn tiếng Việt', async () => {
+  it('đủ 7 testid tab-<key> đúng thứ tự, nhãn tiếng Việt', async () => {
     const w = await mountDetail()
     const tabs = w.findAll('[role="tab"]')
-    expect(tabs).toHaveLength(6)
+    expect(tabs).toHaveLength(7)
     expect(tabs.map((t) => t.attributes('data-testid'))).toEqual(TAB_KEYS.map((k) => `tab-${k}`))
     expect(tabs.map((t) => t.text())).toEqual([
-      'Thông tin', 'Khấu hao', 'Lịch sử', 'Chỉ số hiệu suất', 'Nhật ký truy vết', 'Bản ghi liên quan',
+      'Thông tin', 'Khấu hao', 'Chi phí vòng đời', 'Lịch sử', 'Chỉ số hiệu suất', 'Nhật ký truy vết', 'Bản ghi liên quan',
     ])
   })
 

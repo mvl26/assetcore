@@ -239,21 +239,32 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   `rbac.require("disposal.*")` ⇒ typed==total GIỮ. Dùng lại tag IMM-14 ⇒ D9-TAGS GIỮ.
 2026-12-16 GỘP (E8+E3+E7: 604/285/319/103) với P1-E4 (+9 / get +5 / post +4 / json_param +4)
   ⇒ 613 / get 290 / post 323 / json_param 107 / guest 7 / typed 613.
+2026-12-15 P1-E5-FINANCE 557→573 / get 263→273 / post 294→300 / json_param 81→84 / typed 557→573:
+  +16 namespace MỚI api/finance.py (docs/imm-00/05 §P1-E5 F-01…F-14): GET get_asset_tco,
+  list_cost_entries, get_tco_report, get_source_costs, list_wear_rate_rules,
+  get_public_asset_declaration, get_accounting_status, list_accounting_postings,
+  get_reconciliation, list_accounting_mappings (+10); POST create_manual_cost_entry,
+  set_source_costs, save_wear_rate_rule, change_asset_wear_rule, retry_posting,
+  save_accounting_mapping (+6). parse_json: set_source_costs.costs · save_wear_rate_rule.payload ·
+  save_accounting_mapping.payload (+3). Không guest. Tag cross-cut MỚI 'Tài chính tài sản'
+  (D9 12 cross-cut, D15 27 tag).
+2026-12-16 GỘP (E8+E3+E7+E4: 613/290/323/107) với P1-E5 (+16 / get +10 / post +6 / json_param +3)
+  ⇒ 629 / get 300 / post 329 / json_param 110 / guest 7 / typed 629.
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 613
+BASELINE_TOTAL: int = 629
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
-BASELINE_GET: int = 290
+BASELINE_GET: int = 300
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
-BASELINE_POST: int = 323
+BASELINE_POST: int = 329
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.
 BASELINE_GUEST: int = 7
 # json_param operation-param dùng parse_json (JSON-string query param).
-BASELINE_JSON_PARAM: int = 107
+BASELINE_JSON_PARAM: int = 110
 # error_responses_typed_count == total: mọi op authed có ≥1 status 4xx (401/403)
 # + guest op có 403 → typed == total (bất biến "mọi op có error contract điển hình").
 BASELINE_TYPED: int = BASELINE_TOTAL

@@ -24,7 +24,8 @@
   "items",
   "section_totals",
   "total_value",
-  "notes"
+  "notes",
+  "purchase_invoice"
  ],
  "fields": [
   {
@@ -148,6 +149,11 @@
    "fieldname": "notes",
    "fieldtype": "Text",
    "label": "Ghi chú"
+  },
+  {
+   "fieldname": "purchase_invoice",
+   "fieldtype": "Data",
+   "label": "Purchase Invoice trên ERPNext"
   }
  ],
  "index_web_pages_for_search": 1,

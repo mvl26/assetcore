@@ -22,7 +22,8 @@
   "phone",
   "column_break_contact",
   "email",
-  "is_active"
+  "is_active",
+  "cost_center"
  ],
  "fields": [
   {
@@ -122,6 +123,11 @@
    "fieldtype": "Check",
    "label": "Đang hoạt động",
    "default": "1"
+  },
+  {
+   "fieldname": "cost_center",
+   "fieldtype": "Data",
+   "label": "Cost Center trên ERPNext"
   }
  ],
  "links": [],

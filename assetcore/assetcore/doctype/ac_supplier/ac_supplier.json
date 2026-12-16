@@ -42,7 +42,8 @@
   "service_contract_ref",
   "section_tech",
   "authorized_technicians",
-  "amended_from"
+  "amended_from",
+  "erpnext_supplier"
  ],
  "fields": [
   {
@@ -243,6 +244,11 @@
    "no_copy": 1,
    "print_hide": 1,
    "read_only": 1
+  },
+  {
+   "fieldname": "erpnext_supplier",
+   "fieldtype": "Data",
+   "label": "Supplier trên ERPNext"
   }
  ],
  "is_submittable": 1,

@@ -36,6 +36,11 @@ class PlacedFixture(FrappeTestCase):
         frappe.db.savepoint(self._sp)
         ensure_legal_params()
         set_profile(public=True)
+        # P1-E5: chế độ TT 24/2024 ⇒ hao mòn theo luật TT 141 (cần IMM Wear Rate Rule). Test E6b
+        # kiểm lịch khấu hao theo luật Category ⇒ dùng chế độ doanh nghiệp (TT 99/2025).
+        frappe.db.set_single_value("IMM Hospital Profile", "accounting_regime",
+                                   "TT 99/2025/TT-BTC (doanh nghiệp)")
+        frappe.cache.delete_value(_HP_CACHE)
         self._dispatch = mock.patch("assetcore.services.notifications._dispatch")
         self.dispatch = self._dispatch.start()
 

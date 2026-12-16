@@ -1,0 +1,140 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "rule_code",
+  "asset_class_name",
+  "applies_to_regime",
+  "useful_life_years",
+  "annual_wear_rate",
+  "column_break_legal",
+  "legal_reference",
+  "effective_from",
+  "effective_to",
+  "description"
+ ],
+ "fields": [
+  {
+   "fieldname": "rule_code",
+   "fieldtype": "Data",
+   "label": "Mã luật",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "asset_class_name",
+   "fieldtype": "Data",
+   "label": "Nhóm/loại tài sản cố định (Phụ lục 1)",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "applies_to_regime",
+   "fieldtype": "Select",
+   "label": "Áp dụng cho chế độ kế toán",
+   "options": "\nTT 24/2024/TT-BTC (hành chính, sự nghiệp)\nTT 99/2025/TT-BTC (doanh nghiệp)\nKhác",
+   "default": "TT 24/2024/TT-BTC (hành chính, sự nghiệp)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "useful_life_years",
+   "fieldtype": "Int",
+   "label": "Thời gian sử dụng (năm)",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "annual_wear_rate",
+   "fieldtype": "Percent",
+   "label": "Tỷ lệ hao mòn (%/năm)",
+   "in_list_view": 1,
+   "description": "Để trống ⇒ = 100 / số năm. Nhập đúng theo Phụ lục 1 văn bản gốc."
+  },
+  {
+   "fieldname": "column_break_legal",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "legal_reference",
+   "fieldtype": "Data",
+   "label": "Căn cứ pháp lý",
+   "reqd": 1,
+   "default": "TT 141/2025/TT-BTC, Phụ lục 1"
+  },
+  {
+   "fieldname": "effective_from",
+   "fieldtype": "Date",
+   "label": "Hiệu lực từ",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "effective_to",
+   "fieldtype": "Date",
+   "label": "Hiệu lực đến"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Ghi chú"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Wear Rate Rule",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "AssetCore Super Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Asset Accountant",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore System User",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "autoname": "field:rule_code",
+ "naming_rule": "By fieldname",
+ "title_field": "asset_class_name",
+ "search_fields": "rule_code,asset_class_name",
+ "description": "Luật hao mòn TSCĐ theo TT 141/2025/TT-BTC (ADR-IMM00-E5-02). Số năm, tỷ lệ do kế toán nhập từ văn bản gốc; không viết cứng trong mã."
+}

@@ -1408,3 +1408,47 @@ export const COMMISSIONING_SOURCES = [COMMISSIONING_SOURCE_PURCHASE, COMMISSIONI
 export function commissioningSourceLabel(v?: string | null): string {
   return v === COMMISSIONING_SOURCE_DONATION ? 'Tài trợ' : 'Mua sắm'
 }
+
+// ─── P1-E5 · Tài chính tài sản (docs/imm-00/06 §P1-E5) ───────────────────────
+// Loại chi phí / bên chịu chi phí: value BE đã là tiếng Việt (IMM Asset Cost Entry.cost_type,
+// services/cost_ledger.py CostType). Trạng thái bút toán: key = IMM Accounting Posting.status.
+export const COST_TYPES = [
+  'Mua sắm', 'Lắp đặt, vận chuyển', 'Đào tạo', 'Bảo trì dự phòng', 'Sửa chữa',
+  'Phụ tùng, vật tư', 'Hiệu chuẩn', 'Kiểm định', 'Hợp đồng dịch vụ',
+  'Năng lượng, vận hành', 'Xử lý cuối đời', 'Thu từ thanh lý',
+] as const
+export const COST_BEARERS = ['Bệnh viện', 'Nhà cung cấp', 'Theo hợp đồng dịch vụ'] as const
+export const POSTING_STATUS_LABEL: Readonly<Record<string, string>> = {
+  Pending: 'Chờ tạo bút toán',
+  Drafted: 'Đã tạo bút toán nháp',
+  Submitted: 'Đã ghi sổ',
+  Cancelled: 'Đã huỷ',
+  Skipped: 'Bỏ qua',
+  Failed: 'Lỗi',
+}
+const POSTING_STATUS_CLASS: Readonly<Record<string, string>> = {
+  Pending: 'bg-amber-100 text-amber-800',
+  Drafted: 'bg-sky-100 text-sky-800',
+  Submitted: 'bg-emerald-100 text-emerald-800',
+  Cancelled: 'bg-slate-200 text-slate-700',
+  Skipped: 'bg-gray-100 text-gray-700',
+  Failed: 'bg-red-100 text-red-700',
+}
+export function postingStatusLabel(v?: string | null): string {
+  return v ? (POSTING_STATUS_LABEL[v] ?? v) : '—'
+}
+export function postingStatusClass(v?: string | null): string {
+  return (v && POSTING_STATUS_CLASS[v]) || 'bg-gray-100 text-gray-600'
+}
+/** Nhãn loại chứng từ nguồn của dòng chi phí (mở chứng từ gốc). */
+export const COST_SOURCE_LABEL: Readonly<Record<string, string>> = {
+  'PM Work Order': 'Phiếu bảo trì định kỳ',
+  'Asset Repair': 'Phiếu sửa chữa',
+  'IMM Asset Calibration': 'Phiếu hiệu chuẩn',
+  'IMM Asset Inspection': 'Phiếu kiểm định',
+  'Asset Commissioning': 'Biên bản nghiệm thu',
+  'IMM Asset Cost Entry': 'Nhập tay',
+}
+export function costSourceLabel(v?: string | null): string {
+  return v ? (COST_SOURCE_LABEL[v] ?? v) : '—'
+}

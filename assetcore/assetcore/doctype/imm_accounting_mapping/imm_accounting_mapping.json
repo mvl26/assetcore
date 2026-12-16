@@ -1,0 +1,160 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "accounting_regime",
+  "asset_category",
+  "funding_source",
+  "is_active",
+  "section_accounts",
+  "asset_account",
+  "accumulated_wear_account",
+  "wear_expense_account",
+  "offset_account_on_increase",
+  "column_break_accounts",
+  "donation_offset_account",
+  "disposal_loss_account",
+  "disposal_income_account",
+  "proceeds_payable_account"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Data",
+   "label": "Company (ERPNext)",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "accounting_regime",
+   "fieldtype": "Select",
+   "label": "Chế độ kế toán",
+   "options": "\nTT 24/2024/TT-BTC (hành chính, sự nghiệp)\nTT 99/2025/TT-BTC (doanh nghiệp)\nKhác"
+  },
+  {
+   "fieldname": "asset_category",
+   "fieldtype": "Link",
+   "label": "Nhóm tài sản",
+   "options": "AC Asset Category",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "funding_source",
+   "fieldtype": "Select",
+   "label": "Nguồn vốn",
+   "options": "\nNSNN\nTài trợ\nXã hội hóa\nBHYT\nKhác",
+   "description": "Để trống = áp cho mọi nguồn vốn."
+  },
+  {
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "label": "Đang dùng",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "section_accounts",
+   "fieldtype": "Section Break",
+   "label": "Tài khoản (tên Account trên ERPNext)"
+  },
+  {
+   "fieldname": "asset_account",
+   "fieldtype": "Data",
+   "label": "TK nguyên giá"
+  },
+  {
+   "fieldname": "accumulated_wear_account",
+   "fieldtype": "Data",
+   "label": "TK hao mòn luỹ kế"
+  },
+  {
+   "fieldname": "wear_expense_account",
+   "fieldtype": "Data",
+   "label": "TK chi phí hao mòn"
+  },
+  {
+   "fieldname": "offset_account_on_increase",
+   "fieldtype": "Data",
+   "label": "TK đối ứng khi ghi tăng"
+  },
+  {
+   "fieldname": "column_break_accounts",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "donation_offset_account",
+   "fieldtype": "Data",
+   "label": "TK đối ứng nguồn tài trợ"
+  },
+  {
+   "fieldname": "disposal_loss_account",
+   "fieldtype": "Data",
+   "label": "TK chi phí thanh lý"
+  },
+  {
+   "fieldname": "disposal_income_account",
+   "fieldtype": "Data",
+   "label": "TK thu thanh lý"
+  },
+  {
+   "fieldname": "proceeds_payable_account",
+   "fieldtype": "Data",
+   "label": "TK phải nộp tiền thu thanh lý"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Accounting Mapping",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "AssetCore Super Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Asset Accountant",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "autoname": "MAP-.#####",
+ "naming_rule": "Expression (old style)",
+ "title_field": "asset_category",
+ "search_fields": "company,asset_category",
+ "description": "Ánh xạ tài khoản ERPNext cho adapter kế toán (§11.2, D1). Không chứa số tài khoản trong mã."
+}

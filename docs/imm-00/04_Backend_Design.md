@@ -4362,3 +4362,121 @@ Test: `tests/utils/test_working_days.py`, `tests/utils/test_legal_config.py`, `t
 - [X] Permission query condition
 - [X] Fixtures
 - [X] Database indexes
+
+---
+
+## §P1-E5 — Backend phần tài chính E5 + adapter kế toán §11.2 (bổ sung 15/12/2026)
+
+> Nghiệp vụ, BR-00-65…87, gap và OQ: [`02_Analysis_Design.md` §P1-E5](./02_Analysis_Design.md). Trạng thái: **đã cài (nhánh `feat/p1-e5-cost-depreciation`, 15/12/2026)** — `services/cost_ledger.py`, `services/depreciation_tt141.py`, `services/asset_finance.py`, `services/accounting/erpnext_adapter.py`, `repositories/finance_repo.py`, `api/finance.py`; patch `v3_3/003_e5_asset_finance_fields`, `004_e5_backfill_cost_ledger`. **[CHƯA KIỂM TRÊN ERPNEXT THẬT]**: tạo Journal Entry, `ensure_erpnext_setup`, đối chiếu GL — bench test không cài ERPNext (UNVERIFIED). **[ĐỢT 5]**: xuất BC-15 theo `IMM Report Template`, `report_deadlines`; chi phí `Hợp đồng dịch vụ` (OQ-E5-09) và hook ghi giảm của E4 (`post_disposal` đã có, chưa nối). (OQ-E5 đã chốt 15/12/2026.) Mọi DocType là JSON trong app (không Custom Field qua UI — COO §0), module `AssetCore`. Patch đặt ở `patches/v3_3/NNN_e5_*.py`.
+
+### §P1-E5.1 DocType mới
+
+| DocType | Loại | Naming | DocPerm (D3, D2: khớp workflow) |
+|---|---|---|---|
+| `IMM Asset Cost Entry` | Thường, không submittable, `track_changes` | `ACE-.YYYY.-.#####` | `Asset Accountant`: read, write (chỉ dòng `is_manual`), create (chỉ `is_manual`), report, export · `PM Manager`, `Repair Manager`, `Calibration Manager`, `Norm Manager`, `Procurement Manager`: read, report · `AssetCore Auditor`: read · `AssetCore Super Admin`: all. **Không ai có delete** |
+| `IMM Wear Rate Rule` | Cấu hình pháp lý (legal_config) | `field:rule_code` | `Asset Accountant`: read, write, create · `AssetCore Super Admin`: all · `AssetCore System User`: read |
+| `IMM Accounting Mapping` | Cấu hình | `MAP-.#####` | `Asset Accountant`: read, write, create, delete · `AssetCore Super Admin`: all |
+| `IMM Accounting Posting` | Hàng đợi, chỉ service ghi | `ACP-.YYYY.-.#####` | `Asset Accountant`: read, report · `AssetCore Super Admin`: read, write (chạy lại `Failed`) |
+| `IMM Legal Parameter` | Cấu hình pháp lý (legal_config) | `LP-.#####` (khoá nghiệp vụ `param_code` + hiệu lực) | `AssetCore Super Admin`: all · `Asset Accountant`, `Norm Manager`, `Procurement Manager`: read |
+| `IMM Hospital Report Deadline` | Bảng con của `IMM Hospital Profile.report_deadlines` | — | theo cha |
+
+Trường chi tiết: 02 §P1-E5.3a, d, f, g. Ràng buộc DB: `IMM Asset Cost Entry` có unique index `(source_doctype, source_name, cost_type, status='Active')` thực thi ở service (MariaDB không có partial index) bằng `SELECT … FOR UPDATE` trước khi ghi.
+
+### §P1-E5.2 Trường thêm vào DocType có sẵn
+
+| DocType | Trường | Ghi chú kỹ thuật |
+|---|---|---|
+| `AC Asset` | `asset_origin` (Select), `is_public_asset` (Check, `read_only`), `funding_source` (Select), `national_db_code` (Data), `national_db_synced_on` (Date), `wear_rate_rule` (Link), `annual_wear_rate` (Percent, `fetch_from: wear_rate_rule.annual_wear_rate`), `equipment_type` (Link, `read_only`, xem IMM-01) | Thêm mục "Kê khai tài sản công" sau mục khấu hao hiện có (`ac_asset.json:536-549`). `useful_life_years` (:236) giữ |
+| `AC Asset Category` | `wear_rate_rule` (Link), `default_equipment_type` (Link) | Trong `section_finance` (:90) |
+| `PM Work Order` | `labor_cost`, `parts_cost`, `external_service_cost`, `total_cost` (read_only), `cost_bearer` | Mục "Chi phí" sau `duration_minutes` (:151); `allow_on_submit = 0` |
+| `Asset Repair` | `labor_cost`, `external_service_cost`, `total_repair_cost` (read_only), `cost_bearer` | Sau `total_parts_cost` (:277) |
+| `IMM Asset Calibration` | `calibration_cost`, `cost_bearer` | |
+| `IMM Hospital Profile` | `wear_posting_frequency`, `pause_wear_when_out_of_service`, `norm_check_enabled`, `erpnext_posting_enabled`, `report_deadlines` (Table) | **Mục mới** "Tài chính & kê khai (P1-E5)" sau `section_holidays` (:75); không động vào mục Đợt 0 |
+| `AC Supplier` | `erpnext_supplier` (Data) | |
+| `AC Purchase` | `purchase_invoice` (Data) | |
+| `AC Department` | `cost_center` (Data) | |
+
+### §P1-E5.3 Service
+
+**`services/cost_ledger.py` (mới)** — điểm ghi duy nhất của sổ chi phí (ADR-IMM00-E5-01).
+
+| Hàm | Mô tả |
+|---|---|
+| `record(source_doc, cost_type: str, amount: float, *, parts_component: float = 0, posting_date=None) -> str \| None` | BR-00-65, 67, 69: bỏ qua khi `amount == 0` hoặc `cost_bearer ≠ Bệnh viện` hoặc tài sản bên thứ ba và nguồn là mua sắm; idempotent theo khoá; chụp `department`, `device_model`, `funding_source`; ghi audit `cost_entry_recorded` |
+| `cancel_for_source(source_doctype: str, source_name: str, reason: str) -> int` | BR-00-66: chuyển `Cancelled`, trả số dòng |
+| `record_manual(asset, amount, period_from, period_to, note) -> str` | Dòng `Năng lượng, vận hành`; gate `rbac.require("cost.create_manual")` (cap mới bind `IMM Asset Cost Entry` create) |
+| `get_tco(asset: str \| None = None, *, device_model=None, department=None, from_date=None, to_date=None) -> dict` | Tổng theo `cost_type`, COSR = (Bảo trì dự phòng + Sửa chữa + Phụ tùng + Hiệu chuẩn + Kiểm định + Hợp đồng dịch vụ) / nguyên giá, so `IMM Needs Request.tco_5y` khi truy được NR |
+| `monthly_repair_cost_alert() -> None` | BR-00-77 (scheduler `monthly`) |
+
+Bảng nguồn (doc_events trong `hooks.py`):
+
+| Nguồn | Sự kiện | `cost_type` | `amount` |
+|---|---|---|---|
+| `Asset Commissioning` (qua `imm04.create_ac_asset`) | mint thành công | `Mua sắm` | `gross_purchase_amount` |
+| `PM Work Order` | `on_submit` / `on_cancel` | `Bảo trì dự phòng` | `total_cost` |
+| `Asset Repair` | `on_submit` / `on_cancel` | `Sửa chữa` | `total_repair_cost` (`parts_component = total_parts_cost`) |
+| `IMM Asset Calibration` | `on_submit` / `on_cancel` | `Hiệu chuẩn` | `calibration_cost` |
+| `IMM Asset Inspection` (E2) | `on_submit` / `on_cancel` | `Kiểm định` | `inspection_cost` |
+| `Service Contract` | `on_update` khi đủ `sign_date` + `contract_value` (OQ-E5-09) | `Hợp đồng dịch vụ` | chia theo `covered_assets` |
+| `Asset Decommission` (E4) | sang `Completed` / cancel | `Xử lý cuối đời`, `Thu từ thanh lý` | `disposal_cost`, `-proceeds_amount` |
+
+**`services/depreciation.py` (sửa)**
+
+| Vị trí | Thay đổi | BR |
+|---|---|---|
+| `generate_schedule` (:294) | Nếu chế độ TT 24/2024: lấy `wear_rate_rule` hiệu lực ở ngày nghiệm thu (`legal_config.get_effective_record`), `total_months = years × 12`, `residual = 0`, method `Straight Line`; thiếu luật → trả `skipped`, reason "Chưa cấu hình hao mòn TT 141/2025" | BR-00-72 |
+| `generate_schedule`, `generate_schedule_on_insert` (:402-424) | Bỏ qua tài sản `ownership` bên thứ ba | BR-00-75, BR-03-15 |
+| `run_due_depreciation` (:427) | SQL (:454-464) thêm `a.ownership = 'Sở hữu của bệnh viện'`; điều kiện `Out of Service` đọc cờ `pause_wear_when_out_of_service`; gom theo `wear_posting_frequency`; khi adapter bật: kiểm tra BR-00-82 trước khi chạy, sau khi chạy `enqueue_posting("Hao mòn", period)` | BR-00-74, 75, 82 |
+| docstring đầu file (:9) | Sửa "daily" → "monthly" | G-E5-12 |
+| `ACAsset.before_save` (`ac_asset.py:124-129`) | Bỏ `or nowdate()`; thiếu ngày → để trống `depreciation_start_date`, `msgprint` cảnh báo | BR-00-73 |
+| `_reschedule_pending_depreciation_on_restore` (`services/imm00.py:2024`) | Không dời kỳ khi `pause_wear_when_out_of_service = 0` | OQ-E5-12 |
+
+**`services/accounting/erpnext_adapter.py` (mới, D1)**
+
+| Hàm | Mô tả |
+|---|---|
+| `is_enabled(company: str \| None = None) -> tuple[bool, str]` | BR-00-78: kiểm 4 điều kiện, trả lý do khi tắt |
+| `enqueue_posting(event_type, source_doctype, source_name, amount, *, period=None) -> str` | Ghi `IMM Accounting Posting` `Pending` (idempotent) — được gọi kể cả khi adapter tắt để giữ lịch sử, khi tắt ghi luôn `Skipped` |
+| `process_pending(limit: int = 200) -> dict` | Worker (`scheduler_events.cron "*/15 * * * *"` + gọi ngay sau `run_due_depreciation`): resolve mapping theo `(company, regime, asset_category, funding_source)`, tạo `Journal Entry` Draft qua `frappe.get_doc({"doctype": "Journal Entry", ...}).insert()`, gắn `cost_center`, accounting dimension, `assetcore_ref_*`; ghi `journal_entry` vào posting và vào dòng lịch hao mòn (`AC Asset Depreciation Schedule.journal_entry`, :80) |
+| `on_source_cancel(source_doctype, source_name)` | BR-00-80: JE Draft → `delete_doc`; đã submit → `cancel` |
+| `sync_journal_status()` | Cron ngày: cập nhật `Drafted → Submitted/Cancelled` theo `docstatus` JE |
+| `reconcile(company, period) -> dict` | BR-00-84: so tổng nguyên giá/hao mòn luỹ kế với `GL Entry` theo TK ánh xạ, nguồn vốn |
+| `ensure_erpnext_setup()` | Tạo custom field `assetcore_ref_doctype/name` trên `Journal Entry` + Accounting Dimension "Nguồn kinh phí" nếu chưa có; gọi từ `after_migrate` khi ERPNext có cài (mẫu `setup/install.py:613`) |
+| `post_disposal(...)`, `post_stocktake_adjustment(...)` | Điểm nối cho E4, E3 (chỉ định nghĩa chữ ký) |
+
+Nguyên tắc: adapter **không import `erpnext` ở cấp module** (import trong hàm sau `is_enabled`), để app cài được trên site không có ERPNext. Mọi lỗi adapter bắt lại, ghi `Failed` + `frappe.log_error`, không raise vào giao dịch nghiệp vụ.
+
+**`services/shared/legal_config.py` (thêm)**: `get_parameter(code: str, on_date=None, *, cast=None) -> Any` đọc `IMM Legal Parameter` hiệu lực; thiếu dòng → `ServiceError` mã `CFG-LEGAL-PARAM-MISSING` nêu mã tham số (không fallback số cứng).
+
+### §P1-E5.4 Scheduler (`hooks.py`)
+
+| Tần suất | Job |
+|---|---|
+| `monthly` (đã có, :406) | `depreciation.run_due_depreciation` (sửa như trên); thêm `cost_ledger.monthly_repair_cost_alert`; thêm `erpnext_adapter.reconcile_all` |
+| `daily` | `erpnext_adapter.sync_journal_status` |
+| `cron */15` | `erpnext_adapter.process_pending` |
+
+### §P1-E5.5 Patch
+
+| Patch | Nội dung |
+|---|---|
+| `v3_3/NNN_e5_asset_finance_fields.py` | Đặt `asset_origin = Mua sắm` cho tài sản có `commissioning_ref`, còn lại để trống; tính `is_public_asset`; không gán `wear_rate_rule` (kế toán gán) |
+| `v3_3/NNN_e5_legal_parameter_fixture.py` | Nạp fixture `IMM Legal Parameter` (02 §P1-E5.3f) |
+| `v3_3/NNN_e5_backfill_cost_ledger.py` | (OQ-E5-06 đã chốt: có patch) dựng sổ từ PM/Repair/Calibration đã submit có chi phí > 0 |
+
+### §P1-E5.6 Audit trail và sự kiện
+
+- `log_audit_event` cho: `cost_entry_recorded`, `cost_entry_cancelled`, `wear_rule_changed` (BR-00-76), `accounting_posting_{drafted,skipped,failed,cancelled}`, `legal_parameter_changed`.
+- `Asset Lifecycle Event`: giữ `depreciated` hiện có; thêm `wear_rule_changed` (tài sản đổi luật). Không thêm event cho từng dòng chi phí (tránh nhiễu dòng thời gian).
+
+### §P1-E5.7 Capability (rbac)
+
+| Cap mới | Bind | Ghi chú |
+|---|---|---|
+| `cost.read`, `cost.create_manual` | `IMM Asset Cost Entry` read / create | Đổi `CAP_SET_VERSION` (mobile) — cần chạy guard `test_mobile_capability_map` và cập nhật |
+| `accounting.read`, `accounting.configure` | `IMM Accounting Mapping` read / write | Ẩn màn khi adapter tắt |
+
+### §P1-E5.8 Boundaries
+
+- **Always:** mọi ghi sổ chi phí đi qua `cost_ledger`; mọi ngưỡng đọc `get_parameter`/`IMM Wear Rate Rule`; adapter tắt thì AssetCore chạy đủ.
+- **Never:** tạo/sửa DocType `Asset` của ERPNext; viết số tài khoản trong code; để lỗi ERPNext chặn submit chứng từ thiết bị; xoá `IMM Asset Cost Entry`.

@@ -45,6 +45,7 @@ _CANONICAL_CROSSCUT_TAGS = {
     "Tệp đính kèm",
     # 2026-12-15 +1 "Tiếp nhận tài trợ" (api/donation.py — P1-E7, IMM-04 đề nghị tài trợ).
     "Tiếp nhận tài trợ",
+    "Tài chính tài sản",
 }
 # Tập raw cross-cut slug PHẢI biến mất khỏi spec sau D9 (leak nội bộ).
 _RAW_CROSSCUT_SLUGS = {
@@ -53,6 +54,7 @@ _RAW_CROSSCUT_SLUGS = {
     "dashboard",
     "donation",
     "files",
+    "finance",
     "import_data",
     "inventory",
     "layout",
@@ -402,10 +404,10 @@ class TestOasD9FilesUploadTag(unittest.TestCase):
             "files", op_tags, "LEAK raw cross-cut slug 'files' ra public spec (phải 'Tệp đính kèm')."
         )
 
-    def test_crosscut_tag_parity_11(self):
-        """set(_CANONICAL_CROSSCUT_TAGS) == set(_CROSSCUT_TAG_MAP.values()) và len == 11.
+    def test_crosscut_tag_parity_12(self):
+        """set(_CANONICAL_CROSSCUT_TAGS) == set(_CROSSCUT_TAG_MAP.values()) và len == 13.
 
-        12 = 10 cũ + 'Tệp đính kèm' + 'Tiếp nhận tài trợ' (P1-E7). Giữ tripwire tag-surface đồng bộ SSoT (test ↔ overrides).
+        13 = 10 cũ + 'Tệp đính kèm' + 'Tiếp nhận tài trợ' (P1-E7) + 'Tài chính tài sản' (P1-E5). Giữ tripwire tag-surface đồng bộ SSoT (test ↔ overrides).
         """
         self.assertEqual(
             set(_CANONICAL_CROSSCUT_TAGS),
@@ -413,11 +415,11 @@ class TestOasD9FilesUploadTag(unittest.TestCase):
             "Tập tag cross-cut trong test PHẢI == _CROSSCUT_TAG_MAP.values() (SSoT, no drift).",
         )
         self.assertEqual(
-            len(_CANONICAL_CROSSCUT_TAGS), 12,
-            "Phải ĐÚNG 12 tag cross-cut (10 cũ + 'Tệp đính kèm' + 'Tiếp nhận tài trợ')."
+            len(_CANONICAL_CROSSCUT_TAGS), 13,
+            "Phải ĐÚNG 13 tag cross-cut (10 cũ + 'Tệp đính kèm' + 'Tiếp nhận tài trợ' + 'Tài chính tài sản')."
         )
         self.assertEqual(
-            len(_ovr._CROSSCUT_TAG_MAP), 12, "_CROSSCUT_TAG_MAP phải ĐÚNG 12 module cross-cut."
+            len(_ovr._CROSSCUT_TAG_MAP), 13, "_CROSSCUT_TAG_MAP phải ĐÚNG 13 module cross-cut."
         )
         self.assertIn("files", _ovr._CROSSCUT_TAG_MAP, "'files' PHẢI có mặt trong _CROSSCUT_TAG_MAP.")
         self.assertEqual(_ovr._CROSSCUT_TAG_MAP["files"], "Tệp đính kèm")

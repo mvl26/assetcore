@@ -33,7 +33,10 @@
   "governing_level",
   "autonomy_level",
   "default_proceeds_handling",
-  "disposal_authority_rules"
+  "disposal_authority_rules",
+  "wear_posting_frequency",
+  "pause_wear_when_out_of_service",
+  "erpnext_posting_enabled"
  ],
  "fields": [
   {
@@ -143,6 +146,26 @@
    "fieldtype": "Table",
    "label": "Phân cấp thẩm quyền xử lý tài sản",
    "options": "IMM Disposal Authority Rule"
+  },
+  {
+   "fieldname": "wear_posting_frequency",
+   "fieldtype": "Select",
+   "label": "Tần suất ghi sổ hao mòn",
+   "options": "Tháng\nNăm",
+   "description": "Để trống = theo chế độ kế toán (TT 24/2024: Năm; khác: Tháng)."
+  },
+  {
+   "fieldname": "pause_wear_when_out_of_service",
+   "fieldtype": "Check",
+   "default": "1",
+   "label": "Dừng tính hao mòn khi ngừng sử dụng",
+   "description": "OQ-E5-12: mặc định tắt với TT 24/2024, bật với chế độ khác."
+  },
+  {
+   "fieldname": "erpnext_posting_enabled",
+   "fieldtype": "Check",
+   "label": "Bật bút toán sang ERPNext",
+   "default": "0"
   }
  ],
  "permissions": [

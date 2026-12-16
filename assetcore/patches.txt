@@ -63,3 +63,6 @@ assetcore.patches.v3_3.002_e6b_ownership_default
 assetcore.patches.v3_3.003_e7_commissioning_source_type
 # ── P1-E4 IMM-14 ── Asset Decommission sang workflow pháp lý (disposal_type, Completed)
 assetcore.patches.v3_3.001_e4_decommission_workflow
+# ── P1-E5 (IMM-00 tài chính) ── trường kê khai AC Asset + dựng sổ chi phí từ phiếu cũ
+assetcore.patches.v3_3.003_e5_asset_finance_fields
+assetcore.patches.v3_3.004_e5_backfill_cost_ledger

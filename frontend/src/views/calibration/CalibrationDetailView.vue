@@ -11,6 +11,7 @@ import { normalizeFieldErrors } from '@/utils/fieldErrors'
 import { uploadDocumentFile } from '@/api/imm05'
 import { useDetailAccess } from '@/composables/useDetailAccess'
 import RelatedRecords from '@/components/common/RelatedRecords.vue'
+import SourceCostPanel from '@/components/finance/SourceCostPanel.vue'
 import DetailPageShell from '@/components/common/DetailPageShell.vue'
 import { useToast } from '@/composables/useToast'
 import { useNotify } from '@/composables/useNotify'
@@ -707,6 +708,8 @@ v-if="!isSubmitted && canExecuteCal" class="btn-ghost text-sm" :disabled="saving
           </div>
         </div>
       </div>
+      <!-- P1-E5 (BR-00-68/69): chi phí phiếu → sổ chi phí vòng đời khi hoàn thành -->
+      <SourceCostPanel doctype="IMM Asset Calibration" :name="props.id" class="mt-4" />
       </div>
 
       <!-- Bản ghi liên quan: TAB RIÊNG, mount LƯỜI (v-if) — nội dung do đồ thị liên kết

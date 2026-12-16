@@ -724,3 +724,56 @@ flowchart LR
 - [x] Backend package (api → services → utils → doctype)
 - [x] Frontend package (pages → stores → api → composables)
 - [x] Cross-module dependency (IMM-00 → all downstream)
+
+---
+
+## §P1-E5 — Sơ đồ phần tài chính E5 (bổ sung 15/12/2026)
+
+> Nghiệp vụ: [`02_Analysis_Design.md` §P1-E5](./02_Analysis_Design.md). Trạng thái: thiết kế, chưa code.
+
+### ERD
+
+```mermaid
+erDiagram
+    AC_ASSET ||--o{ IMM_ASSET_COST_ENTRY : "có"
+    AC_ASSET }o--|| AC_ASSET_CATEGORY : "thuộc"
+    AC_ASSET_CATEGORY }o--o| IMM_WEAR_RATE_RULE : "wear_rate_rule"
+    AC_ASSET }o--o| IMM_WEAR_RATE_RULE : "wear_rate_rule (fetch)"
+    AC_ASSET ||--o{ AC_ASSET_DEPRECIATION_SCHEDULE : "lịch hao mòn"
+    AC_ASSET_DEPRECIATION_SCHEDULE }o--o| JOURNAL_ENTRY_ERPNEXT : "journal_entry (Data)"
+    IMM_ACCOUNTING_POSTING }o--o| JOURNAL_ENTRY_ERPNEXT : "journal_entry (Data)"
+    IMM_ACCOUNTING_MAPPING }o--|| AC_ASSET_CATEGORY : "asset_category"
+    PM_WORK_ORDER ||--o| IMM_ASSET_COST_ENTRY : "Bảo trì dự phòng"
+    ASSET_REPAIR ||--o| IMM_ASSET_COST_ENTRY : "Sửa chữa"
+    IMM_ASSET_CALIBRATION ||--o| IMM_ASSET_COST_ENTRY : "Hiệu chuẩn"
+    ASSET_COMMISSIONING ||--o| IMM_ASSET_COST_ENTRY : "Mua sắm"
+    SERVICE_CONTRACT ||--o{ IMM_ASSET_COST_ENTRY : "Hợp đồng dịch vụ (chia theo thiết bị)"
+    IMM_HOSPITAL_PROFILE ||--o{ IMM_ACCOUNTING_MAPPING : "company"
+```
+
+### Sequence — ghi tăng và hao mòn khi adapter bật
+
+```mermaid
+sequenceDiagram
+    participant C as Asset Commissioning (IMM-04)
+    participant A as AC Asset
+    participant L as services.cost_ledger
+    participant D as services.depreciation
+    participant Q as IMM Accounting Posting
+    participant X as accounting.erpnext_adapter
+    participant E as ERPNext Journal Entry
+    C->>A: mint (gross, funding_source, wear_rate_rule)
+    A->>L: record(Mua sắm, gross)
+    A->>D: generate_schedule (TT 141 nếu TT 24/2024)
+    A->>Q: enqueue(Ghi tăng)
+    Note over D: cron monthly
+    D->>D: run_due_depreciation (chặn nếu kỳ trước còn Drafted)
+    D->>Q: enqueue(Hao mòn, period)
+    X->>Q: đọc Pending
+    alt adapter bật và đủ ánh xạ
+        X->>E: tạo JE Draft (Cost Center, Nguồn kinh phí)
+        X->>Q: status = Drafted, journal_entry
+    else thiếu điều kiện
+        X->>Q: status = Skipped + thông báo Asset Accountant
+    end
+```

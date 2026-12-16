@@ -818,6 +818,31 @@ export const routes: RouteRecordRaw[] = [
     // §7.septies.3 — finance OR-gate (KHÔNG 'data.read'): chặn doc/store/clinical.
     meta: { requiresAuth: true, title: 'Khấu hao tài sản', requiredCapabilities: [...FINANCE_READ_CAPS] },
   },
+  // P1-E5 — tài chính tài sản (docs/imm-00/06 §P1-E5). Cap khớp item sidebar «master».
+  {
+    path: '/finance/lifecycle-cost',
+    name: 'LifecycleCostReport',
+    component: () => import('@/views/finance/LifecycleCostReportView.vue'),
+    meta: { requiresAuth: true, title: 'Chi phí vòng đời thiết bị', requiredCapabilities: ['cost.read'] },
+  },
+  {
+    path: '/finance/wear-rate-rules',
+    name: 'WearRateRuleList',
+    component: () => import('@/views/finance/WearRateRuleListView.vue'),
+    meta: { requiresAuth: true, title: 'Luật hao mòn TT 141/2025', requiredCapabilities: ['cost.read'] },
+  },
+  {
+    path: '/finance/public-asset-declaration',
+    name: 'PublicAssetDeclaration',
+    component: () => import('@/views/finance/PublicAssetDeclarationView.vue'),
+    meta: { requiresAuth: true, title: 'Kê khai tài sản công', requiredCapabilities: ['cost.read'] },
+  },
+  {
+    path: '/finance/accounting',
+    name: 'AccountingPostingList',
+    component: () => import('@/views/finance/AccountingPostingListView.vue'),
+    meta: { requiresAuth: true, title: 'Kế toán ERPNext', requiredCapabilities: ['accounting.read'] },
+  },
 
   // ─── 9b. Inventory (IMM-00 Inventory sub-domain) ────────────────────────────
   {
@@ -1347,6 +1372,7 @@ const MODULE_RULES: Array<[RegExp, string]> = [
   [/^\/asset-transfers/,       'imm13'],   // CR-TRF-AUTHZ: điều chuyển = workspace IMM-13 (Commissioning domain), KHÔNG imm15/inventory
   // Master data
   [/^\/depreciation/,          'master'],
+  [/^\/finance\//,             'master'],   // P1-E5 tài chính tài sản
   [/^\/assets/,                'master'],
   [/^\/device-models/,         'master'],
   [/^\/qr-scan/,               'master'],

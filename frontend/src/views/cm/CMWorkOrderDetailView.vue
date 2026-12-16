@@ -11,6 +11,7 @@ import { useCapabilities } from '@/composables/useCapabilities'
 import { useDetailAccess } from '@/composables/useDetailAccess'
 
 import RelatedRecords from '@/components/common/RelatedRecords.vue'
+import SourceCostPanel from '@/components/finance/SourceCostPanel.vue'
 import DetailPageShell from '@/components/common/DetailPageShell.vue'
 
 const props = defineProps<{ id: string }>()
@@ -1057,6 +1058,8 @@ Phiếu bảo trì {{ wo.source_pm_wo }} →
           </div>
         </div>
       </div>
+      <!-- P1-E5 (BR-00-68/69): chi phí phiếu → sổ chi phí vòng đời khi hoàn thành -->
+      <SourceCostPanel doctype="Asset Repair" :name="wo.name" class="mt-4 md:col-span-5" />
       </div>
 
       <!-- Bản ghi liên quan: TAB RIÊNG, mount LƯỜI (v-if) — nội dung do đồ thị liên kết

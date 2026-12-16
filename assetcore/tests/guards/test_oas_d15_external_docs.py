@@ -212,7 +212,7 @@ class TestOasD16ConfigBase(unittest.TestCase):
             )
 
     def test_d16_02_all_tags_have_external_docs(self):
-        """0 tag thiếu externalDocs; ĐÚNG 27 tag (IMM-10 +1; connections +1; files +1; donation +1 P1-E7); url khớp pattern.
+        """0 tag thiếu externalDocs; ĐÚNG 28 tag (IMM-10 +1; connections +1; files +1; donation +1 P1-E7; finance +1 P1-E5); url khớp pattern.
 
         Số bỏ khỏi tên method (chống magic-number-in-name drift): count là SSoT động
         theo số tag canonical, KHÔNG hardcode vào tên (IMM-11+ khỏi phải rename lại).
@@ -220,7 +220,7 @@ class TestOasD16ConfigBase(unittest.TestCase):
         tags = self.spec["tags"]
         missing = [t["name"] for t in tags if "externalDocs" not in t]
         self.assertEqual(missing, [], f"config-base: tag thiếu externalDocs: {missing}.")
-        self.assertEqual(len(tags), 27, f"Phải có ĐÚNG 27 tag canonical, got {len(tags)}.")
+        self.assertEqual(len(tags), 28, f"Phải có ĐÚNG 28 tag canonical, got {len(tags)}.")
         for tag in tags:
             url = tag["externalDocs"]["url"]
             self.assertTrue(url.startswith(f"{_CFG_BASE}/"), f"tag {tag['name']} url theo base.")

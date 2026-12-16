@@ -24,6 +24,7 @@ import type { AssetOwnershipInfo } from '@/types/imm03'
 import { OWNERSHIP_THIRD_PARTY } from '@/constants/labels'
 import AssetDowntimeWidget from '@/components/asset/AssetDowntimeWidget.vue'
 import AssetDepreciationSchedule from '@/components/asset/AssetDepreciationSchedule.vue'
+import AssetLifecycleCost from '@/components/asset/AssetLifecycleCost.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import DetailPageShell from '@/components/common/DetailPageShell.vue'
 import { type DetailTab } from '@/components/common/DetailTabBar.vue'
@@ -78,17 +79,21 @@ const targetStatus = ref<LifecycleStatus | ''>('')
 const transitionReason = ref('')
 // ── Thanh tab — markup do SSoT `DetailTabBar` vẽ (AC-UX-068, docs/ui-ux/07 §4.1) ──
 // Thứ tự mảng CŨNG là hợp đồng: người dùng nhớ vị trí tab, đổi thứ tự là đổi UI.
-const ASSET_TAB_KEYS = ['info', 'depreciation', 'timeline', 'kpi', 'audit', 'related'] as const
+// P1-E5: +'cost' «Chi phí vòng đời» sau «Khấu hao» — chỉ hiện khi có cap `cost.read`.
+const ASSET_TAB_KEYS = ['info', 'depreciation', 'cost', 'timeline', 'kpi', 'audit', 'related'] as const
 type AssetTabKey = (typeof ASSET_TAB_KEYS)[number]
 const ASSET_TAB_LABEL: Record<AssetTabKey, string> = {
   info: 'Thông tin',
   depreciation: 'Khấu hao',
+  cost: 'Chi phí vòng đời',
   timeline: 'Lịch sử',
   kpi: 'Chỉ số hiệu suất',
   audit: 'Nhật ký truy vết',
   related: 'Bản ghi liên quan',
 }
-const ASSET_TABS: DetailTab[] = ASSET_TAB_KEYS.map(k => ({ key: k, label: ASSET_TAB_LABEL[k] }))
+const ASSET_TABS = computed<DetailTab[]>(() => ASSET_TAB_KEYS
+  .filter(k => k !== 'cost' || can('cost.read'))
+  .map(k => ({ key: k, label: ASSET_TAB_LABEL[k] })))
 function isAssetTabKey(v: string): v is AssetTabKey {
   return (ASSET_TAB_KEYS as readonly string[]).includes(v)
 }
@@ -405,6 +410,14 @@ const isDecommissioned = computed(
 // (không thanh lý, chỉ trả chủ sở hữu) + `can_create_return` (lập phiếu trả lại).
 const ownershipInfo = computed<AssetOwnershipInfo>(() => (store.currentAsset ?? {}) as NonNullable<typeof store.currentAsset> & AssetOwnershipInfo)
 const isThirdParty = computed(() => ownershipInfo.value.ownership === OWNERSHIP_THIRD_PARTY)
+// P1-E5 — trường kê khai tài sản công (AC Asset; get_asset trả qua as_dict()).
+interface AssetPublicInfo {
+  asset_origin?: string | null
+  funding_source?: string | null
+  is_public_asset?: 0 | 1
+  national_db_code?: string | null
+}
+const publicInfo = computed<AssetPublicInfo>(() => (store.currentAsset ?? {}) as AssetPublicInfo)
 
 // Nút chỉ hiện khi có quyền duyệt giải nhiệm (Department Head) + asset chưa terminal.
 // Capability THẬT khớp BE rbac.py: 'decommission.approve' → ("Asset Decommission","submit").
@@ -921,6 +934,17 @@ onMounted(loadAsset)
           </dl>
         </div>
 
+        <!-- P1-E5 §P1-E5.3c — Kê khai tài sản công (chỉ đọc; is_public_asset do server tính) -->
+        <div v-if="publicInfo.is_public_asset || publicInfo.asset_origin" class="card p-4 md:col-span-2" data-testid="public-asset-block">
+          <h3 class="text-sm font-semibold text-slate-700 mb-3">Kê khai tài sản công</h3>
+          <dl class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+            <div><dt class="text-xs text-slate-400">Nguồn hình thành</dt><dd class="font-medium">{{ publicInfo.asset_origin || '—' }}</dd></div>
+            <div><dt class="text-xs text-slate-400">Nguồn vốn</dt><dd class="font-medium">{{ publicInfo.funding_source || '—' }}</dd></div>
+            <div><dt class="text-xs text-slate-400">Là tài sản công</dt><dd class="font-medium">{{ publicInfo.is_public_asset ? 'Có' : 'Không' }}</dd></div>
+            <div><dt class="text-xs text-slate-400">Mã cơ sở dữ liệu quốc gia</dt><dd class="font-medium">{{ publicInfo.national_db_code || 'Chưa đồng bộ' }}</dd></div>
+          </dl>
+        </div>
+
         <!-- Depreciation summary card (Tier 1 rules) -->
         <div class="card p-4 md:col-span-2">
           <div class="flex items-center justify-between mb-3">
@@ -962,6 +986,11 @@ onMounted(loadAsset)
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Tab: Chi phí vòng đời (P1-E5, BR-00-65…68) -->
+      <div v-if="activeTab === 'cost'">
+        <AssetLifecycleCost :asset="store.currentAsset.name" />
       </div>
 
       <!-- Tab: Depreciation -->

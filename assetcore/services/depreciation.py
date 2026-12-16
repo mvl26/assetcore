@@ -6,9 +6,13 @@ Nguyên tắc:
   - Asset kế thừa từ Category qua Model.
   - Khi Asset được tạo, `generate_schedule()` sinh ra các dòng AC Asset Depreciation Schedule
     với status=Pending.
-  - Cron `run_due_depreciation()` chạy định kỳ (daily), quét các dòng Pending có
-    scheduled_date <= today, đánh dấu Executed và cập nhật
+  - Cron `run_due_depreciation()` chạy định kỳ (monthly, hooks.scheduler_events), quét
+    các dòng Pending có scheduled_date <= mốc kỳ ghi sổ, đánh dấu Executed và cập nhật
     asset.accumulated_depreciation + asset.current_book_value.
+  - P1-E5 (ADR-IMM00-E5-02): bệnh viện chế độ TT 24/2024 hao mòn theo TT 141/2025/TT-BTC —
+    luật lấy từ `IMM Wear Rate Rule` (services/depreciation_tt141), không từ Category; kỳ
+    ghi sổ theo `IMM Hospital Profile.wear_posting_frequency`; Out of Service dừng hay
+    không theo `pause_wear_when_out_of_service`. Chế độ khác giữ luật Category.
 """
 
 from __future__ import annotations
@@ -317,6 +321,15 @@ def generate_schedule(asset_name: str, *, force: bool = False) -> dict:
         return {"asset": asset_name, "periods": 0, "skipped": True,
                 "reason": "Schedule đã tồn tại, dùng force=True để regen"}
 
+    # P1-E5 BR-00-72: chế độ TT 24/2024 ⇒ luật TT 141/2025 (thiếu luật ⇒ KHÔNG bịa số).
+    from assetcore.services import depreciation_tt141 as tt141
+    tt141_rule = None
+    if tt141.is_tt141_regime():
+        tt141_rule = tt141.apply_to_asset(asset)
+        if tt141_rule is None:
+            return {"asset": asset_name, "periods": 0, "skipped": True,
+                    "code": "DEP-WEAR-RULE-MISSING", "reason": tt141.REASON_RULE_MISSING}
+
     method       = (asset.depreciation_method or "").strip()
     total_months = int(asset.total_depreciation_months or 0)
     frequency    = (asset.depreciation_frequency or "Monthly").strip()
@@ -343,7 +356,11 @@ def generate_schedule(asset_name: str, *, force: bool = False) -> dict:
             f"for asset {asset_name} (was empty, gross={gross})",
         )
 
-    if total_months <= 0 or not start_date:
+    if not start_date:
+        # BR-00-73 (L-06): không còn fallback "hôm nay" — thiếu mốc thì không sinh lịch.
+        return {"asset": asset_name, "periods": 0, "skipped": True,
+                "code": "DEP-START-DATE-MISSING", "reason": "Thiếu ngày bắt đầu khấu hao"}
+    if total_months <= 0:
         return {"asset": asset_name, "periods": 0, "skipped": True,
                 "reason": "Thiếu total_months / start_date"}
     if residual >= gross:
@@ -365,7 +382,11 @@ def generate_schedule(asset_name: str, *, force: bool = False) -> dict:
 
     depreciable_base = gross - residual
 
-    if method == "Straight Line":
+    if tt141_rule is not None:
+        # TT 141/2025: hao mòn năm = nguyên giá × tỷ lệ (BR-00-72), chia đều 12 tháng.
+        amounts = tt141.monthly_amounts(depreciable_base, gross,
+                                        flt(asset.annual_wear_rate), periods)
+    elif method == "Straight Line":
         amounts = _straight_line_amounts(depreciable_base, periods)
     elif method == "Double Declining":
         amounts = _double_declining_amounts(gross, residual, periods, months_per_period)
@@ -417,7 +438,14 @@ def generate_schedule_on_insert(asset_doc, method: str | None = None) -> None:
       - BEST-EFFORT: nuốt mọi lỗi (log) → KHÔNG để việc sinh lịch vỡ thao tác
         tạo asset (đối xứng nguyên tắc RC-01 'không treo/không chặn create').
     """
-    if not is_configured_for_depreciation(asset_doc.as_dict()):
+    from assetcore.services import depreciation_tt141 as tt141
+    configured = is_configured_for_depreciation(asset_doc.as_dict())
+    # P1-E5 BR-00-72: chế độ TT 24/2024 — đủ điều kiện khi có nguyên giá + luật TT 141.
+    if tt141.is_tt141_regime():
+        configured = (flt(asset_doc.get("gross_purchase_amount")) > 0
+                      and tt141.resolve_wear_rule(asset_doc, tt141.start_date_for(asset_doc))
+                      is not None)
+    if not configured:
         return
     from assetcore.services.imm03_placed import is_third_party  # P1-E6b BR-03-15
     if is_third_party(asset_doc):
@@ -443,7 +471,21 @@ def run_due_depreciation(as_of: str | None = None, asset: str | None = None) -> 
 
     Returns: {"executed_rows": N, "updated_assets": M}
     """
+    from assetcore.services import depreciation_tt141 as tt141
+    from assetcore.services import hospital_profile
+    from assetcore.services.accounting import erpnext_adapter
+
+    profile = hospital_profile.get_hospital_profile()
+    frequency = tt141.posting_frequency(profile)
     cutoff = getdate(as_of or today())
+    if not asset:
+        # BR-00-74: kỳ ghi sổ Năm ⇒ chỉ thực thi tới 31/12 gần nhất.
+        cutoff = tt141.effective_cutoff(cutoff, frequency)
+        # BR-00-82: adapter bật ⇒ không chạy kỳ mới khi kỳ trước còn JE nháp.
+        blocked = erpnext_adapter.previous_wear_draft_count()
+        if blocked:
+            return {"executed_rows": 0, "updated_assets": 0, "blocked": True,
+                    "code": "ACC-PREV-PERIOD-DRAFT", "draft_count": blocked}
 
     params: dict = {"cutoff": cutoff}
     asset_clause = ""
@@ -465,6 +507,9 @@ def run_due_depreciation(as_of: str | None = None, asset: str | None = None) -> 
     ownership_clause = ""
     if frappe.get_meta(_DT_ASSET).has_field("ownership"):
         ownership_clause = "AND IFNULL(a.ownership, 'Sở hữu của bệnh viện') = 'Sở hữu của bệnh viện'"
+    # P1-E5 OQ-E5-12 / BR-00-75: Out of Service chỉ dừng hao mòn khi hồ sơ bật cờ.
+    excluded_states = ("('Decommissioned', 'Out of Service')"
+                       if tt141.pause_when_out_of_service(profile) else "('Decommissioned')")
     rows = frappe.db.sql(f"""
         SELECT d.name, d.parent AS asset, d.depreciation_amount, d.period_number
         FROM `tabAC Asset Depreciation Schedule` d
@@ -472,7 +517,7 @@ def run_due_depreciation(as_of: str | None = None, asset: str | None = None) -> 
         WHERE d.status = 'Pending'
           AND d.scheduled_date <= %(cutoff)s
           AND a.docstatus != 2
-          AND a.lifecycle_status NOT IN ('Decommissioned', 'Out of Service')
+          AND a.lifecycle_status NOT IN {excluded_states}
           {ownership_clause}
           {asset_clause}
         ORDER BY d.parent, d.period_number ASC
@@ -525,6 +570,13 @@ def run_due_depreciation(as_of: str | None = None, asset: str | None = None) -> 
             )
         except Exception:
             pass
+
+    # P1-E5 §11.2: ghi hàng đợi bút toán hao mòn kỳ (adapter tắt ⇒ Skipped, có lịch sử).
+    if not asset:
+        try:
+            erpnext_adapter.enqueue_wear_posting(tt141.period_label(cutoff, frequency), cutoff)
+        except Exception:
+            frappe.log_error(frappe.get_traceback(), "P1-E5 enqueue wear posting")
 
     frappe.db.commit()
     return {"executed_rows": len(rows), "updated_assets": len(asset_amounts)}

@@ -1,0 +1,249 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "asset",
+  "posting_date",
+  "cost_type",
+  "amount",
+  "parts_component",
+  "column_break_source",
+  "status",
+  "source_doctype",
+  "source_name",
+  "is_manual",
+  "section_snapshot",
+  "department",
+  "device_model",
+  "funding_source",
+  "column_break_period",
+  "period_from",
+  "period_to",
+  "note",
+  "section_cancel",
+  "cancelled_on",
+  "cancel_reason"
+ ],
+ "fields": [
+  {
+   "fieldname": "asset",
+   "fieldtype": "Link",
+   "label": "Tài sản",
+   "options": "AC Asset",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Ngày ghi nhận",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cost_type",
+   "fieldtype": "Select",
+   "label": "Loại chi phí",
+   "options": "Mua sắm\nLắp đặt, vận chuyển\nĐào tạo\nBảo trì dự phòng\nSửa chữa\nPhụ tùng, vật tư\nHiệu chuẩn\nKiểm định\nHợp đồng dịch vụ\nNăng lượng, vận hành\nXử lý cuối đời\nThu từ thanh lý",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Số tiền",
+   "reqd": 1,
+   "in_list_view": 1,
+   "options": "VND"
+  },
+  {
+   "fieldname": "parts_component",
+   "fieldtype": "Currency",
+   "label": "Trong đó phụ tùng",
+   "options": "VND",
+   "description": "Phần phụ tùng nằm trong số tiền (chỉ để phân tích, BR-00-68)."
+  },
+  {
+   "fieldname": "column_break_source",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Trạng thái",
+   "options": "Active\nCancelled",
+   "default": "Active",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "source_doctype",
+   "fieldtype": "Link",
+   "label": "Loại chứng từ nguồn",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "source_name",
+   "fieldtype": "Dynamic Link",
+   "label": "Chứng từ nguồn",
+   "options": "source_doctype",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "is_manual",
+   "fieldtype": "Check",
+   "label": "Nhập tay (năng lượng, vận hành)",
+   "read_only": 1,
+   "default": "0"
+  },
+  {
+   "fieldname": "section_snapshot",
+   "fieldtype": "Section Break",
+   "label": "Ảnh chụp tại ngày ghi nhận"
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Khoa",
+   "options": "AC Department",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "device_model",
+   "fieldtype": "Link",
+   "label": "Model",
+   "options": "IMM Device Model",
+   "read_only": 1
+  },
+  {
+   "fieldname": "funding_source",
+   "fieldtype": "Select",
+   "label": "Nguồn vốn",
+   "options": "\nNSNN\nTài trợ\nXã hội hóa\nBHYT\nKhác",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_period",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "period_from",
+   "fieldtype": "Date",
+   "label": "Kỳ từ ngày"
+  },
+  {
+   "fieldname": "period_to",
+   "fieldtype": "Date",
+   "label": "Kỳ đến ngày"
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Ghi chú"
+  },
+  {
+   "fieldname": "section_cancel",
+   "fieldtype": "Section Break",
+   "label": "Huỷ",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "cancelled_on",
+   "fieldtype": "Datetime",
+   "label": "Huỷ lúc",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cancel_reason",
+   "fieldtype": "Small Text",
+   "label": "Lý do huỷ",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Asset Cost Entry",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "AssetCore Super Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Asset Accountant",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "PM Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Repair Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Calibration Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Norm Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Procurement Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore Auditor",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "autoname": "ACE-.YYYY.-.#####",
+ "naming_rule": "Expression (old style)",
+ "title_field": "asset",
+ "search_fields": "asset,cost_type,source_name",
+ "description": "Sổ chi phí vòng đời (BC-09, ADR-IMM00-E5-01): chỉ service ghi khi chứng từ nguồn hoàn thành; cancel chứng từ nguồn ⇒ dòng chuyển Cancelled, không xoá."
+}

@@ -28,11 +28,12 @@ from frappe.tests.utils import FrappeTestCase
 # `bench --site miyano execute assetcore.services.shared.rbac._compute_cap_set_version`
 # → "v105.b50a24e5f62f"; KHÔNG gõ tay hash).
 # Re-freeze P1-E2: +6 cap inspection.* → 105→111 ("v117.72fcf83313d3", bench-verified).
-# Re-freeze P1-E8 + P1-E3 (gộp): +6 recall.* +6 stocktake.* → 117→129 ("v141.fabe84799c2f", bench-verified).
-_EXPECTED_CAP_COUNT = 141
-_EXPECTED_CAP_VERSION_PREFIX = "v141."
-# Re-freeze gộp P1-E7: +6 cap donation.* → 129→135 ("v141.fabe84799c2f", bench-verified).
-# Re-freeze gộp P1-E4: +6 cap disposal.* → 135→141 ("v141.fabe84799c2f", bench-verified).
+# Re-freeze P1-E8 + P1-E3 (gộp): +6 recall.* +6 stocktake.* → 117→129 ("v145.b481decfae01", bench-verified).
+_EXPECTED_CAP_COUNT = 145
+_EXPECTED_CAP_VERSION_PREFIX = "v145."
+# Re-freeze gộp P1-E7: +6 cap donation.* → 129→135 ("v145.b481decfae01", bench-verified).
+# Re-freeze gộp P1-E4: +6 cap disposal.* → 135→141 ("v145.b481decfae01", bench-verified).
+# Re-freeze gộp P1-E5: +4 cap cost.*/accounting.* → 141→145 ("v145.b481decfae01", bench-verified).
 
 
 def _make_user(roles: list[str]) -> str:

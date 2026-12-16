@@ -424,6 +424,7 @@ _CROSSCUT_TAG_MAP: dict[str, str] = {
     "dashboard": "Bảng điều khiển",
     "donation": "Tiếp nhận tài trợ",
     "files": "Tệp đính kèm",
+    "finance": "Tài chính tài sản",
     "import_data": "Nhập liệu",
     "inventory": "Kho",
     "layout": "Bố cục",
@@ -483,6 +484,7 @@ _TAG_LABEL_VI: dict[str, str] = {
     "Tài liệu API": "Tài liệu OpenAPI (tự sinh)",
     "Tệp đính kèm": "Tệp đính kèm & tải lên tài liệu",
     "Tiếp nhận tài trợ": "Tiếp nhận thiết bị tài trợ, viện trợ, tặng cho (IMM-04 P1-E7)",
+    "Tài chính tài sản": "Chi phí vòng đời, hao mòn TT 141/2025, bút toán ERPNext (P1-E5)",
 }
 _TAG_FALLBACK_VI = "Nhóm chức năng AssetCore"
 

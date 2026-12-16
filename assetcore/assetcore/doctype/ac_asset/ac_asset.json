@@ -109,7 +109,16 @@
   "open_recall",
   "recall_block_use",
   "section_donation_e7",
-  "donation_offer"
+  "donation_offer",
+  "section_public_asset_e5",
+  "asset_origin",
+  "funding_source",
+  "is_public_asset",
+  "column_break_public_asset_e5",
+  "national_db_code",
+  "national_db_synced_on",
+  "wear_rate_rule",
+  "annual_wear_rate"
  ],
  "fields": [
   {
@@ -772,6 +781,58 @@
    "options": "IMM Donation Offer",
    "read_only": 1,
    "no_copy": 1
+  },
+  {
+   "fieldname": "section_public_asset_e5",
+   "fieldtype": "Section Break",
+   "label": "Kê khai tài sản công (P1-E5)"
+  },
+  {
+   "fieldname": "asset_origin",
+   "fieldtype": "Select",
+   "label": "Nguồn hình thành",
+   "options": "\nMua sắm\nĐiều chuyển đến\nTài trợ, viện trợ, tặng cho\nPhát hiện thừa khi kiểm kê\nThiết bị đặt, mượn (không phải tài sản đơn vị)\nChuyển giao khi hết hợp đồng đặt, thuê"
+  },
+  {
+   "fieldname": "funding_source",
+   "fieldtype": "Select",
+   "label": "Nguồn vốn",
+   "options": "\nNSNN\nTài trợ\nXã hội hóa\nBHYT\nKhác"
+  },
+  {
+   "fieldname": "is_public_asset",
+   "fieldtype": "Check",
+   "label": "Là tài sản công",
+   "read_only": 1,
+   "default": "0",
+   "description": "Tự tính: hồ sơ bệnh viện áp dụng quy định tài sản công ∧ sở hữu của bệnh viện."
+  },
+  {
+   "fieldname": "column_break_public_asset_e5",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "national_db_code",
+   "fieldtype": "Data",
+   "label": "Mã trên CSDL quốc gia về tài sản công"
+  },
+  {
+   "fieldname": "national_db_synced_on",
+   "fieldtype": "Date",
+   "label": "Ngày đồng bộ CSDL quốc gia"
+  },
+  {
+   "fieldname": "wear_rate_rule",
+   "fieldtype": "Link",
+   "label": "Luật hao mòn (TT 141/2025)",
+   "options": "IMM Wear Rate Rule"
+  },
+  {
+   "fieldname": "annual_wear_rate",
+   "fieldtype": "Percent",
+   "label": "Tỷ lệ hao mòn (%/năm)",
+   "read_only": 1,
+   "fetch_from": "wear_rate_rule.annual_wear_rate"
   }
  ],
  "is_submittable": 1,

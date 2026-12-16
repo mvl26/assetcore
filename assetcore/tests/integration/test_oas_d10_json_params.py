@@ -326,7 +326,7 @@ class TestOasD10InvariantRegression(unittest.TestCase):
         Số bỏ khỏi tên method (chống magic-number-in-name drift — như test paths-count).
         """
         tags = self.spec["tags"]
-        self.assertEqual(len(tags), 27, "27 root tag canonical (D9; +files 'Tệp đính kèm'; +P1-E7 'Tiếp nhận tài trợ').")
+        self.assertEqual(len(tags), 28, "28 root tag canonical (D9; +files 'Tệp đính kèm'; +P1-E7 'Tiếp nhận tài trợ'; +P1-E5 'Tài chính tài sản').")
         for t in tags:
             name = t["name"]
             self.assertFalse(

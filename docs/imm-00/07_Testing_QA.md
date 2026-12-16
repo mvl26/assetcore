@@ -2882,3 +2882,64 @@ Thêm 1 cap ⇒ `len(CAPABILITY_MAP)` **104 → 105** ⇒ `CAP_SET_VERSION` **`v
 7. **Ngoài biên — chấm việc KHÔNG làm là PASS**: `AC-CR-120` (đồng bộ cap-count/version `docs/mobile/`, đang v97) · `AC-CR-121` (OAS khai 403 là dispatcher trong khi in-handler 403 đến trên HTTP-200) · `AC-CR-122` (áp `capState` cho `RelatedRecords.vue` + 5 màn Detail) · nới DocPerm cho role mới (**quyết định cấp quyền — USER/quản trị**) · `AC-CR-116/117/118` · `AC-CR-99` · phân trang thật 3 endpoint.
 8. **KHÔNG chấm bằng `curl`/Playwright** (LL-DEPLOY-07/08 · LL-QA-15): vòng này **THÊM 1 nhu cầu reload** vào blocker BLOCKED-RELOAD (3 file `.py` prod) ⇒ mọi kết luận live **trước** `bench restart` + `bench --site miyano clear-cache` là **vô nghĩa**. Bằng chứng được chấp nhận = `run-tests` + `vitest` + `vue-tsc` + đọc mã.
 9. ⛔ **KHÔNG** `git commit/push/merge` · **KHÔNG** `bench migrate` · **KHÔNG** `bench restart` · **KHÔNG** `bench clear-cache` · **KHÔNG** `npm run build` · **KHÔNG** reset DB (**HARD-STOP — thuộc USER**). Hai lệnh reload phải **ghi vào handoff** cho USER, không tự chạy.
+
+---
+
+## §P1-E5 — Test phần tài chính E5 + kế toán (bổ sung 15/12/2026)
+
+> Nghiệp vụ: [`02_Analysis_Design.md` §P1-E5](./02_Analysis_Design.md). Test viết TRƯỚC code (TDD, CLAUDE.md §17). Vị trí: `assetcore/tests/imm00/test_imm00_e5_cost_ledger.py`, `tests/depreciation/test_depreciation_tt141.py`, `tests/accounting/test_erpnext_adapter.py` (theo skill `assetcore-structure`). Dữ liệu dựng trong `setUp` dùng `frappe.db.savepoint()` + rollback ở `tearDown` (FrappeTestCase v15 rollback cuối class — ghi chú S3). `bench run-tests` trả exit 0 cả khi FAILED: đọc dòng `OK`/`FAILED`.
+
+### §P1-E5.A Tiêu chí nghiệm thu — chép nguyên văn tài liệu COO
+
+**COO §6.8 (phần IMM-00):**
+
+- **Cho trước** một `Asset Repair` 15 triệu và một `PM Work Order` 3 triệu được submit cho cùng thiết bị. **Thì** báo cáo chi phí vòng đời thiết bị đó tăng đúng 18 triệu ở hai cột tương ứng; cancel `Asset Repair` thì giảm lại 15 triệu.
+- **Cho trước** 1 máy mua bằng NSNN và 1 máy đặt của nhà thầu. **Thì** báo cáo kê khai tài sản công chỉ có máy mua.
+- File Excel kê khai mở được và có đủ cột theo mẫu đã xác nhận.
+
+**COO §11.2e:**
+
+- **Cho trước** thiết bị nguyên giá 500 triệu nguồn NSNN được nghiệm thu. **Thì** có Journal Entry Draft ghi tăng đúng 500 triệu vào các TK theo ánh xạ, gắn Cost Center của khoa và chiều `Nguồn kinh phí`.
+- **Cho trước** kỳ hao mòn chạy. **Thì** tổng bút toán hao mòn bằng tổng hao mòn tính trên AssetCore của kỳ đó.
+- **Cho trước** bệnh viện chưa khai báo ánh xạ cho nhóm tài sản. **Khi** nghiệm thu thiết bị nhóm đó. **Thì** nghiệm thu vẫn xong nhưng có cảnh báo cho kế toán và không tạo bút toán thiếu tài khoản.
+- Báo cáo đối chiếu không lệch sau một vòng ghi tăng, hao mòn, thanh lý trên staging.
+
+### §P1-E5.B Test case
+
+| TC | Tầng | Mô tả | Kỳ vọng | Nguồn |
+|---|---|---|---|---|
+| TC-IMM00-E5-01 | integration | Một `Asset Repair` `total_repair_cost` = 15.000.000 và một `PM Work Order` `total_cost` = 3.000.000 submit cho cùng tài sản | `get_asset_tco`: `Sửa chữa` = 15.000.000, `Bảo trì dự phòng` = 3.000.000, tổng tăng đúng 18.000.000 | COO §6.8 tiêu chí 3; BR-00-68 |
+| TC-IMM00-E5-02 | integration | Tiếp TC-01: cancel `Asset Repair` | Dòng `Sửa chữa` → `Cancelled`; `Sửa chữa` = 0; tổng giảm đúng 15.000.000; dòng không bị xoá | COO §6.8 tiêu chí 3; BR-00-66 |
+| TC-IMM00-E5-03 | unit | Gọi `cost_ledger.record` hai lần cùng nguồn | Chỉ một dòng `Active` | BR-00-67 |
+| TC-IMM00-E5-04 | integration | PM WO `cost_bearer = Nhà cung cấp` hoặc `total_cost = 0` | Không sinh dòng | BR-00-69 |
+| TC-IMM00-E5-05 | integration | Tạo/sửa/xoá `IMM Asset Cost Entry` qua REST với `Asset Accountant` (dòng không phải năng lượng) | 403 `COST-SOURCE-IMMUTABLE`; dòng năng lượng nhập tay được | BR-00-65 |
+| TC-IMM00-E5-06 | integration | Một máy mua bằng NSNN (`ownership` bệnh viện) và một máy đặt của nhà thầu; `public_asset_rules_apply = 1` | Danh sách kê khai chỉ có máy mua (`is_public_asset`: 1 và 0) | COO §6.8 tiêu chí 4; BR-00-71, 85 |
+| TC-IMM00-E5-07 | integration | `public_asset_rules_apply = 0` | Báo cáo kê khai trả rỗng + thông báo "chỉ áp dụng đơn vị công lập"; menu ẩn | BR-00-85 |
+| TC-IMM00-E5-08 | e2e (Đợt 5) | Xuất file Excel kê khai theo `IMM Report Template` đang hiệu lực | Mở được bằng openpyxl; đủ cột của mẫu đã xác nhận, đúng thứ tự | COO §6.8 tiêu chí 5 |
+| TC-IMM00-E5-09 | unit | Chế độ TT 24/2024, `wear_rate_rule` 8 năm, nguyên giá 800.000.000 | 96 kỳ tháng, residual 0, tổng = nguyên giá; hao mòn năm = 100.000.000 | BR-00-72 |
+| TC-IMM00-E5-10 | unit | Chế độ TT 24/2024, Category không có `wear_rate_rule` | Không sinh lịch; trạng thái "Chưa cấu hình hao mòn TT 141/2025"; không raise khi tạo tài sản | BR-00-72 |
+| TC-IMM00-E5-11 | unit | `wear_posting_frequency = Năm`, tài sản nghiệm thu 15/03 | Một kỳ ghi sổ tháng 12, số = 10 tháng (OQ-E5-11) | BR-00-74 |
+| TC-IMM00-E5-12 | unit | Tài sản chỉ có `purchase_date`; tài sản không có ngày nào | Lần 1: mốc = ngày mua; lần 2: `depreciation_start_date` trống, không sinh lịch (không còn `nowdate()`) — đóng L-06 | BR-00-73 |
+| TC-IMM00-E5-13 | integration | Tài sản `ownership` bên thứ ba có kỳ Pending đến hạn | `run_due_depreciation` không thực thi; tài sản không vào thống kê "hết KH" | BR-00-75 |
+| TC-IMM00-E5-14 | integration | `pause_wear_when_out_of_service = 0`, tài sản Out of Service có kỳ đến hạn | Kỳ vẫn thực thi | BR-00-75; OQ-E5-12 |
+| TC-IMM00-E5-15 | integration | Đổi `wear_rate_rule` sau 12 kỳ đã chạy | 12 kỳ `Executed` giữ nguyên; kỳ Pending sinh lại; audit có lý do | BR-00-76 |
+| TC-IMM00-E5-16 | integration | Tổng `Sửa chữa` 12 tháng = 31% nguyên giá | Có thông báo HTM Manager; đặt tham số 35% thì không | BR-00-77 |
+| TC-IMM00-E5-17 | integration | Site **không** có ERPNext; nghiệm thu thiết bị | Nghiệm thu xong; posting `Skipped` lý do "ERPNext chưa cài"; không lỗi import | BR-00-78; D1 |
+| TC-IMM00-E5-18 | integration (site có ERPNext) | Nguyên giá 500.000.000 nguồn NSNN, có ánh xạ | JE Draft: Nợ `asset_account` / Có `offset_account_on_increase` đúng 500.000.000, Cost Center của khoa, chiều "Nguồn kinh phí" = NSNN, `assetcore_ref_*` đúng | COO §11.2e tiêu chí 1; BR-00-79 |
+| TC-IMM00-E5-19 | integration (ERPNext) | Chạy hao mòn một kỳ cho 3 tài sản | Tổng dòng JE hao mòn = tổng hao mòn AssetCore kỳ đó | COO §11.2e tiêu chí 2; BR-00-83 |
+| TC-IMM00-E5-20 | integration (ERPNext) | Chưa có ánh xạ cho nhóm tài sản; nghiệm thu | Nghiệm thu xong; posting `Skipped` + thông báo `Asset Accountant`; không có JE | COO §11.2e tiêu chí 3; BR-00-78 |
+| TC-IMM00-E5-21 | integration (ERPNext) | Kỳ trước còn JE Draft; chạy kỳ mới | Không thực thi; lỗi `ACC-PREV-PERIOD-DRAFT`; submit JE rồi chạy lại thì được | BR-00-82 |
+| TC-IMM00-E5-22 | integration (ERPNext) | Cancel chứng từ nguồn khi JE còn Draft / đã submit | Draft bị xoá; đã submit bị cancel; posting `Cancelled` | BR-00-80 |
+| TC-IMM00-E5-23 | e2e staging | Vòng ghi tăng → hao mòn → thanh lý | Báo cáo đối chiếu không lệch | COO §11.2e tiêu chí 4; BR-00-84 |
+| TC-IMM00-E5-24 | integration | Thiết bị đặt (E6b) nghiệm thu khi adapter bật | Không posting `Ghi tăng`, không `Hao mòn` | BR-00-81 |
+| TC-IMM00-E5-25 | guard | Không có số tài khoản/tỷ lệ/ngưỡng viết cứng trong `services/accounting/`, `services/cost_ledger.py`, `services/depreciation.py` (grep mẫu `\b\d{3,4}\b` trong chuỗi TK, hằng 30/0.3) | Không vi phạm | COO §10.3; PLAN §4 |
+| TC-IMM00-E5-26 | guard | `test_role_catalog_d3`, `test_mobile_capability_map` sau khi thêm cap `cost.*`, `accounting.*`, `norm.*` | Xanh (đã cập nhật `CAP_SET_VERSION`) | D3 |
+| TC-IMM00-E5-27 | regression | Suite có sẵn `tests/depreciation/*` (L-03…L-07) | Vẫn xanh sau thay đổi | §P1-E5.8 |
+
+### §P1-E5.C UAT
+
+| UAT | Kịch bản | Persona |
+|---|---|---|
+| UAT-IMM00-E5-01 | Kỹ sư hoàn thành phiếu sửa chữa có nhập chi phí; trưởng phòng mở tab «Chi phí vòng đời» thấy số mới | Kỹ thuật viên + Trưởng phòng VT-TTBYT |
+| UAT-IMM00-E5-02 | Kế toán khai báo luật hao mòn, gán cho danh mục, chạy hao mòn, xem bút toán nháp trên ERPNext, submit, xem đối chiếu | `Asset Accountant` |
+| UAT-IMM00-E5-03 | Chạy lại kịch bản audit L-03…L-07 (`docs/audit/BaoCao_RaSoat_AssetCore_17062026.html`) trên staging | QA |
