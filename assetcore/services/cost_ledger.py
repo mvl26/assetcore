@@ -108,6 +108,9 @@ def default_cost_bearer(doc) -> str:
     """Bảo hành / thiết bị đặt NCC bảo trì ⇒ ``Nhà cung cấp``; còn lại ``Bệnh viện``."""
     if cint(doc.get("is_warranty_claim")):
         return CostBearer.VENDOR
+    from assetcore.services.imm03_placed_maintenance import is_supplier_borne
+    if is_supplier_borne(doc):  # P1-E6 QT6 (#24)
+        return CostBearer.VENDOR
     return CostBearer.HOSPITAL
 
 

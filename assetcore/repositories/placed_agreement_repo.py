@@ -102,6 +102,42 @@ class PlacedAgreementRepo:
         return rows[0] if rows else None
 
     @staticmethod
+    def responsibility_of_asset(asset: str) -> dict | None:
+        """Hợp đồng đặt của tài sản bên thứ ba: NCC + trách nhiệm bảo trì / hiệu chuẩn.
+
+        Chỉ hợp đồng chưa huỷ (docstatus < 2). Tài sản không gắn hợp đồng ⇒ ``None``.
+        """
+        if not asset or not frappe.get_meta(DT_ASSET).has_field("placed_agreement"):
+            return None
+        row = frappe.db.get_value(DT_ASSET, asset, ["placed_agreement", "responsible_technician"],
+                                  as_dict=True)
+        if not row or not row.placed_agreement:
+            return None
+        pea = frappe.db.get_value(
+            DT_PEA, {"name": row.placed_agreement, "docstatus": ("<", 2)},
+            ["name", "supplier", "maintenance_responsibility",
+             "calibration_inspection_responsibility"], as_dict=True)
+        if not pea:
+            return None
+        pea["responsible_technician"] = row.responsible_technician
+        return pea
+
+    @staticmethod
+    def supplier_engineers(supplier: str) -> list[str]:
+        """User đang hoạt động có role ``Vendor Engineer`` khớp email KTV uỷ quyền của NCC
+        (thứ tự theo bảng con)."""
+        emails = frappe.get_all(DT_TECH, filters={"parent": supplier, "parenttype": "AC Supplier",
+                                                  "email": ("is", "set")},
+                                pluck="email", order_by="idx asc")
+        out = []
+        for email in dict.fromkeys(emails):
+            if (frappe.db.get_value("User", email, "enabled")
+                    and frappe.db.exists("Has Role", {"parent": email, "role": "Vendor Engineer",
+                                                      "parenttype": "User"})):
+                out.append(email)
+        return out
+
+    @staticmethod
     def vendor_suppliers(user: str) -> list[str]:
         """NCC mà ``user`` là kỹ thuật viên được uỷ quyền (khớp email)."""
         return sorted(set(frappe.get_all(

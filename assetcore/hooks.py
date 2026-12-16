@@ -705,6 +705,11 @@ for _e5_dt in ("PM Work Order", "Asset Repair", "IMM Asset Calibration", "IMM As
 # phân bổ đều cho tài sản được bao phủ.
 _e5_hook_list("Asset Commissioning", "on_cancel").append(f"{_E5_COST}.on_commissioning_cancel")
 _e5_hook_list("Service Contract", "on_update").append(f"{_E5_COST}.sync_service_contract_costs")
+# P1-E6 QT6 (#24): phiếu PM / hiệu chuẩn / kiểm định của thiết bị đặt do NCC chịu trách
+# nhiệm ⇒ giao Vendor Engineer của NCC + cost_bearer mặc định «Nhà cung cấp».
+for _e6_dt in ("PM Work Order", "IMM Asset Calibration", "IMM Asset Inspection"):
+    _e5_hook_list(_e6_dt, "validate").insert(
+        0, "assetcore.services.imm03_placed_maintenance.apply_vendor_defaults")
 # BR-00-71: is_public_asset tính, chỉ đọc.
 _e5_hook_list("AC Asset", "validate").append(
     "assetcore.services.asset_finance.apply_asset_finance_fields")
