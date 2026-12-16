@@ -126,12 +126,12 @@ def assign_technician(name: str, technician: str, priority: str = ""):
 
 @frappe.whitelist(methods=["POST"])
 def submit_diagnosis(name: str, diagnosis_notes: str, needs_parts: int = 0,
-                     major_repair: int | None = None):
+                     major_repair: str = ""):  # "" = giữ nguyên (#6; cấm union-None D-PRECOND)
     rbac.require("repair.write")
     return handle(svc.submit_diagnosis, name,
                   diagnosis_notes=diagnosis_notes,
                   needs_parts=int(needs_parts),
-                  major_repair=None if major_repair in (None, "") else int(major_repair))
+                  major_repair=int(major_repair) if str(major_repair).strip() else None)
 
 
 @frappe.whitelist(methods=["POST"])
