@@ -250,17 +250,28 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   (D9 12 cross-cut, D15 27 tag).
 2026-12-16 GỘP (E8+E3+E7+E4: 613/290/323/107) với P1-E5 (+16 / get +10 / post +6 / json_param +3)
   ⇒ 629 / get 300 / post 329 / json_param 110 / guest 7 / typed 629.
+2026-12-16 P1 #18 E4-PRINT-PDF 629→630 / get 300→301 / typed 629→630: +1 GET
+  imm14.download_dossier_pdf (tệp PDF mẫu 01/TSC-XLTS, 02/TSC-BBGN, báo cáo ngừng sử dụng;
+  mẫu đọc từ IMM Report Template). Không guest, không parse_json; cap-gate disposal.read ⇒
+  typed==total GIỮ. Dùng lại tag IMM-14 ⇒ D9-TAGS GIỮ.
+2026-12-16 E4 contract_ref FE 630→631 / get 301→302 / typed 630→631: +1 GET
+  imm14.search_contract_refs (tìm AC Purchase / IMM Procurement Decision cho gói thầu /
+  hợp đồng — BR-14-32). Không guest, không parse_json; cap-gate decommission.read.
+2026-12-16 E4 phụ tùng thu hồi 631→633 / get 302→303 / post +1 / typed 631→633: +1 GET
+  imm14.list_parts_receipt_warehouses, +1 POST imm14.create_parts_receipt (BR-14-16 — chọn
+  kho khi khoa có nhiều kho). Không guest, không parse_json; cap-gate decommission.read
+  (+ inventory.create ở service).
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 629
+BASELINE_TOTAL: int = 633
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
-BASELINE_GET: int = 300
+BASELINE_GET: int = 303
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
-BASELINE_POST: int = 329
+BASELINE_POST: int = 330
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.
 BASELINE_GUEST: int = 7
 # json_param operation-param dùng parse_json (JSON-string query param).

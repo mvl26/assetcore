@@ -323,6 +323,9 @@ class MSG:
     IMM14_DOSSIER_EMPTY = "IMM14-DOSSIER-EMPTY"
     IMM14_DOSSIER_MIXED_STATE = "IMM14-DOSSIER-MIXED-STATE"
     IMM14_PRINT_TEMPLATE_INVALID = "IMM14-PRINT-TEMPLATE-INVALID"
+    IMM14_CONTRACT_REF_DOCTYPE_INVALID = "IMM14-CONTRACT-REF-DOCTYPE-INVALID"
+    IMM14_PARTS_RECEIPT_NOT_READY = "IMM14-PARTS-RECEIPT-NOT-READY"
+    IMM14_RECEIPT_WAREHOUSE_INVALID = "IMM14-RECEIPT-WAREHOUSE-INVALID"
     IMM14_DECISION_OVERDUE = "IMM14-DECISION-OVERDUE"
     IMM14_EXECUTION_OVERDUE = "IMM14-EXECUTION-OVERDUE"
     IMM14_WRITEOFF_OVERDUE = "IMM14-WRITEOFF-OVERDUE"
@@ -472,6 +475,7 @@ class MSG:
     IMM05_STK_SURPLUS_PHOTO_REQUIRED = "IMM05-STK-SURPLUS-PHOTO-REQUIRED"
     IMM05_STK_RESOLUTION_INVALID = "IMM05-STK-RESOLUTION-INVALID"
     IMM05_STK_RESOLUTION_NOTE_REQUIRED = "IMM05-STK-RESOLUTION-NOTE-REQUIRED"
+    IMM05_STK_CONDITION_STATUS_INVALID = "IMM05-STK-CONDITION-STATUS-INVALID"
     IMM05_STK_SURPLUS_CATEGORY_REQUIRED = "IMM05-STK-SURPLUS-CATEGORY-REQUIRED"
     IMM05_STK_LINE_NOT_FOUND = "IMM05-STK-LINE-NOT-FOUND"
     IMM05_STK_TRANSFER_WARNING = "IMM05-STK-TRANSFER-WARNING"
@@ -2019,6 +2023,27 @@ MESSAGES: dict[str, MessageEntry] = {
         "severity": "warning",
         "http_status": 422,
     },
+    MSG.IMM14_CONTRACT_REF_DOCTYPE_INVALID: {
+        "title": "Loại chứng từ không hợp lệ",
+        "template": "«{doctype}» không dùng làm gói thầu / hợp đồng liên quan (BR-14-32).",
+        "action_hint": "Chọn đơn mua hàng (AC Purchase) hoặc quyết định mua sắm (IMM Procurement Decision).",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM14_PARTS_RECEIPT_NOT_READY: {
+        "title": "Chưa lập được phiếu nhập kho",
+        "template": "Hồ sơ {name} chưa thực hiện xong hoặc không còn dòng phụ tùng «Nhập kho dùng tiếp» chưa có phiếu nhập (BR-14-16).",
+        "action_hint": "Phiếu nhập chỉ lập sau bước thực hiện, cho dòng có mã phụ tùng và số lượng.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM14_RECEIPT_WAREHOUSE_INVALID: {
+        "title": "Kho nhận không hợp lệ",
+        "template": "Kho {warehouse} không phải kho đang hoạt động được chọn cho hồ sơ {name}.",
+        "action_hint": "Chọn một kho đang hoạt động của khoa trong danh sách.",
+        "severity": "warning",
+        "http_status": 422,
+    },
     MSG.IMM14_DECISION_OVERDUE: {
         "title": "Quá hạn quyết định xử lý",
         "template": "Hồ sơ {name} ({asset}) đã quá hạn quyết định {due} (20 ngày làm việc — NĐ 186/2025 Đ29).",
@@ -2918,6 +2943,13 @@ MESSAGES: dict[str, MessageEntry] = {
         "title": "Thiếu ghi chú xử lý",
         "template": "Hướng xử lý «{resolution}» cần ghi chú giải trình.",
         "action_hint": "Nhập ghi chú rồi lưu lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM05_STK_CONDITION_STATUS_INVALID: {
+        "title": "Không đổi được trạng thái tài sản",
+        "template": "Không chuyển tài sản {asset} từ «{from_status}» sang «{to_status}»: {reason}.",
+        "action_hint": "Xử lý phiếu đang mở của tài sản (sửa chữa, bảo trì, hiệu chuẩn, khoá ngừng sử dụng) rồi chọn lại hướng xử lý.",
         "severity": "warning",
         "http_status": 422,
     },

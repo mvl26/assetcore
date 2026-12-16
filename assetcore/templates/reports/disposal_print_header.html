@@ -1,0 +1,8 @@
+{#- Đầu mẫu in hồ sơ xử lý tài sản (P1-E4). Số hiệu, tên, phiên bản lấy từ IMM Report Template. -#}
+{% autoescape true %}
+<table style="width:100%"><tr>
+  <td>Đơn vị: ....................<br>Mã QHNS: ...........</td>
+  <td style="text-align:right">Mẫu số: {{ template.form_no or "" }}<br><i>(phiên bản {{ template.version }})</i></td>
+</tr></table>
+<h3 style="text-align:center">{{ template.report_name | upper }}</h3>
+{% endautoescape %}

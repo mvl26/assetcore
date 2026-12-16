@@ -27,6 +27,11 @@ const opsmgrCan = (cap: string): boolean =>
 const adminCan = (): boolean => true
 
 describe('canAccessDrill', () => {
+  it('P1-E3 #27: drill /stocktakes/:id (thẻ «Tỷ lệ định vị») gác bằng stocktake.read', () => {
+    expect(canAccessDrill('/stocktakes/STK-2026-0001', (c) => c === 'stocktake.read')).toBe(true)
+    expect(canAccessDrill('/stocktakes/STK-2026-0001', opsmgrCan)).toBe(false)
+  })
+
   it('cho phép drill /assets (master → không cần cap đặc thù) với opsmgr', () => {
     expect(canAccessDrill('/assets', opsmgrCan)).toBe(true)
   })

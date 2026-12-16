@@ -74,6 +74,7 @@ onMounted(load)
         title="Tiếp nhận thiết bị tài trợ, viện trợ, tặng cho"
         subtitle="Đánh giá theo bộ tiêu chí, trình hội đồng và quyết định tiếp nhận; mỗi chiếc được chấp nhận sinh một phiếu nghiệm thu.">
         <template #actions>
+          <router-link :to="{ name: 'DonationAnnualReport' }" class="btn-secondary text-sm">Báo cáo theo năm</router-link>
           <router-link v-if="can('donation.create')" :to="{ name: 'DonationOfferCreate' }" class="btn-primary text-sm">+ Ghi nhận đề nghị</router-link>
         </template>
       </PageHeader>

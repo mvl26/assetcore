@@ -61,6 +61,7 @@
   "writeoff_due_date",
   "writeoff_date",
   "buyer",
+  "contract_ref_doctype",
   "contract_ref",
   "handover_minutes",
   "column_break_execution",
@@ -418,9 +419,18 @@
    "allow_on_submit": 1
   },
   {
+   "fieldname": "contract_ref_doctype",
+   "fieldtype": "Select",
+   "label": "Loại chứng từ gói thầu / hợp đồng",
+   "options": "\nAC Purchase\nIMM Procurement Decision",
+   "description": "BR-14-32: đơn mua hàng hoặc quyết định mua sắm của gói thầu liên quan",
+   "allow_on_submit": 1
+  },
+  {
    "fieldname": "contract_ref",
-   "fieldtype": "Data",
+   "fieldtype": "Dynamic Link",
    "label": "Gói thầu / hợp đồng liên quan",
+   "options": "contract_ref_doctype",
    "description": "Đổi cũ lấy mới: gói thầu mua thiết bị thay thế",
    "allow_on_submit": 1
   },
@@ -626,7 +636,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-15 20:00:00.000000",
+ "modified": "2026-12-16 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "AssetCore",
  "name": "Asset Decommission",

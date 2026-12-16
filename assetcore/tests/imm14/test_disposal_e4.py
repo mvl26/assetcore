@@ -469,6 +469,66 @@ class TestCancelAndGate(DisposalTestBase):
         self.assertEqual(self.state(name), S.WRITTEN_OFF)
 
 
+class TestWriteOffAndCompletionEffects(DisposalTestBase):
+    """#10 COO §11.2c + BR-00-65 (bút toán, sổ chi phí) · #13 QT8 (dừng hẳn lịch PM/HC)."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        # Số hồ sơ lặp lại giữa các lượt chạy (naming series rollback cùng test) ⇒ dòng hàng đợi
+        # cũ còn sót trên site sẽ trùng tên. Xoá trong savepoint của test (rollback ở tearDown).
+        frappe.db.delete("IMM Accounting Posting", {"source_doctype": DT})
+
+    def _schedules(self, asset: str) -> tuple[str, str]:
+        pm = frappe.get_doc({"doctype": "PM Schedule", "asset_ref": asset, "pm_type": "Annual",
+                             "status": "Active", "pm_interval_days": 365})
+        pm.name = f"_E4-PMS-{frappe.generate_hash(length=8)}"
+        pm.db_insert()
+        cal = frappe.get_doc({"doctype": "IMM Calibration Schedule", "asset": asset,
+                              "calibration_type": "External", "interval_days": 365,
+                              "is_active": 1})
+        cal.name = f"_E4-CAL-{frappe.generate_hash(length=8)}"
+        cal.db_insert()
+        return pm.name, cal.name
+
+    def _executed_with_money(self, a: str) -> str:
+        name = self.record(a)
+        self.to_decided(name)
+        self.go(name, "start_execution")
+        self.go(name, "confirm_executed", proceeds_amount=5_000_000, disposal_cost=2_000_000,
+                **self.execution_values())
+        return name
+
+    def test_written_off_enqueues_decrease_and_proceeds(self):
+        a = self.asset()
+        name = self._executed_with_money(a)
+        self.assertFalse(frappe.db.exists("IMM Accounting Posting", {"source_name": name}))
+        self.go(name, "write_off", writeoff_date=nowdate(), proceeds_handling="Nộp NSNN")
+        rows = {r.event_type: r for r in frappe.get_all(
+            "IMM Accounting Posting", filters={"source_doctype": DT, "source_name": name},
+            fields=["event_type", "amount", "status"])}
+        self.assertEqual(rows["Ghi giảm"].amount, 200_000_000, "ghi giảm theo nguyên giá sổ")
+        self.assertEqual(rows["Thu thanh lý"].amount, 5_000_000)
+        self.assertEqual(rows["Ghi giảm"].status, "Skipped", "adapter tắt ⇒ giữ lịch sử, có lý do")
+
+    def test_completed_records_costs_and_deactivates_schedules(self):
+        a = self.asset()
+        pm, cal = self._schedules(a)
+        name = self._executed_with_money(a)
+        self.go(name, "write_off", writeoff_date=nowdate(), proceeds_handling="Nộp NSNN")
+        self.assertEqual(frappe.db.get_value("PM Schedule", pm, "status"), "Active")
+        self.go(name, "complete")
+        self.assertEqual(frappe.db.get_value("PM Schedule", pm, "status"), "Suspended")
+        self.assertEqual(frappe.db.get_value("IMM Calibration Schedule", cal, "is_active"), 0)
+        for ref in (pm, cal):
+            self.assertTrue(frappe.db.exists("IMM Audit Trail", {"asset": a, "ref_name": ref}),
+                            f"thiếu audit dừng lịch {ref}")
+        costs = {r.cost_type: r.amount for r in frappe.get_all(
+            "IMM Asset Cost Entry", filters={"source_doctype": DT, "source_name": name,
+                                             "status": "Active"},
+            fields=["cost_type", "amount"])}
+        self.assertEqual(costs, {"Xử lý cuối đời": 2_000_000, "Thu từ thanh lý": -5_000_000})
+
+
 class TestReadAndBulk(DisposalTestBase):
     """get_decommission CTA, list lọc quá hạn, bulk theo dossier_no, preview, nhắc, in."""
 

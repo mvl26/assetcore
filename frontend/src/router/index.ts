@@ -276,6 +276,14 @@ export const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, title: 'Ghi nhận đề nghị tài trợ', requiredCapabilities: ['donation.create'] },
   },
   {
+    // RP-E7-01 — tài trợ theo năm (công khai hình thành tài sản công, NĐ 186/2025 Đ104).
+    // Khai báo TRƯỚC `/donations/:id` để "report" không bị hiểu là mã đề nghị.
+    path: '/donations/report',
+    name: 'DonationAnnualReport',
+    component: () => import('@/views/commissioning/DonationAnnualReportView.vue'),
+    meta: { requiresAuth: true, title: 'Báo cáo tài trợ theo năm', requiredCapabilities: ['donation.read'] },
+  },
+  {
     path: '/donations/:id',
     name: 'DonationOfferDetail',
     component: () => import('@/views/commissioning/DonationOfferDetailView.vue'),
@@ -775,6 +783,18 @@ export const routes: RouteRecordRaw[] = [
     meta: {
       requiresAuth: true,
       title: 'Biên bản giải nhiệm — AssetCore',
+      requiredCapabilities: ['decommission.read'],
+    },
+  },
+  // P1-E4 RP-E4-01 — Sổ theo dõi tiền thu thanh lý (đứng TRƯỚC `:id`, nếu không
+  // "proceeds" bị bắt làm mã hồ sơ).
+  {
+    path: '/decommissions/proceeds',
+    name: 'DisposalProceedsRegister',
+    component: () => import('@/views/eol/DisposalProceedsRegisterView.vue'),
+    meta: {
+      requiresAuth: true,
+      title: 'Sổ theo dõi tiền thu thanh lý — AssetCore',
       requiredCapabilities: ['decommission.read'],
     },
   },

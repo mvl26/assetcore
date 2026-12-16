@@ -125,6 +125,9 @@ const DRILL_CAP_RULES: ReadonlyArray<[RegExp, string]> = [
   [/^\/audit-trail/, 'audit.read'],
   [/^\/user-profiles/, 'data.admin'],
   [/^\/admin\/roles/, 'data.admin'],
+  // P1-E3 — thẻ KPI «Tỷ lệ định vị» drill tới phiên kiểm kê; route gác `stocktake.read`
+  // (module imm05 ánh xạ sang cap tài liệu ⇒ phải khai cap đích trực tiếp).
+  [/^\/stocktakes/, 'stocktake.read'],
 ]
 
 // ─── Nút «Tạo …» điều hướng tới màn tạo (tab «Bản ghi liên quan») ────────────

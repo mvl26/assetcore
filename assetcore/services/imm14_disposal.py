@@ -140,7 +140,8 @@ EDITABLE_FIELDS: tuple[str, ...] = (
     "reference_new_price", "estimated_repair_cost", "revalued_amount", "valuation_file",
     "committee_conclusion", "committee_minutes_file", "proposal_file",
     "dossier_complete_date", "decision_outcome", "decision_no", "decision_date",
-    "decision_file", "execution_done_date", "writeoff_date", "buyer", "contract_ref",
+    "decision_file", "execution_done_date", "writeoff_date", "buyer", "contract_ref_doctype",
+    "contract_ref",
     "handover_minutes", "proceeds_amount", "disposal_cost", "proceeds_handling",
     "decontaminated", "decontamination_note", "patient_data_sanitized", "sanitization_note",
     "radiation_source_type", "source_serial", "source_activity", "radiation_action",
@@ -157,6 +158,8 @@ _PATIENT_DATA_RISK: tuple[str, ...] = ("High", "Critical")   # BR-14-W2-03 (gi�
 
 #: Nhãn tiếng Việt cho thông báo "thiếu trường" (không lộ fieldname ra người dùng).
 FIELD_LABELS: dict[str, str] = {
+    "contract_ref_doctype": "Loại chứng từ gói thầu / hợp đồng",
+    "contract_ref": "Gói thầu / hợp đồng liên quan",
     "disposal_type": "Hình thức xử lý", "liquidation_form": "Hình thức thanh lý",
     "liquidation_ground": "Căn cứ thanh lý", "destruction_ground": "Căn cứ tiêu hủy",
     "transfer_ref": "Phiếu điều chuyển", "ground_note": "Giải trình căn cứ",
@@ -683,6 +686,9 @@ def on_workflow_change(doc) -> None:
         if updates:
             frappe.db.set_value(DT, doc.name, updates, update_modified=False)
         _notify_roles(["Asset Accountant"], MSG.IMM14_WRITEOFF_REQUESTED, doc, key="wo")
+        create_recovered_parts_receipt(doc, actor=actor)
+    elif target == S.WRITTEN_OFF:
+        _post_writeoff_accounting(doc)
     elif target == S.COMPLETED:
         _complete(doc, actor=actor)
     elif target in (S.WITHDRAWN, S.REJECTED):
@@ -731,6 +737,187 @@ def _complete(doc, *, actor: str) -> None:
             root_doctype=DT, root_record=doc.name)
     frappe.db.set_value(DT, doc.name, "decommissioned_on", frappe.utils.now_datetime(),
                         update_modified=False)
+    _record_disposal_costs(doc)
+
+
+# ── BR-14-16 — phụ tùng thu hồi «Nhập kho dùng tiếp» ⇒ phiếu nhập kho nháp khi Executed ──
+PART_HANDLING_RESTOCK = "Nhập kho dùng tiếp"
+_DT_STOCK_MOVEMENT = "AC Stock Movement"
+_DT_RECOVERED_PART = "IMM Disposal Recovered Part"
+
+
+#: Phiếu nhập phụ tùng thu hồi chỉ lập sau bước thực hiện (BR-14-16).
+_RECEIPT_STATES: tuple[str, ...] = (DecomState.EXECUTED, DecomState.WRITTEN_OFF,
+                                    DecomState.COMPLETED)
+
+
+def _pending_restock_rows(doc) -> list:
+    return [r for r in (doc.get("recovered_parts") or [])
+            if r.get("handling") == PART_HANDLING_RESTOCK and r.get("spare_part")
+            and flt(r.get("qty")) > 0 and not r.get("stock_entry_ref")]
+
+
+def create_recovered_parts_receipt(doc, *, actor: str, warehouse: str | None = None) -> str | None:
+    """Lập phiếu nhập kho NHÁP (``AC Stock Movement`` Receipt) cho phụ tùng thu hồi.
+
+    Chỉ dòng ``handling = Nhập kho dùng tiếp`` có mã phụ tùng, số lượng > 0 và chưa có
+    ``stock_entry_ref`` (idempotent). Kho nhận: ``warehouse`` người dùng chọn (phải thuộc
+    ``receipt_warehouses``) hoặc kho đang hoạt động DUY NHẤT của khoa hồ sơ; không xác định
+    được ⇒ KHÔNG đoán kho, ghi chú trên hồ sơ để người có quyền kho chọn kho trên màn hồ sơ.
+    Phiếu để nháp: thủ kho kiểm đếm rồi mới duyệt (tồn kho chỉ tăng khi duyệt).
+    Đơn giá = giá trị ước tính của dòng / số lượng.
+    """
+    rows = _pending_restock_rows(doc)
+    if not rows:
+        return None
+    if warehouse:
+        if warehouse not in {w["name"] for w in receipt_warehouses(doc)}:
+            nthrow(MSG.IMM14_RECEIPT_WAREHOUSE_INVALID, warehouse=warehouse, name=doc.name)
+    else:
+        warehouse = _receipt_warehouse(doc.get("department"))
+    if not warehouse:
+        doc.add_comment("Comment", (
+            f"Chưa lập phiếu nhập kho {len(rows)} dòng phụ tùng thu hồi: khoa "
+            f"{doc.get('department') or '(trống)'} không có đúng một kho đang hoạt động. "
+            "Người phụ trách kho chọn kho nhận trên màn hồ sơ để lập phiếu."))
+        return None
+    movement = frappe.get_doc({
+        "doctype": _DT_STOCK_MOVEMENT,
+        "movement_type": "Receipt",
+        "movement_date": frappe.utils.now_datetime(),
+        "to_warehouse": warehouse,
+        "reference_type": DT,
+        "reference_name": doc.name,
+        "requested_by": actor,
+        "notes": f"Phụ tùng thu hồi từ hồ sơ xử lý tài sản {doc.name} ({doc.asset})",
+        "items": [{"spare_part": r.spare_part, "qty": flt(r.qty),
+                   "unit_cost": flt(r.get("estimated_value")) / flt(r.qty),
+                   "notes": r.get("condition")} for r in rows],
+    })
+    movement.insert(ignore_permissions=True)
+    for r in rows:
+        frappe.db.set_value(_DT_RECOVERED_PART, r.name, "stock_entry_ref", movement.name,
+                            update_modified=False)
+        r.stock_entry_ref = movement.name
+    doc.add_comment("Comment", f"Đã lập phiếu nhập kho nháp {movement.name} "
+                               f"({len(rows)} dòng phụ tùng thu hồi, kho {warehouse}).")
+    return movement.name
+
+
+def receipt_warehouses(doc) -> list[dict]:
+    """Kho chọn được cho phiếu nhập: kho đang hoạt động của khoa hồ sơ; khoa chưa có kho
+    nào ⇒ mọi kho đang hoạt động (không đoán, người dùng chọn)."""
+    fields = ["name", "warehouse_name", "department"]
+    dept = doc.get("department")
+    rows = frappe.get_all("AC Warehouse", filters={"department": dept, "is_active": 1},
+                          fields=fields, order_by="warehouse_name asc") if dept else []
+    if not rows:
+        rows = frappe.get_all("AC Warehouse", filters={"is_active": 1}, fields=fields,
+                              order_by="warehouse_name asc", limit=200)
+    return [{"name": r.name, "label": r.warehouse_name or r.name,
+             "department": r.department or ""} for r in rows]
+
+
+def parts_receipt_info(doc) -> dict:
+    """Cờ cho FE: số dòng phụ tùng chờ nhập kho + người gọi lập phiếu được không."""
+    pending = len(_pending_restock_rows(doc))
+    can = (pending > 0 and doc.docstatus == 1 and doc.workflow_state in _RECEIPT_STATES
+           and rbac_can("inventory.create"))
+    return {"pending": pending, "can_create": int(bool(can))}
+
+
+def rbac_can(cap: str) -> bool:
+    from assetcore.services.shared import rbac  # noqa: PLC0415
+
+    return rbac.can(cap)
+
+
+def list_parts_receipt_warehouses(name: str) -> list[dict]:
+    """Kho chọn được cho phiếu nhập phụ tùng thu hồi của hồ sơ (theo quyền đọc hồ sơ)."""
+    return receipt_warehouses(load_doc(name, "read"))
+
+
+def create_parts_receipt(name: str, warehouse: str) -> dict:
+    """Lập phiếu nhập nháp cho dòng phụ tùng còn chờ, kho do người dùng chọn (BR-14-16)."""
+    doc = load_doc(name, "read")
+    if not rbac_can("inventory.create"):
+        nthrow(MSG.IMM14_FORBIDDEN)
+    if doc.docstatus != 1 or doc.workflow_state not in _RECEIPT_STATES \
+            or not _pending_restock_rows(doc):
+        nthrow(MSG.IMM14_PARTS_RECEIPT_NOT_READY, name=doc.name)
+    if not warehouse:
+        nthrow(MSG.IMM14_RECEIPT_WAREHOUSE_INVALID, warehouse="(trống)", name=doc.name)
+    movement = create_recovered_parts_receipt(doc, actor=frappe.session.user,
+                                              warehouse=warehouse)
+    log_audit_event(asset=doc.asset, event_type="disposal_parts_receipt_created",
+                    ref_doctype=DT, ref_name=doc.name,
+                    change_summary=f"Phiếu nhập kho nháp {movement} (kho {warehouse})")
+    return {"stock_movement": movement}
+
+
+def _receipt_warehouse(department: str | None) -> str | None:
+    if not department:
+        return None
+    names = frappe.get_all("AC Warehouse", filters={"department": department, "is_active": 1},
+                           pluck="name", limit=2)
+    return names[0] if len(names) == 1 else None
+
+
+# ── 04 §G-E4-08 — trưởng khoa chỉ thấy hồ sơ của khoa mình (cùng cơ chế E3/E8) ──
+_DEPT_SCOPE_FULL_ROLES: frozenset[str] = frozenset({
+    "Disposal Manager", "Radiation Safety Officer", "Asset Accountant", "AssetCore Auditor",
+    "AssetCore Super Admin", "System Manager"})
+
+
+def department_scope(user: str | None = None) -> list[str] | None:
+    """``None`` = mọi hồ sơ; danh sách = chỉ hồ sơ có ``department`` thuộc danh sách.
+
+    Quản lý xử lý tài sản, an toàn bức xạ, kế toán tài sản, kiểm toán, quản trị ⇒ toàn bộ.
+    Người làm trưởng khoa (``AC Department.dept_head``) ⇒ khoa của mình. Còn lại ⇒ toàn bộ
+    (kỹ sư thiết bị lập hồ sơ cho mọi khoa).
+    """
+    user = user or frappe.session.user
+    if not user or user == "Administrator":
+        return None
+    if set(frappe.get_roles(user)) & _DEPT_SCOPE_FULL_ROLES:
+        return None
+    depts = frappe.get_all("AC Department", filters={"dept_head": user}, pluck="name")
+    return depts or None
+
+
+def _post_writeoff_accounting(doc) -> list[str]:
+    """COO §11.2c: ghi giảm + thu thanh lý vào hàng đợi bút toán (JE Draft do worker lập).
+
+    Adapter tắt / thiếu ánh xạ ⇒ dòng ``Skipped`` kèm lý do; lỗi adapter không chặn
+    hồ sơ (ADR-IMM00-E5-03) — ghi Error Log.
+    """
+    from assetcore.services.accounting import erpnext_adapter  # noqa: PLC0415
+
+    try:
+        return erpnext_adapter.post_disposal(doc.name)
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), f"P1-E4 post_disposal {doc.name}")
+        return []
+
+
+def _record_disposal_costs(doc) -> list[str]:
+    """BR-00-65 (bảng nguồn 04 §P1-E5.3): Completed ⇒ dòng «Xử lý cuối đời» (chi phí xử lý)
+    và «Thu từ thanh lý» (số âm). Idempotent theo (hồ sơ, loại chi phí)."""
+    from assetcore.services import cost_ledger  # noqa: PLC0415
+
+    out: list[str] = []
+    when = doc.get("writeoff_date") or nowdate()
+    try:
+        for cost_type, amount in ((cost_ledger.CostType.DISPOSAL, flt(doc.get("disposal_cost"))),
+                                  (cost_ledger.CostType.PROCEEDS,
+                                   -flt(doc.get("proceeds_amount")))):
+            name = cost_ledger.record(doc, cost_type, amount, asset=doc.asset,
+                                      posting_date=when)
+            if name:
+                out.append(name)
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), f"P1-E4 disposal cost ledger {doc.name}")
+    return out
 
 
 def _release_and_restore(doc, *, actor: str, note: str) -> str:
@@ -932,6 +1119,45 @@ def _assert_state_editor(doc) -> None:
                                   {"parent": wf, "state": doc.workflow_state}, "allow_edit")
     if not allowed or allowed not in roles:
         nthrow(MSG.IMM14_FORBIDDEN)
+
+
+def can_edit_in_state(doc) -> bool:
+    """Cờ cho FE: người gọi sửa được hồ sơ ở trạng thái hiện tại (cùng kiểm tra với
+    ``update_decommission`` — ``allow_edit`` của workflow, không suy ở FE)."""
+    if doc.docstatus == 2 or doc.workflow_state in TERMINAL_STATES:
+        return False
+    if not frappe.has_permission(DT, "write", doc=doc):
+        return False
+    try:
+        _assert_state_editor(doc)
+    except ServiceError:
+        return False
+    return True
+
+
+#: BR-14-32 — chứng từ gói thầu / hợp đồng: loại → (trường số hiệu, nhà cung cấp, ngày).
+CONTRACT_REF_DOCTYPES: dict[str, tuple[str, str, str]] = {
+    "AC Purchase": ("po_code", "supplier", "purchase_date"),
+    "IMM Procurement Decision": ("contract_no", "winner_supplier", "awarded_date"),
+}
+
+
+def search_contract_refs(doctype: str, query: str = "", limit: int = 20) -> list[dict]:
+    """Tìm chứng từ cho ``contract_ref`` (chỉ 2 loại của BR-14-32, theo quyền đọc người gọi)."""
+    if doctype not in CONTRACT_REF_DOCTYPES:
+        nthrow(MSG.IMM14_CONTRACT_REF_DOCTYPE_INVALID, doctype=doctype or "")
+    code_f, supplier_f, date_f = CONTRACT_REF_DOCTYPES[doctype]
+    q = (query or "").strip()
+    or_filters = {"name": ["like", f"%{q}%"], code_f: ["like", f"%{q}%"]} if q else None
+    rows = frappe.get_list(doctype, fields=["name", code_f, supplier_f, date_f],
+                           or_filters=or_filters, order_by="modified desc",
+                           limit_page_length=max(1, min(int(limit or 20), 50)))
+    out = []
+    for r in rows:
+        bits = [str(x) for x in (r.get(supplier_f), r.get(date_f) and _fmt(r.get(date_f))) if x]
+        out.append({"value": r.name, "label": r.get(code_f) or r.name,
+                    "description": " · ".join(bits)})
+    return out
 
 
 def update_decommission(name: str, values: dict) -> dict:
@@ -1205,10 +1431,65 @@ _PRINT_FIELDS = ("name", "asset", "asset_name_snapshot", "disposal_type", "liqui
                  "decision_no", "decision_date", "procedure_type", "dossier_no")
 
 
-def get_dossier_print(*, template: str, dossier_no: str = "", name: str = "") -> dict:
-    """HTML mẫu 01/TSC-XLTS (bộ hồ sơ), 02/TSC-BBGN hoặc báo cáo ngừng sử dụng (1 hồ sơ)."""
-    from frappe.utils.jinja import render_template  # noqa: PLC0415
+#: Mã mẫu in (API) → ``IMM Report Template.report_code``. Số hiệu, tên, cột, phiên bản là dữ
+#: liệu trên bản ghi mẫu (kế toán sửa / thêm phiên bản), KHÔNG chép cứng trong mã.
+PRINT_REPORT_CODES: dict[str, str] = {
+    TEMPLATE_PROPOSAL: "DISPOSAL_PROPOSAL",
+    TEMPLATE_HANDOVER: "DISPOSAL_HANDOVER",
+    TEMPLATE_REPORT: "DECOMMISSION_REPORT",
+}
+_PRINT_DEFAULT_PATHS: dict[str, str] = {
+    TEMPLATE_PROPOSAL: "assetcore/templates/reports/disposal_proposal.html",
+    TEMPLATE_HANDOVER: "assetcore/templates/reports/disposal_handover.html",
+    TEMPLATE_REPORT: "assetcore/templates/reports/decommission_report.html",
+}
+_DT_REPORT_TEMPLATE = "IMM Report Template"
+_REGIME_ALL = "Tất cả"
 
+
+def get_dossier_print(*, template: str, dossier_no: str = "", name: str = "") -> dict:
+    """HTML mẫu 01/TSC-XLTS (bộ hồ sơ), 02/TSC-BBGN hoặc báo cáo ngừng sử dụng (1 hồ sơ).
+
+    Mẫu lấy từ ``IMM Report Template`` hiệu lực hôm nay (như BC-15/E3): số hiệu, tên mẫu,
+    phiên bản và cột là dữ liệu cấu hình. Tệp mẫu chỉ được nằm trong
+    ``assetcore/templates/reports/`` và luôn autoescape (chống XSS lưu trữ qua lý do, bên nhận…).
+    """
+    rows = _print_rows(template, dossier_no, name)
+    tpl = _print_template(template)
+    columns = [{"key": c.column_key, "label": c.column_label, "source": c.source_field,
+                "fmt": c.fmt} for c in frappe.get_doc(_DT_REPORT_TEMPLATE, tpl.name).columns]
+    html = frappe.get_jenv().get_template(_print_template_path(template, tpl)).render({
+        "rows": rows, "columns": columns, "template": tpl,
+        "dossier_no": dossier_no or rows[0].get("dossier_no") or "",
+        "today": _fmt(nowdate()), "fmt": _fmt, "money": _money, "cell": _print_cell,
+        "total": lambda f: sum(flt(r.get(f)) for r in rows)})
+    return {"template": template, "html": html, "count": len(rows),
+            "template_info": {"name": tpl.name, "report_name": tpl.report_name,
+                              "form_no": tpl.form_no, "version": tpl.version}}
+
+
+def get_dossier_pdf(*, template: str, dossier_no: str = "", name: str = "") -> tuple[str, bytes]:
+    """Tệp PDF của mẫu in (cùng nội dung ``get_dossier_print``), khổ A4, không chạy script."""
+    import re  # noqa: PLC0415
+
+    import pdfkit  # noqa: PLC0415
+
+    out = get_dossier_print(template=template, dossier_no=dossier_no, name=name)
+    page = ('<!DOCTYPE html><html><head><meta charset="utf-8"><style>'
+            "body{font-family:'Times New Roman',serif;font-size:13px}"
+            "table{border-collapse:collapse}</style></head><body>"
+            f"{out['html']}</body></html>")
+    # pdfkit trực tiếp (như tem nhãn imm00): get_pdf cần bundle CSS in của Desk và tự chèn
+    # header/footer; ở đây chỉ cần A4 + tắt JavaScript + cấm đọc tệp cục bộ.
+    pdf = pdfkit.from_string(page, False, options={
+        "page-size": "A4", "encoding": "UTF-8", "margin-top": "15mm", "margin-bottom": "15mm",
+        "margin-left": "15mm", "margin-right": "15mm", "disable-javascript": "",
+        "disable-local-file-access": "", "quiet": ""})
+    slug = re.sub(r"[^A-Za-z0-9_-]+", "-", f"{template}-{name or dossier_no}").strip("-")
+    return f"{slug}.pdf", pdf
+
+
+def _print_rows(template: str, dossier_no: str, name: str) -> list:
     if template == TEMPLATE_PROPOSAL:
         rows = frappe.get_list(DT, filters={"dossier_no": dossier_no, "docstatus": ["<", 2]},
                                fields=list(_PRINT_FIELDS), order_by="name asc")
@@ -1225,48 +1506,52 @@ def get_dossier_print(*, template: str, dossier_no: str = "", name: str = "") ->
     else:
         nthrow(MSG.IMM14_PRINT_TEMPLATE_INVALID, template=template)
         rows = []
-    # Mọi trường người dùng nhập (lý do, bên nhận, ghi chú…) được escape (chống XSS lưu trữ).
-    html = render_template(
-        "{% autoescape true %}" + _PRINT_TEMPLATES[template] + "{% endautoescape %}", {
-        "rows": rows, "dossier_no": dossier_no or rows[0].get("dossier_no") or "",
-        "today": _fmt(nowdate()), "fmt": _fmt,
-        "money": lambda v: f"{flt(v):,.0f}".replace(",", "."),
-        "total": lambda f: sum(flt(r.get(f)) for r in rows)})
-    return {"template": template, "html": html, "count": len(rows)}
+    for r in rows:   # trường suy ra cho cột mẫu (nguồn cột chỉ đọc khoá của dòng)
+        r.disposal_form = (f"{r.disposal_type} ({r.liquidation_form})" if r.liquidation_form
+                           else (r.disposal_type or ""))
+        r.receiver = r.buyer or r.receiving_org or ""
+        r.decontamination_text = " ".join(filter(None, [
+            "Đã thực hiện" if r.decontaminated else "Chưa", r.decontamination_note]))
+        r.patient_data_text = " ".join(filter(None, [
+            "Đã xoá" if r.patient_data_sanitized else "Chưa", r.sanitization_note]))
+    return rows
 
 
-_PRINT_TEMPLATES: dict[str, str] = {
-    TEMPLATE_PROPOSAL: """
-<div class="tsc-print"><p style="text-align:right">Mẫu số 01/TSC-XLTS</p>
-<h3 style="text-align:center">VĂN BẢN ĐỀ NGHỊ XỬ LÝ TÀI SẢN CÔNG</h3>
-<p>Số hồ sơ: {{ dossier_no }} — Ngày lập: {{ today }}</p>
-<table border="1" cellspacing="0" cellpadding="4" width="100%">
-<tr><th>STT</th><th>Tên tài sản</th><th>Mã</th><th>Nguyên giá</th><th>Hao mòn lũy kế</th>
-<th>Giá trị còn lại</th><th>Hình thức đề nghị</th><th>Lý do</th></tr>
-{% for r in rows %}<tr><td>{{ loop.index }}</td><td>{{ r.asset_name_snapshot }}</td>
-<td>{{ r.asset }}</td><td>{{ money(r.original_cost) }}</td><td>{{ money(r.accumulated_wear) }}</td>
-<td>{{ money(r.net_book_value) }}</td><td>{{ r.disposal_type }}{% if r.liquidation_form %} ({{ r.liquidation_form }}){% endif %}</td>
-<td>{{ r.decommission_reason }}</td></tr>{% endfor %}
-<tr><td colspan="3"><b>Tổng</b></td><td>{{ money(total('original_cost')) }}</td>
-<td>{{ money(total('accumulated_wear')) }}</td><td>{{ money(total('net_book_value')) }}</td>
-<td colspan="2"></td></tr></table></div>""",
-    TEMPLATE_HANDOVER: """
-<div class="tsc-print">{% set r = rows[0] %}<p style="text-align:right">Mẫu số 02/TSC-BBGN</p>
-<h3 style="text-align:center">BIÊN BẢN BÀN GIAO, TIẾP NHẬN TÀI SẢN</h3>
-<p>Hồ sơ: {{ r.name }} — Quyết định số {{ r.decision_no or '…' }} ngày {{ fmt(r.decision_date) }}</p>
-<p>Bên nhận: {{ r.buyer or r.receiving_org or '…' }}</p>
-<p>Tài sản: {{ r.asset_name_snapshot }} ({{ r.asset }}) — Nguyên giá {{ money(r.original_cost) }};
-giá trị còn lại {{ money(r.net_book_value) }}; giá trị đánh giá lại {{ money(r.revalued_amount) }}</p>
-<p>Hình thức: {{ r.disposal_type }} — Ngày bàn giao: {{ fmt(r.execution_done_date) }}</p></div>""",
-    TEMPLATE_REPORT: """
-<div class="tsc-print">{% set r = rows[0] %}
-<h3 style="text-align:center">BÁO CÁO NGỪNG SỬ DỤNG THIẾT BỊ</h3>
-<p>Thiết bị: {{ r.asset_name_snapshot }} ({{ r.asset }}) — Hồ sơ {{ r.name }}</p>
-<p>Lý do: {{ r.decommission_reason }}</p>
-<p>Khử nhiễm: {{ 'Đã thực hiện' if r.decontaminated else 'Chưa' }} {{ r.decontamination_note or '' }}</p>
-<p>Xử lý dữ liệu người bệnh: {{ 'Đã xoá' if r.patient_data_sanitized else 'Chưa' }} {{ r.sanitization_note or '' }}</p>
-<p>Hình thức xử lý: {{ r.disposal_type }} — Bên nhận: {{ r.buyer or r.receiving_org or '—' }}</p></div>""",
-}
+def _print_template(template: str):
+    code = PRINT_REPORT_CODES[template]
+    rec = legal_config.get_effective_record(
+        _DT_REPORT_TEMPLATE, nowdate(),
+        filters={"report_code": code, "applies_to_regime": _REGIME_ALL},
+        fields=["report_name", "form_no", "version", "template_path"])
+    if not rec:
+        nthrow(MSG.IMM05_RPT_TEMPLATE_MISSING, report_code=code, regime=_REGIME_ALL)
+    return frappe._dict(rec)
+
+
+def _print_template_path(template: str, tpl) -> str:
+    """Chỉ tệp trong ``assetcore/templates/reports/`` (chặn SSTI qua cấu hình); sai ⇒ mặc định."""
+    from assetcore.services.imm05_stocktake import safe_template_path  # noqa: PLC0415
+
+    path = (tpl.get("template_path") or "").strip()
+    return path if path and safe_template_path(path) == path else _PRINT_DEFAULT_PATHS[template]
+
+
+def _money(v: Any) -> str:
+    return f"{flt(v):,.0f}".replace(",", ".")
+
+
+def _print_cell(row: dict, col: dict, index: int) -> str:
+    """Giá trị 1 ô theo cột mẫu: ``stt`` = số thứ tự; còn lại đọc ``source`` + định dạng."""
+    if col.get("key") == "stt":
+        return str(index)
+    val = row.get(col.get("source") or "") if col.get("source") else None
+    if val in (None, ""):
+        return "…" if col.get("fmt") in ("Ngày", "Text") else _money(0)
+    if col.get("fmt") == "Tiền":
+        return _money(val)
+    if col.get("fmt") == "Ngày":
+        return _fmt(val)
+    return str(val)
 
 
 def get_disposal_proceeds_register(from_date: Any = None, to_date: Any = None) -> dict:

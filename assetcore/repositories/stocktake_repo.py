@@ -217,6 +217,14 @@ class StocktakeRepo:
             fields=["name", "asset", "asset_name", "discovered_date", "investigation_deadline",
                     "last_reminder_mark", "source_stocktake"], limit_page_length=0)
 
+    @staticmethod
+    def loss_cases_awaiting_writeoff() -> list[dict]:
+        """Hồ sơ mất đã có quyết định, chưa ghi giảm (nhắc hạn ghi giảm sổ)."""
+        return frappe.get_all(DT_LOSS, filters={"workflow_state": "Decided"},
+                              fields=["name", "asset", "asset_name", "decision_no",
+                                      "decision_date", "writeoff_deadline",
+                                      "writeoff_reminder_mark"], limit_page_length=0)
+
     # ── tiện ích ───────────────────────────────────────────────────────────────
     @staticmethod
     def names(doctype: str, keys: set, field: str) -> dict[str, Any]:

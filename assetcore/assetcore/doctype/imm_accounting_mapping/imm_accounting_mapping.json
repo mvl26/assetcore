@@ -18,7 +18,9 @@
   "donation_offset_account",
   "disposal_loss_account",
   "disposal_income_account",
-  "proceeds_payable_account"
+  "proceeds_payable_account",
+  "proceeds_receivable_account",
+  "surplus_offset_account"
  ],
  "fields": [
   {
@@ -105,10 +107,22 @@
    "fieldname": "proceeds_payable_account",
    "fieldtype": "Data",
    "label": "TK phải nộp tiền thu thanh lý"
+  },
+  {
+   "description": "Bên Nợ của bút toán thu thanh lý (tiền mặt, tiền gửi hoặc phải thu người mua)",
+   "fieldname": "proceeds_receivable_account",
+   "fieldtype": "Data",
+   "label": "TK tiền / phải thu tiền thanh lý"
+  },
+  {
+   "description": "Bên Có của bút toán ghi tăng tài sản phát hiện thừa khi kiểm kê (bên Nợ là TK nguyên giá). Để trống ⇒ bút toán bị bỏ qua và báo kế toán.",
+   "fieldname": "surplus_offset_account",
+   "fieldtype": "Data",
+   "label": "TK đối ứng tài sản thừa khi kiểm kê"
   }
  ],
  "links": [],
- "modified": "2026-12-15 00:00:00.000000",
+ "modified": "2026-12-16 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "AssetCore",
  "name": "IMM Accounting Mapping",

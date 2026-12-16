@@ -6,7 +6,7 @@
 //
 // frappeGet/frappePost ĐÃ unwrap envelope { message: { success, data } } và throw
 // ApiError khi success=false → return type là Promise<T>, KHÔNG Promise<ApiResponse<T>>.
-import { frappeGet, frappePost } from './helpers'
+import { frappeGet, frappeGetBinary, frappePost, type BinaryFile } from './helpers'
 
 const BASE = '/api/method/assetcore.api.imm14'
 
@@ -102,6 +102,8 @@ export interface DecommissionRecord {
   asset_holds?: DecommissionHold[]
   can_cancel?: number
   can_edit?: number
+  recovered_parts?: RecoveredPart[]
+  parts_receipt?: PartsReceiptInfo
   [key: string]: unknown
   decommission_reason: string
   // BE lưu int (0/1); render qua truthiness, KHÔNG so === true.
@@ -301,6 +303,47 @@ export function updateDecommission(
   return frappePost(`${BASE}.update_decommission`, { name, values: JSON.stringify(values) })
 }
 
+/** BR-14-32 — loại chứng từ dùng làm gói thầu / hợp đồng liên quan. */
+export type ContractRefDoctype = 'AC Purchase' | 'IMM Procurement Decision'
+
+export interface ContractRefOption { value: string; label: string; description: string }
+
+/** GET search_contract_refs — tìm đơn mua hàng / quyết định mua sắm (theo quyền đọc). */
+export function searchContractRefs(
+  doctype: ContractRefDoctype, query = '', limit = 20,
+): Promise<ContractRefOption[]> {
+  return frappeGet(`${BASE}.search_contract_refs`, { doctype, query, limit })
+}
+
+/** Dòng phụ tùng thu hồi (IMM Disposal Recovered Part) — BR-14-16. */
+export interface RecoveredPart {
+  name?: string
+  spare_part?: string | null
+  part_description?: string | null
+  qty?: number | null
+  condition?: string | null
+  estimated_value?: number | null
+  handling?: string | null
+  stock_entry_ref?: string | null
+}
+
+/** Cờ BE: số dòng «Nhập kho dùng tiếp» chưa có phiếu + người gọi lập phiếu được không. */
+export interface PartsReceiptInfo { pending: number; can_create: number }
+
+export interface ReceiptWarehouse { name: string; label: string; department: string }
+
+/** GET list_parts_receipt_warehouses — kho chọn được cho phiếu nhập phụ tùng thu hồi. */
+export function listPartsReceiptWarehouses(name: string): Promise<ReceiptWarehouse[]> {
+  return frappeGet(`${BASE}.list_parts_receipt_warehouses`, { name })
+}
+
+/** POST create_parts_receipt — lập phiếu nhập kho nháp, kho do người dùng chọn. */
+export function createPartsReceipt(
+  name: string, warehouse: string,
+): Promise<{ stock_movement: string | null }> {
+  return frappePost(`${BASE}.create_parts_receipt`, { name, warehouse })
+}
+
 /** POST cancel_decommission — trước quyết định = rút; sau quyết định cần file thu hồi. */
 export function cancelDecommission(
   name: string, reason: string, revocationFile = '',
@@ -331,6 +374,25 @@ export interface DossierPrint {
   template: DossierTemplate
   html: string
   count: number
+  template_info?: DossierTemplateInfo
+}
+
+/** GET download_dossier_pdf — tệp PDF cùng nội dung bản in (P1 #18). */
+export function downloadDossierPdf(
+  template: DossierTemplate, opts: { dossier_no?: string; name?: string },
+): Promise<BinaryFile> {
+  const key = opts.name || opts.dossier_no || 'ho-so'
+  return frappeGetBinary(`${BASE}.download_dossier_pdf`, {
+    template, dossier_no: opts.dossier_no ?? '', name: opts.name ?? '',
+  }, `${template.replace(/\//g, '-')}-${key}.pdf`)
+}
+
+/** Bản ghi mẫu (IMM Report Template) đã dùng để in — số hiệu, phiên bản là dữ liệu cấu hình. */
+export interface DossierTemplateInfo {
+  name: string
+  report_name: string
+  form_no: string | null
+  version: string
 }
 
 /** GET get_dossier_print — HTML để in từ trình duyệt. */
@@ -339,5 +401,105 @@ export function getDossierPrint(
 ): Promise<DossierPrint> {
   return frappeGet(`${BASE}.get_dossier_print`, {
     template, dossier_no: opts.dossier_no ?? '', name: opts.name ?? '',
+  })
+}
+
+// ── P1-E4 #20 — sổ tiền thu, widget hạn, xem trước luật, chuyển hàng loạt ─────
+
+/** 1 dòng sổ theo dõi tiền thu thanh lý (RP-E4-01). */
+export interface DisposalProceedsRow {
+  name: string
+  asset: string
+  asset_name_snapshot: string | null
+  disposal_type: DisposalType | null
+  execution_done_date: string | null
+  proceeds_amount: number | null
+  disposal_cost: number | null
+  proceeds_handling: string | null
+  buyer: string | null
+  workflow_state: DecommissionState
+}
+
+export interface DisposalProceedsRegister {
+  items: DisposalProceedsRow[]
+  total_proceeds: number
+  total_cost: number
+  net: number
+}
+
+/** GET get_disposal_proceeds_register — lọc theo ngày thực hiện xong (YYYY-MM-DD). */
+export function getDisposalProceedsRegister(
+  fromDate = '', toDate = '',
+): Promise<DisposalProceedsRegister> {
+  return frappeGet(`${BASE}.get_disposal_proceeds_register`, {
+    from_date: fromDate, to_date: toDate,
+  })
+}
+
+/** Widget hạn xử lý (RP-E4-02): hồ sơ mở theo trạng thái + số quá hạn từng mốc. */
+export interface DisposalDeadlineWidget {
+  open_total: number
+  by_state: Partial<Record<DecommissionState, number>>
+  overdue: { decision: number; execution: number; writeoff: number }
+}
+
+/** GET get_disposal_deadline_widget. */
+export function getDisposalDeadlineWidget(): Promise<DisposalDeadlineWidget> {
+  return frappeGet(`${BASE}.get_disposal_deadline_widget`, {})
+}
+
+export interface DisposalRulesPreviewInput {
+  asset: string
+  disposal_type: DisposalType
+  liquidation_form?: string
+  liquidation_ground?: string
+  estimated_repair_cost?: number | null
+  revalued_amount?: number | null
+  reference_new_price?: number | null
+}
+
+/** Kết quả xem trước quy tắc (BR-14-12/13/15/17) — không ghi DB. */
+export interface DisposalRulesPreview {
+  procedure_type: string
+  original_cost: number
+  net_book_value: number
+  repair_cost_ratio: number | null
+  repair_ratio_threshold: number
+  ratio_ok: boolean | null
+  years_in_use: number
+  useful_life_years: number
+  useful_life_reached: boolean | null
+  sale_method: string | null
+  authority_level: string | null
+  legal_reference: string | null
+  authority_missing: boolean
+  is_radiation_device: 0 | 1
+}
+
+/** GET preview_disposal_rules. */
+export function previewDisposalRules(p: DisposalRulesPreviewInput): Promise<DisposalRulesPreview> {
+  return frappeGet(`${BASE}.preview_disposal_rules`, {
+    asset: p.asset,
+    disposal_type: p.disposal_type,
+    liquidation_form: p.liquidation_form ?? '',
+    liquidation_ground: p.liquidation_ground ?? '',
+    estimated_repair_cost: p.estimated_repair_cost ?? '',
+    revalued_amount: p.revalued_amount ?? '',
+    reference_new_price: p.reference_new_price ?? '',
+  })
+}
+
+export interface BulkTransitionResult {
+  dossier_no: string
+  count: number
+  items: DecommissionTransitionResult[]
+}
+
+/** POST bulk_transition_decommissions — mọi hồ sơ cùng số, tất cả hoặc không. */
+export function bulkTransitionDecommissions(
+  dossierNo: string, action: string, values: Record<string, unknown> = {},
+): Promise<BulkTransitionResult> {
+  return frappePost(`${BASE}.bulk_transition_decommissions`, {
+    dossier_no: dossierNo, action, values: JSON.stringify(values),
   })
 }

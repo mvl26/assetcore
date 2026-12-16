@@ -265,7 +265,9 @@ class TestDonationDecision(DonationFixture):
 class TestDonationAsset(DonationFixture):
     """Mint tài sản (BR-04-41/42/52)."""
 
-    def _mint(self, comm: str) -> str:
+    def _mint(self, comm: str, *, commissioning_date: str | None = None,
+              lifecycle_status: str = "Active") -> str:
+        """Mint như ``imm04.create_ac_asset`` (chạy đủ hook ``AC Asset`` before/after_insert)."""
         c = frappe.get_doc(DT_COMM, comm)
         prev = frappe.flags.in_install
         frappe.flags.in_install = "frappe"
@@ -275,8 +277,9 @@ class TestDonationAsset(DonationFixture):
                 "asset_category": frappe.db.get_value("IMM Device Model", c.master_item,
                                                       "asset_category"),
                 "device_model": c.master_item, "commissioning_ref": comm,
-                "lifecycle_status": "Active", "manufacturer_sn": f"SN-E7-{uid()}",
+                "lifecycle_status": lifecycle_status, "manufacturer_sn": f"SN-E7-{uid()}",
                 "gross_purchase_amount": c.purchase_price,
+                "commissioning_date": commissioning_date,
             }).insert(ignore_permissions=True)
         finally:
             frappe.flags.in_install = prev
@@ -304,6 +307,74 @@ class TestDonationAsset(DonationFixture):
             asset.asset_origin = svc.ORIGIN_DONATION
             with self.assertRaises(ServiceError):
                 svc.assert_donation_origin(asset)
+
+
+    def test_16_private_hospital_asset_not_public(self) -> None:
+        """TC-16 (BR-04-41, OQ-E7-03): bệnh viện ngoài công lập ⇒ ``is_public_asset = 0``;
+        công lập ⇒ 1. Nguồn gốc + nguồn vốn tài trợ gán ở cả hai trường hợp."""
+        if not frappe.get_meta("AC Asset").has_field("is_public_asset"):
+            self.fail("AC Asset thiếu is_public_asset — chưa bench migrate sau E5")
+        set_profile(public=False)
+        private = self._mint(self.comms(self.to_in_hospital())[0].name)
+        set_profile(public=True)
+        public = self._mint(self.comms(self.to_in_hospital())[0].name)
+        for asset, expected in ((private, 0), (public, 1)):
+            row = frappe.db.get_value("AC Asset", asset,
+                                      ["is_public_asset", "asset_origin", "funding_source"],
+                                      as_dict=True)
+            self.assertEqual(int(row.is_public_asset or 0), expected, asset)
+            self.assertEqual(row.asset_origin, svc.ORIGIN_DONATION)
+            self.assertEqual(row.funding_source, svc.FUNDING_DONATION)
+
+    def test_17_inspection_lock_anchored_on_commissioning_date(self) -> None:
+        """TC-17 (BR-04-43): máy thở tài trợ thuộc danh mục kiểm định ⇒ khoá kiểm định đặt ngay
+        khi mint; mốc tính hạn = ``commissioning_date`` (không phải ``received_date``)."""
+        from assetcore.services import asset_hold
+        from assetcore.services import inspection as insp
+        from assetcore.tests._helpers import inspection_fixtures as e2
+
+        name = self.to_in_hospital()
+        comm = self.comms(name)[0]
+        # Quy tắc mặc định: mua từ 2027-07-01 ⇒ «Trước khi đưa vào sử dụng»; trước đó ⇒ hạn cố định.
+        frappe.db.set_value("IMM Device Model", comm.master_item, "inspection_regulation",
+                            e2.make_regulation("E7"), update_modified=False)
+        asset = self._mint(comm.name, commissioning_date="2027-08-15",
+                           lifecycle_status="Commissioned")
+        row = frappe.db.get_value("AC Asset", asset,
+                                  ["purchase_date", "purchase_date_basis", "requires_inspection",
+                                   "inspection_status"], as_dict=True)
+        self.assertEqual(str(row.purchase_date), nowdate())  # = received_date của offer
+        self.assertEqual(str(row.purchase_date_basis), "2027-08-15")
+        self.assertEqual(int(row.requires_inspection), 1)
+        self.assertEqual(row.inspection_status, insp.InspectionStatus.NOT_INSPECTED)
+        holds = [h for h in asset_hold.active_holds(asset)
+                 if h["source_doctype"] == insp.HOLD_SOURCE]
+        self.assertEqual(len(holds), 1, "phải có đúng một khoá kiểm định trước khi dùng")
+
+    def test_18_cost_entries_zero_purchase_and_split_hospital_costs(self) -> None:
+        """TC-18 (BR-04-44): mint ⇒ ``Mua sắm`` = 0 + chi phí bệnh viện tự chi chia theo chiếc."""
+        from assetcore.services.cost_ledger import CostType
+
+        name = self.to_in_hospital(items=[self.item(qty=2)])
+        svc.update_donation_offer(name, {"hospital_costs": [
+            {"cost_type": "Vận chuyển", "amount": 2_000_000},
+            {"cost_type": "Đào tạo", "amount": 1_000_000},
+        ]})
+        comms = self.comms(name)
+        self.assertEqual(len(comms), 2)
+        asset = self._mint(comms[0].name, commissioning_date=nowdate())
+        rows = frappe.get_all("IMM Asset Cost Entry",
+                              filters={"asset": asset, "status": "Active"},
+                              fields=["cost_type", "amount", "source_doctype"])
+        by_type: dict[str, float] = {}
+        for r in rows:
+            by_type[r.cost_type] = by_type.get(r.cost_type, 0) + float(r.amount)
+        self.assertEqual(by_type, {CostType.PURCHASE: 0.0, CostType.INSTALLATION: 1_000_000.0,
+                                   CostType.TRAINING: 500_000.0})
+        self.assertTrue(all(r.source_doctype == "AC Asset" for r in rows))
+        # Tài sản tài trợ: không có dòng «Mua sắm» theo nguyên giá.
+        self.assertFalse(frappe.db.exists("IMM Asset Cost Entry", {
+            "asset": asset, "cost_type": CostType.PURCHASE, "amount": [">", 0]}))
 
 
 class TestDonationScheduler(DonationFixture):
@@ -446,18 +517,38 @@ class TestDonationWorkflow(DonationFixture):
 
     def test_sec05_needs_request_prefill_requires_read(self) -> None:
         """SEC-05: không điền sẵn / liên kết phiếu nhu cầu mà người dùng không đọc được (IDOR)."""
-        nr = frappe.db.get_value("IMM Needs Request", {}, "name")
-        if not nr:
-            self.skipTest("site chưa có IMM Needs Request")
-        frappe.set_user(self._user("Asset Accountant"))
+        dept = self.dept()
+        model = self.model()
+        set_profile(public=True, enabled=False)  # phiếu nhu cầu không cần chủng loại định mức
+        nr = frappe.get_doc({
+            "doctype": "IMM Needs Request", "request_date": nowdate(), "request_type": "New",
+            "requesting_department": dept,
+            "device_category": frappe.db.get_value("IMM Device Model", model, "asset_category"),
+            "device_model_ref": model, "quantity": 2, "target_year": int(nowdate()[:4]) + 1,
+            "clinical_justification": "Phiếu nhu cầu kiểm thử SEC-05 — đủ độ dài mô tả lâm sàng.",
+        }).insert(ignore_permissions=True).name
+        # Người không có quyền đọc phiếu nhu cầu (kế toán) ⇒ chặn cả điền sẵn lẫn liên kết.
+        frappe.set_user(self._user("Asset Accountant", "Donation User"))
         try:
-            if frappe.has_permission("IMM Needs Request", "read", doc=nr):
-                self.skipTest("vai trò kiểm thử đọc được phiếu nhu cầu")
+            self.assertFalse(frappe.has_permission("IMM Needs Request", "read", doc=nr))
             with self.assertRaises(ServiceError) as ctx:
                 svc.prefill_from_needs_request(nr)
             self.assertMsg(ctx, MSG.AUTH_FORBIDDEN)
+            with self.assertRaises(ServiceError) as ctx:
+                svc.create_donation_offer(self.payload(), from_needs_request=nr)
+            self.assertMsg(ctx, MSG.AUTH_FORBIDDEN)
         finally:
             frappe.set_user("Administrator")
+        # Người đọc được ⇒ điền sẵn khoa + model + số lượng.
+        frappe.set_user(self._user("Needs User", "Donation User"))
+        try:
+            pre = svc.prefill_from_needs_request(nr)
+        finally:
+            frappe.set_user("Administrator")
+        self.assertEqual(pre["linked_needs_request"], nr)
+        self.assertEqual(pre["receiving_department"], dept)
+        self.assertEqual(pre["items"][0]["device_model"], model)
+        self.assertEqual(pre["items"][0]["qty"], 2)
 
     def test_sec06_submitted_offer_generic_write_blocked(self) -> None:
         """SEC-06: offer đã submit — sửa sau submit / huỷ qua API chung cũng bị chặn."""

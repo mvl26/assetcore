@@ -35,6 +35,15 @@ from assetcore.utils.notify import nthrow, nthrow_in_hook
 DT_ASSET = "AC Asset"
 DT_PROFILE = "IMM Hospital Profile"
 DT_JE = "Journal Entry"
+DT_DECOM = "Asset Decommission"
+DT_LOSS = "IMM Asset Loss Case"
+#: Chứng từ ghi giảm (§11.2c) → trường ngày ghi giảm dùng làm ngày hạch toán.
+DECREASE_SOURCES: dict[str, str] = {DT_DECOM: "writeoff_date", DT_LOSS: "book_writeoff_date"}
+#: ``Asset Decommission.proceeds_handling`` → TK ánh xạ bên Có của bút toán thu thanh lý.
+PROCEEDS_CREDIT_FIELD: dict[str, str] = {
+    "Nộp NSNN": "proceeds_payable_account",
+    "Bổ sung quỹ phát triển hoạt động sự nghiệp": "disposal_income_account",
+}
 FUNDING_DIMENSION_LABEL = "Nguồn kinh phí"
 OWNERSHIP_HOSPITAL = "Sở hữu của bệnh viện"
 #: Custom field liên kết ngược JE → chứng từ AssetCore (OQ-E5-18).
@@ -95,7 +104,21 @@ def get_status() -> dict:
 
 ACCOUNT_FIELDS = ("asset_account", "accumulated_wear_account", "wear_expense_account",
                   "offset_account_on_increase", "donation_offset_account",
-                  "disposal_loss_account", "disposal_income_account", "proceeds_payable_account")
+                  "disposal_loss_account", "disposal_income_account", "proceeds_payable_account",
+                  "proceeds_receivable_account", "surplus_offset_account")
+#: Nhãn tiếng Việt (thông báo "thiếu TK" cho kế toán — không lộ fieldname).
+ACCOUNT_LABELS: dict[str, str] = {
+    "asset_account": "TK nguyên giá", "accumulated_wear_account": "TK hao mòn luỹ kế",
+    "wear_expense_account": "TK chi phí hao mòn",
+    "offset_account_on_increase": "TK đối ứng khi ghi tăng",
+    "donation_offset_account": "TK đối ứng nguồn tài trợ",
+    "disposal_loss_account": "TK chi phí thanh lý", "disposal_income_account": "TK thu thanh lý",
+    "proceeds_payable_account": "TK phải nộp tiền thu thanh lý",
+    "proceeds_receivable_account": "TK tiền / phải thu tiền thanh lý",
+    "surplus_offset_account": "TK đối ứng tài sản thừa khi kiểm kê",
+    "proceeds_handling": "cách xử lý tiền thu (hồ sơ chọn «Khác theo quyết định» — "
+                         "kế toán hạch toán tay)",
+}
 
 
 def validate_mapping(doc) -> None:
@@ -144,7 +167,8 @@ def enqueue_posting(event_type: str, source_doctype: str, source_name: str, amou
     """Ghi 1 dòng hàng đợi (idempotent). Adapter tắt ⇒ ghi ``Skipped`` để giữ lịch sử."""
     if not flt(amount):
         return None
-    if source_doctype == DT_ASSET and _is_third_party(source_name):
+    asset = _source_asset(source_doctype, source_name)
+    if asset and _is_third_party(asset):
         return None  # BR-00-81
     existing = AccountingPostingRepo.find_key(event_type, source_doctype, source_name, period)
     if existing:
@@ -264,8 +288,98 @@ def _process(doc) -> str:
                                 update_modified=False)
         _finish(doc, PostingStatus.DRAFTED, "", je)
         return PostingStatus.DRAFTED
+    if doc.event_type == PostingEvent.STOCKTAKE and doc.source_doctype == DT_ASSET:
+        return _process_surplus(doc, company, mappings)
+    if doc.event_type in (PostingEvent.DECREASE, PostingEvent.STOCKTAKE) \
+            and doc.source_doctype in DECREASE_SOURCES:
+        return _process_decrease(doc, company, mappings)
+    if doc.event_type == PostingEvent.PROCEEDS and doc.source_doctype == DT_DECOM:
+        return _process_proceeds(doc, company, mappings)
     _finish(doc, PostingStatus.SKIPPED, f"Chưa hỗ trợ loại phát sinh «{doc.event_type}»")
     return PostingStatus.SKIPPED
+
+
+def _source_context(doc, company: str, mappings: list[dict]):
+    """Tài sản của chứng từ nguồn + ánh xạ TK + Cost Center (``None`` nếu không có)."""
+    asset_name = _source_asset(doc.source_doctype, doc.source_name)
+    asset = asset_name and frappe.db.get_value(
+        DT_ASSET, asset_name, ["name", "asset_category", "department", "funding_source",
+                               "gross_purchase_amount", "accumulated_depreciation"], as_dict=True)
+    if not asset:
+        return None, None, None
+    mapping = resolve_mapping(mappings, asset.asset_category, asset.funding_source)
+    return asset, mapping, _cost_center(asset.department, company)
+
+
+def _process_decrease(doc, company: str, mappings: list[dict]) -> str:
+    """§11.2c ghi giảm (thanh lý, tiêu hủy, mất): số = nguyên giá trên sổ AssetCore."""
+    asset, mapping, cc = _source_context(doc, company, mappings)
+    if not asset:
+        _finish(doc, PostingStatus.FAILED, f"Không tìm thấy tài sản của {doc.source_name}")
+        return PostingStatus.FAILED
+    if not mapping:
+        return _skip_unmapped(doc, [asset.asset_category])
+    gross = round(flt(asset.gross_purchase_amount), 2)
+    if round(gross - flt(doc.amount), 2) != 0:
+        _finish(doc, PostingStatus.FAILED,
+                f"Lệch số: hàng đợi {flt(doc.amount):,.0f} ≠ nguyên giá trên sổ {gross:,.0f}")
+        return PostingStatus.FAILED
+    lines, missing = build_decrease_lines(mapping, gross, flt(asset.accumulated_depreciation),
+                                          cc, asset.funding_source)
+    if missing:
+        return _skip_missing_accounts(doc, missing)
+    date_field = DECREASE_SOURCES[doc.source_doctype]
+    posting_date = frappe.db.get_value(doc.source_doctype, doc.source_name, date_field)
+    je = _make_je(company, posting_date or nowdate(), lines, doc,
+                  f"AssetCore — {doc.event_type} tài sản {asset.name} ({doc.source_name})")
+    _finish(doc, PostingStatus.DRAFTED, "", je)
+    return PostingStatus.DRAFTED
+
+
+def _process_surplus(doc, company: str, mappings: list[dict]) -> str:
+    """E3 ghi tăng tài sản phát hiện thừa: Nợ TK nguyên giá / Có TK đối ứng tài sản thừa.
+
+    Số = nguyên giá đang ghi trên tài sản (kế toán đã duyệt dòng kiểm kê); lệch với hàng
+    đợi ⇒ ``Failed``. TK đối ứng chỉ lấy từ ánh xạ — thiếu ⇒ ``Skipped`` + báo kế toán.
+    """
+    asset, mapping, cc = _source_context(doc, company, mappings)
+    if not asset:
+        _finish(doc, PostingStatus.FAILED, f"Không tìm thấy tài sản {doc.source_name}")
+        return PostingStatus.FAILED
+    if not mapping:
+        return _skip_unmapped(doc, [asset.asset_category])
+    gross = round(flt(asset.gross_purchase_amount), 2)
+    if round(gross - flt(doc.amount), 2) != 0:
+        _finish(doc, PostingStatus.FAILED,
+                f"Lệch số: hàng đợi {flt(doc.amount):,.0f} ≠ nguyên giá trên sổ {gross:,.0f}")
+        return PostingStatus.FAILED
+    lines, missing = build_surplus_lines(mapping, gross, cc, asset.funding_source)
+    if missing:
+        return _skip_missing_accounts(doc, missing)
+    je = _make_je(company, getdate(doc.creation) if doc.get("creation") else nowdate(), lines,
+                  doc, f"AssetCore — Ghi tăng tài sản thừa khi kiểm kê {asset.name}")
+    _finish(doc, PostingStatus.DRAFTED, "", je)
+    return PostingStatus.DRAFTED
+
+
+def _process_proceeds(doc, company: str, mappings: list[dict]) -> str:
+    """§11.2c thu thanh lý: TK đối ứng theo ``proceeds_handling`` của hồ sơ."""
+    asset, mapping, cc = _source_context(doc, company, mappings)
+    if not asset:
+        _finish(doc, PostingStatus.FAILED, f"Không tìm thấy tài sản của {doc.source_name}")
+        return PostingStatus.FAILED
+    if not mapping:
+        return _skip_unmapped(doc, [asset.asset_category])
+    src = frappe.db.get_value(DT_DECOM, doc.source_name, ["proceeds_handling", "writeoff_date"],
+                              as_dict=True) or {}
+    lines, missing = build_proceeds_lines(mapping, flt(doc.amount), src.get("proceeds_handling"),
+                                          cc, asset.funding_source)
+    if missing:
+        return _skip_missing_accounts(doc, missing)
+    je = _make_je(company, src.get("writeoff_date") or nowdate(), lines, doc,
+                  f"AssetCore — Thu thanh lý tài sản {asset.name} ({doc.source_name})")
+    _finish(doc, PostingStatus.DRAFTED, "", je)
+    return PostingStatus.DRAFTED
 
 
 def build_increase_lines(mapping: dict, amount: float, cost_center: str | None,
@@ -281,6 +395,24 @@ def build_increase_lines(mapping: dict, amount: float, cost_center: str | None,
         {"account": offset, "debit": 0, "credit": amt,
          "cost_center": cost_center, "funding_source": funding_source},
     ]
+
+
+def build_surplus_lines(mapping: dict, amount: float, cost_center: str | None,
+                        funding_source: str | None) -> tuple[list[dict], list[str]]:
+    """Tài sản thừa khi kiểm kê — Nợ TK nguyên giá / Có TK đối ứng tài sản thừa.
+
+    Trả (dòng JE, trường TK ánh xạ còn thiếu). Không dùng TK đối ứng ghi tăng thông thường
+    thay thế: hạch toán tài sản thừa do kế toán khai báo. Thuần, không DB.
+    """
+    missing = [f for f in ("asset_account", "surplus_offset_account") if not mapping.get(f)]
+    if missing:
+        return [], missing
+    amt = round(flt(amount), 2)
+    base = {"cost_center": cost_center, "funding_source": funding_source}
+    return [
+        {"account": mapping["asset_account"], "debit": amt, "credit": 0, **base},
+        {"account": mapping["surplus_offset_account"], "debit": 0, "credit": amt, **base},
+    ], []
 
 
 def build_wear_lines(rows: list[dict], mappings: list[dict],
@@ -304,6 +436,57 @@ def build_wear_lines(rows: list[dict], mappings: list[dict],
         lines.append({"account": exp, "debit": amt, "credit": 0, "cost_center": cc, "funding_source": fs})
         lines.append({"account": acc, "debit": 0, "credit": amt, "cost_center": cc, "funding_source": fs})
     return lines, unmapped
+
+
+def build_decrease_lines(mapping: dict, gross: float, accumulated: float,
+                         cost_center: str | None,
+                         funding_source: str | None) -> tuple[list[dict], list[str]]:
+    """§11.2c ghi giảm — Nợ TK hao mòn luỹ kế, Nợ TK chi phí thanh lý (phần còn lại) /
+    Có TK nguyên giá. Trả (dòng JE, trường TK ánh xạ còn thiếu). Thuần, không DB."""
+    gross = round(flt(gross), 2)
+    wear = round(min(max(flt(accumulated), 0), gross), 2)
+    residual = round(gross - wear, 2)
+    need = ["asset_account"]
+    if wear:
+        need.append("accumulated_wear_account")
+    if residual:
+        need.append("disposal_loss_account")
+    missing = [f for f in need if not mapping.get(f)]
+    if missing:
+        return [], missing
+    base = {"cost_center": cost_center, "funding_source": funding_source}
+    lines = []
+    if wear:
+        lines.append({"account": mapping["accumulated_wear_account"], "debit": wear,
+                      "credit": 0, **base})
+    if residual:
+        lines.append({"account": mapping["disposal_loss_account"], "debit": residual,
+                      "credit": 0, **base})
+    lines.append({"account": mapping["asset_account"], "debit": 0, "credit": gross, **base})
+    return lines, []
+
+
+def build_proceeds_lines(mapping: dict, amount: float, handling: str | None,
+                         cost_center: str | None,
+                         funding_source: str | None) -> tuple[list[dict], list[str]]:
+    """§11.2c thu thanh lý — Nợ TK tiền/phải thu / Có TK phải nộp NSNN (``Nộp NSNN``) hoặc
+    TK thu thanh lý (bổ sung quỹ). ``Khác theo quyết định`` không suy được TK đối ứng ⇒
+    trả thiếu ``proceeds_handling`` để kế toán hạch toán tay. Thuần, không DB."""
+    credit_field = PROCEEDS_CREDIT_FIELD.get(handling or "")
+    need = ["proceeds_receivable_account"]
+    if credit_field:
+        need.append(credit_field)
+    missing = [f for f in need if not mapping.get(f)]
+    if not credit_field:
+        missing.append("proceeds_handling")
+    if missing:
+        return [], missing
+    amt = round(flt(amount), 2)
+    base = {"cost_center": cost_center, "funding_source": funding_source}
+    return [
+        {"account": mapping["proceeds_receivable_account"], "debit": amt, "credit": 0, **base},
+        {"account": mapping[credit_field], "debit": 0, "credit": amt, **base},
+    ], []
 
 
 def _make_je(company: str, posting_date: Any, lines: list[dict], posting, remark: str) -> str:
@@ -334,6 +517,15 @@ def _skip_unmapped(doc, categories: list[str]) -> str:
     return PostingStatus.SKIPPED
 
 
+def _skip_missing_accounts(doc, fields: list[str]) -> str:
+    """Ánh xạ có nhưng thiếu TK cho loại bút toán này ⇒ ``Skipped`` + báo kế toán."""
+    labels = [ACCOUNT_LABELS.get(f, f) for f in fields]
+    reason = "Chưa đủ thông tin để lập bút toán: " + ", ".join(labels)
+    _finish(doc, PostingStatus.SKIPPED, reason)
+    _notify_accountant(f"Bút toán {doc.event_type} bị bỏ qua", reason)
+    return PostingStatus.SKIPPED
+
+
 def _finish(doc, status: str, message: str, journal_entry: str | None = None) -> None:
     patch = {"status": status, "message": message, "attempts": cint(doc.attempts) + 1}
     if journal_entry:
@@ -354,7 +546,7 @@ def _finish(doc, status: str, message: str, journal_entry: str | None = None) ->
 
 def _audit(doc, event_type: str, summary: str) -> None:
     from assetcore.utils.lifecycle import log_audit_event
-    asset = doc.source_name if doc.source_doctype == DT_ASSET else ""
+    asset = _source_asset(doc.source_doctype, doc.source_name) or ""
     try:
         log_audit_event(asset=asset, event_type=event_type, ref_doctype=DT_POSTING,
                         ref_name=doc.name,
@@ -400,6 +592,15 @@ def _period_end(period: str | None):
     if len(p) == 7:
         return get_last_day(getdate(f"{p}-01"))
     return getdate(nowdate())
+
+
+def _source_asset(source_doctype: str, source_name: str) -> str | None:
+    """Tài sản của chứng từ nguồn: chính nó (AC Asset) hoặc trường ``asset`` (E3/E4)."""
+    if source_doctype == DT_ASSET:
+        return source_name
+    if source_doctype in DECREASE_SOURCES:
+        return frappe.db.get_value(source_doctype, source_name, "asset")
+    return None
 
 
 def _is_third_party(asset: str) -> bool:
@@ -546,19 +747,41 @@ def ensure_erpnext_setup() -> None:
         frappe.log_error(frappe.get_traceback(), "P1-E5 ensure_erpnext_setup")
 
 
-# ── Điểm nối E4/E3 (chỉ chữ ký) ──────────────────────────────────────────────
+# ── Điểm nối E4/E3 ───────────────────────────────────────────────────────────
 
-def post_disposal(asset: str, *, book_value: float = 0, proceeds: float = 0) -> list[str]:
-    """E4 gọi khi hoàn tất thanh lý: ghi giảm + thu thanh lý (worker xử lý sau)."""
-    out = [enqueue_posting(PostingEvent.DECREASE, DT_ASSET, asset, book_value)]
-    if proceeds:
-        out.append(enqueue_posting(PostingEvent.PROCEEDS, DT_ASSET, asset, proceeds))
+def post_disposal(decommission: str) -> list[str]:
+    """E4 gọi khi hồ sơ sang ``Written Off``: ghi giảm (số = nguyên giá trên sổ) + thu
+    thanh lý (``proceeds_amount``). Worker lập JE Draft sau; idempotent theo hồ sơ."""
+    row = frappe.db.get_value(DT_DECOM, decommission, ["asset", "proceeds_amount"], as_dict=True)
+    if not row:
+        return []
+    gross = flt(frappe.db.get_value(DT_ASSET, row.asset, "gross_purchase_amount"))
+    out = [enqueue_posting(PostingEvent.DECREASE, DT_DECOM, decommission, gross)]
+    if flt(row.proceeds_amount) > 0:
+        out.append(enqueue_posting(PostingEvent.PROCEEDS, DT_DECOM, decommission,
+                                   flt(row.proceeds_amount)))
     return [x for x in out if x]
 
 
-def post_stocktake_adjustment(asset: str, amount: float, *, period: str | None = None) -> str | None:
-    """E3 gọi sau kiểm kê có chênh lệch giá trị."""
-    return enqueue_posting(PostingEvent.STOCKTAKE, DT_ASSET, asset, amount, period=period)
+def post_stocktake_surplus(asset: str) -> str | None:
+    """E3 gọi khi kế toán duyệt dòng thừa đã «Ghi tăng tài sản»: hàng đợi ghi tăng (số =
+    nguyên giá đang ghi trên tài sản). Nguyên giá chưa có ⇒ không ghi hàng đợi. Tài sản đã
+    có bút toán ghi tăng thông thường (IMM-04) ⇒ bỏ qua, tránh ghi tăng hai lần."""
+    if AccountingPostingRepo.find_key(PostingEvent.INCREASE, DT_ASSET, asset, None):
+        return None
+    gross = flt(frappe.db.get_value(DT_ASSET, asset, "gross_purchase_amount"))
+    return enqueue_posting(PostingEvent.STOCKTAKE, DT_ASSET, asset, gross)
+
+
+def post_stocktake_adjustment(loss_case: str) -> str | None:
+    """E3 gọi khi hồ sơ tài sản bị mất sang ``Written Off``: điều chỉnh sau kiểm kê
+    (ghi giảm, số = nguyên giá trên sổ). Kết quả kiểm kê không tự sửa giá trị kế toán —
+    JE chỉ ở Draft, kế toán duyệt (COO E3, quy tắc 7)."""
+    asset = frappe.db.get_value(DT_LOSS, loss_case, "asset")
+    if not asset:
+        return None
+    gross = flt(frappe.db.get_value(DT_ASSET, asset, "gross_purchase_amount"))
+    return enqueue_posting(PostingEvent.STOCKTAKE, DT_LOSS, loss_case, gross)
 
 
 # ── Entrypoint API ───────────────────────────────────────────────────────────

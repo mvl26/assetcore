@@ -27,6 +27,7 @@ vi.mock('@/composables/useApi', () => ({
 vi.mock('@/stores/auth', () => ({
   useAuthStore: () => ({
     hasRole: () => false,
+    can: () => false,
     hasAnyRole: () => false,
     isSystemAdmin: false,
     user: { name: 'proc.mgr@test.local' },

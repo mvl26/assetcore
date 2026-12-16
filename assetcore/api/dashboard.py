@@ -581,6 +581,28 @@ def _current_dept() -> str | None:
         return None
 
 
+def _stocktake_location_kpi() -> dict:
+    """P1-E3 BR-05-E3-25 — tỷ lệ định vị của phiên kiểm kê năm gần nhất đã đóng.
+
+    Số do service ``imm05_stocktake.location_rate_kpi`` tính; chưa có phiên ⇒ value None
+    (FE hiện «—»), không bịa 0. Drill tới chính phiên kiểm kê đó.
+    """
+    from assetcore.services.imm05_stocktake import location_rate_kpi
+
+    try:
+        k = location_rate_kpi()
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), "dashboard stocktake_location_rate")
+        k = None
+    if not k:
+        return _kpi("stocktake_location_rate", "Tỷ lệ định vị (kiểm kê năm)", None,
+                    "Chưa có phiên kiểm kê năm đã đóng", "info")
+    rate = f"{k['location_rate']:.1f}".replace(".", ",") + "%"
+    return _kpi("stocktake_location_rate", "Tỷ lệ định vị (kiểm kê năm)", rate,
+                f"Năm {k['year']}: {k['found_count']}/{k['book_count']} thiết bị định vị được",
+                "info", drill=_drill(f"/stocktakes/{k['stocktake']}"))
+
+
 # ── Builders per persona ─────────────────────────────────────────────────────
 
 def _build_opsmgr(ov: dict) -> dict:
@@ -606,6 +628,7 @@ def _build_opsmgr(ov: dict) -> dict:
              f"{inc.get('open', 0)} sự cố mở", "danger",
              drill={"route": "/incidents/list", "query": {"severity": "Critical", "open": "1"}}),
         _kpi("needs_pending", "Đề xuất chờ duyệt", needs_pending, "Chưa phê duyệt", "info"),
+        _stocktake_location_kpi(),
     ]
     return {
         "kpis": kpis,

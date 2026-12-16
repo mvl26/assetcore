@@ -12,6 +12,7 @@ from __future__ import annotations
 import io
 import json
 import os
+from unittest import mock
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
@@ -163,7 +164,49 @@ class TestScan(StocktakeFixture):
         out = svc.resolve_line(res["line"]["name"], svc.Resolution.UPDATE_CONDITION,
                                note="Đã báo hỏng qua IMM-12")
         self.assertEqual(out["line"]["resolution"], "Cập nhật tình trạng")
+        # #27: «Cập nhật tình trạng» đổi trạng thái tài sản qua transition_asset_status (có vết).
+        self.assertEqual((out["ref_doctype"], out["ref"]), ("AC Asset", asset))
+        self.assertEqual(frappe.db.get_value("AC Asset", asset, "lifecycle_status"),
+                         "Out of Service")
+        self.assertTrue(frappe.db.exists("Asset Lifecycle Event", {
+            "asset": asset, "from_status": "Active", "to_status": "Out of Service"}))
+        self.assertTrue(frappe.db.exists("IMM Audit Trail", {
+            "ref_name": stk, "event_type": "stocktake_line_resolved"}))
+
+    def test_tc07b_condition_good_reactivates_asset(self) -> None:
+        """#27: thiết bị sổ ghi Ngừng sử dụng nhưng thực tế Tốt ⇒ về Đang hoạt động."""
+        dep = self.dept()
+        asset = self.asset(dep, lifecycle_status="Out of Service")
+        stk = self.open_stocktake([dep])
+        res = svc.scan_asset(stk, asset, department=dep, condition="Tốt")
+        self.assertEqual(res["line"]["discrepancy_type"], "Sai tình trạng")
+        svc.resolve_line(res["line"]["name"], svc.Resolution.UPDATE_CONDITION,
+                         note="Đã sửa xong, đang dùng tại khoa")
         self.assertEqual(frappe.db.get_value("AC Asset", asset, "lifecycle_status"), "Active")
+
+    def test_tc07c_condition_transition_not_allowed(self) -> None:
+        """#27: bước chuyển vòng đời không hợp lệ ⇒ báo lỗi nghiệp vụ, dòng chưa được xử lý."""
+        dep = self.dept()
+        asset = self.asset(dep, lifecycle_status="Draft")
+        stk = self.open_stocktake([dep])
+        res = svc.scan_asset(stk, asset, department=dep, condition="Tốt")
+        self.assertEqual(res["line"]["discrepancy_type"], "Sai tình trạng")
+        with self.assertRaises(ServiceError) as ctx:
+            svc.resolve_line(res["line"]["name"], svc.Resolution.UPDATE_CONDITION,
+                             note="Thiết bị đang chạy tốt")
+        self.assertMsg(ctx, MSG.IMM05_STK_CONDITION_STATUS_INVALID)
+        self.assertEqual(frappe.db.get_value("AC Asset", asset, "lifecycle_status"), "Draft")
+        self.assertFalse(frappe.db.get_value(DT_LINE, res["line"]["name"], "resolution"))
+
+    def test_tc07d_condition_target_status_pure(self) -> None:
+        f = svc.condition_target_status
+        self.assertEqual(f("Hỏng"), "Out of Service")
+        self.assertEqual(f("Tốt"), "Active")
+        self.assertEqual(f("Hoạt động nhưng cần sửa"), "Active")
+        self.assertEqual(f("Chờ thanh lý"), "Out of Service")
+        self.assertIsNone(f("Hỏng", "Active"))          # không thuộc tập chấp nhận được
+        self.assertIsNone(f("Hỏng", "Under Repair"))    # chỉ vào qua phiếu sửa chữa
+        self.assertIsNone(f("Không rõ"))
 
     def test_tc08_scope_overlap_blocked(self) -> None:
         dep = self.dept()
@@ -298,9 +341,23 @@ class TestCloseAndMinutes(StocktakeFixture):
             frappe.set_user("Administrator")
         out = svc.approve_line_adjustment(sur_line)
         self.assertEqual(out["line"]["accounting_approved"], 1)
+        self.assertIsNone(out["posting"], "chưa có nguyên giá ⇒ không ghi hàng đợi bút toán")
         with self.assertRaises(ServiceError) as ctx:
             svc.approve_line_adjustment(self.line(stk, missing).name)
         self.assertMsg(ctx, MSG.IMM05_STK_ADJUSTMENT_NOT_APPLICABLE)
+
+    def test_tc16b_approved_surplus_enqueues_increase_posting(self) -> None:
+        """P1-E5: dòng thừa «Ghi tăng tài sản» có nguyên giá ⇒ duyệt xong có hàng đợi bút toán."""
+        _stk, _dep, _f, _missing, _m, _mv, sur_line = self._ready()
+        res = svc.resolve_line(sur_line, svc.Resolution.RECORD_ASSET,
+                               payload={"asset_category": self.category(), "asset_name": "Máy lạ",
+                                        "gross_purchase_amount": 25_000_000})
+        out = svc.approve_line_adjustment(sur_line)
+        row = frappe.db.get_value("IMM Accounting Posting", out["posting"],
+                                  ["event_type", "source_doctype", "source_name", "amount"],
+                                  as_dict=True)
+        self.assertEqual((row.event_type, row.source_doctype, row.source_name, row.amount),
+                         ("Điều chỉnh kiểm kê", "AC Asset", res["ref"], 25_000_000))
 
     def test_tc17_minutes_template_by_regime(self) -> None:
         """COO §11.5 / Q7: mẫu biên bản theo chế độ kế toán của hồ sơ bệnh viện."""
@@ -403,12 +460,17 @@ class TestLossCase(StocktakeFixture):
             svc.transition_loss_case(case, L.WRITE_OFF)
         self.assertMsg(ctx, MSG.IMM05_ALC_WRITEOFF_DATE_INVALID)
         svc.update_loss_case(case, {"book_writeoff_date": nowdate()})
+        frappe.db.set_value("AC Asset", asset, "gross_purchase_amount", 50_000_000)
         svc.transition_loss_case(case, L.WRITE_OFF)
         self.assertEqual(frappe.db.get_value("AC Asset", asset, "lifecycle_status"),
                          "Decommissioned")
         self.assertEqual(frappe.db.get_value("AC Asset", asset, "out_of_service_reason"), "Mất")
         self.assertTrue(frappe.db.exists("IMM Audit Trail", {
             "ref_name": case, "event_type": "loss_case_written_off"}))
+        # COO §11.2c: ghi giảm ⇒ hàng đợi bút toán «Điều chỉnh kiểm kê» theo nguyên giá sổ.
+        posting = frappe.db.get_value("IMM Accounting Posting", {
+            "source_doctype": DT_LOSS, "source_name": case}, ["event_type", "amount"], as_dict=True)
+        self.assertEqual((posting.event_type, posting.amount), ("Điều chỉnh kiểm kê", 50_000_000))
 
     def test_tc22_found_marks_source_line(self) -> None:
         stk, _asset, ln, case = self._case()
@@ -440,6 +502,91 @@ class TestLossCase(StocktakeFixture):
         self.assertEqual(frappe.db.get_value(DT_LOSS, case, "last_reminder_mark"), 30)
         self.assertTrue(frappe.db.exists("IMM Audit Trail", {
             "ref_name": case, "event_type": "loss_case_overdue"}))
+
+    def _decided_case(self) -> str:
+        _stk, _asset, _ln, case = self._case()
+        svc.transition_loss_case(case, L.INVESTIGATE)
+        svc.update_loss_case(case, {"cause": "Không xác định được", "authority_level":
+                                    "Đơn vị tự quyết", "proposal_form_file": "/files/_e3_dn.pdf",
+                                    "responsible_persons": [{"person_name": "Nguyễn Văn B",
+                                                             "liability_amount": 1_000_000}]})
+        svc.transition_loss_case(case, L.SUBMIT)
+        svc.update_loss_case(case, {"decision_no": "QĐ-02", "decision_date": nowdate(),
+                                    "decision_file": "/files/_e3_qd.pdf"})
+        svc.transition_loss_case(case, L.DECIDE)
+        return case
+
+    def test_tc24b_writeoff_reminders_before_deadline(self) -> None:
+        """#27: nhắc TRƯỚC hạn ghi giảm sổ (mốc tính từ ngày quyết định), mỗi mốc một lần."""
+        case = self._decided_case()
+        self.assertEqual(svc.remind_writeoff_deadlines(), 0)  # ngày 0: chưa tới mốc nào
+        frappe.db.set_value(DT_LOSS, case, {"decision_date": add_days(nowdate(), -21),
+                                            "writeoff_deadline": add_days(nowdate(), 9)})
+        self.dispatch.reset_mock()
+        with mock.patch.object(svc, "_role_users", return_value=["Administrator"]):
+            out = svc.daily_stocktake_jobs()
+        self.assertGreaterEqual(out["writeoff_reminders"], 1)
+        self.assertEqual(frappe.db.get_value(DT_LOSS, case, "writeoff_reminder_mark"), 20)
+        subjects = [c.args[1] for c in self.dispatch.call_args_list]
+        self.assertTrue(any(s.startswith("Nhắc hạn ghi giảm") for s in subjects), subjects)
+        self.assertFalse(frappe.db.exists("IMM Audit Trail", {
+            "ref_name": case, "event_type": "loss_case_overdue"}))
+        svc.remind_writeoff_deadlines()  # chạy lại cùng ngày ⇒ không nhắc lặp
+        self.assertEqual(frappe.db.get_value(DT_LOSS, case, "writeoff_reminder_mark"), 20)
+        frappe.db.set_value(DT_LOSS, case, {"decision_date": add_days(nowdate(), -32),
+                                            "writeoff_deadline": add_days(nowdate(), -2)})
+        svc.remind_writeoff_deadlines()
+        self.assertEqual(frappe.db.get_value(DT_LOSS, case, "writeoff_reminder_mark"), 31)
+        self.assertTrue(frappe.db.exists("IMM Audit Trail", {
+            "ref_name": case, "event_type": "loss_case_overdue"}))
+
+    def test_tc24c_written_off_case_not_reminded(self) -> None:
+        case = self._decided_case()
+        svc.update_loss_case(case, {"book_writeoff_date": nowdate()})
+        svc.transition_loss_case(case, L.WRITE_OFF)
+        frappe.db.set_value(DT_LOSS, case, "decision_date", add_days(nowdate(), -25))
+        svc.remind_writeoff_deadlines()
+        self.assertEqual(frappe.db.get_value(DT_LOSS, case, "writeoff_reminder_mark"), 0)
+
+
+class TestLocationRateKpi(StocktakeFixture):
+    """#27 / BR-05-E3-25 — tỷ lệ định vị lên dashboard KPI chung."""
+
+    def _closed_annual(self, year: int, book: int, found: int) -> str:
+        name = self.stocktake(stocktake_type="Định kỳ năm", reference_date=f"{year}-12-31",
+                              start_date=f"{year}-12-01", end_date=f"{year}-12-31")
+        frappe.db.set_value(DT_STK, name, {
+            "workflow_state": "Closed", "docstatus": 1, "book_count": book,
+            "found_count": found, "missing_count": book - found,
+            "location_rate": round(found * 100.0 / book, 2)}, update_modified=False)
+        return name
+
+    def test_kpi_uses_latest_closed_annual_stocktake(self) -> None:
+        self._closed_annual(2097, 100, 90)
+        latest = self._closed_annual(2098, 200, 195)
+        k = svc.location_rate_kpi()
+        self.assertEqual((k["stocktake"], k["year"], k["book_count"], k["found_count"]),
+                         (latest, 2098, 200, 195))
+        self.assertAlmostEqual(k["location_rate"], 97.5)
+
+    def test_opsmgr_dashboard_has_location_card(self) -> None:
+        from assetcore.api.dashboard import _stocktake_location_kpi
+
+        latest = self._closed_annual(2098, 200, 195)
+        card = _stocktake_location_kpi()
+        self.assertEqual(card["key"], "stocktake_location_rate")
+        self.assertEqual(card["value"], "97,5%")
+        self.assertIn("195/200", card["foot_vi"])
+        self.assertEqual(card["drill"], {"route": f"/stocktakes/{latest}", "query": {}})
+
+    def test_no_closed_annual_stocktake_shows_dash(self) -> None:
+        from assetcore.api.dashboard import _stocktake_location_kpi
+
+        with mock.patch.object(svc.Repo, "closed_annual_stocktakes", return_value=[]):
+            self.assertIsNone(svc.location_rate_kpi())
+            card = _stocktake_location_kpi()
+        self.assertIsNone(card["value"])
+        self.assertIsNone(card["drill"])
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -573,7 +720,8 @@ class TestStocktakeWorkflowContract(FrappeTestCase):
         with open(os.path.join(FIXTURES_DIR, "imm_legal_parameter.json"), encoding="utf-8") as fh:
             codes = {r["param_code"] for r in json.load(fh)}
         for c in ("STOCKTAKE_LOSS_INVESTIGATION_DAYS", "STOCKTAKE_LOSS_WRITEOFF_DAYS",
-                  "STOCKTAKE_LOSS_REMINDER_DAYS", "STOCKTAKE_ANNUAL_REMINDER_DATE"):
+                  "STOCKTAKE_LOSS_REMINDER_DAYS", "STOCKTAKE_ANNUAL_REMINDER_DATE",
+                  "STOCKTAKE_LOSS_WRITEOFF_REMINDER_DAYS"):
             self.assertIn(c, codes)
 
     def test_report_templates_cover_regimes(self) -> None:

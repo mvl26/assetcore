@@ -14,7 +14,7 @@ import { detailRouteForDoctype } from '@/api/connections'
 import { getCommissioningOrigin, type CommissioningOrigin } from '@/api/imm04'
 import {
   createDecommission, approveDecommission,
-  type DisposalMethod, type CreateDecommissionResult,
+  type DisposalMethod, type DisposalType, type CreateDecommissionResult,
 } from '@/api/imm14'
 import {
   showDecommissionButton, canSubmitDecommission, requiresPatientDataConfirm as needsPhiConfirm,
@@ -33,6 +33,7 @@ import RelatedRecords from '@/components/common/RelatedRecords.vue'
 import AssetOperationalHistory from '@/components/asset/AssetOperationalHistory.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
 import ApproverSelect from '@/components/commissioning/ApproverSelect.vue'
+import DisposalRulesPreview from '@/components/eol/DisposalRulesPreview.vue'
 import type {
   AssetLifecycleEvent, AssetKpi, ChainVerifyResult, LifecycleStatus, PaginatedResponse,
 } from '@/types/imm00'
@@ -379,6 +380,11 @@ const DISPOSAL_OPTIONS: { value: DisposalMethod; label: string }[] = [
 const REASON_MIN_LEN = DECOM_REASON_MIN_LEN
 
 const showDecommissionModal = ref(false)
+// P1-E4 #20 — phương thức cũ → hình thức xử lý (khớp BE imm14_disposal.LEGACY_METHOD_MAP)
+// để xem trước quy tắc; «Lưu trữ» không còn là hình thức xử lý ⇒ không xem trước.
+const LEGACY_TO_DISPOSAL_TYPE: Partial<Record<DisposalMethod, DisposalType>> = {
+  'Huỷ': 'Tiêu hủy', 'Điều chuyển/Donation': 'Điều chuyển', 'Bán/Trade-in': 'Bán',
+}
 const decommissioning = ref(false)
 const decomForm = ref<{
   disposal_method: DisposalMethod | ''
@@ -416,6 +422,8 @@ interface AssetPublicInfo {
   funding_source?: string | null
   is_public_asset?: 0 | 1
   national_db_code?: string | null
+  /** P1-E7 — hồ sơ tài trợ sinh ra tài sản (BR-04-41/42); rỗng với tài sản mua sắm. */
+  donation_offer?: string | null
 }
 const publicInfo = computed<AssetPublicInfo>(() => (store.currentAsset ?? {}) as AssetPublicInfo)
 
@@ -685,8 +693,29 @@ onMounted(loadAsset)
       <div v-if="origin?.commissioning" class="card p-4 mb-5 bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-200">
         <p class="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-3">Nguồn gốc tài sản</p>
         <div class="flex flex-wrap items-center gap-3 text-sm">
+          <template v-if="publicInfo.donation_offer">
+            <router-link
+              v-if="can('donation.read')"
+              :to="`/donations/${publicInfo.donation_offer}`"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-lg border border-amber-300 hover:border-amber-500 hover:shadow-sm transition-all"
+              data-testid="origin-donation-link"
+            >
+              <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Tài trợ</span>
+              <span class="text-xs text-slate-400">Hồ sơ tài trợ:</span>
+              <span class="font-mono text-xs font-semibold text-amber-800">{{ publicInfo.donation_offer }}</span>
+            </router-link>
+            <span
+              v-else
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-lg border border-amber-300"
+              data-testid="origin-donation-label"
+            >
+              <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Tài trợ</span>
+              <span class="text-xs text-slate-400">Hồ sơ tài trợ:</span>
+              <span class="font-mono text-xs font-semibold text-amber-800">{{ publicInfo.donation_offer }}</span>
+            </span>
+          </template>
           <router-link
-            v-if="origin.commissioning.po_reference"
+            v-else-if="origin.commissioning.po_reference"
             :to="`/purchases/${origin.commissioning.po_reference}`"
             class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-lg border border-slate-200 hover:border-blue-400 hover:shadow-sm transition-all"
           >
@@ -935,10 +964,18 @@ onMounted(loadAsset)
         </div>
 
         <!-- P1-E5 §P1-E5.3c — Kê khai tài sản công (chỉ đọc; is_public_asset do server tính) -->
-        <div v-if="publicInfo.is_public_asset || publicInfo.asset_origin" class="card p-4 md:col-span-2" data-testid="public-asset-block">
+        <div v-if="publicInfo.is_public_asset || publicInfo.asset_origin || publicInfo.donation_offer" class="card p-4 md:col-span-2" data-testid="public-asset-block">
           <h3 class="text-sm font-semibold text-slate-700 mb-3">Kê khai tài sản công</h3>
           <dl class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-            <div><dt class="text-xs text-slate-400">Nguồn hình thành</dt><dd class="font-medium">{{ publicInfo.asset_origin || '—' }}</dd></div>
+            <div><dt class="text-xs text-slate-400">Nguồn hình thành</dt><dd class="font-medium">
+              {{ publicInfo.asset_origin || (publicInfo.donation_offer ? 'Tài trợ, viện trợ, tặng cho' : '—') }}
+              <router-link
+                v-if="publicInfo.donation_offer && can('donation.read')"
+                :to="`/donations/${publicInfo.donation_offer}`"
+                class="ml-1 text-xs font-normal text-blue-600 hover:underline"
+                data-testid="public-donation-link"
+              >Xem hồ sơ {{ publicInfo.donation_offer }}</router-link>
+            </dd></div>
             <div><dt class="text-xs text-slate-400">Nguồn vốn</dt><dd class="font-medium">{{ publicInfo.funding_source || '—' }}</dd></div>
             <div><dt class="text-xs text-slate-400">Là tài sản công</dt><dd class="font-medium">{{ publicInfo.is_public_asset ? 'Có' : 'Không' }}</dd></div>
             <div><dt class="text-xs text-slate-400">Mã cơ sở dữ liệu quốc gia</dt><dd class="font-medium">{{ publicInfo.national_db_code || 'Chưa đồng bộ' }}</dd></div>
@@ -1326,6 +1363,12 @@ onMounted(loadAsset)
           </select>
           <p class="text-xs text-slate-400 mt-1">Theo WHO §3.8 / NĐ98.</p>
         </div>
+
+        <DisposalRulesPreview
+          v-if="store.currentAsset"
+          :asset="store.currentAsset.name"
+          :disposal-type="decomForm.disposal_method ? (LEGACY_TO_DISPOSAL_TYPE[decomForm.disposal_method] ?? null) : null"
+        />
 
         <!-- Xác nhận xử lý dữ liệu bệnh nhân -->
         <div

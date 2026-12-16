@@ -1875,14 +1875,39 @@ def _lifecycle_event_for(to_status: str, from_status: str = "") -> str:
     }.get(to_status, "restored")
 
 
+_DT_PM_SCHEDULE = "PM Schedule"
+_DT_CAL_SCHEDULE = "IMM Calibration Schedule"
+_PM_SCHEDULE_SUSPENDED = "Suspended"
+
+
 def _suspend_all_schedules(asset_name: str) -> None:
-    """BR-00-04: Decommissioned -> tat co PM/Cal tren AC Asset."""
+    """BR-00-04: Decommissioned -> tat co PM/Cal tren AC Asset.
+
+    P1-E4 QT8 (BR-14-27): deactivate hẳn bản ghi lịch — ``PM Schedule.status`` =
+    ``Suspended``, ``IMM Calibration Schedule.is_active`` = 0 — không chỉ trông vào bộ
+    lọc Decommissioned của job. Mỗi lịch bị tắt có 1 audit (truy vết lịch đã dừng).
+    """
     frappe.db.set_value(_DOCTYPE_ASSET, asset_name, {
         "is_pm_required": 0,
         "is_calibration_required": 0,
         "next_pm_date": None,
         "next_calibration_date": None,
     })
+    note = "Thiết bị đã thanh lý — dừng lịch (P1-E4 QT8)"
+    for name, status in frappe.get_all(
+            _DT_PM_SCHEDULE, filters={"asset_ref": asset_name,
+                                      "status": ("!=", _PM_SCHEDULE_SUSPENDED)},
+            fields=["name", "status"], as_list=True):
+        frappe.db.set_value(_DT_PM_SCHEDULE, name, "status", _PM_SCHEDULE_SUSPENDED)
+        log_audit_event(asset=asset_name, event_type="Maintenance", ref_doctype=_DT_PM_SCHEDULE,
+                        ref_name=name, from_status=status, to_status=_PM_SCHEDULE_SUSPENDED,
+                        change_summary=f"{note}: lịch bảo trì {name}")
+    for name in frappe.get_all(_DT_CAL_SCHEDULE,
+                               filters={"asset": asset_name, "is_active": 1}, pluck="name"):
+        frappe.db.set_value(_DT_CAL_SCHEDULE, name, "is_active", 0)
+        log_audit_event(asset=asset_name, event_type="Calibration",
+                        ref_doctype=_DT_CAL_SCHEDULE, ref_name=name, from_status="Active",
+                        to_status="Inactive", change_summary=f"{note}: lịch hiệu chuẩn {name}")
 
 
 _DT_DEPR_SCHED = "AC Asset Depreciation Schedule"

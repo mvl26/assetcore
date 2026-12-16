@@ -96,7 +96,7 @@ vi.mock('@/stores/imm01', () => ({
   }),
 }))
 vi.mock('@/stores/auth', () => ({
-  useAuthStore: () => ({ hasRole: () => true, isSystemAdmin: true }),
+  useAuthStore: () => ({ hasRole: () => true, can: () => true, isSystemAdmin: true }),
 }))
 vi.mock('@/api/imm01', () => ({
   getAllowedTransitions: vi.fn().mockResolvedValue({ transitions: [] }),

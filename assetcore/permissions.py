@@ -395,3 +395,32 @@ def imm_recall_asset_action_has_permission(doc, ptype: str = "read", user: str |
     if name and frappe.db.exists("IMM Recall Asset Action", name):
         val = frappe.db.get_value("IMM Recall Asset Action", name, field)
     return bool(val and val in values)
+
+
+# ─── P1-E4 — Asset Decommission: trưởng khoa chỉ thấy hồ sơ của khoa mình (04 §G-E4-08) ───
+
+def asset_decommission_query(user: str | None = None) -> str:
+    """permission_query_conditions cho ``Asset Decommission`` (cùng cơ chế E3/E8)."""
+    from assetcore.services.imm14_disposal import department_scope  # noqa: PLC0415
+
+    depts = department_scope(user)
+    if depts is None:
+        return ""
+    vals = ", ".join(f"'{_esc(d)}'" for d in depts)
+    return f"(`tabAsset Decommission`.department in ({vals}))"
+
+
+def asset_decommission_has_permission(doc, ptype: str = "read", user: str | None = None,
+                                      **_kw) -> bool:
+    """has_permission (IDOR gate) — cùng phạm vi khoa với ``asset_decommission_query``."""
+    from assetcore.services.imm14_disposal import department_scope  # noqa: PLC0415
+
+    depts = department_scope(user)
+    if depts is None:
+        return True
+    dept = doc.get("department") if hasattr(doc, "get") else getattr(doc, "department", None)
+    # SEC: hồ sơ đã có ⇒ đọc khoa từ DB, không tin giá trị trên object đang sửa.
+    name = doc.get("name") if hasattr(doc, "get") else getattr(doc, "name", None)
+    if name and frappe.db.exists("Asset Decommission", name):
+        dept = frappe.db.get_value("Asset Decommission", name, "department")
+    return bool(dept and dept in depts)

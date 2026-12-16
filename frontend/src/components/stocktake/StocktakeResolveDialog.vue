@@ -17,7 +17,7 @@ const emit = defineEmits<{
 const NOTE_REQUIRED = ['Cập nhật tình trạng', 'Tài sản của bên khác', 'Tìm thấy sau']
 const HINT: Record<string, string> = {
   'Cập nhật vị trí': 'Hệ thống lập phiếu điều chuyển nội bộ đến khoa thực tế, chờ duyệt.',
-  'Cập nhật tình trạng': 'Ghi nhận tình trạng thực tế khác sổ; ghi rõ lý do.',
+  'Cập nhật tình trạng': 'Đổi trạng thái thiết bị theo tình trạng thực tế (Tốt hoặc cần sửa ⇒ Đang hoạt động; Hỏng, không sử dụng, chờ thanh lý ⇒ Ngừng sử dụng), có ghi vết. Đưa vào sửa chữa vẫn lập phiếu sửa chữa riêng; ghi rõ lý do.',
   'Ghi tăng tài sản': 'Tạo hồ sơ thiết bị (nháp) với nguồn «Phát hiện thừa khi kiểm kê»; kế toán duyệt sau.',
   'Tài sản của bên khác': 'Thiết bị đặt, mượn, thuê của bên thứ ba — không ghi tăng sổ.',
   'Lập hồ sơ thiếu mất': 'Tạo hồ sơ tài sản bị mất để điều tra, trình cấp có thẩm quyền.',

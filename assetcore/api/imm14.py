@@ -5,7 +5,7 @@ MVP vòng 2 (giữ tên): create_decommission · approve_decommission · get_dec
 list_decommissions. P1-E4 (docs/imm-14/05 §P1-E4.2): update_decommission ·
 transition_decommission · bulk_transition_decommissions · cancel_decommission ·
 preview_disposal_rules · list_disposal_candidates · get_dossier_print ·
-get_disposal_proceeds_register · get_disposal_deadline_widget.
+get_disposal_proceeds_register · get_disposal_deadline_widget. P1 #18: download_dossier_pdf.
 
 Naming contract BE↔FE: tên function = path FE gọi
 (/api/method/assetcore.api.imm14.<name>).
@@ -129,6 +129,27 @@ def list_decommissions(filters: str = "{}", page: int = 1, page_size: int = 20):
 
 # ── P1-E4 (docs/imm-14/05 §P1-E4.2) ─────────────────────────────────────────
 
+@frappe.whitelist()
+def search_contract_refs(doctype: str, query: str = "", limit: int = 20):
+    """BR-14-32 — tìm đơn mua hàng / quyết định mua sắm cho trường gói thầu / hợp đồng."""
+    rbac.require(_CAP_READ)
+    return handle(disposal.search_contract_refs, doctype, query, limit)
+
+
+@frappe.whitelist()
+def list_parts_receipt_warehouses(name: str):
+    """BR-14-16 — kho chọn được cho phiếu nhập phụ tùng thu hồi của hồ sơ."""
+    rbac.require(_CAP_READ)
+    return handle(disposal.list_parts_receipt_warehouses, name)
+
+
+@frappe.whitelist(methods=["POST"])
+def create_parts_receipt(name: str, warehouse: str = ""):
+    """BR-14-16 — lập phiếu nhập kho nháp phụ tùng thu hồi, kho do người dùng chọn."""
+    rbac.require(_CAP_READ)
+    return handle(disposal.create_parts_receipt, name, warehouse)
+
+
 @frappe.whitelist(methods=["POST"])
 def update_decommission(name: str, values: str = ""):
     """Sửa trường được phép ở trạng thái hiện tại (sau submit chỉ trường allow_on_submit)."""
@@ -198,6 +219,21 @@ def get_dossier_print(template: str, dossier_no: str = "", name: str = ""):
     rbac.require(_CAP_READ)
     return handle(disposal.get_dossier_print, template=str(template or ""),
                   dossier_no=dossier_no or "", name=name or "")
+
+
+@frappe.whitelist()
+def download_dossier_pdf(template: str, dossier_no: str = "", name: str = ""):
+    """Tệp PDF của mẫu in (cùng nội dung ``get_dossier_print``). Lỗi nghiệp vụ ⇒ envelope JSON."""
+    rbac.require(_CAP_READ)
+    try:
+        filename, content = disposal.get_dossier_pdf(
+            template=str(template or ""), dossier_no=dossier_no or "", name=name or "")
+    except ServiceError as e:
+        return _service_error_to_envelope(e)
+    frappe.local.response.filename = filename
+    frappe.local.response.filecontent = content
+    frappe.local.response.type = "download"
+    return None
 
 
 @frappe.whitelist()

@@ -209,6 +209,7 @@ def _upsert_stock(warehouse: str, spare_part: str, delta: float, *, touch_dt=Non
 
 _REF_DOCTYPE_MAP = {
     "Asset Repair": "Asset Repair",
+    "Asset Decommission": "Asset Decommission",   # P1-E4 BR-14-16 phụ tùng thu hồi
     "PM Work Order": "PM Work Order",
     _DT_PUR: _DT_PUR,
 }

@@ -22,7 +22,7 @@ vi.mock('@/composables/useApi', () => ({
 // isSystemAdmin ⇒ canScore đúng khi workflow_state = 'Reviewing' (cần ô nhập thật để
 // chứng minh v-show giữ chữ đã gõ).
 vi.mock('@/stores/auth', () => ({
-  useAuthStore: () => ({ hasRole: () => true, hasAnyRole: () => true, isSystemAdmin: true, user: { name: 'qa@test.local' } }),
+  useAuthStore: () => ({ can: () => true, hasRole: () => true, hasAnyRole: () => true, isSystemAdmin: true, user: { name: 'qa@test.local' } }),
 }))
 
 const getNeedsRequest = vi.fn()

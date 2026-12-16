@@ -23,6 +23,8 @@ const ACCOUNTS: ReadonlyArray<[keyof AccountingMapping, string]> = [
   ['disposal_loss_account', 'TK giá trị còn lại khi ghi giảm'],
   ['disposal_income_account', 'TK thu thanh lý'],
   ['proceeds_payable_account', 'TK phải nộp số thu thanh lý'],
+  ['proceeds_receivable_account', 'TK tiền / phải thu tiền thanh lý'],
+  ['surplus_offset_account', 'TK đối ứng tài sản thừa khi kiểm kê'],
 ]
 
 const dialog = ref(false)
