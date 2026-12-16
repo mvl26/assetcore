@@ -28,6 +28,10 @@ from assetcore.services.imm05 import (
 )
 from assetcore.services.shared import ServiceError
 from assetcore.tests._helpers._asset_cleanup import purge_asset, purge_assets_created_after
+from assetcore.tests._helpers.hospital_profile_pin import (
+    LEGACY_DEPRECIATION,
+    pin_hospital_profile,
+)
 from assetcore.tests._helpers.paths import SERVICES_DIR
 from frappe.tests.utils import FrappeTestCase
 
@@ -477,6 +481,9 @@ class TestGenerateScheduleZeroPrice(FrappeTestCase):
     @classmethod
     def setUpClass(cls):
         frappe.set_user("Administrator")
+        # Cô lập khỏi hồ sơ bệnh viện của site: chế độ TT 24/2024 ⇒ hao mòn TT 141 (thiếu luật
+        # ⇒ DEP-WEAR-RULE-MISSING, không sinh kỳ). Class này đo khấu hao cổ điển theo Category.
+        pin_hospital_profile(LEGACY_DEPRECIATION, cleanup=cls.addClassCleanup)
         cls._cleanup_assets: list[str] = []
 
     @classmethod
@@ -563,6 +570,9 @@ class TestRunDueDepreciationInvariants(FrappeTestCase):
     @classmethod
     def setUpClass(cls):
         frappe.set_user("Administrator")
+        # Cô lập khỏi hồ sơ bệnh viện của site: chế độ TT 24/2024 ⇒ hao mòn TT 141 (thiếu luật
+        # ⇒ DEP-WEAR-RULE-MISSING, không sinh kỳ). Class này đo khấu hao cổ điển theo Category.
+        pin_hospital_profile(LEGACY_DEPRECIATION, cleanup=cls.addClassCleanup)
         cls._cleanup_assets: list[str] = []
 
     @classmethod

@@ -14,6 +14,10 @@ from assetcore.tests._helpers._asset_cleanup import (
     purge_asset,
     purge_assets_created_after,
 )
+from assetcore.tests._helpers.hospital_profile_pin import (
+    LEGACY_DEPRECIATION,
+    pin_hospital_profile,
+)
 from frappe.tests.utils import FrappeTestCase
 
 
@@ -2878,6 +2882,9 @@ class TestRegenerateNoFalse422AfterInherit(FrappeTestCase):
 
     @classmethod
     def setUpClass(cls):
+        # Cô lập khỏi hồ sơ bệnh viện của site: chế độ TT 24/2024 ⇒ hao mòn TT 141 (thiếu luật
+        # ⇒ DEP-WEAR-RULE-MISSING, không sinh kỳ). Class này đo khấu hao cổ điển theo Category.
+        pin_hospital_profile(LEGACY_DEPRECIATION, cleanup=cls.addClassCleanup)
         cls.cat = _ensure_inh_category(_CAT_INH, months=60, residual_pct=10.0)
         cls.cat_norule = _ensure_inh_category(_CAT_INH_NORULE, months=0,
                                              residual_pct=0.0)
@@ -3232,6 +3239,9 @@ class TestDecommissionCancelsDepreciation(FrappeTestCase):
     @classmethod
     def setUpClass(cls):
         frappe.set_user("Administrator")
+        # Cô lập khỏi hồ sơ bệnh viện của site: chế độ TT 24/2024 ⇒ hao mòn TT 141 (thiếu luật
+        # ⇒ DEP-WEAR-RULE-MISSING, không sinh kỳ). Class này đo khấu hao cổ điển theo Category.
+        pin_hospital_profile(LEGACY_DEPRECIATION, cleanup=cls.addClassCleanup)
 
     def setUp(self):
         self._assets: list[str] = []

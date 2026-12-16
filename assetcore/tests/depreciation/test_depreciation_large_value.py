@@ -43,6 +43,22 @@ from assetcore.tests._helpers._asset_cleanup import purge_asset
 from assetcore.tests._helpers.paths import DOCTYPE_DIR
 from frappe.tests.utils import FrappeTestCase
 
+from assetcore.tests._helpers.hospital_profile_pin import (
+    LEGACY_DEPRECIATION,
+    pin_hospital_profile,
+)
+
+
+def setUpModule() -> None:
+    """Cô lập khỏi hồ sơ bệnh viện của site (QTV khai trên UI).
+
+    Chế độ kế toán TT 24/2024 ⇒ ``generate_schedule`` đi đường hao mòn TT 141/2025 — tài
+    sản thiếu luật tỷ lệ bị bỏ qua (DEP-WEAR-RULE-MISSING, đúng nghiệp vụ). Module này đo
+    khấu hao cổ điển theo cấu hình asset/Category ⇒ ghim chế độ không-TT 141 suốt module,
+    khôi phục đúng giá trị cũ khi xong (đường TT 141: test_depreciation_tt141*.py).
+    """
+    pin_hospital_profile(LEGACY_DEPRECIATION, cleanup=unittest.addModuleCleanup)
+
 _DT_ASSET = "AC Asset"
 
 # int(11) ceiling — any money value above this would overflow an Int column.
