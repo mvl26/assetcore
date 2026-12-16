@@ -11,6 +11,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { frappeGet } from '@/api/helpers'
+import { onMasterDataChanged } from '@/utils/masterDataEvents'
 
 export interface MasterItem {
   id: string           // Primary key (name trong Frappe)
@@ -207,10 +208,16 @@ export const useMasterDataStore = defineStore('masterData', () => {
   function invalidate(doctype?: DocType) {
     if (doctype) {
       delete cache.value[doctype]
+      for (const k of Object.keys(filteredCache.value)) {
+        if (k.startsWith(`${doctype}::`)) delete filteredCache.value[k]
+      }
     } else {
       cache.value = {}
+      filteredCache.value = {}
     }
   }
+  // C5: tạo/sửa/xoá danh mục ở bất kỳ màn nào ⇒ bỏ cache DocType đó (SmartSelect tải lại).
+  onMasterDataChanged((dt) => { if (dt) invalidate(dt as DocType) })
 
   // Convenience methods cho các DocType phổ biến
   const fetchAssets = (opts?: { forceRefresh?: boolean }) => fetchDoctype('AC Asset', opts)

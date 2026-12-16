@@ -87,7 +87,13 @@ export function useFormDraft<T extends object>(
     }
   }
 
+  let stopWatcher: (() => void) | null = null
+  let debounceTimer: ReturnType<typeof setTimeout> | null = null
+
   function clear(): void {
+    // C5: huỷ lần ghi đang chờ — nếu không, onBeforeUnmount (rời trang ngay sau khi lưu)
+    // flush lại bản nháp vừa xoá ⇒ mở «Thêm thiết bị» lần sau form vẫn đầy dữ liệu cũ.
+    if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null }
     if (typeof localStorage === 'undefined') return
     try { localStorage.removeItem(storageKey) } catch { /* ignore */ }
   }
@@ -95,9 +101,6 @@ export function useFormDraft<T extends object>(
   function hasDraft(): boolean {
     return read() !== null
   }
-
-  let stopWatcher: (() => void) | null = null
-  let debounceTimer: ReturnType<typeof setTimeout> | null = null
 
   onMounted(() => {
     if (!enabled) return

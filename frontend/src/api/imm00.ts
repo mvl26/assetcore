@@ -7,6 +7,7 @@
 
 import { frappeGet, frappePost } from './helpers'
 import api from './axios'
+import { afterMasterWrite } from '@/utils/masterDataEvents'
 import { ApiError, ErrorCode, httpStatusToCode, type ErrorCodeType } from './errors'
 import type {
   AcAsset, AcAssetListItem, AcSupplier, AcLocation, AcDepartment,
@@ -554,27 +555,27 @@ export function deleteLocation(name: string): Promise<{ name: string; deleted: b
 }
 
 export function createDepartment(data: Partial<AcDepartment>): Promise<{ name: string }> {
-  return frappePost(`${BASE}.create_department`, data as Record<string, unknown>)
+  return afterMasterWrite('AC Department', frappePost(`${BASE}.create_department`, data as Record<string, unknown>))
 }
 
 export function updateDepartment(name: string, data: Partial<AcDepartment>): Promise<{ name: string }> {
-  return frappePost(`${BASE}.update_department`, { name, ...data } as Record<string, unknown>)
+  return afterMasterWrite('AC Department', frappePost(`${BASE}.update_department`, { name, ...data } as Record<string, unknown>))
 }
 
 export function deleteDepartment(name: string): Promise<{ name: string; deleted: boolean }> {
-  return frappePost(`${BASE}.delete_department`, { name })
+  return afterMasterWrite('AC Department', frappePost(`${BASE}.delete_department`, { name }))
 }
 
 export function createAssetCategory(data: Partial<AcAssetCategory>): Promise<{ name: string }> {
-  return frappePost(`${BASE}.create_asset_category`, data as Record<string, unknown>)
+  return afterMasterWrite('AC Asset Category', frappePost(`${BASE}.create_asset_category`, data as Record<string, unknown>))
 }
 
 export function updateAssetCategory(name: string, data: Partial<AcAssetCategory>): Promise<{ name: string }> {
-  return frappePost(`${BASE}.update_asset_category`, { name, ...data } as Record<string, unknown>)
+  return afterMasterWrite('AC Asset Category', frappePost(`${BASE}.update_asset_category`, { name, ...data } as Record<string, unknown>))
 }
 
 export function deleteAssetCategory(name: string): Promise<{ name: string; deleted: boolean }> {
-  return frappePost(`${BASE}.delete_asset_category`, { name })
+  return afterMasterWrite('AC Asset Category', frappePost(`${BASE}.delete_asset_category`, { name }))
 }
 
 // ─── IMM SLA Policy CRUD ─────────────────────────────────────────────────────
