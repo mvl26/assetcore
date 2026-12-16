@@ -137,6 +137,15 @@ export const MODULE_NAV: Record<string, ModuleNav> = {
       { label: 'Thời gian sửa chữa trung bình', path: '/cm/mttr',        icon: 'trending', cap: 'repair.read' },
     ],
   },
+  // P1-E8 (#23) — IMM-10 Thu hồi thiết bị: nhóm riêng (trước đây gắn nhờ vào imm16
+  // "Tuân thủ" ⇒ persona Trưởng phòng VT-TTBYT không có imm16 nên không thấy menu).
+  imm10: {
+    code: 'IMM-10', title: 'Thu hồi thiết bị', icon: 'alert',
+    items: [
+      { label: 'Thông báo thu hồi',          path: '/recalls',               icon: 'alert', cap: 'recall.read' },
+      { label: 'Thiết bị thu hồi cần xử lý', path: '/recalls/my-department', icon: 'inbox', cap: 'recall.read' },
+    ],
+  },
   imm11: {
     code: 'IMM-11', title: 'Hiệu năng & Hiệu chuẩn', icon: 'gauge',
     items: [
@@ -316,8 +325,3 @@ export function buildSidebarGroupsForRoles(
   return out
 }
 
-// P1-E8 — IMM-10 Thu hồi thiết bị (06 §P1-E8.1): thêm vào nhóm "Tuân thủ".
-MODULE_NAV.imm16.items.push(
-  { label: 'Thu hồi thiết bị',        path: '/recalls',               icon: 'alert', cap: 'recall.read' },
-  { label: 'Thiết bị thu hồi cần xử lý', path: '/recalls/my-department', icon: 'inbox', cap: 'recall.read' },
-)

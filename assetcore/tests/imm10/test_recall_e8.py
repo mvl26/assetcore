@@ -661,3 +661,53 @@ class TestRecallOps(_Base):
         self.assertEqual(d["matched_count"], 1)
         self.assertTrue(d["auto_block"])
         self.assertEqual(len(d["actions"]), 1)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# #23 — recall_level Data → Select + patch chuẩn hoá dữ liệu cũ
+# ═══════════════════════════════════════════════════════════════════════════
+
+class TestRecallLevelSelect(_Base):
+    def test_field_is_select_with_standard_levels(self):
+        from assetcore.services.shared.constants import RecallLevel
+
+        df = frappe.get_meta(fx.DT_NOTICE).get_field("recall_level")
+        self.assertEqual(df.fieldtype, "Select")
+        self.assertEqual([o for o in (df.options or "").split("\n") if o], list(RecallLevel.ALL))
+
+    def test_create_with_standard_level_and_reject_free_text(self):
+        from assetcore.services.shared.constants import RecallLevel
+
+        n = self.notice(recall_level=RecallLevel.LEVEL_2)
+        self.assertEqual(frappe.db.get_value(fx.DT_NOTICE, n, "recall_level"), RecallLevel.LEVEL_2)
+        with self.assertRaises((frappe.ValidationError, ServiceError)):
+            self.notice(recall_level="mức tự gõ")
+
+    def test_normalize_legacy_text(self):
+        from assetcore.services.shared.constants import RecallLevel as L
+
+        cases = {"1": L.LEVEL_1, "Cấp I": L.LEVEL_1, "Class II": L.LEVEL_2, "mức 3": L.LEVEL_3,
+                 "cấp III (FDA)": L.LEVEL_3, L.OTHER: L.OTHER, "": None, "Ngày 1/3": None,
+                 "nghiêm trọng": None}
+        for raw, want in cases.items():
+            self.assertEqual(L.normalize(raw), want, raw)
+
+    def test_patch_maps_legacy_and_keeps_unrecognised_text(self):
+        import importlib
+
+        from assetcore.services.shared.constants import RecallLevel as L
+
+        patch_mod = importlib.import_module("assetcore.patches.v3_3.006_e8_recall_level_select")
+        known, odd, std = self.notice(), self.notice(scope_note="Lô A"), self.notice()
+        # Mô phỏng dữ liệu trước #23 (Data tự do) — ghi thẳng DB, bỏ qua validate Select.
+        frappe.db.set_value(fx.DT_NOTICE, known, "recall_level", "Cấp II")
+        frappe.db.set_value(fx.DT_NOTICE, odd, "recall_level", "Theo công văn 123")
+        frappe.db.set_value(fx.DT_NOTICE, std, "recall_level", L.LEVEL_3)
+        patch_mod.execute()
+        patch_mod.execute()  # idempotent
+        self.assertEqual(frappe.db.get_value(fx.DT_NOTICE, known, "recall_level"), L.LEVEL_2)
+        self.assertEqual(frappe.db.get_value(fx.DT_NOTICE, std, "recall_level"), L.LEVEL_3)
+        level, note = frappe.db.get_value(fx.DT_NOTICE, odd, ["recall_level", "scope_note"])
+        self.assertEqual(level, L.OTHER)
+        self.assertIn("Lô A", note)
+        self.assertEqual(note.count("Theo công văn 123"), 1)

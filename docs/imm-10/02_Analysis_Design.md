@@ -306,7 +306,7 @@ Theo D3 (role theo miền, persona là Role Profile). Cặp role mới **`Recall
 |---|---|---|
 | `source` | Select | Thêm `Chủ sở hữu số lưu hành`, `Cơ quan quản lý nước ngoài` vào danh sách hiện có |
 | `notice_type` | Select | `Thu hồi`, `Cảnh báo an toàn (FSN)`, `Khắc phục tại chỗ`, `Tạm ngừng sử dụng` |
-| `recall_level` | Select | Mức độ theo văn bản thu hồi (giữ `severity` Class I–III hiện có cho nguồn nước ngoài) |
+| `recall_level` | Select | Mức độ theo văn bản thu hồi: `Cấp 1 - Nguy cơ nghiêm trọng` / `Cấp 2 - Nguy cơ trung bình` / `Cấp 3 - Nguy cơ thấp` / `Khác` (SSoT `services/shared/constants.py::RecallLevel`; #23 2026-12-16 đổi từ Data, patch `v3_3/006_e8_recall_level_select` quy giá trị cũ, văn bản không nhận ra ⇒ `Khác` + nguyên văn nối vào `scope_note`). Giữ `severity` Class I–III hiện có cho nguồn nước ngoài |
 | `byt_decision_no`, `byt_decision_file` | Data / Attach | Văn bản của Bộ Y tế nếu có |
 | `affected_models` | Table: `device_model`, `udi_di` | Cho phép nhiều model |
 | `serial_list` | Long Text / Attach CSV | Danh sách serial bị ảnh hưởng |

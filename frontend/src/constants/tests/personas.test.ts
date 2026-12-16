@@ -209,3 +209,22 @@ describe('CR-TRF-AUTHZ — module điều chuyển (imm13) = Commissioning audie
     expect(getPersona('store')!.modules).not.toContain('imm13')
   })
 })
+
+// P1-E8 (#23) — menu Thu hồi trước đây gắn nhờ nhóm imm16 "Tuân thủ" ⇒ Trưởng phòng
+// VT-TTBYT (không có imm16) không thấy. Nay là nhóm riêng imm10, route /recalls* moduleId imm10.
+describe('P1-E8 #23 — nhóm sidebar IMM-10 Thu hồi thiết bị', () => {
+  it('opsmgr, workshop, qa, clinical, admin đều có imm10', () => {
+    for (const code of ['admin', 'opsmgr', 'workshop', 'qa', 'clinical']) {
+      expect(getPersona(code)!.modules).toContain('imm10')
+    }
+  })
+  it('MODULE_NAV.imm10 chứa 2 route thu hồi, imm16 KHÔNG còn chứa /recalls', async () => {
+    const { MODULE_NAV } = await import('@/constants/sidebarNav')
+    expect(MODULE_NAV.imm10.items.map((i) => i.path)).toEqual(['/recalls', '/recalls/my-department'])
+    expect(MODULE_NAV.imm16.items.some((i) => i.path.startsWith('/recalls'))).toBe(false)
+  })
+  it('resolveModuleId(/recalls/...) = imm10', async () => {
+    const { resolveModuleId } = await import('@/router')
+    expect(resolveModuleId('/recalls/RCL-1')).toBe('imm10')
+  })
+})
