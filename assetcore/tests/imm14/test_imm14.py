@@ -120,7 +120,8 @@ class TestList(DisposalTestBase):
 
     def test_responsible_name_not_email(self):
         user = self.make_user(["Disposal User", "AssetCore System User"])
-        frappe.db.set_value("User", user, {"first_name": "Nguyễn Văn", "last_name": "An"})
+        frappe.db.set_value("User", user, {"first_name": "Nguyễn Văn", "last_name": "An",
+                                           "full_name": "Nguyễn Văn An"})
         name = imm14.create_decommission(asset=self.asset(), disposal_type=d.TYPE_DESTRUCTION,
                                          decommission_reason="x" * 30,
                                          responsible=user)["name"]

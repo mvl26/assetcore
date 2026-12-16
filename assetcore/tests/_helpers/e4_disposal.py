@@ -122,8 +122,12 @@ class DisposalTestBase(FrappeTestCase):
     # ── đi nhanh tới từng bước (tài sản công, không bức xạ) ───────────────────
     def to_committee(self, name: str) -> None:
         self.go(name, "send_assessment")
+        # Chi phí sửa = 50% nguyên giá ⇒ luôn vượt ngưỡng 30% (NĐ 186/2025 Đ28) dù nguyên giá lớn.
+        asset = frappe.db.get_value(DT, name, "asset")
+        gross = frappe.db.get_value(DT_ASSET, asset, "gross_purchase_amount") or 0
         self.go(name, "submit_committee", liquidation_form=disposal.FORM_DISMANTLE,
-                liquidation_ground=disposal.GROUND_REPAIR, estimated_repair_cost=100_000_000)
+                liquidation_ground=disposal.GROUND_REPAIR,
+                estimated_repair_cost=max(100_000_000, gross * 0.5))
 
     def to_proposal(self, name: str, *, dossier_complete_date: str | None = None) -> None:
         self.to_committee(name)

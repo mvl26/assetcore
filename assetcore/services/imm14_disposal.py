@@ -753,7 +753,12 @@ def _release_and_restore(doc, *, actor: str, note: str) -> str:
 
 
 def on_cancel(doc) -> None:
-    """Hook on_cancel (BR-14-30b): gỡ khoá + hoàn trạng thái (cả khi huỷ ngoài API)."""
+    """Hook on_cancel (BR-14-30b): gỡ khoá + hoàn trạng thái (cả khi huỷ ngoài API).
+
+    ``doc.cancel()`` không đi qua workflow ⇒ tự đặt ``workflow_state`` = Cancelled
+    (state docstatus 2), nếu không hồ sơ đã huỷ vẫn hiện "Đã có quyết định".
+    """
+    doc.db_set("workflow_state", DecomState.CANCELLED, update_modified=False)
     _release_and_restore(doc, actor=frappe.session.user, note=f"Huỷ hồ sơ xử lý {doc.name}")
 
 
