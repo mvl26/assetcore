@@ -345,9 +345,12 @@ export function submitDiagnosis(
   diagnosisNotes: string,
   needsParts: boolean,
   majorRepair?: boolean,
+  rootCauseCategory?: string,
 ): Promise<{ name: string; status: string; major_repair?: 0 | 1 }> {
   const body: Record<string, unknown> = { name, diagnosis_notes: diagnosisNotes, needs_parts: needsParts ? 1 : 0 }
   if (majorRepair !== undefined) body.major_repair = majorRepair ? 1 : 0
+  // Nguyên nhân gốc chọn ở bước chẩn đoán — BE lưu vào Asset Repair.root_cause_category.
+  if (rootCauseCategory) body.root_cause_category = rootCauseCategory
   return frappePost<{ name: string; status: string; major_repair?: 0 | 1 }>(`${BASE}.submit_diagnosis`, body)
 }
 

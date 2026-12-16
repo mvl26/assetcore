@@ -43,7 +43,14 @@ describe('CMDiagnoseView — Sửa chữa lớn', () => {
     expect((box.element as HTMLInputElement).checked).toBe(false)
     await box.setValue(true)
     await fillAndSubmit(w)
-    expect(store.doSubmitDiagnosis).toHaveBeenCalledWith(expect.any(String), false, true)
+    expect(store.doSubmitDiagnosis).toHaveBeenCalledWith(expect.any(String), false, true, 'Electrical')
+  })
+
+  it('gửi kèm nguyên nhân gốc đã chọn (chọn "Lỗi điện" ⇒ Electrical, không rơi về Mechanical)', async () => {
+    const w = mount(CMDiagnoseView, { props: { id: 'WO-CM-1' }, global: { stubs: { DateInput: true } } })
+    await flushPromises()
+    await fillAndSubmit(w)
+    expect(store.doSubmitDiagnosis.mock.calls[0][3]).toBe('Electrical')
   })
 
   it('phiếu đã đánh dấu sửa chữa lớn ⇒ ô tích sẵn', async () => {

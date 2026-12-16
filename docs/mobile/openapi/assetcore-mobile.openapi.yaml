@@ -1692,7 +1692,7 @@ components:
                 [CR-69 — hợp đồng TRUNG THỰC khi cắt] Tổng THẬT số phiếu sửa-chữa đã submit của
                 thiết bị khớp ĐÚNG filter-set `{asset_ref, docstatus:1}` @`Asset Repair` TRƯỚC khi
                 cắt `limit` — COUNT DB cùng predicate VÀ cùng engine với rows
-                (`RepairRepo.list(scope="system")` @services/imm09.py:2359-2383 đã trả
+                (`RepairRepo.list(scope="system")` @services/imm09.py:2370-2394 đã trả
                 `pagination.total`, INV-ROWSCOPE ⇒ tái dùng, KHÔNG phát query COUNT thứ hai).
                 int ≥ 0. KHI truncated==0 thì total == len(history). ADDITIVE (optional — required
                 GIỮ [asset_ref, history] cho backward-compat).
@@ -1980,13 +1980,13 @@ components:
     # ─── REPAIR SPARE-PARTS sub-flow (R34) — searchSpareParts (read) + requestSpareParts (action) ──
     #   Đóng action-set màn repair-detail (getRepairWorkOrder): KTV đang sửa (a) TRA phụ-tùng theo
     #   tên/MPN (autocomplete) rồi (b) YÊU CẦU cấp phụ-tùng cho WO. BE sẵn imm09.search_spare_parts:200
-    #   (query/limit, bare @whitelist GET-ok) → svc.search_spare_parts (services/imm09.py:2761-2543,
+    #   (query/limit, bare @whitelist GET-ok) → svc.search_spare_parts (services/imm09.py:2772-2554,
     #   list[dict] 13-field, RAW list KHÔNG pagination, capped by limit) + imm09.request_spare_parts:78
     #   (@frappe.whitelist(methods=['POST']) — POST-only) → svc.request_spare_parts
     #   (services/imm09.py:1912-1977, dict {name,status,updated,allocation}). 0 đụng .py.
     SearchSparePartItem:
       type: object
-      # EXACT 13 prop = svc.search_spare_parts row literal @services/imm09.py:2786-2805 (GROUNDED,
+      # EXACT 13 prop = svc.search_spare_parts row literal @services/imm09.py:2797-2816 (GROUNDED,
       #   CR-73a 2026-07-25: 10 → 13, cite cũ :1238-1245 đã ROT). additionalProperties:false ⇒
       #   element ĐÓNG. 0 boolean/Check field (qty/idx=integer, unit_cost/total_cost=number,
       #   rest=string) ⇒ né int-vs-bool trap (Open#1). MỌI row svc emit ĐỦ 13 key (dict literal
@@ -1995,7 +1995,7 @@ components:
       additionalProperties: false
       description: >
         Phần tử của SearchSparePartsEnvelope.data[] — 1 gợi-ý phụ-tùng khớp query. EXACT 13 field
-        GROUNDED @source svc.search_spare_parts row-dict services/imm09.py:2786-2805 (đọc child
+        GROUNDED @source svc.search_spare_parts row-dict services/imm09.py:2797-2816 (đọc child
         'IMM Device Spare Part' parent/part_name/manufacturer_part_no/estimated_cost). CR-73a: khoá
         nhận-dạng của 1 gợi-ý là CẶP (device_model, phụ-tùng) — 2 model cùng khai 'Van PEEP' ra 2
         dòng PHÂN BIỆT (trước đó SELECT DISTINCT gộp 1 dòng ⇒ cấp sai vật-tư cho thiết-bị y-tế).
@@ -2004,45 +2004,45 @@ components:
       properties:
         item_code:
           type: string
-          description: 'Mã phụ-tùng = manufacturer_part_no || part_name || "" (services/imm09.py:2789).'
+          description: 'Mã phụ-tùng = manufacturer_part_no || part_name || "" (services/imm09.py:2800).'
         item_name:
           type: string
-          description: 'Tên phụ-tùng = part_name (services/imm09.py:2790).'
+          description: 'Tên phụ-tùng = part_name (services/imm09.py:2801).'
         manufacturer_part_no:
           type: string
-          description: 'Mã NSX (services/imm09.py:2791). "" nếu không có.'
+          description: 'Mã NSX (services/imm09.py:2802). "" nếu không có.'
         qty:
           type: integer
-          description: 'SL gợi-ý mặc định = 1 (services/imm09.py:2792).'
+          description: 'SL gợi-ý mặc định = 1 (services/imm09.py:2803).'
         uom:
           type: string
-          description: 'Đơn vị tính mặc định = "Cái" (services/imm09.py:2792).'
+          description: 'Đơn vị tính mặc định = "Cái" (services/imm09.py:2803).'
         unit_cost:
           type: number
-          description: 'Đơn giá ước-tính = estimated_cost (services/imm09.py:2793).'
+          description: 'Đơn giá ước-tính = estimated_cost (services/imm09.py:2804).'
         total_cost:
           type: number
-          description: 'Thành tiền ước-tính = estimated_cost (services/imm09.py:2794).'
+          description: 'Thành tiền ước-tính = estimated_cost (services/imm09.py:2805).'
         stock_entry_ref:
           type: string
-          description: 'Tham chiếu phiếu kho — "" lúc gợi-ý (services/imm09.py:2795).'
+          description: 'Tham chiếu phiếu kho — "" lúc gợi-ý (services/imm09.py:2806).'
         notes:
           type: string
-          description: 'Ghi chú — "" lúc gợi-ý (services/imm09.py:2795).'
+          description: 'Ghi chú — "" lúc gợi-ý (services/imm09.py:2806).'
         idx:
           type: integer
-          description: 'Thứ tự dòng = 0 lúc gợi-ý (services/imm09.py:2795).'
+          description: 'Thứ tự dòng = 0 lúc gợi-ý (services/imm09.py:2806).'
         device_model:
           type: string
           description: >
             CR-73a — KHOÁ MÁY của model thiết-bị khai phụ-tùng này = IMM Device Model.name (SQL
-            `sp.parent`, services/imm09.py:2800). Dùng để de-dup dòng gợi-ý ở client + truy-vết
+            `sp.parent`, services/imm09.py:2811). Dùng để de-dup dòng gợi-ý ở client + truy-vết
             gợi-ý → model → phiếu. "" chỉ khi dữ-liệu mồ-côi (KHÔNG null).
         device_model_name:
           type: string
           description: >
             CR-73a — NHÃN NGƯỜI ĐỌC của model = IMM Device Model.model_name, batch-enrich 1 truy-vấn
-            /trang (services/imm09.py:2668-2680). Fallback = chính device_model (ID) khi model_name
+            /trang (services/imm09.py:2679-2691). Fallback = chính device_model (ID) khi model_name
             rỗng/không đọc được — KHÔNG BAO GIỜ "" khi device_model non-empty (dòng mất nhãn = quay
             lại đúng trạng-thái nhập-nhằng mà CR-73a xoá). Client PHẢI hiển thị field này cạnh
             item_name, nếu không 2 dòng trùng tên là không phân biệt nổi.
@@ -2051,7 +2051,7 @@ components:
           description: >
             CR-73a — AC Spare Part.name (khoá chính opaque) resolve DETERMINISTIC: khớp
             manufacturer_part_no (ưu-tiên) → fallback part_name, lọc is_active=1, nhiều khớp ⇒
-            order_by name asc lấy đầu tiên, 0 khớp ⇒ "" (services/imm09.py:2683-2731).
+            order_by name asc lấy đầu tiên, 0 khớp ⇒ "" (services/imm09.py:2694-2742).
             Là khoá client PHẢI gửi lại ở requestSpareParts.parts[].spare_part để Gate-2 IMM-09→
             IMM-15 tra được kho; gửi mã NSX (hành-vi cũ) ⇒ allocation LUÔN null trong khi API vẫn
             báo success (allocation câm). Resolve chạy system-scope và CHỈ phát khoá chính —
@@ -2067,11 +2067,11 @@ components:
       description: >
         Success envelope tra-cứu phụ-tùng (autocomplete màn repair-detail) — `data` = MẢNG TRỰC TIẾP
         SearchSparePartItem (KHÔNG bọc {items}/{pagination}). Verified @source svc.search_spare_parts
-        return list[dict] (services/imm09.py:2786-2805) → handle()/_ok(list) (utils/api_handler.py).
-        data RỖNG [] hợp lệ nếu query<2 ký-tự HOẶC 0 khớp (services/imm09.py:2762-2763). Capped by
+        return list[dict] (services/imm09.py:2797-2816) → handle()/_ok(list) (utils/api_handler.py).
+        data RỖNG [] hợp lệ nếu query<2 ký-tự HOẶC 0 khớp (services/imm09.py:2773-2774). Capped by
         limit (default 10 @imm09.py:200). Element = SearchSparePartItem (13 field GROUNDED, CR-73a).
         Thiếu DocPerm read 'IMM Device Model' ⇒ KHÔNG phải envelope này mà là Error FORBIDDEN/403
-        trên HTTP-200 (@rowscoped, services/imm09.py:2761) — KHÔNG BAO GIỜ data:[] câm.
+        trên HTTP-200 (@rowscoped, services/imm09.py:2772) — KHÔNG BAO GIỜ data:[] câm.
       properties:
         success:
           type: boolean
@@ -2082,7 +2082,7 @@ components:
             $ref: '#/components/schemas/SearchSparePartItem'
           description: >
             Mảng gợi-ý phụ-tùng (≤limit). RAW list — KHÔNG pagination (svc chỉ LIMIT cap SQL
-            @services/imm09.py:2776). RỖNG [] nếu query<2 hoặc 0 khớp. CR-73a: `limit` nay cap
+            @services/imm09.py:2787). RỖNG [] nếu query<2 hoặc 0 khớp. CR-73a: `limit` nay cap
             số CẶP (model, phụ-tùng), KHÔNG còn là số TÊN phụ-tùng khác nhau (bỏ SELECT DISTINCT).
       required: [success, data]
     RequestSparePartsData:
@@ -6216,7 +6216,7 @@ components:
         `needs_parts` optional (default 0 @signature) — INTEGER enum[0,1] (KHÔNG boolean: handler ép
         int(needs_parts) @api/imm09.py:68; service rẽ nhánh @services/imm09.py:1156). `needs_parts=1` ⇒
         Pending Parts (+ enter_parts_hold stamp parts_hold_started + ALE, SLA tạm dừng BR-09-10
-        @services/imm09.py:1159-1160); else ⇒ In Repair. `major_repair` optional (#6). additionalProperties:false ⇒ body đóng (4 field).
+        @services/imm09.py:1159-1160); else ⇒ In Repair. `major_repair` optional (#6), `root_cause_category` optional. additionalProperties:false ⇒ body đóng (5 field).
       properties:
         name:
           type: string
@@ -6245,6 +6245,15 @@ components:
             phiếu kiểm định Sau sửa chữa + khoá vận hành nếu thiết bị thuộc danh mục kiểm định; `0` ⇒ huỷ
             phiếu chưa thực hiện. Response KHÔNG đổi (RepairActionEnvelope {name,status}).
           example: 0
+        root_cause_category:
+          type: string
+          enum: ['', Mechanical, Electrical, Software, User Error, Wear and Tear, Unknown]
+          default: ''
+          description: >
+            Nguyên nhân gốc chọn khi chẩn đoán (Select Asset Repair.root_cause_category), optional
+            (bỏ trống @signature `""` ⇒ giữ nguyên — client mobile cũ không gửi vẫn hợp lệ). Ngoài
+            danh sách ⇒ 422 VALIDATION_ERROR (VAL-FORMAT).
+          example: Electrical
       required: [name, diagnosis_notes]
 
     # ---------------------------------------------------------------------
@@ -9945,12 +9954,12 @@ components:
             IMM09-BAD-STATE: assign_technician chỉ Open (services/imm09.py:2070
             assign_technician) · submit_diagnosis {Assigned, Diagnosing} (services/imm09.py:2097
             submit_diagnosis) · start_repair {Assigned, Diagnosing, Pending Parts}
-            (services/imm09.py:2132 start_repair) · request_spare_parts {Assigned, Diagnosing,
-            Pending Parts, In Repair} (services/imm09.py:2152 request_spare_parts — @source
+            (services/imm09.py:2143 start_repair) · request_spare_parts {Assigned, Diagnosing,
+            Pending Parts, In Repair} (services/imm09.py:2163 request_spare_parts — @source
             KHÔNG có state-guard; hợp đồng CỐ Ý HẸP HƠN enforcement để KHÔNG quảng cáo hành
             động trên phiếu đã submit docstatus=1, xem ADR-IMM09-CTA-02) · close_work_order
-            chỉ In Repair (services/imm09.py:2245 close_work_order) · confirm_inspection chỉ
-            Pending Inspection (services/imm09.py:2395 confirm_inspection). KHÔNG suy từ
+            chỉ In Repair (services/imm09.py:2256 close_work_order) · confirm_inspection chỉ
+            Pending Inspection (services/imm09.py:2406 confirm_inspection). KHÔNG suy từ
             allowed_transitions (bảng trạng-thái-kế là tầng emit, KHÔNG phải predicate hành động).
             (2) has_cap = HỘI (∩) của MỌI capability trên đường gọi — lớp API và lớp service có
             thể KHÁC nhau: assign_technician/submit_diagnosis/start_repair/request_spare_parts =
@@ -9963,11 +9972,11 @@ components:
             (3a) phân tách trách nhiệm (SoD, CR-41): phiếu Pending Inspection mà
             người-đóng-phiếu CHÍNH LÀ người đang đăng nhập ⇒ confirm_inspection.enabled=false +
             reason VI riêng; người-đóng KHÔNG xác định được ⇒ enabled=true (FAIL-OPEN, khớp
-            ĐÚNG enforcement services/imm09.py:2371 _resolve_wo_closer).
+            ĐÚNG enforcement services/imm09.py:2382 _resolve_wo_closer).
             (3b) [AC-CR-84] cổng ẢNH BẰNG CHỨNG NĐ98: phiếu In Repair trên thiết bị nguy cơ cao
             (`evidence_photo_required = 1`) mà `evidence_photo_missing_idxs` KHÁC RỖNG ⇒
             close_work_order.enabled=false + reason VI riêng (hằng, KHÔNG nội suy mã trạng thái/EN),
-            dùng CHÍNH predicate mà @services/imm09.py:2245 close_work_order đọc để từ chối
+            dùng CHÍNH predicate mà @services/imm09.py:2256 close_work_order đọc để từ chối
             `IMM09-EVIDENCE-PHOTO-REQUIRED` ⇒ nút tắt ĐÚNG LÚC validator chặn. Đính đủ ảnh
             (@services/imm09.py:1777 attach_repair_checklist_photo) ⇒ enabled=true. Nhánh "không thể
             sửa" (close_work_order với cannot_repair=1) KHÔNG bị cổng này chi phối
@@ -9997,7 +10006,7 @@ components:
             [CR-65] Checklist nghiệm thu SỬA CHỮA (child rows `Repair Checklist` — asset_repair.json:289
             Table). Đến qua `doc.as_dict()` @services/imm09.py:1372 (as_dict nhúng child table) ⇒ MẢNG
             LUÔN CÓ MẶT (rỗng [] với phiếu legacy chưa backfill — `backfill_repair_checklists`
-            @services/imm09.py:2225). Phiếu CM tạo từ CR-50 được seed 6 dòng danh mục chuẩn
+            @services/imm09.py:2236). Phiếu CM tạo từ CR-50 được seed 6 dòng danh mục chuẩn
             (`_standard_repair_checklist_rows` @services/imm09.py:81) với `result` TRỐNG — KTV điền tại
             hiện trường. ⛓️ KHÂU NỐI ĐỌC→ĐÍNH-ẢNH: `items.idx` (Frappe child idx 1-based) là khoá
             DUY NHẤT client dùng làm `AttachRepairChecklistPhotoRequest.checklist_item_idx` (service so
@@ -10055,7 +10064,7 @@ components:
             Emit VÔ ĐIỀU KIỆN @services/imm09.py:1594 get_work_order (mọi phiếu, mọi trạng thái);
             OPTIONAL (∉ `required` — GIỮ bất biến "4 màn Chi tiết chỉ PK là required").
             ⚠️ Vắng khoá KHÔNG có nghĩa "không có cổng": cổng an toàn nằm ở SERVER
-            (@services/imm09.py:2245 close_work_order + @services/imm09.py:2395 confirm_inspection),
+            (@services/imm09.py:2256 close_work_order + @services/imm09.py:2406 confirm_inspection),
             client chỉ HIỂN THỊ. Đây là điểm khác biệt với hiện trạng CR-51 (cổng CHỈ sống ở client).
           example: 1
         evidence_photo_missing_idxs:
@@ -10067,12 +10076,12 @@ components:
             (@services/imm09.py:1777 attach_repair_checklist_photo) ⇒ mảng này là ĐƯỜNG KHẮC PHỤC trực
             tiếp, không phải cảnh báo suông.
             🔒 INVARIANT DỮ LIỆU (INV-CMEVID-1): mảng này == ĐÚNG tập dòng mà
-            @services/imm09.py:2245 close_work_order từ chối (`context.missing_idxs` của Error envelope
+            @services/imm09.py:2256 close_work_order từ chối (`context.missing_idxs` của Error envelope
             `IMM09-EVIDENCE-PHOTO-REQUIRED`) — MỘT predicate, nhiều nơi đọc; KHÔNG phải bản diễn giải
             thứ hai. Rỗng `[]` ⟺ cổng ảnh KHÔNG chặn `close_work_order`.
             `evidence_photo_required = 0` ⇒ LUÔN `[]`.
             Dòng checklist CHƯA LƯU (client gửi kèm `checklist_results` ngay lúc đóng phiếu, được áp
-            @services/imm09.py:2497 _apply_checklist) KHÔNG nằm trong tập này vì chưa thể đính ảnh vào
+            @services/imm09.py:2508 _apply_checklist) KHÔNG nằm trong tập này vì chưa thể đính ảnh vào
             dòng chưa có định danh — lỗi không có đường khắc phục thì không được ném
             (ADR-IMM09-EVIDENCE-02).
             Thứ tự TĂNG DẦN. Emit VÔ ĐIỀU KIỆN; OPTIONAL (∉ `required`).
@@ -17673,7 +17682,7 @@ paths:
   #   (In Repair → Pending Inspection | Cannot Repair). ĐÓNG dead-end sau startRepair: KTV bắt đầu sửa
   #   (→ In Repair) nhưng KHÔNG có endpoint hoàn thành. KHÁC mọi action đã làm: (1) 2 child-array RIÊNG
   #   trong request — checklist_results[] (shape ≠ PM: test_description thay description) + spare_parts[]
-  #   (loose passthrough); (2) dept_head_name conditional-required (CM-013 @services/imm09.py:2245 close_work_order bắt buộc
+  #   (loose passthrough); (2) dept_head_name conditional-required (CM-013 @services/imm09.py:2256 close_work_order bắt buộc
   #   KHI cannot_repair=0); (3) nhánh cannot_repair=1 trả status="Cannot Repair" (services/imm09.py:1223,
   #   _mark_cannot_repair) ⇒ status enum gồm CẢ "Pending Inspection" (happy services/imm09.py:1176) VÀ
   #   "Cannot Repair". POST-only (@frappe.whitelist(methods=['POST']) api/imm09.py:84). VERIFIED chữ-ký
@@ -17695,7 +17704,7 @@ paths:
         firmware_change_request='', cannot_repair=0, cannot_repair_reason='')): 3 positional bắt buộc
         (name, repair_summary, root_cause_category — KHÔNG default ⇒ schema-required) + dept_head_name
         (4th positional no-default ở signature NHƯNG conditional-required ở SERVICE — CM-013
-        @services/imm09.py:2245 close_work_order bắt buộc khi cannot_repair=0; cannot_repair=1 KHÔNG cần ⇒ KHÔNG ép
+        @services/imm09.py:2256 close_work_order bắt buộc khi cannot_repair=0; cannot_repair=1 KHÔNG cần ⇒ KHÔNG ép
         schema-required; documented divergence guarded closewo_i) + 6 optional default.
         2 child-array: checklist_results[] (CloseWorkOrderChecklistInput — field-name KHÁC PM:
         test_description≠description, _apply_checklist services/imm09.py:1237-1258) + spare_parts[]
@@ -17715,8 +17724,8 @@ paths:
         = câu tiếng Việt neo dưới bảng checklist. Lỗi này ĐẾN TRÊN HTTP-200 (Decision-B) — KHÔNG 417,
         KHÔNG status-line 422.
         KHÔNG GHI NỬA CHỪNG: guard chạy SAU khi áp `checklist_results`
-        (@services/imm09.py:2497 _apply_checklist) nhưng TRƯỚC mọi lệnh lưu
-        (@services/imm09.py:2245 close_work_order) ⇒ phiếu bị từ chối GIỮ NGUYÊN status "In Repair",
+        (@services/imm09.py:2508 _apply_checklist) nhưng TRƯỚC mọi lệnh lưu
+        (@services/imm09.py:2256 close_work_order) ⇒ phiếu bị từ chối GIỮ NGUYÊN status "In Repair",
         và repair_summary/root_cause_category/dept_head_name CHƯA bị ghi.
         MIỄN TRỪ CÓ CHỦ ĐÍCH: nhánh cannot_repair=1 KHÔNG bị cổng này chặn (thiết bị không sửa được ⇒
         không có bằng chứng nghiệm thu để chụp) — ADR-IMM09-EVIDENCE-04.
@@ -17761,8 +17770,8 @@ paths:
           description: >
             200 đóng phiếu. oneOf 2 nhánh phân biệt MÁY-ĐỌC bằng CLOSED-SCHEMA + disjoint required-set
             (KHÔNG discriminator — §5c): (a) CloseWorkOrderEnvelope {success:true, data:{name,status,
-            mttr_hours,sla_breached}} — thành công (status="Pending Inspection" happy @services/imm09.py:2245 close_work_order
-            HOẶC "Cannot Repair" nhánh cannot_repair @services/imm09.py:2473 _mark_cannot_repair);
+            mttr_hours,sla_breached}} — thành công (status="Pending Inspection" happy @services/imm09.py:2256 close_work_order
+            HOẶC "Cannot Repair" nhánh cannot_repair @services/imm09.py:2484 _mark_cannot_repair);
             (b) Error envelope {success:false, code, http_status} — lỗi nghiệp vụ in-handler
             (invalid-transition / NOT_FOUND / DEPT_HEAD_REQUIRED / IMM09-EVIDENCE-PHOTO-REQUIRED /
             cap-403) arrive HTTP-200. Route theo
@@ -17814,7 +17823,7 @@ paths:
         Schema RIÊNG (KHÔNG reuse CloseWorkOrderResponse — shape-trùng NHƯNG status enum-domain DISJOINT;
         C3-split cross-ACTION ADR-MOBILE-009, precedent ResolveIncident/CloseIncident).
         [AC-CR-84 — cổng ẢNH BẰNG CHỨNG NĐ98] PRE-CHECK cùng predicate với closeWorkOrder, chạy TRƯỚC
-        doc.submit() (@services/imm09.py:2395 confirm_inspection): thiết bị nguy cơ cao
+        doc.submit() (@services/imm09.py:2406 confirm_inspection): thiết bị nguy cơ cao
         (`risk_classification` ∈ {High, Critical}) mà `repair_checklist` còn dòng thiếu ảnh ⇒ Error
         envelope `message_code = IMM09-EVIDENCE-PHOTO-REQUIRED`, `http_status = 422`,
         `context.missing_count` + `context.missing_idxs` + `fields.repair_checklist`, ĐẾN TRÊN HTTP-200

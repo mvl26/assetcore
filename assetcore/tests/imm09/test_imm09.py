@@ -3192,6 +3192,22 @@ class TestSlaClockStopTransitions(FrappeTestCase):
             pluck="event_type",
         ))
 
+    # Chẩn đoán lưu nguyên nhân gốc KTV chọn (lỗi cũ: chọn "Lỗi điện" nhưng lưu "Mechanical").
+    def test_diagnosis_persists_root_cause_category(self):
+        name = self._assigned_wo()
+        submit_diagnosis(name, diagnosis_notes="_Test chập nguồn, cháy cầu chì F1",
+                         root_cause_category="Electrical")
+        self.assertEqual(
+            frappe.db.get_value("Asset Repair", name, "root_cause_category"), "Electrical")
+
+    def test_diagnosis_rejects_unknown_root_cause_category(self):
+        name = self._assigned_wo()
+        with self.assertRaises(ServiceError):
+            submit_diagnosis(name, diagnosis_notes="_Test nguyên nhân bịa",
+                             root_cause_category="Bogus")
+        self.assertEqual(
+            frappe.db.get_value("Asset Repair", name, "status"), RepairStatus.ASSIGNED)
+
     # TC-09-HOLD-06: enter stamp + ALE parts_hold_started; exit reset + ALE resumed.
     def test_hold06_enter_stamps_exit_resets_with_ale(self):
         name = self._assigned_wo()

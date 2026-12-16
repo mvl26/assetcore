@@ -123,10 +123,12 @@ export const useImm09Store = defineStore('imm09', () => {
     }
   }
 
-  async function doSubmitDiagnosis(diagnosisNotes: string, needsParts: boolean, majorRepair?: boolean): Promise<boolean> {
+  async function doSubmitDiagnosis(
+    diagnosisNotes: string, needsParts: boolean, majorRepair?: boolean, rootCauseCategory?: string,
+  ): Promise<boolean> {
     if (!currentWO.value) return false
     try {
-      await submitDiagnosis(currentWO.value.name, diagnosisNotes, needsParts, majorRepair)
+      await submitDiagnosis(currentWO.value.name, diagnosisNotes, needsParts, majorRepair, rootCauseCategory)
       await fetchWorkOrder(currentWO.value.name)
       return true
     } catch (e: unknown) {

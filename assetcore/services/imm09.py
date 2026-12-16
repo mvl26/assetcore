@@ -2095,8 +2095,13 @@ def assign_technician(name: str, *, technician: str, priority: str = "") -> dict
 
 
 def submit_diagnosis(name: str, *, diagnosis_notes: str, needs_parts: int = 0,
-                     major_repair: int | None = None) -> dict:
+                     major_repair: int | None = None, root_cause_category: str = "") -> dict:
     """Ghi chẩn đoán → Pending Parts / In Repair.
+
+    ``root_cause_category``: nguyên nhân gốc kỹ thuật viên chọn ở bước chẩn đoán (Select
+    của Asset Repair). Rỗng ⇒ giữ nguyên (client cũ). Ngoài danh sách ⇒ 422. Phải lưu ở
+    đây: nếu bỏ trống, Select bị Frappe điền option đầu ("Mechanical") và phiếu đóng
+    mang sai nguyên nhân.
 
     ``major_repair`` (#6, BR-11-27): kỹ thuật viên đánh dấu sửa chữa lớn ngay khi chẩn
     đoán. Lưu cùng lệnh ⇒ hook ``inspection.on_repair_major_flag`` (on_update) tự lập phiếu
@@ -2112,6 +2117,12 @@ def submit_diagnosis(name: str, *, diagnosis_notes: str, needs_parts: int = 0,
         nthrow(MSG.IMM09_BAD_STATE, state=doc.status,
                expected="Assigned/Diagnosing")
     doc.diagnosis_notes = diagnosis_notes
+    if root_cause_category:
+        allowed = (doc.meta.get_field("root_cause_category").options or "").split("\n")
+        if root_cause_category not in allowed:
+            nthrow(MSG.VAL_INVALID_FORMAT, error_code=ErrorCode.VALIDATION_ERROR,
+                   field="Nguyên nhân gốc")
+        doc.root_cause_category = root_cause_category
     if major_repair is not None and doc.meta.has_field("major_repair"):
         doc.major_repair = 1 if int(major_repair) else 0
     doc.status = RepairStatus.PENDING_PARTS if int(needs_parts) else RepairStatus.IN_REPAIR

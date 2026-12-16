@@ -47,7 +47,9 @@ async function handleSubmit() {
   submitting.value = true
   error.value = null
   try {
-    const ok = await store.doSubmitDiagnosis(diagnosisDetail.value, needsParts.value === 'yes', majorRepair.value)
+    const ok = await store.doSubmitDiagnosis(
+      diagnosisDetail.value, needsParts.value === 'yes', majorRepair.value, rootCause.value || undefined,
+    )
     if (ok) {
       notify.show({ code: MSG.UI_SAVE_SUCCESS, ctx: { entity: 'chẩn đoán sửa chữa' } })
       router.push(`/cm/work-orders/${props.id}`)
