@@ -1353,6 +1353,8 @@ Hồ sơ chỉ được **tạo** qua S-09 «Lập hồ sơ thiếu mất» (kh�
 | R-02 | `export_public_asset_report` | GET | như R-01 | như R-01 | **binary** `.xlsx`, sheet «Danh sách» + «Biến động», đúng thứ tự cột template | BR-05-BC15-06 |
 | R-03 | `list_report_templates` | GET | `stocktake.read` hoặc role `Asset Accountant` | `report_code?` | `[{name, report_code, report_name, form_no, version, applies_to_regime, legal_reference, effective_from, effective_to, is_effective}]` | ADR-IMM05-12 |
 
+> **Bổ sung 16/12/2026 (P1 #4/#12 — một bản BC-15 duy nhất):** R-01/R-02 gate theo capability `stocktake.read` **hoặc** `cost.read` (bỏ so tên role); thêm tham số `funding_source?`, `asset_origin?`; `data` thêm `by_funding_source: [{funding_source, qty, gross_value, accumulated_wear, residual_value}]`, `filter_options: {funding_source[], asset_origin[]}`, và `deadline` lấy từ dòng `BC15_PUBLIC_ASSET` của bảng `report_deadlines` trong Hồ sơ bệnh viện (không khai ⇒ `null`). Excel thêm sheet «Theo nguon von». Nhãn cột template BC15: «Nguồn vốn», «Nguồn hình thành»; mã CSDL quốc gia lấy từ `national_db_code`. Số hiệu mẫu TT 120/2025 (`form_no`) **chờ xác nhận** — fixture vẫn ghi "BC-15". Endpoint `finance.get_public_asset_declaration` đã gỡ.
+
 Lỗi: R-01/R-02 `IMM00-HOSPITAL-PROFILE-INCOMPLETE`, `IMM05-BC15-NOT-PUBLIC`, `IMM05-BC15-PERIOD-INVALID`, `IMM05-RPT-TEMPLATE-MISSING`, `PermissionError` 403.
 
 **Tổng: 21 endpoint** (S-03 gồm 2 hàm `create_stocktake` + `update_stocktake`): 14 phiên + 4 hồ sơ mất + 3 báo cáo/mẫu.

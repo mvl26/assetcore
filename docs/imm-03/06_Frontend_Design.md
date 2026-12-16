@@ -809,3 +809,10 @@ export const useImm03Store = defineStore("imm03", {
    - Vendor list trống: "Chưa có nhà cung cấp — tạo từ AC Supplier"
    - Evaluation candidates trống: "Thêm tối thiểu 3 nhà cung cấp cho phương án Đấu thầu rộng rãi"
    - AVL hết: "Chưa có AVL cho danh mục này — tạo mới"
+
+## §P1-E6 bổ sung 16/12/2026 — TT 57 (P1 #25)
+
+* `components/procurement/DecisionItemsTable.vue`: mỗi dòng có ô tải «Văn bản phân nhóm được duyệt» (`FileUploadField`, `doctype=IMM Procurement Item`, `parent-doctype=IMM Procurement Decision`, `docname` = quyết định) và hiện «Loại TTBYT theo model»; bảng chỉ đọc có cột «Văn bản phân nhóm» (link «Xem tệp»).
+* Màn mới `views/procurement/Tt57GroupingReportView.vue`, route `/procurement/tt57-grouping-report` (cap `procurement.read`), sidebar «Phân nhóm TT 57 theo gói thầu»: lọc khoảng ngày lập quyết định; mỗi gói một dòng (kế hoạch + ngày duyệt, thuộc diện áp dụng, trạng thái, số dòng theo 7 nhóm, thiếu nhóm, thiếu văn bản), mở xem từng dòng hàng; xuất CSV.
+* Giấy phép lưu hành hàng trúng thầu (#14) hiện nhập qua Desk `AC Purchase` (chưa có màn SPA đơn hàng cho phần này).
+

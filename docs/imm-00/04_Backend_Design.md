@@ -4378,7 +4378,7 @@ Test: `tests/utils/test_working_days.py`, `tests/utils/test_legal_config.py`, `t
 | `IMM Accounting Mapping` | Cấu hình | `MAP-.#####` | `Asset Accountant`: read, write, create, delete · `AssetCore Super Admin`: all |
 | `IMM Accounting Posting` | Hàng đợi, chỉ service ghi | `ACP-.YYYY.-.#####` | `Asset Accountant`: read, report · `AssetCore Super Admin`: read, write (chạy lại `Failed`) |
 | `IMM Legal Parameter` | Cấu hình pháp lý (legal_config) | `LP-.#####` (khoá nghiệp vụ `param_code` + hiệu lực) | `AssetCore Super Admin`: all · `Asset Accountant`, `Norm Manager`, `Procurement Manager`: read |
-| `IMM Hospital Report Deadline` | Bảng con của `IMM Hospital Profile.report_deadlines` | — | theo cha |
+| `IMM Report Deadline` | Bảng con của `IMM Hospital Profile.report_deadlines` (tên DocType thực tế, đã cài 16/12/2026) | — | theo cha |
 
 Trường chi tiết: 02 §P1-E5.3a, d, f, g. Ràng buộc DB: `IMM Asset Cost Entry` có unique index `(source_doctype, source_name, cost_type, status='Active')` thực thi ở service (MariaDB không có partial index) bằng `SELECT … FOR UPDATE` trước khi ghi.
 
@@ -4480,3 +4480,16 @@ Nguyên tắc: adapter **không import `erpnext` ở cấp module** (import tron
 
 - **Always:** mọi ghi sổ chi phí đi qua `cost_ledger`; mọi ngưỡng đọc `get_parameter`/`IMM Wear Rate Rule`; adapter tắt thì AssetCore chạy đủ.
 - **Never:** tạo/sửa DocType `Asset` của ERPNext; viết số tài khoản trong code; để lỗi ERPNext chặn submit chứng từ thiết bị; xoá `IMM Asset Cost Entry`.
+
+### VI.1-bis `IMM Hospital Profile.report_deadlines` + màn SPA (bổ sung 16/12/2026, P1 #3/#7/#28)
+
+Bảng con `IMM Report Deadline`: `report_code` (Data, bắt buộc) · `report_name` (Data, bắt buộc) · `frequency` (Select `Năm`/`Quý`/`Tháng`, mặc định Năm) · `due_month` (Int, bắt buộc với kỳ Năm) · `due_day` (Int 1–31) · `remind_days_before` (Int, mặc định 15) · `notify_role` (Link Role, trống ⇒ `Asset Accountant`) · `legal_reference` · `is_active` · `last_reminded_for` (Date, chỉ đọc — chống nhắc lặp).
+
+* Validate trong `services/hospital_profile.validate_report_deadlines` (mã lỗi 05 §P1-HP). Không có hạn mặc định trong mã — hạn kê khai (Q6) do kế toán / cơ quan chủ quản khai.
+* `services/report_deadline.py`: `next_due_date` (kỳ Quý theo ngày của tháng 1/4/7/10; tháng ngắn ⇒ ngày cuối tháng), `due_reminders` (thuần), job ngày `remind_report_deadlines` (bảng trống ⇒ 0; chỉ đánh dấu `last_reminded_for` khi gửi được — không có người nhận thì hôm sau thử lại).
+* SPA: `get_profile_for_edit` / `update_profile` (whitelist 12 trường + 4 bảng; khoá lạc quan theo `modified`). Endpoint ở `api/imm00.py` (HP-01/HP-02).
+* BC-15 lấy hạn từ dòng `report_code = BC15_PUBLIC_ASSET`.
+
+### VI.1-ter Sổ chi phí — nguồn bổ sung (P1 #26)
+
+`Asset Commissioning.installation_cost` / `training_cost` (Currency) ⇒ `cost_ledger.record_commissioning_extras` khi tạo tài sản (bỏ qua thiết bị bên thứ ba và tài trợ); `on_commissioning_cancel` huỷ dòng. `Service Contract.on_update` ⇒ `sync_service_contract_costs` (chia đều, phần lẻ dồn dòng cuối; đổi phân bổ ⇒ huỷ + ghi lại). `get_tco_report` so `tco_5y` theo nhóm (`_tco_estimates` truy vấn gộp). `default_cost_bearer` xét thiết bị đặt có trách nhiệm NCC (`imm03_placed_maintenance.is_supplier_borne`).
