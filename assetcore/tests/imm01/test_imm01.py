@@ -27,6 +27,18 @@ from assetcore.services.shared import ErrorCode, ServiceError
 from frappe.utils import getdate, today
 from frappe.tests.utils import FrappeTestCase
 
+from assetcore.tests._helpers.hospital_profile_pin import NORM_CHECK_OFF, pin_hospital_profile
+
+
+def setUpModule() -> None:
+    """Cô lập khỏi hồ sơ bệnh viện của site (QTV khai trên UI).
+
+    ``norm_check_enabled`` bật ⇒ BR-01-17 chặn đề xuất chưa có chủng loại định mức (đúng
+    nghiệp vụ). Module này đo chấm điểm/cổng/RBAC/workflow IMM-01, KHÔNG đo định mức
+    (đã có test_imm01_norm.py) ⇒ ghim "chỉ cảnh báo" suốt module, khôi phục khi xong.
+    """
+    pin_hospital_profile(NORM_CHECK_OFF, cleanup=unittest.addModuleCleanup)
+
 
 def _make_doc(scoring_rows: list[dict]) -> SimpleNamespace:
     """Tạo doc giả tối thiểu — không cần DB để test thuần công thức."""
