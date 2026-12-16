@@ -842,6 +842,19 @@ class TestWorkflowAdminE2EApprove(FrappeTestCase):
     @classmethod
     def _build_fixtures(cls):
         frappe.set_user("Administrator")
+        # Cô lập khỏi cấu hình site: ``IMM Hospital Profile.norm_check_enabled`` là Single
+        # dùng chung (QTV có thể bật trên UI). Bật ⇒ BR-01-17 chặn NR chưa có chủng loại
+        # định mức ⇒ IMM-01 gãy, kéo IMM-02/03 KeyError. Test này đo apply_workflow của
+        # QTV, KHÔNG đo định mức (đã có tests/imm01/test_imm01_norm.py) ⇒ ghim chế độ
+        # "chỉ cảnh báo" suốt class, trả lại giá trị cũ ở tearDownClass.
+        from assetcore.tests._helpers.e5_norm import _HP_CACHE, _PROFILE
+        cls._prev_norm_check = frappe.db.get_single_value(_PROFILE, "norm_check_enabled")
+        frappe.db.set_single_value(_PROFILE, "norm_check_enabled", 0)
+        # Commit TRƯỚC khi xoá cache: cache hồ sơ nằm ở Redis dùng chung — process khác
+        # (web server) đọc DB chưa-commit sẽ nạp lại giá trị cũ vào cache (TTL) ⇒ test
+        # vẫn thấy "bật". Commit rồi mới xoá ⇒ mọi lần nạp lại sau đó đều đọc 0.
+        frappe.db.commit()
+        frappe.cache.delete_value(_HP_CACHE)
         cls.sa_user = _ensure_user(_SA_USER, _SA_ROLES)
         cls.base_user = _ensure_user(_BASE_USER, _BASE_ROLES)
 
@@ -1020,6 +1033,13 @@ class TestWorkflowAdminE2EApprove(FrappeTestCase):
             except Exception as e:  # noqa: BLE001 — gom lỗi, dọn tiếp phần còn lại
                 leak_failures.append(f"{dt} {name}: {type(e).__name__}: {e}")
         _created.clear()
+        if hasattr(cls, "_prev_norm_check"):
+            from assetcore.tests._helpers.e5_norm import _HP_CACHE, _PROFILE
+            frappe.db.set_single_value(_PROFILE, "norm_check_enabled",
+                                       cls._prev_norm_check or 0)
+            frappe.db.commit()
+            frappe.cache.delete_value(_HP_CACHE)
+            del cls._prev_norm_check
         for email in (_SA_USER, _BASE_USER):
             try:
                 frappe.delete_doc("User", email, force=True,
