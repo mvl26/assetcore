@@ -110,6 +110,7 @@
   {
    "fieldname": "pause_wear_when_out_of_service",
    "fieldtype": "Check",
+   "default": "1",
    "label": "Dừng tính hao mòn khi ngừng sử dụng",
    "description": "OQ-E5-12: mặc định tắt với TT 24/2024, bật với chế độ khác."
   },

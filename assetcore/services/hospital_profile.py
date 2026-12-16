@@ -80,9 +80,10 @@ def validate_hospital_profile(doc) -> None:
     if before is None or cint(doc.public_asset_rules_apply) != cint(prev_public):
         doc.norm_check_enabled = cint(doc.public_asset_rules_apply)
     # OQ-E5-12: `pause_wear_when_out_of_service` mặc định theo chế độ kế toán (TT 24/2024 ⇒
-    # tắt, khác ⇒ bật) — chỉ đặt lại khi chế độ vừa đổi (hoặc hồ sơ mới).
+    # tắt; khác HOẶC chưa khai ⇒ bật = giữ hành vi cũ BR-00-25) — chỉ đặt lại khi chế độ
+    # vừa đổi (hoặc hồ sơ mới). Hồ sơ lưu lúc chưa khai chế độ KHÔNG được tắt cờ.
     prev_regime = before.accounting_regime if before else None
-    if doc.accounting_regime and (before is None or doc.accounting_regime != prev_regime):
+    if before is None or (doc.accounting_regime or "") != (prev_regime or ""):
         doc.pause_wear_when_out_of_service = 0 if doc.accounting_regime == AccountingRegime.TT24 else 1
 
     company = (doc.company or "").strip()

@@ -319,12 +319,16 @@ def _finish(doc, status: str, message: str, journal_entry: str | None = None) ->
         patch["journal_entry"] = journal_entry
     frappe.db.set_value(DT_POSTING, doc.name, patch)
     doc.update(patch)
-    event = {PostingStatus.DRAFTED: "accounting_posting_drafted",
-             PostingStatus.SKIPPED: "accounting_posting_skipped",
-             PostingStatus.FAILED: "accounting_posting_failed",
-             PostingStatus.CANCELLED: "accounting_posting_cancelled"}.get(status)
-    if event:
-        _audit(doc, event, message or journal_entry or "")
+    summary = message or journal_entry or ""
+    # event_type viết LITERAL từng nhánh — guard test_audit_event_type_options đối chiếu tĩnh.
+    if status == PostingStatus.DRAFTED:
+        _audit(doc, "accounting_posting_drafted", summary)
+    elif status == PostingStatus.SKIPPED:
+        _audit(doc, "accounting_posting_skipped", summary)
+    elif status == PostingStatus.FAILED:
+        _audit(doc, "accounting_posting_failed", summary)
+    elif status == PostingStatus.CANCELLED:
+        _audit(doc, "accounting_posting_cancelled", summary)
 
 
 def _audit(doc, event_type: str, summary: str) -> None:
