@@ -324,6 +324,8 @@ class MSG:
     IMM14_DOSSIER_MIXED_STATE = "IMM14-DOSSIER-MIXED-STATE"
     IMM14_PRINT_TEMPLATE_INVALID = "IMM14-PRINT-TEMPLATE-INVALID"
     IMM14_CONTRACT_REF_DOCTYPE_INVALID = "IMM14-CONTRACT-REF-DOCTYPE-INVALID"
+    IMM14_PARTS_RECEIPT_NOT_READY = "IMM14-PARTS-RECEIPT-NOT-READY"
+    IMM14_RECEIPT_WAREHOUSE_INVALID = "IMM14-RECEIPT-WAREHOUSE-INVALID"
     IMM14_DECISION_OVERDUE = "IMM14-DECISION-OVERDUE"
     IMM14_EXECUTION_OVERDUE = "IMM14-EXECUTION-OVERDUE"
     IMM14_WRITEOFF_OVERDUE = "IMM14-WRITEOFF-OVERDUE"
@@ -2025,6 +2027,20 @@ MESSAGES: dict[str, MessageEntry] = {
         "title": "Loại chứng từ không hợp lệ",
         "template": "«{doctype}» không dùng làm gói thầu / hợp đồng liên quan (BR-14-32).",
         "action_hint": "Chọn đơn mua hàng (AC Purchase) hoặc quyết định mua sắm (IMM Procurement Decision).",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM14_PARTS_RECEIPT_NOT_READY: {
+        "title": "Chưa lập được phiếu nhập kho",
+        "template": "Hồ sơ {name} chưa thực hiện xong hoặc không còn dòng phụ tùng «Nhập kho dùng tiếp» chưa có phiếu nhập (BR-14-16).",
+        "action_hint": "Phiếu nhập chỉ lập sau bước thực hiện, cho dòng có mã phụ tùng và số lượng.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM14_RECEIPT_WAREHOUSE_INVALID: {
+        "title": "Kho nhận không hợp lệ",
+        "template": "Kho {warehouse} không phải kho đang hoạt động được chọn cho hồ sơ {name}.",
+        "action_hint": "Chọn một kho đang hoạt động của khoa trong danh sách.",
         "severity": "warning",
         "http_status": 422,
     },

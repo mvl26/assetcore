@@ -24,6 +24,7 @@ import BaseModal from '@/components/common/BaseModal.vue'
 import FileUploadField from '@/components/common/FileUploadField.vue'
 import DecommissionActionDialog from '@/components/eol/DecommissionActionDialog.vue'
 import DecommissionContractRefCard from '@/components/eol/DecommissionContractRefCard.vue'
+import DecommissionRecoveredPartsCard from '@/components/eol/DecommissionRecoveredPartsCard.vue'
 import { useDetailAccess } from '@/composables/useDetailAccess'
 import {
   disposalMethodLabel,
@@ -489,6 +490,11 @@ onMounted(load)
         :name="record.name" :contract-ref-doctype="record.contract_ref_doctype as string | null"
         :contract-ref="record.contract_ref as string | null" :can-edit="record.can_edit"
         @saved="load"
+      />
+
+      <DecommissionRecoveredPartsCard
+        :name="record.name" :parts="record.recovered_parts" :receipt="record.parts_receipt"
+        @created="load"
       />
 
       <div class="card p-4 mb-5 flex flex-wrap gap-2" data-testid="decom-prints">

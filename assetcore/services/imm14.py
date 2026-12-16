@@ -436,6 +436,7 @@ def get_decommission(name: str) -> dict:
         and frappe.has_permission(_DOCTYPE_DECOM, "cancel", doc=doc)))
     # Cùng kiểm tra với update_decommission (allow_edit theo trạng thái) — FE chỉ đọc cờ.
     out["can_edit"] = int(disposal.can_edit_in_state(doc))
+    out["parts_receipt"] = disposal.parts_receipt_info(doc)
 
     state_ok, reason_code = _decommission_approvable(doc)
     has_cap = rbac.can(_CAP_APPROVE)

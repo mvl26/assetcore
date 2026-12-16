@@ -136,6 +136,20 @@ def search_contract_refs(doctype: str, query: str = "", limit: int = 20):
     return handle(disposal.search_contract_refs, doctype, query, limit)
 
 
+@frappe.whitelist()
+def list_parts_receipt_warehouses(name: str):
+    """BR-14-16 — kho chọn được cho phiếu nhập phụ tùng thu hồi của hồ sơ."""
+    rbac.require(_CAP_READ)
+    return handle(disposal.list_parts_receipt_warehouses, name)
+
+
+@frappe.whitelist(methods=["POST"])
+def create_parts_receipt(name: str, warehouse: str = ""):
+    """BR-14-16 — lập phiếu nhập kho nháp phụ tùng thu hồi, kho do người dùng chọn."""
+    rbac.require(_CAP_READ)
+    return handle(disposal.create_parts_receipt, name, warehouse)
+
+
 @frappe.whitelist(methods=["POST"])
 def update_decommission(name: str, values: str = ""):
     """Sửa trường được phép ở trạng thái hiện tại (sau submit chỉ trường allow_on_submit)."""

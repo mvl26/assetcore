@@ -746,26 +746,40 @@ _DT_STOCK_MOVEMENT = "AC Stock Movement"
 _DT_RECOVERED_PART = "IMM Disposal Recovered Part"
 
 
-def create_recovered_parts_receipt(doc, *, actor: str) -> str | None:
+#: Phiếu nhập phụ tùng thu hồi chỉ lập sau bước thực hiện (BR-14-16).
+_RECEIPT_STATES: tuple[str, ...] = (DecomState.EXECUTED, DecomState.WRITTEN_OFF,
+                                    DecomState.COMPLETED)
+
+
+def _pending_restock_rows(doc) -> list:
+    return [r for r in (doc.get("recovered_parts") or [])
+            if r.get("handling") == PART_HANDLING_RESTOCK and r.get("spare_part")
+            and flt(r.get("qty")) > 0 and not r.get("stock_entry_ref")]
+
+
+def create_recovered_parts_receipt(doc, *, actor: str, warehouse: str | None = None) -> str | None:
     """Lập phiếu nhập kho NHÁP (``AC Stock Movement`` Receipt) cho phụ tùng thu hồi.
 
     Chỉ dòng ``handling = Nhập kho dùng tiếp`` có mã phụ tùng, số lượng > 0 và chưa có
-    ``stock_entry_ref`` (idempotent). Kho nhận = kho đang hoạt động DUY NHẤT của khoa hồ sơ;
-    không xác định được ⇒ KHÔNG đoán kho, để lại ghi chú trên hồ sơ cho thủ kho lập phiếu
-    tham chiếu hồ sơ. Phiếu để nháp: thủ kho kiểm đếm rồi mới duyệt (tồn kho chỉ tăng khi duyệt).
+    ``stock_entry_ref`` (idempotent). Kho nhận: ``warehouse`` người dùng chọn (phải thuộc
+    ``receipt_warehouses``) hoặc kho đang hoạt động DUY NHẤT của khoa hồ sơ; không xác định
+    được ⇒ KHÔNG đoán kho, ghi chú trên hồ sơ để người có quyền kho chọn kho trên màn hồ sơ.
+    Phiếu để nháp: thủ kho kiểm đếm rồi mới duyệt (tồn kho chỉ tăng khi duyệt).
     Đơn giá = giá trị ước tính của dòng / số lượng.
     """
-    rows = [r for r in (doc.get("recovered_parts") or [])
-            if r.get("handling") == PART_HANDLING_RESTOCK and r.get("spare_part")
-            and flt(r.get("qty")) > 0 and not r.get("stock_entry_ref")]
+    rows = _pending_restock_rows(doc)
     if not rows:
         return None
-    warehouse = _receipt_warehouse(doc.get("department"))
+    if warehouse:
+        if warehouse not in {w["name"] for w in receipt_warehouses(doc)}:
+            nthrow(MSG.IMM14_RECEIPT_WAREHOUSE_INVALID, warehouse=warehouse, name=doc.name)
+    else:
+        warehouse = _receipt_warehouse(doc.get("department"))
     if not warehouse:
         doc.add_comment("Comment", (
             f"Chưa lập phiếu nhập kho {len(rows)} dòng phụ tùng thu hồi: khoa "
             f"{doc.get('department') or '(trống)'} không có đúng một kho đang hoạt động. "
-            "Thủ kho lập phiếu nhập tham chiếu hồ sơ này."))
+            "Người phụ trách kho chọn kho nhận trên màn hồ sơ để lập phiếu."))
         return None
     movement = frappe.get_doc({
         "doctype": _DT_STOCK_MOVEMENT,
@@ -788,6 +802,57 @@ def create_recovered_parts_receipt(doc, *, actor: str) -> str | None:
     doc.add_comment("Comment", f"Đã lập phiếu nhập kho nháp {movement.name} "
                                f"({len(rows)} dòng phụ tùng thu hồi, kho {warehouse}).")
     return movement.name
+
+
+def receipt_warehouses(doc) -> list[dict]:
+    """Kho chọn được cho phiếu nhập: kho đang hoạt động của khoa hồ sơ; khoa chưa có kho
+    nào ⇒ mọi kho đang hoạt động (không đoán, người dùng chọn)."""
+    fields = ["name", "warehouse_name", "department"]
+    dept = doc.get("department")
+    rows = frappe.get_all("AC Warehouse", filters={"department": dept, "is_active": 1},
+                          fields=fields, order_by="warehouse_name asc") if dept else []
+    if not rows:
+        rows = frappe.get_all("AC Warehouse", filters={"is_active": 1}, fields=fields,
+                              order_by="warehouse_name asc", limit=200)
+    return [{"name": r.name, "label": r.warehouse_name or r.name,
+             "department": r.department or ""} for r in rows]
+
+
+def parts_receipt_info(doc) -> dict:
+    """Cờ cho FE: số dòng phụ tùng chờ nhập kho + người gọi lập phiếu được không."""
+    pending = len(_pending_restock_rows(doc))
+    can = (pending > 0 and doc.docstatus == 1 and doc.workflow_state in _RECEIPT_STATES
+           and rbac_can("inventory.create"))
+    return {"pending": pending, "can_create": int(bool(can))}
+
+
+def rbac_can(cap: str) -> bool:
+    from assetcore.services.shared import rbac  # noqa: PLC0415
+
+    return rbac.can(cap)
+
+
+def list_parts_receipt_warehouses(name: str) -> list[dict]:
+    """Kho chọn được cho phiếu nhập phụ tùng thu hồi của hồ sơ (theo quyền đọc hồ sơ)."""
+    return receipt_warehouses(load_doc(name, "read"))
+
+
+def create_parts_receipt(name: str, warehouse: str) -> dict:
+    """Lập phiếu nhập nháp cho dòng phụ tùng còn chờ, kho do người dùng chọn (BR-14-16)."""
+    doc = load_doc(name, "read")
+    if not rbac_can("inventory.create"):
+        nthrow(MSG.IMM14_FORBIDDEN)
+    if doc.docstatus != 1 or doc.workflow_state not in _RECEIPT_STATES \
+            or not _pending_restock_rows(doc):
+        nthrow(MSG.IMM14_PARTS_RECEIPT_NOT_READY, name=doc.name)
+    if not warehouse:
+        nthrow(MSG.IMM14_RECEIPT_WAREHOUSE_INVALID, warehouse="(trống)", name=doc.name)
+    movement = create_recovered_parts_receipt(doc, actor=frappe.session.user,
+                                              warehouse=warehouse)
+    log_audit_event(asset=doc.asset, event_type="disposal_parts_receipt_created",
+                    ref_doctype=DT, ref_name=doc.name,
+                    change_summary=f"Phiếu nhập kho nháp {movement} (kho {warehouse})")
+    return {"stock_movement": movement}
 
 
 def _receipt_warehouse(department: str | None) -> str | None:

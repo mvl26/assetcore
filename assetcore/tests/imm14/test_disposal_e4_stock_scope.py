@@ -91,6 +91,48 @@ class TestRecoveredPartsReceipt(_Base):
             "content": ["like", "%Chưa lập phiếu nhập kho%"]}))
 
 
+class TestManualPartsReceipt(_Base):
+    """BR-14-16: khoa nhiều kho ⇒ người có quyền kho chọn kho trên hồ sơ để lập phiếu."""
+
+    _execute_with_parts = TestRecoveredPartsReceipt._execute_with_parts
+
+    def _two_warehouse_case(self) -> tuple[str, str, str, str]:
+        dept = self.department()
+        wh1, wh2 = self.warehouse(dept), self.warehouse(dept)
+        self.warehouse(dept, active=0)
+        name = self._execute_with_parts(self.asset_in(dept), [
+            {"spare_part": self.part(), "qty": 3, "estimated_value": 900_000,
+             "handling": d.PART_HANDLING_RESTOCK}])
+        return dept, wh1, wh2, name
+
+    def test_choose_warehouse_creates_receipt_once(self):
+        from assetcore.services import imm14 as svc  # noqa: PLC0415
+
+        _dept, wh1, wh2, name = self._two_warehouse_case()
+        self.assertEqual(svc.get_decommission(name)["parts_receipt"], {"pending": 1, "can_create": 1})
+        self.assertEqual({w["name"] for w in d.list_parts_receipt_warehouses(name)}, {wh1, wh2})
+        out = d.create_parts_receipt(name, wh2)
+        mv = frappe.get_doc(_DT_MOV, out["stock_movement"])
+        self.assertEqual((mv.docstatus, mv.to_warehouse, mv.reference_name), (0, wh2, name))
+        self.assertEqual([r.stock_entry_ref for r in frappe.get_doc(DT, name).recovered_parts],
+                         [mv.name])
+        self.assertTrue(frappe.db.exists("IMM Audit Trail", {
+            "event_type": "disposal_parts_receipt_created", "ref_name": name}))
+        self.assertEqual(svc.get_decommission(name)["parts_receipt"]["can_create"], 0)
+        with self.assertRaises(ServiceError):
+            d.create_parts_receipt(name, wh1)
+
+    def test_rejects_warehouse_outside_list_and_before_execution(self):
+        _dept, _wh1, _wh2, name = self._two_warehouse_case()
+        foreign = self.warehouse(self.department())
+        with self.assertRaises(ServiceError):
+            d.create_parts_receipt(name, foreign)
+        self.assertEqual(frappe.db.count(_DT_MOV, {"reference_name": name}), 0)
+        draft = self.record(self.asset())
+        with self.assertRaises(ServiceError):
+            d.create_parts_receipt(draft, _wh1)
+
+
 class TestDepartmentScope(_Base):
     """04 §G-E4-08: trưởng khoa chỉ thấy hồ sơ của khoa mình; quản lý xử lý thấy hết."""
 

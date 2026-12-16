@@ -102,6 +102,8 @@ export interface DecommissionRecord {
   asset_holds?: DecommissionHold[]
   can_cancel?: number
   can_edit?: number
+  recovered_parts?: RecoveredPart[]
+  parts_receipt?: PartsReceiptInfo
   [key: string]: unknown
   decommission_reason: string
   // BE lưu int (0/1); render qua truthiness, KHÔNG so === true.
@@ -311,6 +313,35 @@ export function searchContractRefs(
   doctype: ContractRefDoctype, query = '', limit = 20,
 ): Promise<ContractRefOption[]> {
   return frappeGet(`${BASE}.search_contract_refs`, { doctype, query, limit })
+}
+
+/** Dòng phụ tùng thu hồi (IMM Disposal Recovered Part) — BR-14-16. */
+export interface RecoveredPart {
+  name?: string
+  spare_part?: string | null
+  part_description?: string | null
+  qty?: number | null
+  condition?: string | null
+  estimated_value?: number | null
+  handling?: string | null
+  stock_entry_ref?: string | null
+}
+
+/** Cờ BE: số dòng «Nhập kho dùng tiếp» chưa có phiếu + người gọi lập phiếu được không. */
+export interface PartsReceiptInfo { pending: number; can_create: number }
+
+export interface ReceiptWarehouse { name: string; label: string; department: string }
+
+/** GET list_parts_receipt_warehouses — kho chọn được cho phiếu nhập phụ tùng thu hồi. */
+export function listPartsReceiptWarehouses(name: string): Promise<ReceiptWarehouse[]> {
+  return frappeGet(`${BASE}.list_parts_receipt_warehouses`, { name })
+}
+
+/** POST create_parts_receipt — lập phiếu nhập kho nháp, kho do người dùng chọn. */
+export function createPartsReceipt(
+  name: string, warehouse: string,
+): Promise<{ stock_movement: string | null }> {
+  return frappePost(`${BASE}.create_parts_receipt`, { name, warehouse })
 }
 
 /** POST cancel_decommission — trước quyết định = rút; sau quyết định cần file thu hồi. */
