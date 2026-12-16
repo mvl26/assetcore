@@ -307,3 +307,40 @@ export interface PublicAssetReportFilters {
   department?: string
   category?: string
 }
+
+// ─── P1-E1 #22 — Danh mục thiết bị theo loại A/B/C/D (NĐ98, BR-05-34) ─────────
+
+export interface DeviceClassRegisterFilters {
+  byt_device_class?: string
+  department?: string
+  asset_category?: string
+  /** Rỗng ⇒ BE bỏ tài sản đã thanh lý. */
+  lifecycle_status?: string
+}
+
+export interface DeviceClassRegisterRow {
+  byt_device_class: string
+  department: string
+  department_name: string
+  device_model: string
+  model_name: string
+  manufacturer: string
+  asset_count: number
+  registration_no: string
+  registration_expiry: string
+  registration_source: '' | 'Asset Document' | 'Device Model'
+}
+
+export interface DeviceClassSummary {
+  byt_device_class: string
+  asset_count: number
+  model_count: number
+  department_count: number
+}
+
+export interface DeviceClassRegister {
+  rows: DeviceClassRegisterRow[]
+  totals: Record<string, number>
+  total_assets: number
+  by_class: DeviceClassSummary[]
+}

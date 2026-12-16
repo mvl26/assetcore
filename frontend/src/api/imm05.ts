@@ -422,7 +422,7 @@ import type {
   StocktakePage, StocktakeListItem, StocktakeListFilters, StocktakeDoc, StocktakePayload,
   StocktakeLine, StocktakeLineFilters, ScanResult, SurplusPayload, StocktakeMinutes,
   LocationRateTrendRow, LossCaseListItem, LossCaseDoc, PublicAssetReport,
-  PublicAssetReportFilters,
+  PublicAssetReportFilters, DeviceClassRegister, DeviceClassRegisterFilters,
 } from '@/types/imm05'
 
 /** Tệp nhị phân tải về (S-12, R-02). */
@@ -590,4 +590,12 @@ export function exportPublicAssetReport(f: PublicAssetReportFilters): Promise<Bi
 /** R-03 */
 export function listReportTemplates(report_code = ''): Promise<{ items: Record<string, unknown>[] }> {
   return frappeGet(`${BASE}.list_report_templates`, { report_code })
+}
+
+// ─── P1-E1 #22 — Danh mục thiết bị theo loại A/B/C/D (BR-05-34) ──────────────
+
+/** Báo cáo "Danh mục thiết bị theo loại A/B/C/D" — lọc khoa, nhóm, loại, trạng thái. */
+export function getDeviceClassRegister(filters: DeviceClassRegisterFilters = {}): Promise<DeviceClassRegister> {
+  const clean = Object.fromEntries(Object.entries(filters).filter(([, v]) => v))
+  return frappeGet<DeviceClassRegister>(`${BASE}.get_device_class_register`, { filters: JSON.stringify(clean) })
 }

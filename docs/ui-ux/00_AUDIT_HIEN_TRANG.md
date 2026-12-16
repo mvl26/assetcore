@@ -159,12 +159,12 @@ không "sửa" nhầm bên nào:
 > ⇒ Quy ước tạm thời: **mọi DELTA của vòng 3–4 chấm bằng BỘ DÒ** (chạy TRƯỚC/SAU, so số), **không** chấm bằng
 > bảng tay. Bảng tay giữ nguyên làm ảnh chụp vòng 1.
 
-### 2.2 Phân bố mức đau (188 route)
+### 2.2 Phân bố mức đau (189 route)
 | Mức | Số route | Ghi chú |
 |---|---|---|
 | P0 | **11** | dồn ở màn tạo/sửa (form) và 2 màn quản trị |
 | P1 | **64** | +2 `/assets`, `/assets/:id` · −1 `/compliance/heatmap` (§3.4) · +4 P1-E1 (`/pm/em-scorings`, `/new`, `/:id/edit`, `/pm/ipm-program`) · +1 P1-E5 `/equipment-types` · +4 P1-E2 (`/inspection`, `/new`, `/regulations`, `/:id`) · +5 P1-E8 (`/recalls`, `/new`, `/my-department`, `/:id/edit`, `/:id`) · +1 P1-E3 `/stocktakes/new` |
-| P2 | **113** | gồm 13 route redirect (mặc định P2) · +1 P1-E1 `/pm/em-scorings/:id` · +4 route định mức P1-E5 (`/equipment-norms`, `/new`, `/status`, `/:id`) · +3 P1-E2 (`/inspection/dashboard`, `/reports/plan`, `/reports/roadmap`) · +4 P1-E6b (`/procurement/placed-agreements`, `/new`, `/:id`, `/procurement/placed-equipment-report`) · +6 P1-E3 (`/stocktakes`, `/:id`, `/:id/scan`, `/asset-loss-cases`, `/asset-loss-cases/:id`, `/reports/public-assets`) · +3 P1-E7 (`/donations`, `/new`, `/:id`) · +4 P1-E5 tài chính (`/finance/lifecycle-cost`, `/finance/wear-rate-rules`, `/finance/public-asset-declaration`, `/finance/accounting`) |
+| P2 | **114** | gồm 13 route redirect (mặc định P2) · +1 P1-E1 `/pm/em-scorings/:id` · +4 route định mức P1-E5 (`/equipment-norms`, `/new`, `/status`, `/:id`) · +3 P1-E2 (`/inspection/dashboard`, `/reports/plan`, `/reports/roadmap`) · +4 P1-E6b (`/procurement/placed-agreements`, `/new`, `/:id`, `/procurement/placed-equipment-report`) · +6 P1-E3 (`/stocktakes`, `/:id`, `/:id/scan`, `/asset-loss-cases`, `/asset-loss-cases/:id`, `/reports/public-assets`) · +3 P1-E7 (`/donations`, `/new`, `/:id`) · +4 P1-E5 tài chính (`/finance/lifecycle-cost`, `/finance/wear-rate-rules`, `/finance/public-asset-declaration`, `/finance/accounting`) · +1 P1-E1 #22 `/reports/device-class` |
 
 > 2026-12-15 P1-E1: router 148 → **153** route (+5 chấm điểm EM / chương trình IPM, §3.1 #56–#60). Ô của 5 dòng mới = bộ dò đo LIVE; token nợ cột *Lỗi+Thử lại* (sổ AC-UX-047) **không đổi** (cả 5 màn có lối «Thử lại»).
 >
@@ -182,9 +182,12 @@ không "sửa" nhầm bên nào:
 
 > 2026-12-15 P1-E5 tài chính: §3.1 +4 dòng **#113–#116** (`/finance/*` — chi phí vòng đời, luật hao mòn TT 141/2025, kê khai tài sản công, kế toán ERPNext; xếp ngay sau `/depreciation` theo thứ tự router, mọi dòng sau đánh số lại +4; số dòng ở đây là số sau khi gộp P1-E8 + P1-E3 + P1-E7 + P1-E4) ⇒ tổng **188** route (175 có view + 13 redirect). Ô = bộ dò đo LIVE; cả 4 màn có lối «Thử lại» ⇒ token nợ cột *Lỗi+Thử lại* **không đổi**. Cả 4 mức P2.
 
+
+> 2026-12-16 P1-E1 #22: §3.1 +1 dòng **#48** `/reports/device-class` (danh mục thiết bị theo loại A/B/C/D, NĐ98; router khai báo ngay sau `/reports/public-assets` ⇒ chèn sau dòng #47, mọi dòng sau đánh số lại +1) ⇒ tổng **189** route (176 có view + 13 redirect). Ô = bộ dò đo LIVE (7/7 ✅). Mức P2.
+
 ---
 
-## §3. Bảng hiện trạng — 188 route × 7 tiêu chí
+## §3. Bảng hiện trạng — 189 route × 7 tiêu chí
 
 Đọc bảng: `✅` đạt · `❌` nợ · `n/a` không áp dụng (§1.3). Cột *view file* là đường dẫn
 tương đối repo, đã kiểm tra tồn tại trên đĩa. Dòng `— (redirect)` là route chuyển hướng,
@@ -269,147 +272,148 @@ không có giao diện riêng. Thứ tự dòng = thứ tự khai báo trong `fr
 | 45 | `/asset-loss-cases` | `frontend/src/views/asset-loss/AssetLossCaseListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
 | 46 | `/asset-loss-cases/:id` | `frontend/src/views/asset-loss/AssetLossCaseDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
 | 47 | `/reports/public-assets` | `frontend/src/views/report/PublicAssetReportView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | n/a | P2 |
-| 48 | `/pm` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
-| 49 | `/pm/dashboard` | `frontend/src/views/pm/PMDashboardView.vue` | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | P1 |
-| 50 | `/pm/calendar` | `frontend/src/views/pm/PMCalendarView.vue` | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | P0 |
-| 51 | `/pm/work-orders` | `frontend/src/views/pm/PMWorkOrderListView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P2 |
-| 52 | `/pm/work-orders/new` | `frontend/src/views/pm/PMWorkOrderCreateView.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P1 |
-| 53 | `/pm/work-orders/:id` | `frontend/src/views/pm/PMWorkOrderDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 54 | `/pm/schedules` | `frontend/src/views/pm/PmScheduleListView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P2 |
-| 55 | `/pm/templates` | `frontend/src/views/pm/PmTemplateListView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 56 | `/pm/em-scorings` | `frontend/src/views/pm/EmScoringListView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 57 | `/pm/em-scorings/new` | `frontend/src/views/pm/EmScoringFormView.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ | P1 |
-| 58 | `/pm/em-scorings/:id/edit` | `frontend/src/views/pm/EmScoringFormView.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ | P1 |
-| 59 | `/pm/em-scorings/:id` | `frontend/src/views/pm/EmScoringDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 60 | `/pm/ipm-program` | `frontend/src/views/pm/IpmProgramReportView.vue` | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 61 | `/cm` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
-| 62 | `/cm/dashboard` | `frontend/src/views/cm/CMDashboardView.vue` | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | P0 |
-| 63 | `/cm/create` | `frontend/src/views/cm/CMCreateView.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P1 |
-| 64 | `/cm/work-orders` | `frontend/src/views/cm/CMWorkOrderListView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P2 |
-| 65 | `/cm/work-orders/:id` | `frontend/src/views/cm/CMWorkOrderDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 66 | `/cm/work-orders/:id/diagnose` | `frontend/src/views/cm/CMDiagnoseView.vue` | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | P0 |
-| 67 | `/cm/work-orders/:id/parts` | `frontend/src/views/cm/CMPartsView.vue` | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | P0 |
-| 68 | `/cm/work-orders/:id/checklist` | `frontend/src/views/cm/CMChecklistView.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P1 |
-| 69 | `/cm/firmware` | `frontend/src/views/document/FirmwareCrListView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 70 | `/cm/firmware/:id` | `frontend/src/views/document/FirmwareCrDetailView.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | P1 |
-| 71 | `/cm/mttr` | `frontend/src/views/cm/CMMttrView.vue` | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | P1 |
-| 72 | `/calibration/dashboard` | `frontend/src/views/calibration/CalibrationDashboard.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | n/a | P2 |
-| 73 | `/calibration` | `frontend/src/views/calibration/CalibrationListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 74 | `/calibration/new` | `frontend/src/views/calibration/CalibrationCreateView.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P2 |
-| 75 | `/calibration/schedules` | `frontend/src/views/calibration/CalibrationScheduleListView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 76 | `/calibration/:id` | `frontend/src/views/calibration/CalibrationDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 77 | `/inspection/dashboard` | `frontend/src/views/inspection/InspectionDashboard.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | n/a | P2 |
-| 78 | `/inspection` | `frontend/src/views/inspection/InspectionListView.vue` | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | P1 |
-| 79 | `/inspection/new` | `frontend/src/views/inspection/InspectionCreateView.vue` | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | P1 |
-| 80 | `/inspection/regulations` | `frontend/src/views/inspection/InspectionRegulationView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 81 | `/inspection/reports/plan` | `frontend/src/views/inspection/InspectionPlanReport.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 82 | `/inspection/reports/roadmap` | `frontend/src/views/inspection/InspectionRoadmapReport.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | n/a | P2 |
-| 83 | `/inspection/:id` | `frontend/src/views/inspection/InspectionDetailView.vue` | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | P1 |
-| 84 | `/incidents/dashboard` | `frontend/src/views/incident/IMM12DashboardView.vue` | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | n/a | P2 |
-| 85 | `/incidents/list` | `frontend/src/views/incident/IncidentListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 86 | `/incidents/new` | `frontend/src/views/incident/IncidentCreateView.vue` | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | P1 |
-| 87 | `/incidents/:id` | `frontend/src/views/incident/IncidentDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ | ✅ | P2 |
-| 88 | `/incidents` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
-| 89 | `/rca` | `frontend/src/views/incident/RCAListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 90 | `/rca/:id` | `frontend/src/views/incident/RCADetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ✅ | P0 |
-| 91 | `/capas` | `frontend/src/views/incident/CAPAListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 92 | `/capas/:id` | `frontend/src/views/incident/CAPADetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 93 | `/audit-trail` | `frontend/src/views/audit/AuditTrailListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 94 | `/compliance/rules` | `frontend/src/views/compliance/ComplianceRuleListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 95 | `/compliance/rules/:id` | `frontend/src/views/compliance/ComplianceRuleDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 96 | `/compliance/findings` | `frontend/src/views/compliance/FindingListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 97 | `/compliance/findings/:id` | `frontend/src/views/compliance/FindingDetailView.vue` | ✅ | ✅ | n/a | ✅ | ✅ | ✅ | ❌ | P2 |
-| 98 | `/compliance/audits` | `frontend/src/views/compliance/InternalAuditListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 99 | `/compliance/audits/:id` | `frontend/src/views/compliance/InternalAuditDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 100 | `/compliance/scorecard` | `frontend/src/views/compliance/ScorecardView.vue` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | P2 |
-| 101 | `/compliance/mr` | `frontend/src/views/compliance/ManagementReviewListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 102 | `/compliance/mr/:id` | `frontend/src/views/compliance/ManagementReviewDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P2 |
-| 103 | `/compliance/heatmap` | `frontend/src/views/compliance/ComplianceHeatmapView.vue` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | P2 |
-| 104 | `/asset-transfers` | `frontend/src/views/asset/AssetTransferListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 105 | `/asset-transfers/new` | `frontend/src/views/asset/AssetTransferCreateView.vue` | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | P1 |
-| 106 | `/asset-transfers/:id` | `frontend/src/views/asset/AssetTransferDetailView.vue` | ✅ | ❌ | n/a | ✅ | ✅ | ✅ | ✅ | P2 |
-| 107 | `/decommissions` | `frontend/src/views/eol/DecommissionListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 108 | `/decommissions/:id` | `frontend/src/views/eol/DecommissionDetailView.vue` | ✅ | ✅ | n/a | ✅ | ✅ | ✅ | n/a | P2 |
-| 109 | `/service-contracts` | `frontend/src/views/purchase/ServiceContractListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 110 | `/service-contracts/new` | `frontend/src/views/purchase/ServiceContractCreateView.vue` | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | ✅ | P1 |
-| 111 | `/service-contracts/:id` | `frontend/src/views/purchase/ServiceContractDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 112 | `/depreciation` | `frontend/src/views/asset/DepreciationView.vue` | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | P1 |
-| 113 | `/finance/lifecycle-cost` | `frontend/src/views/finance/LifecycleCostReportView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 114 | `/finance/wear-rate-rules` | `frontend/src/views/finance/WearRateRuleListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 115 | `/finance/public-asset-declaration` | `frontend/src/views/finance/PublicAssetDeclarationView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 116 | `/finance/accounting` | `frontend/src/views/finance/AccountingPostingListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 117 | `/inventory` | `frontend/src/views/inventory/InventoryDashboardView.vue` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | n/a | P2 |
-| 118 | `/warehouses` | `frontend/src/views/inventory/WarehouseListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 119 | `/warehouses/:name` | `frontend/src/views/inventory/WarehouseDetailView.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | P1 |
-| 120 | `/spare-parts` | `frontend/src/views/inventory/SparePartListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 121 | `/spare-parts/:name` | `frontend/src/views/inventory/SparePartDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 122 | `/stock` | `frontend/src/views/inventory/StockLevelView.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ✅ | P2 |
-| 123 | `/stock-movements` | `frontend/src/views/inventory/StockMovementListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 124 | `/stock-movements/new` | `frontend/src/views/inventory/StockMovementCreateView.vue` | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | P0 |
-| 125 | `/stock-movements/:name/edit` | `frontend/src/views/inventory/StockMovementEditView.vue` | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | P0 |
-| 126 | `/stock-movements/:name` | `frontend/src/views/inventory/StockMovementDetailView.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | n/a | P1 |
-| 127 | `/inventory/uom` | `frontend/src/views/inventory/UomConversionView.vue` | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ❌ | P0 |
-| 128 | `/inventory/forecasts` | `frontend/src/views/inventory/SpareForecastView.vue` | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 129 | `/inventory/watchlist` | `frontend/src/views/inventory/WatchlistView.vue` | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P1 |
-| 130 | `/inventory/cycle-counts` | `frontend/src/views/inventory/CycleCountListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 131 | `/inventory/cycle-counts/new` | `frontend/src/views/inventory/CycleCountCreateView.vue` | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P1 |
-| 132 | `/inventory/cycle-counts/:name` | `frontend/src/views/inventory/CycleCountDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | P2 |
-| 133 | `/approvals/pending` | `frontend/src/views/audit/PendingApprovalsView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | n/a | P2 |
-| 134 | `/purchases` | `frontend/src/views/purchase/PurchaseListView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 135 | `/purchases/new` | `frontend/src/views/purchase/PurchaseCreateView.vue` | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | P1 |
-| 136 | `/purchases/:name/edit` | `frontend/src/views/purchase/PurchaseEditView.vue` | ✅ | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | P1 |
-| 137 | `/purchases/:name` | `frontend/src/views/purchase/PurchaseDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 138 | `/purchase-orders` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
-| 139 | `/purchase-orders/new` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
-| 140 | `/purchase-orders/:name` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
-| 141 | `/purchase-orders/:name/edit` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
-| 142 | `/admin/roles` | `frontend/src/views/admin/RoleAdminView.vue` | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | P0 |
-| 143 | `/user-profiles` | `frontend/src/views/auth/UserProfileListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | P1 |
-| 144 | `/user-profiles/new` | `frontend/src/views/auth/UserProfileFormView.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P2 |
-| 145 | `/user-profiles/:user` | `frontend/src/views/auth/UserProfileFormView.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P2 |
-| 146 | `/account/change-password` | `frontend/src/views/auth/ChangePasswordView.vue` | ❌ | ❌ | n/a | ❌ | ✅ | ✅ | ❌ | P2 |
-| 147 | `/account/profile` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
-| 148 | `/needs-requests` | `frontend/src/views/needs/NeedsRequestListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 149 | `/needs-requests/new` | `frontend/src/views/needs/NeedsRequestCreateView.vue` | ❌ | ❌ | n/a | ❌ | ❌ | ✅ | ❌ | P1 |
-| 150 | `/needs-requests/:id` | `frontend/src/views/needs/NeedsRequestDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P2 |
-| 151 | `/procurement-plans` | `frontend/src/views/needs/ProcurementPlanListView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 152 | `/procurement-plans/:id` | `frontend/src/views/needs/ProcurementPlanDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | P1 |
-| 153 | `/equipment-norms` | `frontend/src/views/needs/EquipmentNormListView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | P2 |
-| 154 | `/equipment-norms/new` | `frontend/src/views/needs/EquipmentNormDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 155 | `/equipment-norms/status` | `frontend/src/views/needs/NormStatusReportView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 156 | `/equipment-norms/:id` | `frontend/src/views/needs/EquipmentNormDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 157 | `/equipment-types` | `frontend/src/views/needs/EquipmentTypeListView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 158 | `/tech-specs` | `frontend/src/views/tech-specs/TechSpecListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P1 |
-| 159 | `/tech-specs/new` | `frontend/src/views/tech-specs/TechSpecCreateView.vue` | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ❌ | P0 |
-| 160 | `/tech-specs/:id` | `frontend/src/views/tech-specs/TechSpecDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 161 | `/vendor-evaluations` | `frontend/src/views/procurement/VendorEvalListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P1 |
-| 162 | `/vendor-evaluations/:id` | `frontend/src/views/procurement/VendorEvalDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 163 | `/approved-vendors` | `frontend/src/views/procurement/AvlListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P1 |
-| 164 | `/procurement-decisions` | `frontend/src/views/procurement/DecisionListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 165 | `/procurement-decisions/:id` | `frontend/src/views/procurement/DecisionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 166 | `/vendor-profiles` | `frontend/src/views/procurement/VendorProfileListView.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ | P1 |
-| 167 | `/vendor-profiles/:id` | `frontend/src/views/procurement/VendorProfileDetailView.vue` | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ | P0 |
-| 168 | `/procurement/placed-agreements` | `frontend/src/views/procurement/PlacedAgreementListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 169 | `/procurement/placed-agreements/new` | `frontend/src/views/procurement/PlacedAgreementDetailView.vue` | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 170 | `/procurement/placed-agreements/:id` | `frontend/src/views/procurement/PlacedAgreementDetailView.vue` | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 171 | `/procurement/placed-equipment-report` | `frontend/src/views/procurement/PlacedEquipmentReportView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
-| 172 | `/imm06` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
-| 173 | `/imm06/programs` | `frontend/src/views/training/ProgramListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 174 | `/imm06/programs/new` | `frontend/src/views/training/ProgramDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 175 | `/imm06/programs/:name` | `frontend/src/views/training/ProgramDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 176 | `/imm06/sessions` | `frontend/src/views/training/SessionListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 177 | `/imm06/sessions/new` | `frontend/src/views/training/SessionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 178 | `/imm06/sessions/:name` | `frontend/src/views/training/SessionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 179 | `/imm06/dashboard` | `frontend/src/views/training/TrainingDashboardView.vue` | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | n/a | P2 |
-| 180 | `/imm06/competencies` | `frontend/src/views/training/CompetencyListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
-| 181 | `/imm06/competencies/:name` | `frontend/src/views/training/CompetencyDetailView.vue` | ✅ | ❌ | n/a | ✅ | ✅ | ✅ | ❌ | P2 |
-| 182 | `/debug/asset-dashboard` | `frontend/src/components/commissioning/AssetDashboard.vue` | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | n/a | P1 |
-| 183 | `/:pathMatch(.*)*` | `frontend/src/views/system/NotFoundView.vue` | n/a | n/a | n/a | n/a | ✅ | ✅ | n/a | P2 |
-| 184 | `/recalls` | `frontend/src/views/compliance/RecallNoticeListView.vue` | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | P1 |
-| 185 | `/recalls/new` | `frontend/src/views/compliance/RecallNoticeFormView.vue` | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | P1 |
-| 186 | `/recalls/my-department` | `frontend/src/views/compliance/RecallDepartmentActionsView.vue` | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ | P1 |
-| 187 | `/recalls/:id/edit` | `frontend/src/views/compliance/RecallNoticeFormView.vue` | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | P1 |
-| 188 | `/recalls/:id` | `frontend/src/views/compliance/RecallNoticeDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 48 | `/reports/device-class` | `frontend/src/views/report/DeviceClassRegisterView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 49 | `/pm` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
+| 50 | `/pm/dashboard` | `frontend/src/views/pm/PMDashboardView.vue` | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | P1 |
+| 51 | `/pm/calendar` | `frontend/src/views/pm/PMCalendarView.vue` | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | P0 |
+| 52 | `/pm/work-orders` | `frontend/src/views/pm/PMWorkOrderListView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P2 |
+| 53 | `/pm/work-orders/new` | `frontend/src/views/pm/PMWorkOrderCreateView.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P1 |
+| 54 | `/pm/work-orders/:id` | `frontend/src/views/pm/PMWorkOrderDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 55 | `/pm/schedules` | `frontend/src/views/pm/PmScheduleListView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P2 |
+| 56 | `/pm/templates` | `frontend/src/views/pm/PmTemplateListView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 57 | `/pm/em-scorings` | `frontend/src/views/pm/EmScoringListView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 58 | `/pm/em-scorings/new` | `frontend/src/views/pm/EmScoringFormView.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ | P1 |
+| 59 | `/pm/em-scorings/:id/edit` | `frontend/src/views/pm/EmScoringFormView.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ | P1 |
+| 60 | `/pm/em-scorings/:id` | `frontend/src/views/pm/EmScoringDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 61 | `/pm/ipm-program` | `frontend/src/views/pm/IpmProgramReportView.vue` | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 62 | `/cm` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
+| 63 | `/cm/dashboard` | `frontend/src/views/cm/CMDashboardView.vue` | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | P0 |
+| 64 | `/cm/create` | `frontend/src/views/cm/CMCreateView.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P1 |
+| 65 | `/cm/work-orders` | `frontend/src/views/cm/CMWorkOrderListView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P2 |
+| 66 | `/cm/work-orders/:id` | `frontend/src/views/cm/CMWorkOrderDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 67 | `/cm/work-orders/:id/diagnose` | `frontend/src/views/cm/CMDiagnoseView.vue` | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | P0 |
+| 68 | `/cm/work-orders/:id/parts` | `frontend/src/views/cm/CMPartsView.vue` | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | P0 |
+| 69 | `/cm/work-orders/:id/checklist` | `frontend/src/views/cm/CMChecklistView.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P1 |
+| 70 | `/cm/firmware` | `frontend/src/views/document/FirmwareCrListView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 71 | `/cm/firmware/:id` | `frontend/src/views/document/FirmwareCrDetailView.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | P1 |
+| 72 | `/cm/mttr` | `frontend/src/views/cm/CMMttrView.vue` | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | P1 |
+| 73 | `/calibration/dashboard` | `frontend/src/views/calibration/CalibrationDashboard.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | n/a | P2 |
+| 74 | `/calibration` | `frontend/src/views/calibration/CalibrationListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 75 | `/calibration/new` | `frontend/src/views/calibration/CalibrationCreateView.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P2 |
+| 76 | `/calibration/schedules` | `frontend/src/views/calibration/CalibrationScheduleListView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 77 | `/calibration/:id` | `frontend/src/views/calibration/CalibrationDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 78 | `/inspection/dashboard` | `frontend/src/views/inspection/InspectionDashboard.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | n/a | P2 |
+| 79 | `/inspection` | `frontend/src/views/inspection/InspectionListView.vue` | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | P1 |
+| 80 | `/inspection/new` | `frontend/src/views/inspection/InspectionCreateView.vue` | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | P1 |
+| 81 | `/inspection/regulations` | `frontend/src/views/inspection/InspectionRegulationView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 82 | `/inspection/reports/plan` | `frontend/src/views/inspection/InspectionPlanReport.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 83 | `/inspection/reports/roadmap` | `frontend/src/views/inspection/InspectionRoadmapReport.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | n/a | P2 |
+| 84 | `/inspection/:id` | `frontend/src/views/inspection/InspectionDetailView.vue` | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | P1 |
+| 85 | `/incidents/dashboard` | `frontend/src/views/incident/IMM12DashboardView.vue` | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | n/a | P2 |
+| 86 | `/incidents/list` | `frontend/src/views/incident/IncidentListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 87 | `/incidents/new` | `frontend/src/views/incident/IncidentCreateView.vue` | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | P1 |
+| 88 | `/incidents/:id` | `frontend/src/views/incident/IncidentDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ | ✅ | P2 |
+| 89 | `/incidents` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
+| 90 | `/rca` | `frontend/src/views/incident/RCAListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 91 | `/rca/:id` | `frontend/src/views/incident/RCADetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ✅ | P0 |
+| 92 | `/capas` | `frontend/src/views/incident/CAPAListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 93 | `/capas/:id` | `frontend/src/views/incident/CAPADetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 94 | `/audit-trail` | `frontend/src/views/audit/AuditTrailListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 95 | `/compliance/rules` | `frontend/src/views/compliance/ComplianceRuleListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 96 | `/compliance/rules/:id` | `frontend/src/views/compliance/ComplianceRuleDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 97 | `/compliance/findings` | `frontend/src/views/compliance/FindingListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 98 | `/compliance/findings/:id` | `frontend/src/views/compliance/FindingDetailView.vue` | ✅ | ✅ | n/a | ✅ | ✅ | ✅ | ❌ | P2 |
+| 99 | `/compliance/audits` | `frontend/src/views/compliance/InternalAuditListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 100 | `/compliance/audits/:id` | `frontend/src/views/compliance/InternalAuditDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 101 | `/compliance/scorecard` | `frontend/src/views/compliance/ScorecardView.vue` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | P2 |
+| 102 | `/compliance/mr` | `frontend/src/views/compliance/ManagementReviewListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 103 | `/compliance/mr/:id` | `frontend/src/views/compliance/ManagementReviewDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P2 |
+| 104 | `/compliance/heatmap` | `frontend/src/views/compliance/ComplianceHeatmapView.vue` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | P2 |
+| 105 | `/asset-transfers` | `frontend/src/views/asset/AssetTransferListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 106 | `/asset-transfers/new` | `frontend/src/views/asset/AssetTransferCreateView.vue` | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | P1 |
+| 107 | `/asset-transfers/:id` | `frontend/src/views/asset/AssetTransferDetailView.vue` | ✅ | ❌ | n/a | ✅ | ✅ | ✅ | ✅ | P2 |
+| 108 | `/decommissions` | `frontend/src/views/eol/DecommissionListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 109 | `/decommissions/:id` | `frontend/src/views/eol/DecommissionDetailView.vue` | ✅ | ✅ | n/a | ✅ | ✅ | ✅ | n/a | P2 |
+| 110 | `/service-contracts` | `frontend/src/views/purchase/ServiceContractListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 111 | `/service-contracts/new` | `frontend/src/views/purchase/ServiceContractCreateView.vue` | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | ✅ | P1 |
+| 112 | `/service-contracts/:id` | `frontend/src/views/purchase/ServiceContractDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 113 | `/depreciation` | `frontend/src/views/asset/DepreciationView.vue` | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | P1 |
+| 114 | `/finance/lifecycle-cost` | `frontend/src/views/finance/LifecycleCostReportView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 115 | `/finance/wear-rate-rules` | `frontend/src/views/finance/WearRateRuleListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 116 | `/finance/public-asset-declaration` | `frontend/src/views/finance/PublicAssetDeclarationView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 117 | `/finance/accounting` | `frontend/src/views/finance/AccountingPostingListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 118 | `/inventory` | `frontend/src/views/inventory/InventoryDashboardView.vue` | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | n/a | P2 |
+| 119 | `/warehouses` | `frontend/src/views/inventory/WarehouseListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 120 | `/warehouses/:name` | `frontend/src/views/inventory/WarehouseDetailView.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | P1 |
+| 121 | `/spare-parts` | `frontend/src/views/inventory/SparePartListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 122 | `/spare-parts/:name` | `frontend/src/views/inventory/SparePartDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 123 | `/stock` | `frontend/src/views/inventory/StockLevelView.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ✅ | P2 |
+| 124 | `/stock-movements` | `frontend/src/views/inventory/StockMovementListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 125 | `/stock-movements/new` | `frontend/src/views/inventory/StockMovementCreateView.vue` | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | P0 |
+| 126 | `/stock-movements/:name/edit` | `frontend/src/views/inventory/StockMovementEditView.vue` | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | P0 |
+| 127 | `/stock-movements/:name` | `frontend/src/views/inventory/StockMovementDetailView.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | n/a | P1 |
+| 128 | `/inventory/uom` | `frontend/src/views/inventory/UomConversionView.vue` | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ❌ | P0 |
+| 129 | `/inventory/forecasts` | `frontend/src/views/inventory/SpareForecastView.vue` | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 130 | `/inventory/watchlist` | `frontend/src/views/inventory/WatchlistView.vue` | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P1 |
+| 131 | `/inventory/cycle-counts` | `frontend/src/views/inventory/CycleCountListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 132 | `/inventory/cycle-counts/new` | `frontend/src/views/inventory/CycleCountCreateView.vue` | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P1 |
+| 133 | `/inventory/cycle-counts/:name` | `frontend/src/views/inventory/CycleCountDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | P2 |
+| 134 | `/approvals/pending` | `frontend/src/views/audit/PendingApprovalsView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | n/a | P2 |
+| 135 | `/purchases` | `frontend/src/views/purchase/PurchaseListView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 136 | `/purchases/new` | `frontend/src/views/purchase/PurchaseCreateView.vue` | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | P1 |
+| 137 | `/purchases/:name/edit` | `frontend/src/views/purchase/PurchaseEditView.vue` | ✅ | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | P1 |
+| 138 | `/purchases/:name` | `frontend/src/views/purchase/PurchaseDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 139 | `/purchase-orders` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
+| 140 | `/purchase-orders/new` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
+| 141 | `/purchase-orders/:name` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
+| 142 | `/purchase-orders/:name/edit` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
+| 143 | `/admin/roles` | `frontend/src/views/admin/RoleAdminView.vue` | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | P0 |
+| 144 | `/user-profiles` | `frontend/src/views/auth/UserProfileListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | P1 |
+| 145 | `/user-profiles/new` | `frontend/src/views/auth/UserProfileFormView.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P2 |
+| 146 | `/user-profiles/:user` | `frontend/src/views/auth/UserProfileFormView.vue` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ❌ | P2 |
+| 147 | `/account/change-password` | `frontend/src/views/auth/ChangePasswordView.vue` | ❌ | ❌ | n/a | ❌ | ✅ | ✅ | ❌ | P2 |
+| 148 | `/account/profile` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
+| 149 | `/needs-requests` | `frontend/src/views/needs/NeedsRequestListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 150 | `/needs-requests/new` | `frontend/src/views/needs/NeedsRequestCreateView.vue` | ❌ | ❌ | n/a | ❌ | ❌ | ✅ | ❌ | P1 |
+| 151 | `/needs-requests/:id` | `frontend/src/views/needs/NeedsRequestDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | P2 |
+| 152 | `/procurement-plans` | `frontend/src/views/needs/ProcurementPlanListView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 153 | `/procurement-plans/:id` | `frontend/src/views/needs/ProcurementPlanDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | P1 |
+| 154 | `/equipment-norms` | `frontend/src/views/needs/EquipmentNormListView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ✅ | P2 |
+| 155 | `/equipment-norms/new` | `frontend/src/views/needs/EquipmentNormDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 156 | `/equipment-norms/status` | `frontend/src/views/needs/NormStatusReportView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 157 | `/equipment-norms/:id` | `frontend/src/views/needs/EquipmentNormDetailView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 158 | `/equipment-types` | `frontend/src/views/needs/EquipmentTypeListView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 159 | `/tech-specs` | `frontend/src/views/tech-specs/TechSpecListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P1 |
+| 160 | `/tech-specs/new` | `frontend/src/views/tech-specs/TechSpecCreateView.vue` | ❌ | ❌ | ✅ | ❌ | ❌ | ✅ | ❌ | P0 |
+| 161 | `/tech-specs/:id` | `frontend/src/views/tech-specs/TechSpecDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 162 | `/vendor-evaluations` | `frontend/src/views/procurement/VendorEvalListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P1 |
+| 163 | `/vendor-evaluations/:id` | `frontend/src/views/procurement/VendorEvalDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 164 | `/approved-vendors` | `frontend/src/views/procurement/AvlListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P1 |
+| 165 | `/procurement-decisions` | `frontend/src/views/procurement/DecisionListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 166 | `/procurement-decisions/:id` | `frontend/src/views/procurement/DecisionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 167 | `/vendor-profiles` | `frontend/src/views/procurement/VendorProfileListView.vue` | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ | P1 |
+| 168 | `/vendor-profiles/:id` | `frontend/src/views/procurement/VendorProfileDetailView.vue` | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ | P0 |
+| 169 | `/procurement/placed-agreements` | `frontend/src/views/procurement/PlacedAgreementListView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 170 | `/procurement/placed-agreements/new` | `frontend/src/views/procurement/PlacedAgreementDetailView.vue` | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 171 | `/procurement/placed-agreements/:id` | `frontend/src/views/procurement/PlacedAgreementDetailView.vue` | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 172 | `/procurement/placed-equipment-report` | `frontend/src/views/procurement/PlacedEquipmentReportView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | P2 |
+| 173 | `/imm06` | — *(redirect)* | n/a | n/a | n/a | n/a | n/a | n/a | n/a | P2 |
+| 174 | `/imm06/programs` | `frontend/src/views/training/ProgramListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 175 | `/imm06/programs/new` | `frontend/src/views/training/ProgramDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 176 | `/imm06/programs/:name` | `frontend/src/views/training/ProgramDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 177 | `/imm06/sessions` | `frontend/src/views/training/SessionListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 178 | `/imm06/sessions/new` | `frontend/src/views/training/SessionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 179 | `/imm06/sessions/:name` | `frontend/src/views/training/SessionDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 180 | `/imm06/dashboard` | `frontend/src/views/training/TrainingDashboardView.vue` | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | n/a | P2 |
+| 181 | `/imm06/competencies` | `frontend/src/views/training/CompetencyListView.vue` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | P2 |
+| 182 | `/imm06/competencies/:name` | `frontend/src/views/training/CompetencyDetailView.vue` | ✅ | ❌ | n/a | ✅ | ✅ | ✅ | ❌ | P2 |
+| 183 | `/debug/asset-dashboard` | `frontend/src/components/commissioning/AssetDashboard.vue` | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | n/a | P1 |
+| 184 | `/:pathMatch(.*)*` | `frontend/src/views/system/NotFoundView.vue` | n/a | n/a | n/a | n/a | ✅ | ✅ | n/a | P2 |
+| 185 | `/recalls` | `frontend/src/views/compliance/RecallNoticeListView.vue` | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | P1 |
+| 186 | `/recalls/new` | `frontend/src/views/compliance/RecallNoticeFormView.vue` | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | P1 |
+| 187 | `/recalls/my-department` | `frontend/src/views/compliance/RecallDepartmentActionsView.vue` | ✅ | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ | P1 |
+| 188 | `/recalls/:id/edit` | `frontend/src/views/compliance/RecallNoticeFormView.vue` | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | P1 |
+| 189 | `/recalls/:id` | `frontend/src/views/compliance/RecallNoticeDetailView.vue` | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | P1 |
 
 ### 3.2 Bằng chứng đo — 11 route P0
 

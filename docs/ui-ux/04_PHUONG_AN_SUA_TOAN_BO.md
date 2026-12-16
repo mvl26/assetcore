@@ -581,10 +581,10 @@ Theo **tên file view** (`00 §3.1` cột 3):
 | **Chi tiết** | kết thúc `DetailView.vue` | 44 |
 | **Biểu mẫu** | kết thúc `CreateView.vue` / `EditView.vue` / `FormView.vue` | 30 |
 | **Bảng điều khiển** | kết thúc `DashboardView.vue`, hoặc tên chứa `Calendar` / `Heatmap` | 8 |
-| **Khác** | phần còn lại (xác thực, công cụ, bước quy trình, màn hệ thống) | 42 |
-| | **Tổng** | **175** |
+| **Khác** | phần còn lại (xác thực, công cụ, bước quy trình, màn hệ thống) | 43 |
+| | **Tổng** | **176** |
 
-13 route `redirect` **không có giao diện riêng** ⇒ ngoài phạm vi (mẫu số **135** đến vòng 10; **175** từ 2026-12-15 sau 8 nhánh P1: E1 +5 route chấm điểm EM / IPM — dòng 44–48 của §11 · E2 +7 route kiểm định `/inspection*` — dòng 64–70 · E5 +5 route định mức `/equipment-norms*` + `/equipment-types` — dòng 134–138 · E6b +4 route thiết bị đặt `/procurement/placed-agreements*` + `/procurement/placed-equipment-report` — dòng 149–152 · E8 +5 route thu hồi `/recalls*` — dòng 164–168 · E3 +7 route kiểm kê `/stocktakes*` + `/asset-loss-cases*` + `/reports/public-assets` — dòng 169–175 · E7 +3 route tiếp nhận tài trợ `/donations*` — dòng 30–32 · E5 tài chính +4 route `/finance/*` — dòng 99–102). `InspectionDashboard.vue` không kết thúc `DashboardView.vue` ⇒ theo luật tất định rơi vào *Khác*.
+13 route `redirect` **không có giao diện riêng** ⇒ ngoài phạm vi (mẫu số **135** đến vòng 10; **175** từ 2026-12-15 sau 8 nhánh P1: E1 +5 route chấm điểm EM / IPM — dòng 44–48 của §11 · E2 +7 route kiểm định `/inspection*` — dòng 64–70 · E5 +5 route định mức `/equipment-norms*` + `/equipment-types` — dòng 134–138 · E6b +4 route thiết bị đặt `/procurement/placed-agreements*` + `/procurement/placed-equipment-report` — dòng 149–152 · E8 +5 route thu hồi `/recalls*` — dòng 164–168 · E3 +7 route kiểm kê `/stocktakes*` + `/asset-loss-cases*` + `/reports/public-assets` — dòng 169–175 · E7 +3 route tiếp nhận tài trợ `/donations*` — dòng 30–32 · E5 tài chính +4 route `/finance/*` — dòng 99–102; **176** từ 2026-12-16: E1 #22 +1 route `/reports/device-class` — dòng 176). `InspectionDashboard.vue` không kết thúc `DashboardView.vue` ⇒ theo luật tất định rơi vào *Khác*.
 
 ### 9.3 Luật gán đợt
 
@@ -594,7 +594,7 @@ Theo **tên file view** (`00 §3.1` cột 3):
 | **B** | Nhóm *Danh sách* còn lại (khuôn `ListPageShell` đã có ⇒ rẻ nhất) | 51 |
 | **C** | Nhóm *Chi tiết* còn lại (khuôn `DetailPageShell` đã có) | 42 |
 | **D** | Nhóm *Biểu mẫu* còn lại (**phải dựng `FormField` + `IconButton` trước** — AC-UX-039) | 26 |
-| **E** | *Bảng điều khiển* + *Khác* còn lại (phần lớn chưa có khuôn) | 45 |
+| **E** | *Bảng điều khiển* + *Khác* còn lại (phần lớn chưa có khuôn) | 46 |
 
 **Bất biến:** `đợt == 'A'` ⟺ `đau == 'P0'` (guard §12 kiểm tra 2 chiều).
 
@@ -686,7 +686,7 @@ Phân lớp con để chia lô (không phải nhóm riêng — guard chỉ biế
 
 ---
 
-## §11. Bảng phân hoạch 175 route (nguồn của guard §12)
+## §11. Bảng phân hoạch 176 route (nguồn của guard §12)
 
 > 2026-12-15 P1-E1: +5 route chấm điểm EM / chương trình IPM (#44–#48), đánh số lại phía sau.
 >
@@ -891,14 +891,17 @@ Cột *Nợ* = các tiêu chí đang ❌ (Tải · Xương · Rỗng · Lỗi ·
 | 173 | `/asset-loss-cases` | `frontend/src/views/asset-loss/AssetLossCaseListView.vue` | Danh sách | B | P2 | Xương |
 | 174 | `/asset-loss-cases/:id` | `frontend/src/views/asset-loss/AssetLossCaseDetailView.vue` | Chi tiết | C | P2 | — |
 | 175 | `/reports/public-assets` | `frontend/src/views/report/PublicAssetReportView.vue` | Khác | E | P2 | — |
+| 176 | `/reports/device-class` | `frontend/src/views/report/DeviceClassRegisterView.vue` | Khác | E | P2 | — |
 
-**Tổng: 175 route có view — Danh sách 51 · Chi tiết 44 · Biểu mẫu 30 · Bảng điều khiển 8 · Khác 42. Đợt A 11 · B 51 · C 42 · D 26 · E 45.**
+**Tổng: 176 route có view — Danh sách 51 · Chi tiết 44 · Biểu mẫu 30 · Bảng điều khiển 8 · Khác 43. Đợt A 11 · B 51 · C 42 · D 26 · E 46.**
 
 > 2026-12-15 P1-E6b: +4 route thiết bị đặt, mượn, thuê (#149–#152: `/procurement/placed-agreements*`, `/procurement/placed-equipment-report`).
 >
 > 2026-12-15 P1-E8: +5 route thu hồi thiết bị (#164–#168: `/recalls*`).
 >
 > 2026-12-15 P1-E3 (gộp sau P1-E8): +7 route kiểm kê (#169–#175: `/stocktakes*`, `/asset-loss-cases*`, `/reports/public-assets`).
+>
+> 2026-12-16 P1-E1 #22: +1 route `/reports/device-class` (#176, danh mục thiết bị theo loại A/B/C/D — nối cuối bảng).
 >
 > 2026-12-15 P1-E7: +3 route tiếp nhận tài trợ `/donations`, `/donations/new`, `/donations/:id` (#30–#32, ngay sau `/commissioning/:id/timeline`), đánh số lại phía sau.
 >

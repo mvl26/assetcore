@@ -366,6 +366,13 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/report/PublicAssetReportView.vue'),
     meta: { requiresAuth: true, title: 'Kê khai tài sản công', requiredCapabilities: ['stocktake.read'] },
   },
+  {
+    // P1-E1 #22 (BR-05-34) — Danh mục thiết bị theo loại A/B/C/D (NĐ98).
+    path: '/reports/device-class',
+    name: 'DeviceClassRegister',
+    component: () => import('@/views/report/DeviceClassRegisterView.vue'),
+    meta: { requiresAuth: true, title: 'Danh mục thiết bị theo loại A/B/C/D', requiredCapabilities: ['asset.read'] },
+  },
 
   // ─── 5. IMM-08 — Preventive Maintenance ───────────────────────────────────
   { path: '/pm', redirect: '/pm/dashboard' },

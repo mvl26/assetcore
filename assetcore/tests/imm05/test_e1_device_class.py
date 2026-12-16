@@ -258,3 +258,32 @@ class TestDeviceClassRegister(FrappeTestCase):
 
         only_c = get_device_class_register({"device_model": [m_c, m_a], "byt_device_class": "C"})
         self.assertEqual({r["byt_device_class"] for r in only_c["rows"]}, {"C"})
+
+    def test_tc11b_register_filters_group_status_and_counts_all_classes(self):
+        """#22 (P1 §3): lọc nhóm + trạng thái; mặc định bỏ tài sản đã thanh lý; đủ A–D."""
+        from assetcore.services.device_class import get_device_class_register
+
+        other_cat = ensure_category(f"{_CAT} Other")
+        m_d = make_device_model(_uniq("reg-D"), self.cat, byt_class="D")
+        kept = make_asset_of_model(m_d, self.cat, "_Test E1 Reg D kept")
+        gone = make_asset_of_model(m_d, self.cat, "_Test E1 Reg D gone")
+        make_asset_of_model(m_d, other_cat, "_Test E1 Reg D other-cat")
+        frappe.db.set_value("AC Asset", gone, "lifecycle_status", "Decommissioned")
+        frappe.db.set_value("AC Asset", kept, "lifecycle_status", "Active")
+
+        default = get_device_class_register({"device_model": m_d})
+        self.assertEqual(default["totals"].get("D"), 2, "đã thanh lý không vào danh mục mặc định")
+        by_class = {r["byt_device_class"]: r for r in default["by_class"]}
+        self.assertTrue({"A", "B", "C", "D"} <= set(by_class))
+        self.assertEqual(by_class["A"]["asset_count"], 0)
+        self.assertEqual(by_class["D"]["asset_count"], 2)
+        self.assertEqual(by_class["D"]["model_count"], 1)
+
+        by_cat = get_device_class_register({"device_model": m_d, "asset_category": other_cat})
+        self.assertEqual(by_cat["total_assets"], 1)
+
+        only_gone = get_device_class_register(
+            {"device_model": m_d, "lifecycle_status": ["Decommissioned"]})
+        self.assertEqual(only_gone["total_assets"], 1)
+        only_active = get_device_class_register({"device_model": m_d, "lifecycle_status": "Active"})
+        self.assertEqual(only_active["total_assets"], 1)

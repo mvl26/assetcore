@@ -103,6 +103,8 @@ export const MODULE_NAV: Record<string, ModuleNav> = {
       { label: 'Phiên kiểm kê',          path: '/stocktakes',            icon: 'clipboard',   cap: 'stocktake.read' },
       { label: 'Hồ sơ tài sản bị mất',   path: '/asset-loss-cases',      icon: 'alert',  cap: 'stocktake.read' },
       { label: 'Kê khai tài sản công',   path: '/reports/public-assets', icon: 'chart',  cap: 'stocktake.read' },
+      // P1-E1 #22 — báo cáo phân loại A–D (NĐ98, BR-05-34)
+      { label: 'Danh mục theo loại A–D', path: '/reports/device-class',  icon: 'chart',  cap: 'asset.read' },
     ],
   },
   imm06: {
