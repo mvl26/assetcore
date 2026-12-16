@@ -1159,4 +1159,13 @@ alias `Calibration Record`/`Calibration Schedule` (`AC-CR-109`) · vendor-IDOR I
 
 Kết quả 15/12/2026 trên site `assetcore-s1.localhost`: `test_donation_rules_e7` 13/13 OK · `test_donation_e7` 29 OK (1 skip — site chưa có `AC Purchase` cho nhánh hợp lệ của TC-23) · hồi quy `tests/imm04` (6 file khác) OK · `test_imm00` 522 OK · `test_purchase` 20 OK.
 
-Chưa có test: TC-16 (cần trường `is_public_asset` của E5), TC-17 (kiểm định khi mint — luồng IMM-04 sẵn có), TC-18 (BR-04-44 chờ E5), WF-02 (guard role profile chung), SEC-02 (guard mobile chung).
+Chưa có test: WF-02 (guard role profile chung), SEC-02 (guard mobile chung).
+
+Bổ sung 16/12/2026 (sau khi gộp E5 vào `develop`), cùng file `test_donation_e7.py`:
+
+| Test | Phủ |
+|---|---|
+| `test_16_private_hospital_asset_not_public` | TC-16: bệnh viện ngoài công lập ⇒ `is_public_asset = 0`, công lập ⇒ 1; cả hai có `asset_origin = Tài trợ, viện trợ, tặng cho`, `funding_source = Tài trợ` |
+| `test_17_inspection_lock_anchored_on_commissioning_date` | TC-17: model thuộc danh mục kiểm định ⇒ mint đặt đúng một khoá kiểm định, `purchase_date_basis = commissioning_date` (2027-08-15 ⇒ «Trước khi đưa vào sử dụng»), không phải `received_date` |
+| `test_18_cost_entries_zero_purchase_and_split_hospital_costs` | TC-18: mint ⇒ `Mua sắm` = 0; chi phí bệnh viện tự chi (vận chuyển 2 tr, đào tạo 1 tr, 2 chiếc) chia theo chiếc ⇒ `Lắp đặt, vận chuyển` 1 tr + `Đào tạo` 0,5 tr; nguồn = chính tài sản; không có dòng `Mua sắm` theo nguyên giá |
+| `test_sec05_needs_request_prefill_requires_read` | SEC-05: tự tạo `IMM Needs Request` (không còn `skipTest`); kế toán không đọc được phiếu ⇒ `prefill_from_needs_request` và `create_donation_offer(from_needs_request=…)` đều `AUTH_FORBIDDEN`; `Needs User` đọc được ⇒ điền sẵn khoa, model, số lượng |
