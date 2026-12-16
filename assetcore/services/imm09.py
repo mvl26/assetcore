@@ -2325,7 +2325,7 @@ def close_work_order(name: str, *, repair_summary: str, root_cause_category: str
     # VỊ TRÍ LÀ MỘT PHẦN HỢP ĐỒNG (`05 §16.3-P1`):
     #   • SAU `_apply_checklist` — phiếu legacy 0 dòng được append dòng TẠI ĐÓ; chạy
     #     trước thì predicate nhìn nhầm "checklist rỗng ⇒ không chặn".
-    #   • TRƯỚC mọi lệnh lưu (`_apply_spare_parts`/`doc.status=`/`RepairRepo.save`) ⇒
+    #   • TRƯỚC mọi lệnh lưu (`_apply_spare_parts`/gán status/`RepairRepo.save`) ⇒
     #     bị chặn = **0 byte ghi DB** (INV-CMEVID-5): đọc lại doc vẫn 'In Repair', 4
     #     field chưa ghi. Guard đứng trước nên KHÔNG cần rollback thủ công.
     #   • KHÔNG set cache idempotency ở nhánh bị chặn — envelope lỗi không phải kết

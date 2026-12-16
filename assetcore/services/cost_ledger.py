@@ -267,7 +267,7 @@ def validate_cost_entry(doc) -> None:
     if not doc.period_from or not doc.period_to or getdate(doc.period_to) < getdate(doc.period_from):
         nthrow_in_hook(MSG.COST_PERIOD_INVALID)
     doc.is_manual = 1
-    doc.status = doc.status or COST_STATUS_ACTIVE
+    # ``status`` khởi đầu ``Active`` = ``default`` của DocType (field read_only) — không gán tay.
     doc.posting_date = doc.posting_date or doc.period_to
     if doc.is_new():
         doc.source_doctype = DT_COST

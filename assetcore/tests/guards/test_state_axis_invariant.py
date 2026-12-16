@@ -55,6 +55,10 @@ STATE_AXIS_FIELDS = ("status", "allocation_status", "lifecycle_status", "workflo
 #: Mỗi task P2 kéo entry của mình về 0; entry = 0 nghĩa là module đã chuyển hẳn sang
 #: ``services.shared.state.transition()``. KHÔNG được tăng bất kỳ entry nào.
 LEGACY_WRITE_BUDGET: dict[str, int] = {
+    # Sổ chi phí (IMM Asset Cost Entry) KHÔNG có Workflow: ``status`` Active→Cancelled là
+    # cờ huỷ MỘT CHIỀU của dòng sổ append-only (BR-00-66, ``cancel_for_source``) — đi kèm
+    # ``cancelled_on``/``cancel_reason`` + audit from→to, không có transition để áp.
+    "cost_ledger.py": 1,
     "depreciation.py": 2,
     "imm00.py": 6,
     "imm02.py": 2,
@@ -66,7 +70,7 @@ LEGACY_WRITE_BUDGET: dict[str, int] = {
     "imm09.py": 7,   # ← T13
     "imm11.py": 1,   # ← T14
     "imm12.py": 17,  # ← T15
-    "imm14.py": 3,
+    "imm14.py": 0,   # đã chuyển hẳn sang transition() — khoá ở 0
     "imm15.py": 8,   # ← T16a
     "imm16.py": 26,  # ← T16b
     "purchase.py": 2,

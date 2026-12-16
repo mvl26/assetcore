@@ -4,7 +4,7 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "links": [],
- "modified": "2026-12-15 00:00:00.000000",
+ "modified": "2026-12-16 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "AssetCore",
  "name": "IMM Donation Offer",
@@ -354,6 +354,7 @@
    "allow_on_submit": 1
   },
   {
+   "default": "Received",
    "fieldname": "workflow_state",
    "fieldtype": "Link",
    "label": "Trạng thái",

@@ -409,7 +409,8 @@ def on_before_insert(doc) -> None:
     doc.radiation_license_no = license_no or None
     if _blank(doc.get("proceeds_handling")):
         doc.proceeds_handling = default_proceeds_handling()
-    doc.workflow_state = doc.get("workflow_state") or DecomState.DRAFT
+    # ``workflow_state`` khởi đầu = ``Draft``: ``default`` của field trong DocType (khớp
+    # state đầu của Workflow) — KHÔNG gán tay trục trạng thái (ADR-CORE-01).
 
 
 def _snapshot_values(doc) -> None:

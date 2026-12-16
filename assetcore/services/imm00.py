@@ -16,6 +16,7 @@ from assetcore.utils.lifecycle import (
 )
 from assetcore.utils.email import get_role_emails, safe_sendmail
 from assetcore.utils.idempotency import resolve_idempotency_key
+from assetcore.repositories.pm_repo import PMScheduleRepo
 from assetcore.services.shared import AssetStatus
 from assetcore.services.shared import ServiceError, ErrorCode
 from assetcore.services.shared import rbac
@@ -1898,7 +1899,9 @@ def _suspend_all_schedules(asset_name: str) -> None:
             _DT_PM_SCHEDULE, filters={"asset_ref": asset_name,
                                       "status": ("!=", _PM_SCHEDULE_SUSPENDED)},
             fields=["name", "status"], as_list=True):
-        frappe.db.set_value(_DT_PM_SCHEDULE, name, "status", _PM_SCHEDULE_SUSPENDED)
+        # PM Schedule KHÔNG có Workflow: ``status`` là cờ kích hoạt lịch do IMM-08 sở hữu ⇒
+        # ghi qua repository của chủ sở hữu (cùng đường ``imm08.set_schedule_status``).
+        PMScheduleRepo.set_values(name, {"status": _PM_SCHEDULE_SUSPENDED})
         log_audit_event(asset=asset_name, event_type="Maintenance", ref_doctype=_DT_PM_SCHEDULE,
                         ref_name=name, from_status=status, to_status=_PM_SCHEDULE_SUSPENDED,
                         change_summary=f"{note}: lịch bảo trì {name}")

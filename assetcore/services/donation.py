@@ -397,7 +397,8 @@ def before_insert_offer(doc) -> None:
     from assetcore.services.hospital_profile import require_complete_profile
 
     require_complete_profile()
-    doc.workflow_state = doc.workflow_state or DonState.RECEIVED
+    # Trạng thái khởi đầu ``Received`` là ``default`` của field ``workflow_state`` trong
+    # DocType (metadata) — KHÔNG gán tay trục trạng thái ở đây (ADR-CORE-01).
     if not doc.get("checklist_template"):
         doc.checklist_template = default_template()
     if not doc.checklist_template:

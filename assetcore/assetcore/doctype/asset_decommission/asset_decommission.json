@@ -145,6 +145,7 @@
    "read_only": 1
   },
   {
+   "default": "Draft",
    "fieldname": "workflow_state",
    "fieldtype": "Link",
    "label": "Trạng thái",
@@ -636,7 +637,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-16 12:00:00.000000",
+ "modified": "2026-12-16 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "AssetCore",
  "name": "Asset Decommission",
