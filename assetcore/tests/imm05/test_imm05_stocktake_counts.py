@@ -20,6 +20,7 @@ from assetcore.utils.messages import MSG
 from assetcore.utils.notify import nthrow
 
 
+# StocktakeFixture kế thừa FrappeTestCase ⇒ mỗi test rollback (K7).
 class TestStocktakeCounts(StocktakeFixture):
 
     def test_counts_from_lines_even_without_opened_at(self) -> None:
