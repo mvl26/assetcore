@@ -20,7 +20,7 @@ vi.mock('@/composables/useApi', () => ({
   useApi: () => ({ run: vi.fn(async (fn: () => unknown) => fn()) }),
 }))
 vi.mock('@/stores/auth', () => ({
-  useAuthStore: () => ({ hasRole: () => true, hasAnyRole: () => true, isSystemAdmin: true, user: { name: 'qa@test.local' } }),
+  useAuthStore: () => ({ can: () => true, hasRole: () => true, hasAnyRole: () => true, isSystemAdmin: true, user: { name: 'qa@test.local' } }),
 }))
 
 const getNeedsRequestSpy = vi.fn()

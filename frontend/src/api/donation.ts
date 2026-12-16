@@ -5,7 +5,7 @@
 import { frappeGet, frappePost } from './helpers'
 import type {
   DonationAnswer, DonationAnswerResult, DonationListFilters, DonationListResult,
-  DonationOfferDoc, DonationPrint, DonationPrintTemplate, DonationRulesPreview,
+  DonationAnnualReport, DonationOfferDoc, DonationPrint, DonationPrintTemplate, DonationRulesPreview,
 } from '@/types/donation'
 
 const BASE = '/api/method/assetcore.api.donation'
@@ -70,4 +70,9 @@ export function previewDonationRules(
   return frappeGet(`${BASE}.preview_donation_rules`, {
     name: args.name ?? '', payload: args.payload ? JSON.stringify(args.payload) : '',
   })
+}
+
+/** Báo cáo tài trợ theo năm (RP-E7-01) — gom theo bên tặng; `year` 0 ⇒ năm hiện tại. */
+export function getAnnualDonationReport(year: number): Promise<DonationAnnualReport> {
+  return frappeGet(`${BASE}.get_annual_donation_report`, { year })
 }

@@ -276,6 +276,14 @@ export const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, title: 'Ghi nhận đề nghị tài trợ', requiredCapabilities: ['donation.create'] },
   },
   {
+    // RP-E7-01 — tài trợ theo năm (công khai hình thành tài sản công, NĐ 186/2025 Đ104).
+    // Khai báo TRƯỚC `/donations/:id` để "report" không bị hiểu là mã đề nghị.
+    path: '/donations/report',
+    name: 'DonationAnnualReport',
+    component: () => import('@/views/commissioning/DonationAnnualReportView.vue'),
+    meta: { requiresAuth: true, title: 'Báo cáo tài trợ theo năm', requiredCapabilities: ['donation.read'] },
+  },
+  {
     path: '/donations/:id',
     name: 'DonationOfferDetail',
     component: () => import('@/views/commissioning/DonationOfferDetailView.vue'),

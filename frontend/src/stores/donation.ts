@@ -8,7 +8,7 @@ import { ref } from 'vue'
 import * as api from '@/api/donation'
 import { ApiError, toApiError } from '@/api/errors'
 import type {
-  DonationAnswer, DonationListFilters, DonationListItem, DonationOfferDoc,
+  DonationAnnualReport, DonationAnswer, DonationListFilters, DonationListItem, DonationOfferDoc,
   DonationPrint, DonationPrintTemplate, DonationRulesPreview,
 } from '@/types/donation'
 
@@ -20,6 +20,7 @@ export const useDonationStore = defineStore('donation', () => {
   const saving = ref(false)
   const error = ref<string | null>(null)
   const lastApiError = ref<ApiError | null>(null)
+  const annualReport = ref<DonationAnnualReport | null>(null)
 
   function _setError(e: unknown): void {
     error.value = e instanceof Error ? e.message : String(e)
@@ -126,8 +127,22 @@ export const useDonationStore = defineStore('donation', () => {
     }
   }
 
+  /** Báo cáo tài trợ theo năm — lỗi giữ ApiError ở `lastApiError`, trả null. */
+  async function fetchAnnualReport(year: number): Promise<DonationAnnualReport | null> {
+    lastApiError.value = null
+    try {
+      annualReport.value = await api.getAnnualDonationReport(year)
+      return annualReport.value
+    } catch (e: unknown) {
+      annualReport.value = null
+      lastApiError.value = toApiError(e)
+      return null
+    }
+  }
+
   return {
-    items, total, current, loading, saving, error, lastApiError,
+    items, total, current, loading, saving, error, lastApiError, annualReport,
     fetchList, fetchOne, create, update, transition, cancel, answer, print, preview,
+    fetchAnnualReport,
   }
 })

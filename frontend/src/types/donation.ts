@@ -214,3 +214,24 @@ export interface DonationRulesPreview {
   authority_error: string | null
   allocation: DonationAllocationPreview
 }
+
+/** Một nhóm bên tặng của `get_annual_donation_report` (RP-E7-01). */
+export interface DonationAnnualRow {
+  donor_name: string
+  donor_type: string
+  donation_form: string
+  offers: number
+  accepted: number
+  declined: number
+  units_accepted: number
+  recognized_value: number
+  /** % chấp nhận trên số hồ sơ đã có kết luận; `null` khi chưa hồ sơ nào kết luận. */
+  acceptance_rate: number | null
+}
+
+/** `get_annual_donation_report` — tài trợ theo năm (NĐ 186/2025 Đ104). */
+export interface DonationAnnualReport {
+  year: number
+  rows: DonationAnnualRow[]
+  totals: Omit<DonationAnnualRow, 'donor_name' | 'donor_type' | 'donation_form'>
+}

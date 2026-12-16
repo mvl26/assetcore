@@ -21,6 +21,7 @@ import StatusBadge from '@/components/common/StatusBadge.vue'
 import DetailPageShell from '@/components/common/DetailPageShell.vue'
 import { type DetailTab } from '@/components/common/DetailTabBar.vue'
 import { useDetailAccess } from '@/composables/useDetailAccess'
+import { useCapabilities } from '@/composables/useCapabilities'
 import BaseModal from '@/components/common/BaseModal.vue'
 import ApproverSelect from '@/components/commissioning/ApproverSelect.vue'
 import NeedsNormPanel from '@/components/needs/NeedsNormPanel.vue'
@@ -79,6 +80,17 @@ const canEditBudget = computed(() =>
   isOpsManager.value
   && ['Prioritized', 'Budgeted'].includes(currentDoc.value?.workflow_state ?? ''),
 )
+// P1-E7 G-E7-06 — nhu cầu có thể được đáp ứng bằng tài trợ: mở form đề nghị tài trợ, BE điền sẵn
+// khoa nhận + model + số lượng từ phiếu này (`prefill_from_needs_request`, có kiểm quyền đọc).
+const { can } = useCapabilities()
+const canCreateDonation = computed(() =>
+  can('donation.create') && !!currentDoc.value?.name
+  && !['Draft', 'Rejected'].includes(currentDoc.value?.workflow_state ?? 'Draft'),
+)
+function createDonationOffer(): void {
+  if (!currentDoc.value?.name) return
+  router.push({ name: 'DonationOfferCreate', query: { from_needs_request: currentDoc.value.name } })
+}
 const canRollIntoPlan = computed(() =>
   currentDoc.value?.workflow_state === 'Approved' && !currentDoc.value?.procurement_plan,
 )
@@ -409,6 +421,8 @@ watch(currentDoc, (doc) => {
           {{ priorityBadge(currentDoc.priority_class) }}
         </span>
       </template>
+      <button v-if="canCreateDonation" class="btn-secondary text-sm" data-testid="cta-create-donation"
+              @click="createDonationOffer">Tạo đề nghị tài trợ</button>
       <button class="btn-secondary text-sm" data-testid="cta-back" @click="router.back()">← Quay lại</button>
     </template>
 
