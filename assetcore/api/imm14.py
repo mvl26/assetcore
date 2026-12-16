@@ -129,6 +129,13 @@ def list_decommissions(filters: str = "{}", page: int = 1, page_size: int = 20):
 
 # ── P1-E4 (docs/imm-14/05 §P1-E4.2) ─────────────────────────────────────────
 
+@frappe.whitelist()
+def search_contract_refs(doctype: str, query: str = "", limit: int = 20):
+    """BR-14-32 — tìm đơn mua hàng / quyết định mua sắm cho trường gói thầu / hợp đồng."""
+    rbac.require(_CAP_READ)
+    return handle(disposal.search_contract_refs, doctype, query, limit)
+
+
 @frappe.whitelist(methods=["POST"])
 def update_decommission(name: str, values: str = ""):
     """Sửa trường được phép ở trạng thái hiện tại (sau submit chỉ trường allow_on_submit)."""

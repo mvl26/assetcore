@@ -254,15 +254,18 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   imm14.download_dossier_pdf (tệp PDF mẫu 01/TSC-XLTS, 02/TSC-BBGN, báo cáo ngừng sử dụng;
   mẫu đọc từ IMM Report Template). Không guest, không parse_json; cap-gate disposal.read ⇒
   typed==total GIỮ. Dùng lại tag IMM-14 ⇒ D9-TAGS GIỮ.
+2026-12-16 E4 contract_ref FE 630→631 / get 301→302 / typed 630→631: +1 GET
+  imm14.search_contract_refs (tìm AC Purchase / IMM Procurement Decision cho gói thầu /
+  hợp đồng — BR-14-32). Không guest, không parse_json; cap-gate decommission.read.
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 630
+BASELINE_TOTAL: int = 631
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
-BASELINE_GET: int = 301
+BASELINE_GET: int = 302
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
 BASELINE_POST: int = 329
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.

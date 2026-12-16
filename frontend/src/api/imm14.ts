@@ -301,6 +301,18 @@ export function updateDecommission(
   return frappePost(`${BASE}.update_decommission`, { name, values: JSON.stringify(values) })
 }
 
+/** BR-14-32 — loại chứng từ dùng làm gói thầu / hợp đồng liên quan. */
+export type ContractRefDoctype = 'AC Purchase' | 'IMM Procurement Decision'
+
+export interface ContractRefOption { value: string; label: string; description: string }
+
+/** GET search_contract_refs — tìm đơn mua hàng / quyết định mua sắm (theo quyền đọc). */
+export function searchContractRefs(
+  doctype: ContractRefDoctype, query = '', limit = 20,
+): Promise<ContractRefOption[]> {
+  return frappeGet(`${BASE}.search_contract_refs`, { doctype, query, limit })
+}
+
 /** POST cancel_decommission — trước quyết định = rút; sau quyết định cần file thu hồi. */
 export function cancelDecommission(
   name: string, reason: string, revocationFile = '',

@@ -23,6 +23,7 @@ import DetailPageShell from '@/components/common/DetailPageShell.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
 import FileUploadField from '@/components/common/FileUploadField.vue'
 import DecommissionActionDialog from '@/components/eol/DecommissionActionDialog.vue'
+import DecommissionContractRefCard from '@/components/eol/DecommissionContractRefCard.vue'
 import { useDetailAccess } from '@/composables/useDetailAccess'
 import {
   disposalMethodLabel,
@@ -483,6 +484,12 @@ onMounted(load)
           </div>
         </dl>
       </div>
+
+      <DecommissionContractRefCard
+        :name="record.name" :contract-ref-doctype="record.contract_ref_doctype as string | null"
+        :contract-ref="record.contract_ref as string | null" :can-edit="record.can_edit"
+        @saved="load"
+      />
 
       <div class="card p-4 mb-5 flex flex-wrap gap-2" data-testid="decom-prints">
         <span class="text-sm text-slate-500 mr-2 self-center">In mẫu:</span>

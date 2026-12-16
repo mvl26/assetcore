@@ -14,6 +14,7 @@ import frappe
 
 from assetcore.services import imm14_disposal as d
 from assetcore.tests._helpers.e4_disposal import DT, DT_ASSET, DisposalTestBase, uid
+from assetcore.utils.errors import ServiceError
 
 _DT_MOV = "AC Stock Movement"
 
@@ -119,6 +120,33 @@ class TestContractRef(_Base):
         with self.assertRaises(frappe.LinkValidationError):
             d.update_decommission(name, {"contract_ref_doctype": "AC Purchase",
                                          "contract_ref": f"_E4-PO-{uid()}"})
+
+    def _po(self) -> tuple[str, str]:
+        code = f"PO-E4C-{uid()}"
+        po = frappe.get_doc({"doctype": "AC Purchase", "po_code": code})
+        po.name = f"_E4-PO-{uid()}"
+        po.db_insert()
+        return po.name, code
+
+    def test_search_returns_only_allowed_doctypes(self):
+        po, code = self._po()
+        hits = d.search_contract_refs("AC Purchase", code)
+        self.assertEqual([(h["value"], h["label"]) for h in hits], [(po, code)])
+        with self.assertRaises(ServiceError):
+            d.search_contract_refs("AC Asset", "")
+
+    def test_edit_flag_follows_state_and_update_saves_link(self):
+        from assetcore.services import imm14 as svc  # noqa: PLC0415
+
+        name = self.record(self.asset())
+        self.assertEqual(svc.get_decommission(name)["can_edit"], 1)
+        po, _code = self._po()
+        d.update_decommission(name, {"contract_ref_doctype": "AC Purchase", "contract_ref": po})
+        self.assertEqual(frappe.db.get_value(DT, name, ["contract_ref_doctype", "contract_ref"]),
+                         ("AC Purchase", po))
+        frappe.db.set_value(DT, name, "workflow_state", d.DecomState.COMPLETED,
+                            update_modified=False)
+        self.assertEqual(svc.get_decommission(name)["can_edit"], 0)
 
     def test_patch_converts_known_and_clears_unknown_values(self):
         po = frappe.get_doc({"doctype": "AC Purchase"})

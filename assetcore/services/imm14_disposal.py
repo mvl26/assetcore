@@ -1056,6 +1056,45 @@ def _assert_state_editor(doc) -> None:
         nthrow(MSG.IMM14_FORBIDDEN)
 
 
+def can_edit_in_state(doc) -> bool:
+    """Cờ cho FE: người gọi sửa được hồ sơ ở trạng thái hiện tại (cùng kiểm tra với
+    ``update_decommission`` — ``allow_edit`` của workflow, không suy ở FE)."""
+    if doc.docstatus == 2 or doc.workflow_state in TERMINAL_STATES:
+        return False
+    if not frappe.has_permission(DT, "write", doc=doc):
+        return False
+    try:
+        _assert_state_editor(doc)
+    except ServiceError:
+        return False
+    return True
+
+
+#: BR-14-32 — chứng từ gói thầu / hợp đồng: loại → (trường số hiệu, nhà cung cấp, ngày).
+CONTRACT_REF_DOCTYPES: dict[str, tuple[str, str, str]] = {
+    "AC Purchase": ("po_code", "supplier", "purchase_date"),
+    "IMM Procurement Decision": ("contract_no", "winner_supplier", "awarded_date"),
+}
+
+
+def search_contract_refs(doctype: str, query: str = "", limit: int = 20) -> list[dict]:
+    """Tìm chứng từ cho ``contract_ref`` (chỉ 2 loại của BR-14-32, theo quyền đọc người gọi)."""
+    if doctype not in CONTRACT_REF_DOCTYPES:
+        nthrow(MSG.IMM14_CONTRACT_REF_DOCTYPE_INVALID, doctype=doctype or "")
+    code_f, supplier_f, date_f = CONTRACT_REF_DOCTYPES[doctype]
+    q = (query or "").strip()
+    or_filters = {"name": ["like", f"%{q}%"], code_f: ["like", f"%{q}%"]} if q else None
+    rows = frappe.get_list(doctype, fields=["name", code_f, supplier_f, date_f],
+                           or_filters=or_filters, order_by="modified desc",
+                           limit_page_length=max(1, min(int(limit or 20), 50)))
+    out = []
+    for r in rows:
+        bits = [str(x) for x in (r.get(supplier_f), r.get(date_f) and _fmt(r.get(date_f))) if x]
+        out.append({"value": r.name, "label": r.get(code_f) or r.name,
+                    "description": " · ".join(bits)})
+    return out
+
+
 def update_decommission(name: str, values: dict) -> dict:
     """Sửa trường được phép ở trạng thái hiện tại (05 §P1-E4.2 update_decommission)."""
     doc = load_doc(name, "write")

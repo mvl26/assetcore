@@ -323,6 +323,7 @@ class MSG:
     IMM14_DOSSIER_EMPTY = "IMM14-DOSSIER-EMPTY"
     IMM14_DOSSIER_MIXED_STATE = "IMM14-DOSSIER-MIXED-STATE"
     IMM14_PRINT_TEMPLATE_INVALID = "IMM14-PRINT-TEMPLATE-INVALID"
+    IMM14_CONTRACT_REF_DOCTYPE_INVALID = "IMM14-CONTRACT-REF-DOCTYPE-INVALID"
     IMM14_DECISION_OVERDUE = "IMM14-DECISION-OVERDUE"
     IMM14_EXECUTION_OVERDUE = "IMM14-EXECUTION-OVERDUE"
     IMM14_WRITEOFF_OVERDUE = "IMM14-WRITEOFF-OVERDUE"
@@ -2017,6 +2018,13 @@ MESSAGES: dict[str, MessageEntry] = {
         "title": "Mẫu in không hợp lệ",
         "template": "Mẫu in \"{template}\" không áp dụng cho hồ sơ này.",
         "action_hint": "Chọn mẫu 01/TSC-XLTS (bộ hồ sơ tài sản công), 02/TSC-BBGN hoặc báo cáo ngừng sử dụng.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM14_CONTRACT_REF_DOCTYPE_INVALID: {
+        "title": "Loại chứng từ không hợp lệ",
+        "template": "«{doctype}» không dùng làm gói thầu / hợp đồng liên quan (BR-14-32).",
+        "action_hint": "Chọn đơn mua hàng (AC Purchase) hoặc quyết định mua sắm (IMM Procurement Decision).",
         "severity": "warning",
         "http_status": 422,
     },
