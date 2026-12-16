@@ -28,11 +28,12 @@ const getDecommission = vi.fn(async () => currentRecord.value)
 const transitionDecommission = vi.fn().mockResolvedValue({
   name: 'DECOM-2026-0007', workflow_state: 'Technical Assessment', docstatus: 0,
 })
+const getDossierPrint = vi.fn()
 vi.mock('@/api/imm14', () => ({
   getDecommission: () => getDecommission(),
   transitionDecommission: (...a: unknown[]) => transitionDecommission(...a),
   cancelDecommission: vi.fn(),
-  getDossierPrint: vi.fn(),
+  getDossierPrint: (...a: unknown[]) => getDossierPrint(...a),
 }))
 
 import DecommissionDetailView from '@/views/eol/DecommissionDetailView.vue'
@@ -172,5 +173,24 @@ describe('DecommissionDetail — hiển thị', () => {
     currentRecord.value = makeRecord({ can_cancel: 1, allowed_actions: [] })
     const w = await mountDetail()
     expect(w.find('[data-testid="cta-cancel"]').exists()).toBe(true)
+  })
+})
+
+describe('DecommissionDetail — in mẫu (chống XSS)', () => {
+  it('bản in hiện trong iframe sandbox KHÔNG allow-scripts, không mở cửa sổ cùng origin', async () => {
+    currentRecord.value = makeRecord()
+    getDossierPrint.mockResolvedValueOnce({ template: 'W-DECOM', html: '<p>Lý do: &lt;b&gt;</p>', count: 1 })
+    const openSpy = vi.spyOn(window, 'open')
+    const w = await mountDetail()
+    const btn = w.findAll('button').find(b => b.text().includes('Báo cáo ngừng sử dụng'))
+    expect(btn, 'nút in báo cáo ngừng sử dụng').toBeTruthy()
+    await btn!.trigger('click')
+    await flushPromises()
+    expect(openSpy).not.toHaveBeenCalled()
+    const frame = w.find('[data-testid="decommission-print-frame"]')
+    expect(frame.exists()).toBe(true)
+    expect(frame.attributes('sandbox')).not.toContain('allow-scripts')
+    expect(frame.attributes('srcdoc')).toContain('Lý do: &lt;b&gt;')
+    openSpy.mockRestore()
   })
 })

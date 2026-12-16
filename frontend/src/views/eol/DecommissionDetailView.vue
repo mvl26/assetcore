@@ -140,20 +140,40 @@ async function submitCancel() {
 }
 
 // ── In mẫu (HTML từ BE, in bằng trình duyệt) ────────────────────────────────────
+/**
+ * Bản in HTML do BE dựng (mọi trường đã escape). Phòng thủ nhiều lớp: KHÔNG
+ * `document.write` vào cửa sổ cùng origin — hiển thị trong `<iframe sandbox>` KHÔNG có
+ * `allow-scripts` (script trong HTML không chạy được), nút «In» gọi `print()` từ cửa sổ cha.
+ */
+const PRINT_TITLES: Record<DossierTemplate, string> = {
+  '01/TSC-XLTS': 'Văn bản đề nghị xử lý tài sản công (01/TSC-XLTS)',
+  '02/TSC-BBGN': 'Biên bản bàn giao, tiếp nhận (02/TSC-BBGN)',
+  'W-DECOM': 'Báo cáo ngừng sử dụng thiết bị',
+}
+const PRINT_STYLE = '<style>body{font-family:system-ui,sans-serif;padding:24px}'
+  + 'table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top}</style>'
+const printView = ref<{ title: string; srcdoc: string; error: string } | null>(null)
+const printFrame = ref<HTMLIFrameElement | null>(null)
+
 async function printTemplate(template: DossierTemplate) {
   const rec = record.value
   if (!rec) return
   const opts = template === '01/TSC-XLTS'
     ? { dossier_no: rec.dossier_no || '' }
     : { name: rec.name }
-  const res = await api.run(() => getDossierPrint(template, opts), { silentSuccess: true })
-  if (!res) return
-  const w = window.open('', '_blank')
-  if (w) {
-    w.document.write(res.html)
-    w.document.close()
-    w.focus()
+  printView.value = { title: PRINT_TITLES[template] ?? 'Bản in', srcdoc: '', error: '' }
+  const res = await api.run(() => getDossierPrint(template, opts), { silentSuccess: true, silentError: true })
+  if (!printView.value) return
+  if (!res) {
+    printView.value.error = api.lastError.value?.message || 'Không tải được bản in.'
+    return
   }
+  printView.value.srcdoc = '<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8">'
+    + `${PRINT_STYLE}</head><body>${res.html}</body></html>`
+}
+
+function runPrint(): void {
+  printFrame.value?.contentWindow?.print()
 }
 
 // ── Hiển thị ────────────────────────────────────────────────────────────────────
@@ -424,6 +444,16 @@ onMounted(load)
         @submit="submitAction"
       />
 
+      <BaseModal v-if="printView" :title="printView.title" size="xl" :error="printView.error" @close="printView = null">
+        <iframe
+          v-if="printView.srcdoc" ref="printFrame" :title="printView.title" sandbox="allow-same-origin allow-modals"
+          :srcdoc="printView.srcdoc" class="h-[60vh] w-full rounded border border-slate-200 bg-white"
+          data-testid="decommission-print-frame" />
+        <template #footer>
+          <button class="btn-ghost text-sm" @click="printView = null">Đóng</button>
+          <button class="btn-primary text-sm" :disabled="!printView.srcdoc" @click="runPrint">In</button>
+        </template>
+      </BaseModal>
       <BaseModal v-if="cancelOpen" title="Huỷ hồ sơ xử lý" danger :error="cancelError" @close="cancelOpen = false">
         <div class="space-y-4">
           <div class="flex flex-col gap-1">

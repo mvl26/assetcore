@@ -531,6 +531,44 @@ class TestReadAndBulk(DisposalTestBase):
         with self.assertRaises(ServiceError):
             d.get_dossier_print(template="xx", dossier_no=dossier)
 
+    def test_print_escapes_user_input(self):
+        """Mẫu in escape trường người dùng nhập (chống XSS lưu trữ)."""
+        name = self.record(self.asset())
+        frappe.db.set_value(DT, name, "decommission_reason",
+                            '<script>alert("xss")</script> thiết bị hỏng nặng, không sửa được')
+        out = d.get_dossier_print(template=d.TEMPLATE_REPORT, name=name)
+        self.assertNotIn("<script>", out["html"])
+        self.assertIn("&lt;script&gt;", out["html"])
+
+    def test_update_requires_state_editor_role(self):
+        """Chỉ vai trò ``allow_edit`` của trạng thái hiện tại mới sửa được hồ sơ."""
+        name = self.record(self.asset())
+        user = self.make_user(["Disposal User", "AssetCore System User"])
+        reason = "Thiết bị hỏng bo mạch chính, hãng ngừng cung cấp linh kiện thay thế."
+        frappe.set_user(user)
+        d.update_decommission(name, {"decommission_reason": reason})
+        frappe.set_user("Administrator")
+        self.to_committee(name)   # Committee Review: allow_edit = Disposal Manager
+        frappe.set_user(user)
+        with self.assertRaises(ServiceError) as ctx:
+            d.update_decommission(name, {"decommission_reason": reason + " Bổ sung."})
+        self.assertEqual(ctx.exception.message_code, MSG.IMM14_FORBIDDEN)
+
+    def test_preview_requires_asset_read_permission(self):
+        """Xem trước đọc giá trị tài sản ⇒ cần quyền đọc chính tài sản đó (IDOR)."""
+        from unittest import mock
+
+        a = self.asset()
+        real = frappe.has_permission
+
+        def deny_asset(doctype, *args, **kwargs):
+            return False if doctype == DT_ASSET else real(doctype, *args, **kwargs)
+
+        with mock.patch.object(d.frappe, "has_permission", side_effect=deny_asset):
+            with self.assertRaises(ServiceError) as ctx:
+                d.preview_disposal_rules(a, d.TYPE_LIQUIDATION)
+        self.assertEqual(ctx.exception.message_code, MSG.IMM14_FORBIDDEN)
+
     def test_authority_rule_effective_window(self):
         frappe.db.delete(d.DT_RULE, {"parent": d.DT_PROFILE})
         add_authority_rule(d.TYPE_LIQUIDATION, d.AUTH_MINISTER,

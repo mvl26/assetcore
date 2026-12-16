@@ -910,11 +910,36 @@ def apply_values(doc, values: dict | None) -> list[str]:
     return changed
 
 
+#: Vai trò sửa được hồ sơ ở MỌI trạng thái (quản trị) — khớp các dòng quản trị của workflow.
+_STATE_EDIT_OVERRIDE_ROLES: frozenset[str] = frozenset({"System Manager", "AssetCore Super Admin"})
+
+
+def _assert_state_editor(doc) -> None:
+    """Chỉ người giữ vai trò ``allow_edit`` của trạng thái hiện tại mới sửa hồ sơ.
+
+    Frappe chỉ áp ``allow_edit`` ở form Desk; endpoint sửa phải tự kiểm (BR-14-30).
+    """
+    from frappe.model.workflow import get_workflow_name  # noqa: PLC0415
+
+    user = frappe.session.user
+    if user == "Administrator":
+        return
+    roles = set(frappe.get_roles(user))
+    if roles & _STATE_EDIT_OVERRIDE_ROLES:
+        return
+    wf = get_workflow_name(DT)
+    allowed = frappe.db.get_value("Workflow Document State",
+                                  {"parent": wf, "state": doc.workflow_state}, "allow_edit")
+    if not allowed or allowed not in roles:
+        nthrow(MSG.IMM14_FORBIDDEN)
+
+
 def update_decommission(name: str, values: dict) -> dict:
     """Sửa trường được phép ở trạng thái hiện tại (05 §P1-E4.2 update_decommission)."""
     doc = load_doc(name, "write")
     if doc.docstatus == 2 or doc.workflow_state in TERMINAL_STATES:
         nthrow(MSG.IMM14_NOT_EDITABLE, name=name, state=doc.workflow_state, field="—")
+    _assert_state_editor(doc)
     if apply_values(doc, values):
         doc.save()
     return {"name": doc.name, "workflow_state": doc.workflow_state, "docstatus": doc.docstatus}
@@ -1006,6 +1031,9 @@ def preview_disposal_rules(asset: str, disposal_type: str, *, liquidation_form: 
 
     if not frappe.db.exists(DT_ASSET, asset):
         nthrow(MSG.IMM14_ASSET_NOT_FOUND, asset=asset)
+    # Xem trước đọc nguyên giá / giá trị còn lại ⇒ phải có quyền đọc chính tài sản đó (IDOR).
+    if not frappe.has_permission(DT_ASSET, "read", doc=asset):
+        nthrow(MSG.IMM14_FORBIDDEN)
     if disposal_type not in DISPOSAL_TYPES:
         nthrow(MSG.IMM14_DISPOSAL_TYPE_INVALID, value=disposal_type)
     a = _asset_row(asset)
@@ -1197,7 +1225,9 @@ def get_dossier_print(*, template: str, dossier_no: str = "", name: str = "") ->
     else:
         nthrow(MSG.IMM14_PRINT_TEMPLATE_INVALID, template=template)
         rows = []
-    html = render_template(_PRINT_TEMPLATES[template], {
+    # Mọi trường người dùng nhập (lý do, bên nhận, ghi chú…) được escape (chống XSS lưu trữ).
+    html = render_template(
+        "{% autoescape true %}" + _PRINT_TEMPLATES[template] + "{% endautoescape %}", {
         "rows": rows, "dossier_no": dossier_no or rows[0].get("dossier_no") or "",
         "today": _fmt(nowdate()), "fmt": _fmt,
         "money": lambda v: f"{flt(v):,.0f}".replace(",", "."),
