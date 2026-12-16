@@ -9,6 +9,10 @@ from assetcore.services import inspection
 
 
 class IMMInspectionRegulation(Document):
+    def before_import(self) -> None:
+        """Nạp lại fixture khi migrate ⇒ giữ chu kỳ site đã nhập (Q3)."""
+        inspection.keep_site_cycle_on_import(self)
+
     def validate(self) -> None:
         """Hợp đồng legal_config + lộ trình không giao nhau."""
         inspection.validate_regulation(self)

@@ -372,6 +372,8 @@ export interface InspectionDetail extends InspectionListItem {
   auto_generated?: 0 | 1
   legal_reference?: string | null
   valid_until_suggested?: string | null
+  /** P1 #9 — loại thiết bị đã có chu kỳ kiểm định (Q3) hay chưa. */
+  cycle_configured?: boolean
   findings: InspectionFinding[]
   allowed_transitions: InspectionTransition[]
   can_cancel_submitted: boolean
@@ -451,6 +453,18 @@ export interface InspectionRegulation {
   model_count?: number
   asset_count?: number
   deadline_rule: InspectionDeadlineRule[]
+  /** P1 #9 — chu kỳ đã cấu hình (> 0 tháng) + vết đổi chu kỳ (Version), mới nhất trước. */
+  cycle_configured?: boolean
+  cycle_history?: InspectionCycleChange[]
+}
+
+export interface InspectionCycleChange {
+  at: string
+  by: string
+  by_name?: string | null
+  field: 'cycle_months' | 'cycle_source'
+  old: string | number | null
+  new: string | number | null
 }
 
 export interface InspectionPlanRow {

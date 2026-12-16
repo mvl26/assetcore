@@ -22,8 +22,10 @@ from __future__ import annotations
 from datetime import date
 from typing import Any, Iterable
 
+import json
+
 import frappe
-from frappe.utils import add_days, add_months, cint, flt, getdate, nowdate
+from frappe.utils import add_days, add_months, cint, flt, get_fullname, getdate, nowdate
 
 from assetcore.repositories.inspection_repo import (
     OPEN_STATES,
@@ -825,6 +827,51 @@ def validate_regulation(doc) -> None:
                 nthrow_in_hook(MSG.IMM11_INSP_DEADLINE_RULE_OVERLAP)
 
 
+#: Trường chu kỳ do bệnh viện / HTM nhập trên SPA (Q3 — chờ quyết định Bộ Y tế). Fixture
+#: 6 loại TT05 Đ5 để trống hai trường này; nạp lại fixture khi migrate KHÔNG được xoá giá trị
+#: site đã nhập (fixture import kiểu force = xoá + chèn lại).
+SITE_CYCLE_FIELDS = ("cycle_months", "cycle_source")
+
+
+def keep_site_cycle_on_import(doc) -> None:
+    """``before_import``: giữ ``cycle_months`` / ``cycle_source`` đang lưu trên site.
+
+    Giá trị site (nhập qua màn cấu hình, có vết ``Version``) luôn thắng giá trị trong fixture;
+    fixture chỉ điền khi site còn trống.
+    """
+    cur = InspectionRegulationRepo.current_values(doc.get("name") or doc.get("code"),
+                                                  SITE_CYCLE_FIELDS)
+    if cint(cur.get("cycle_months")) > 0:
+        doc.cycle_months = cur.get("cycle_months")
+        doc.cycle_source = cur.get("cycle_source")
+
+
+def _cycle_value(field: str, value: Any) -> Any:
+    """``Version`` lưu số dạng chuỗi ⇒ ``cycle_months`` về int (0/rỗng = chưa cấu hình ⇒ None)."""
+    if field == "cycle_months":
+        return cint(value) or None
+    return value or None
+
+
+def regulation_cycle_history(regulation: str, limit: int = 5) -> list[dict]:
+    """Các lần đổi chu kỳ (từ ``Version``): ``[{at, by, field, old, new}]``, mới nhất trước."""
+    out: list[dict] = []
+    for v in InspectionRegulationRepo.versions(regulation):
+        try:
+            changed = (json.loads(v.get("data") or "{}") or {}).get("changed") or []
+        except ValueError:
+            continue
+        for row in changed:
+            if len(row) >= 3 and row[0] in SITE_CYCLE_FIELDS:
+                out.append({"at": v.get("creation"), "by": v.get("owner"),
+                            "by_name": get_fullname(v.get("owner")), "field": row[0],
+                            "old": _cycle_value(row[0], row[1]),
+                            "new": _cycle_value(row[0], row[2])})
+        if len(out) >= limit:
+            break
+    return out[:limit]
+
+
 def on_regulation_update(doc) -> None:
     """Đổi cấu hình ⇒ tính lại tài sản của các model dùng dòng này (không chờ daily_check)."""
     if frappe.flags.in_install or frappe.flags.in_migrate or frappe.flags.in_import:
@@ -1088,6 +1135,8 @@ def get_inspection(name: str) -> dict:
         "legal_reference": reg.get("legal_reference"),
         "device_type_name": reg.get("device_type_name"),
         "valid_until_suggested": sug,
+        "cycle_configured": bool(doc.regulation and cint(frappe.db.get_value(
+            DT_REGULATION, doc.regulation, "cycle_months")) > 0),
         "findings": [{k: r.get(k) for k in ("name", "item", "measured_value", "limit_value",
                                             "unit", "passed", "note")}
                      for r in doc.get("findings") or []],
@@ -1280,6 +1329,8 @@ def list_regulations(*, today: Any = None) -> list[dict]:
         r = dict(r)
         r["is_effective"] = legal_config.is_effective(r, today)
         r["deadline_rule"] = InspectionRegulationRepo.rules(r["name"])
+        r["cycle_configured"] = cint(r.get("cycle_months")) > 0
+        r["cycle_history"] = regulation_cycle_history(r["name"])
         r["model_count"] = len(models)
         r["asset_count"] = len(InspectionAssetRepo.assets_of_models(models))
         out.append(r)
@@ -1310,7 +1361,16 @@ def save_regulation(data: dict) -> dict:
             doc.append("deadline_rule", {k: (r.get(k) or None) for k in (
                 "purchased_from", "purchased_to", "deadline_type", "fixed_deadline",
                 "legal_reference")})
-    doc.save()
+    before = {f: doc.get_db_value(f) if not doc.is_new() else None for f in SITE_CYCLE_FIELDS}
+    # P1 #9 — chu kỳ là cấu hình chờ Bộ Y tế: luôn giữ vết Version (kể cả khi Frappe tắt mặc định).
+    doc.save(ignore_version=False)
+    changed = [f for f in SITE_CYCLE_FIELDS if (before[f] or None) != (doc.get(f) or None)]
+    if changed:
+        log_audit_event(
+            asset="", event_type="legal_parameter_changed", ref_doctype=DT_REGULATION,
+            ref_name=doc.name,
+            change_summary=f"Chu kỳ kiểm định {doc.code}: "
+                           + "; ".join(f"{f} {before[f] or '—'} → {doc.get(f) or '—'}" for f in changed))
     return {"name": doc.name,
             "recompute_enqueued": bool(InspectionRegulationRepo.models_using(doc.name))}
 
