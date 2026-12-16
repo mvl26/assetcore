@@ -213,3 +213,60 @@ class TestPostStocktakeAdjustment(_PostingBase):
         self.assertEqual(stats["drafted"], 1)
         self.assertEqual([x["account"] for x in make_je.call_args.args[2]], ["214", "811", "211"])
         self.assertEqual(str(make_je.call_args.args[1]), "2026-12-11")
+
+
+class TestPostStocktakeSurplus(_PostingBase):
+    """E3 tài sản thừa được kế toán duyệt ⇒ ghi tăng: Nợ nguyên giá / Có TK đối ứng tài sản thừa."""
+
+    def test_builder_uses_surplus_offset_only(self) -> None:
+        lines, missing = acc.build_surplus_lines({**_MAP, "surplus_offset_account": "3388"},
+                                                 40_000_000, "CC", "NSNN")
+        self.assertEqual(missing, [])
+        self.assertEqual([(x["account"], x["debit"], x["credit"]) for x in lines],
+                         [("211", 40_000_000, 0), ("3388", 0, 40_000_000)])
+        _balanced(self, lines)
+
+    def test_builder_missing_offset_not_guessed(self) -> None:
+        lines, missing = acc.build_surplus_lines({**_MAP, "offset_account_on_increase": "366"},
+                                                 10, None, None)
+        self.assertEqual((lines, missing), ([], ["surplus_offset_account"]))
+
+    def test_enqueue_idempotent_and_skips_zero_or_already_increased(self) -> None:
+        asset = self.make_asset()
+        first = acc.post_stocktake_surplus(asset)
+        self.assertTrue(first)
+        self.assertEqual(acc.post_stocktake_surplus(asset), first)
+        p = self.posting(first)
+        self.assertEqual((p.event_type, p.amount), (acc.PostingEvent.STOCKTAKE, 100_000_000))
+        zero = self.make_asset()
+        frappe.db.set_value("AC Asset", zero, "gross_purchase_amount", 0)
+        self.assertIsNone(acc.post_stocktake_surplus(zero), "chưa có nguyên giá ⇒ không ghi")
+        minted = self.make_asset()
+        acc.enqueue_posting(acc.PostingEvent.INCREASE, "AC Asset", minted, 100_000_000)
+        self.assertIsNone(acc.post_stocktake_surplus(minted), "đã ghi tăng qua IMM-04")
+
+    def test_worker_drafts_with_surplus_offset(self) -> None:
+        self.profile(company=_COMPANY)
+        asset = self.make_asset()
+        self.mapping(surplus_offset_account="3388")
+        posting = acc.post_stocktake_surplus(asset)
+        self.pending([posting])
+        stats, make_je = self.run_worker([posting])
+        self.assertEqual(stats["drafted"], 1, self.posting(posting))
+        self.assertEqual([(x["account"], x["debit"], x["credit"])
+                          for x in make_je.call_args.args[2]],
+                         [("211", 100_000_000, 0), ("3388", 0, 100_000_000)])
+        self.assertEqual(self.posting(posting).journal_entry, "JE-E5F-TEST")
+
+    def test_worker_skips_and_notifies_when_offset_missing(self) -> None:
+        self.profile(company=_COMPANY)
+        asset = self.make_asset()
+        self.mapping()
+        posting = acc.post_stocktake_surplus(asset)
+        self.pending([posting])
+        with mock.patch.object(acc, "_notify_accountant") as notify:
+            stats, make_je = self.run_worker([posting])
+        self.assertEqual(stats["skipped"], 1)
+        make_je.assert_not_called()
+        notify.assert_called_once()
+        self.assertIn("TK đối ứng tài sản thừa khi kiểm kê", self.posting(posting).message)

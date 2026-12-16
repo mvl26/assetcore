@@ -162,6 +162,7 @@ export interface AccountingMapping {
   disposal_income_account?: string | null
   proceeds_payable_account?: string | null
   proceeds_receivable_account?: string | null
+  surplus_offset_account?: string | null
   account_errors?: { field: string; value: string }[]
 }
 

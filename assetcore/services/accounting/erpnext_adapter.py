@@ -105,7 +105,7 @@ def get_status() -> dict:
 ACCOUNT_FIELDS = ("asset_account", "accumulated_wear_account", "wear_expense_account",
                   "offset_account_on_increase", "donation_offset_account",
                   "disposal_loss_account", "disposal_income_account", "proceeds_payable_account",
-                  "proceeds_receivable_account")
+                  "proceeds_receivable_account", "surplus_offset_account")
 #: Nhãn tiếng Việt (thông báo "thiếu TK" cho kế toán — không lộ fieldname).
 ACCOUNT_LABELS: dict[str, str] = {
     "asset_account": "TK nguyên giá", "accumulated_wear_account": "TK hao mòn luỹ kế",
@@ -115,6 +115,7 @@ ACCOUNT_LABELS: dict[str, str] = {
     "disposal_loss_account": "TK chi phí thanh lý", "disposal_income_account": "TK thu thanh lý",
     "proceeds_payable_account": "TK phải nộp tiền thu thanh lý",
     "proceeds_receivable_account": "TK tiền / phải thu tiền thanh lý",
+    "surplus_offset_account": "TK đối ứng tài sản thừa khi kiểm kê",
     "proceeds_handling": "cách xử lý tiền thu (hồ sơ chọn «Khác theo quyết định» — "
                          "kế toán hạch toán tay)",
 }
@@ -287,6 +288,8 @@ def _process(doc) -> str:
                                 update_modified=False)
         _finish(doc, PostingStatus.DRAFTED, "", je)
         return PostingStatus.DRAFTED
+    if doc.event_type == PostingEvent.STOCKTAKE and doc.source_doctype == DT_ASSET:
+        return _process_surplus(doc, company, mappings)
     if doc.event_type in (PostingEvent.DECREASE, PostingEvent.STOCKTAKE) \
             and doc.source_doctype in DECREASE_SOURCES:
         return _process_decrease(doc, company, mappings)
@@ -333,6 +336,32 @@ def _process_decrease(doc, company: str, mappings: list[dict]) -> str:
     return PostingStatus.DRAFTED
 
 
+def _process_surplus(doc, company: str, mappings: list[dict]) -> str:
+    """E3 ghi tăng tài sản phát hiện thừa: Nợ TK nguyên giá / Có TK đối ứng tài sản thừa.
+
+    Số = nguyên giá đang ghi trên tài sản (kế toán đã duyệt dòng kiểm kê); lệch với hàng
+    đợi ⇒ ``Failed``. TK đối ứng chỉ lấy từ ánh xạ — thiếu ⇒ ``Skipped`` + báo kế toán.
+    """
+    asset, mapping, cc = _source_context(doc, company, mappings)
+    if not asset:
+        _finish(doc, PostingStatus.FAILED, f"Không tìm thấy tài sản {doc.source_name}")
+        return PostingStatus.FAILED
+    if not mapping:
+        return _skip_unmapped(doc, [asset.asset_category])
+    gross = round(flt(asset.gross_purchase_amount), 2)
+    if round(gross - flt(doc.amount), 2) != 0:
+        _finish(doc, PostingStatus.FAILED,
+                f"Lệch số: hàng đợi {flt(doc.amount):,.0f} ≠ nguyên giá trên sổ {gross:,.0f}")
+        return PostingStatus.FAILED
+    lines, missing = build_surplus_lines(mapping, gross, cc, asset.funding_source)
+    if missing:
+        return _skip_missing_accounts(doc, missing)
+    je = _make_je(company, getdate(doc.creation) if doc.get("creation") else nowdate(), lines,
+                  doc, f"AssetCore — Ghi tăng tài sản thừa khi kiểm kê {asset.name}")
+    _finish(doc, PostingStatus.DRAFTED, "", je)
+    return PostingStatus.DRAFTED
+
+
 def _process_proceeds(doc, company: str, mappings: list[dict]) -> str:
     """§11.2c thu thanh lý: TK đối ứng theo ``proceeds_handling`` của hồ sơ."""
     asset, mapping, cc = _source_context(doc, company, mappings)
@@ -366,6 +395,24 @@ def build_increase_lines(mapping: dict, amount: float, cost_center: str | None,
         {"account": offset, "debit": 0, "credit": amt,
          "cost_center": cost_center, "funding_source": funding_source},
     ]
+
+
+def build_surplus_lines(mapping: dict, amount: float, cost_center: str | None,
+                        funding_source: str | None) -> tuple[list[dict], list[str]]:
+    """Tài sản thừa khi kiểm kê — Nợ TK nguyên giá / Có TK đối ứng tài sản thừa.
+
+    Trả (dòng JE, trường TK ánh xạ còn thiếu). Không dùng TK đối ứng ghi tăng thông thường
+    thay thế: hạch toán tài sản thừa do kế toán khai báo. Thuần, không DB.
+    """
+    missing = [f for f in ("asset_account", "surplus_offset_account") if not mapping.get(f)]
+    if missing:
+        return [], missing
+    amt = round(flt(amount), 2)
+    base = {"cost_center": cost_center, "funding_source": funding_source}
+    return [
+        {"account": mapping["asset_account"], "debit": amt, "credit": 0, **base},
+        {"account": mapping["surplus_offset_account"], "debit": 0, "credit": amt, **base},
+    ], []
 
 
 def build_wear_lines(rows: list[dict], mappings: list[dict],
@@ -714,6 +761,16 @@ def post_disposal(decommission: str) -> list[str]:
         out.append(enqueue_posting(PostingEvent.PROCEEDS, DT_DECOM, decommission,
                                    flt(row.proceeds_amount)))
     return [x for x in out if x]
+
+
+def post_stocktake_surplus(asset: str) -> str | None:
+    """E3 gọi khi kế toán duyệt dòng thừa đã «Ghi tăng tài sản»: hàng đợi ghi tăng (số =
+    nguyên giá đang ghi trên tài sản). Nguyên giá chưa có ⇒ không ghi hàng đợi. Tài sản đã
+    có bút toán ghi tăng thông thường (IMM-04) ⇒ bỏ qua, tránh ghi tăng hai lần."""
+    if AccountingPostingRepo.find_key(PostingEvent.INCREASE, DT_ASSET, asset, None):
+        return None
+    gross = flt(frappe.db.get_value(DT_ASSET, asset, "gross_purchase_amount"))
+    return enqueue_posting(PostingEvent.STOCKTAKE, DT_ASSET, asset, gross)
 
 
 def post_stocktake_adjustment(loss_case: str) -> str | None:

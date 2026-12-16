@@ -341,9 +341,23 @@ class TestCloseAndMinutes(StocktakeFixture):
             frappe.set_user("Administrator")
         out = svc.approve_line_adjustment(sur_line)
         self.assertEqual(out["line"]["accounting_approved"], 1)
+        self.assertIsNone(out["posting"], "chưa có nguyên giá ⇒ không ghi hàng đợi bút toán")
         with self.assertRaises(ServiceError) as ctx:
             svc.approve_line_adjustment(self.line(stk, missing).name)
         self.assertMsg(ctx, MSG.IMM05_STK_ADJUSTMENT_NOT_APPLICABLE)
+
+    def test_tc16b_approved_surplus_enqueues_increase_posting(self) -> None:
+        """P1-E5: dòng thừa «Ghi tăng tài sản» có nguyên giá ⇒ duyệt xong có hàng đợi bút toán."""
+        _stk, _dep, _f, _missing, _m, _mv, sur_line = self._ready()
+        res = svc.resolve_line(sur_line, svc.Resolution.RECORD_ASSET,
+                               payload={"asset_category": self.category(), "asset_name": "Máy lạ",
+                                        "gross_purchase_amount": 25_000_000})
+        out = svc.approve_line_adjustment(sur_line)
+        row = frappe.db.get_value("IMM Accounting Posting", out["posting"],
+                                  ["event_type", "source_doctype", "source_name", "amount"],
+                                  as_dict=True)
+        self.assertEqual((row.event_type, row.source_doctype, row.source_name, row.amount),
+                         ("Điều chỉnh kiểm kê", "AC Asset", res["ref"], 25_000_000))
 
     def test_tc17_minutes_template_by_regime(self) -> None:
         """COO §11.5 / Q7: mẫu biên bản theo chế độ kế toán của hồ sơ bệnh viện."""

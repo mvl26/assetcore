@@ -847,7 +847,22 @@ def approve_line_adjustment(line: str) -> dict:
     _audit("stocktake_adjustment_approved", DT_STK, ln.stocktake,
            f"Kế toán duyệt điều chỉnh: {ln.asset or ln.surplus_description} — {ln.resolution}"
            f" (nguyên giá {flt(ln.book_value):,.0f})", asset=ln.asset or "")
-    return {"line": _line_payload(frappe.get_doc(DT_LINE, ln.name))}
+    posting = _post_surplus_increase(ln)
+    return {"line": _line_payload(frappe.get_doc(DT_LINE, ln.name)), "posting": posting}
+
+
+def _post_surplus_increase(ln) -> str | None:
+    """P1-E5 — dòng thừa đã «Ghi tăng tài sản» được kế toán duyệt ⇒ hàng đợi bút toán ghi
+    tăng (JE Draft do worker lập, kế toán soát). Best-effort: lỗi adapter không chặn duyệt."""
+    if ln.resolution != Resolution.RECORD_ASSET or ln.resolution_ref_doctype != DT_ASSET \
+            or not ln.resolution_ref:
+        return None
+    try:
+        from assetcore.services.accounting import erpnext_adapter
+        return erpnext_adapter.post_stocktake_surplus(ln.resolution_ref)
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), f"P1-E5 surplus posting {ln.name}")
+        return None
 
 
 # ═════════════════════════════════════════════════════════════════════════════
