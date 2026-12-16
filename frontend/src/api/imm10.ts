@@ -5,7 +5,7 @@
 import type { ReportPrint } from '@/types/reportPrint'
 import { frappeGet, frappePost } from './helpers'
 
-const BASE = 'assetcore.api.imm10'
+const BASE = '/api/method/assetcore.api.imm10'
 
 export type RecallState =
   | 'Draft' | 'Under Review' | 'Active' | 'Reporting' | 'Closed' | 'Not Applicable'
