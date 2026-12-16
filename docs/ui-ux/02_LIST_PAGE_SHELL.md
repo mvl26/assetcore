@@ -1244,7 +1244,7 @@ vừa in banner lỗi vừa in khối «Chưa có dữ liệu» và vẫn đư�
 |---|---|---|---|
 | Sổ `AC-UX` lớn nhất | `grep -rhoE "AC-UX-[0-9]{3}" docs/ \| sort -u \| tail -1` | **AC-UX-069** (69 mục) | **AC-UX-070** (70 mục) |
 | `*ListView.vue` CHƯA áp khuôn | `cd frontend/src && grep -L ListPageShell views/*/*ListView.vue \| wc -l` | **12** | **0** |
-| `*ListView.vue` ĐÃ áp khuôn | `grep -l …` | **28** / 48 | **48** / 48 |
+| `*ListView.vue` ĐÃ áp khuôn | `grep -l …` | **28** / 49 | **49** / 49 |
 | File `*ListStates.test.ts` | `ls frontend/src/views/*/*ListStates.test.ts \| wc -l` | **28** | **40** |
 | File test FE | `find frontend/src -name '*.test.ts' \| wc -l` | **363** → **364** sau bước BA (+1 guard `AC-UX-070`) | **≥ 376** |
 | `Test Files` do `npx vitest run` công bố | đọc bằng mắt cuối output | **365** sau bước BA *(364 `.test.ts` + 1 `.spec.ts` — vitest đếm cả hai, đừng so thẳng với `find`)* | **≥ 377** |
@@ -1266,6 +1266,8 @@ vừa in banner lỗi vừa in khối «Chưa có dữ liệu» và vẫn đư�
 > 2026-12-15 P1-E8 (thu hồi thiết bị, gộp sau P1-E6b): họ `*ListView` = **46** (HEAD 45 = 40 + E1 1 + E5 2 + E2 1 + E6b 1 `views/procurement/PlacedAgreementListView.vue`; + E8 1 `views/compliance/RecallNoticeListView.vue`, áp `ListPageShell` ngay khi sinh, test `views/compliance/tests/RecallNoticeListView.states.test.ts`) ⇒ hằng `TOTAL_LIST_VIEWS = 46`; dòng «Số chốt» đổi mẫu số thành 46/46.
 >
 > 2026-12-15 P1-E3 (kiểm kê thiết bị, gộp sau P1-E8): họ `*ListView` **46 → 48** — `stocktake/StocktakeListView` + `asset-loss/AssetLossCaseListView` land **đã áp khuôn** `ListPageShell` + `.states.test.ts` (§14.6), non-adopter vẫn **0**. `TOTAL_LIST_VIEWS` = **48**; dòng «Số chốt» đổi mẫu số thành 48/48.
+>
+> 2026-12-15 P1-E7 (tiếp nhận tài trợ, gộp sau P1-E3): họ `*ListView` **48 → 49** — `commissioning/DonationOfferListView` land **đã áp khuôn** `ListPageShell` + `views/commissioning/tests/DonationOfferListView.states.test.ts` (§14.6), non-adopter vẫn **0**. `TOTAL_LIST_VIEWS` = **49**; dòng «Số chốt» đổi mẫu số thành 49/49.
 
 > ⚠️ **Ô §3.1 của 12 route lô 3: KHÔNG lật ô nào.** Cả 12 dòng đã là ✅ ở cột *Lỗi+Thử lại* từ trước
 > (bộ dò `--json` 2026-08-04: dòng 28, 41, 44, 49, 71, 85, 87, 104, 122, 138, 141, 145). Chạm vào là làm vỡ

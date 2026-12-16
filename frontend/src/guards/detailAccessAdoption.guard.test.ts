@@ -53,7 +53,8 @@ const LEGACY_LOCAL_KIND_BUDGET: readonly string[] = [
 // 24 → 25 (P1-E6b, 2026-12-15): `procurement/PlacedAgreementDetailView` land kèm `useDetailAccess`.
 // 25 → 26 (P1-E8, gộp 2026-12-15): `compliance/RecallNoticeDetailView` kèm `useDetailAccess`.
 // 26 → 28 (P1-E3, gộp 2026-12-16): `stocktake/StocktakeDetailView` + `asset-loss/AssetLossCaseDetailView` kèm `useDetailAccess`.
-const ACCESS_ADOPTION_TARGET = 28
+// 28 → 29 (P1-E7, gộp 2026-12-16): `commissioning/DonationOfferDetailView` kèm `useDetailAccess`.
+const ACCESS_ADOPTION_TARGET = 29
 
 function detailViewFiles(dir = VIEWS, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -134,7 +135,7 @@ describe('AC-UX-072 phần C — bộ đếm công bố khớp đĩa', () => {
     const n = rows.filter((r) => r.access).length
     expect(
       n,
-      `đo từ đĩa = ${n}. Đích = ${ACCESS_ADOPTION_TARGET} (21 màn lô 2 + 7 màn P1-E1/E2/E5/E6b/E8/E3; 11 màn legacy đóng băng). ` +
+      `đo từ đĩa = ${n}. Đích = ${ACCESS_ADOPTION_TARGET} (21 màn lô 2 + 8 màn P1-E1/E2/E5/E6b/E8/E3/E7; 11 màn legacy đóng băng). ` +
         'Số 24 trong prompt là phép cộng sai — 3 màn N2 nằm TRONG 21, không ngoài.',
     ).toBe(ACCESS_ADOPTION_TARGET)
   })

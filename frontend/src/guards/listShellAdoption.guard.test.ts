@@ -50,7 +50,8 @@ const NON_ADOPTER_BUDGET: readonly string[] = []
 // 44 → 45 (P1-E6b, 2026-12-15): `procurement/PlacedAgreementListView` áp khuôn + `.states.test.ts`.
 // 45 → 46 (P1-E8, gộp 2026-12-15): `compliance/RecallNoticeListView` áp khuôn + `.states.test.ts`.
 // 46 → 48 (P1-E3, gộp 2026-12-16): `stocktake/StocktakeListView` + `asset-loss/AssetLossCaseListView`.
-const TOTAL_LIST_VIEWS = 48
+// 48 → 49 (P1-E7, gộp 2026-12-16): `commissioning/DonationOfferListView`.
+const TOTAL_LIST_VIEWS = 49
 
 function listViewFiles(dir = VIEWS, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {

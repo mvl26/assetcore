@@ -13,6 +13,7 @@ import ListFilterBar from '@/components/common/ListFilterBar.vue'
 import BasePagination from '@/components/common/BasePagination.vue'
 import ListPageShell from '@/components/ui/ListPageShell.vue'
 import { formatDate } from '@/utils/docUtils'
+import { COMMISSIONING_SOURCES, COMMISSIONING_SOURCE_DONATION, commissioningSourceLabel } from '@/constants/labels'
 import type { CommissioningFilters, WorkflowState } from '@/types/imm04'
 
 const router = useRouter()
@@ -34,6 +35,8 @@ const filters = ref<CommissioningFilters>({
   clinical_dept: '',
   final_asset: (route.query.asset as string) || '',
   overdue: route.query.filter === 'overdue',
+  // P1-E7 — nguồn phiếu: Mua sắm / Tài trợ (ADR-IMM04-E7-02)
+  source_type: '',
 })
 
 const WORKFLOW_STATES: { value: WorkflowState | ''; label: string }[] = [
@@ -52,7 +55,7 @@ const WORKFLOW_STATES: { value: WorkflowState | ''; label: string }[] = [
 ]
 
 type ChipKey = 'workflow_state' | 'vendor_serial_no' | 'master_item' | 'clinical_dept'
-  | 'final_asset' | 'overdue'
+  | 'final_asset' | 'overdue' | 'source_type'
 interface Chip { key: ChipKey; label: string }
 const activeChips = computed<Chip[]>(() => {
   const chips: Chip[] = []
@@ -70,6 +73,7 @@ const activeChips = computed<Chip[]>(() => {
   if (filters.value.clinical_dept?.trim()) chips.push({ key: 'clinical_dept', label: `Khoa: ${filters.value.clinical_dept.trim()}` })
   // BR-04-10: chip ảo "Quá hạn" cho cờ overdue (drill từ KPI card). Nhãn VI, không leak raw EN.
   if (filters.value.overdue) chips.push({ key: 'overdue', label: 'Quá hạn' })
+  if (filters.value.source_type) chips.push({ key: 'source_type', label: `Nguồn: ${commissioningSourceLabel(filters.value.source_type)}` })
   return chips
 })
 const activeFilterCount = computed(() => activeChips.value.length)
@@ -127,6 +131,7 @@ function cleanFilters(): CommissioningFilters {
   if (filters.value.final_asset?.trim())      f.final_asset      = filters.value.final_asset.trim()
   // Chỉ đính kèm cờ overdue khi bật → AND với các filter khác ở BE (không clobber).
   if (filters.value.overdue)                  f.overdue          = true
+  if (filters.value.source_type)              f.source_type      = filters.value.source_type
   return f
 }
 
@@ -152,7 +157,7 @@ function applyFilters() { return load(cleanFilters(), 1, store.pagination.page_s
 function resetFilters() {
   filters.value = {
     workflow_state: '', vendor_serial_no: '', master_item: '', clinical_dept: '',
-    final_asset: '', overdue: false,
+    final_asset: '', overdue: false, source_type: '',
   }
   dropAssetQuery()
   load({}, 1)
@@ -313,6 +318,13 @@ watch(() => route.query.asset, (val) => {
           <input v-model="filters.master_item" class="form-input" placeholder="Tên model..." @keyup.enter="applyFilters" />
         </div>
         <div class="form-group">
+          <label class="form-label" for="comm-filter-source">Nguồn</label>
+          <select id="comm-filter-source" v-model="filters.source_type" class="form-select" @change="applyFilters">
+            <option value="">Tất cả nguồn</option>
+            <option v-for="src in COMMISSIONING_SOURCES" :key="src" :value="src">{{ commissioningSourceLabel(src) }}</option>
+          </select>
+        </div>
+        <div class="form-group">
           <label class="form-label">Khoa / Phòng</label>
           <input v-model="filters.clinical_dept" class="form-input" placeholder="Tên khoa..." @keyup.enter="applyFilters" />
         </div>
@@ -375,7 +387,8 @@ watch(() => route.query.asset, (val) => {
           </div>
           <p class="text-sm font-medium text-slate-900 truncate">{{ item.master_item_name || item.master_item || '—' }}</p>
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 text-xs text-slate-500">
-            <span>{{ item.vendor_name || item.vendor || '—' }}</span>
+            <span v-if="item.source_type === COMMISSIONING_SOURCE_DONATION" class="rounded bg-teal-100 px-1.5 py-0.5 font-medium text-teal-800">Tài trợ</span>
+            <span v-else>{{ item.vendor_name || item.vendor || '—' }}</span>
             <span class="text-slate-300">·</span>
             <span>{{ item.clinical_dept_name || item.clinical_dept || '—' }}</span>
             <span v-if="item.vendor_serial_no" class="text-slate-300">·</span>
@@ -391,7 +404,7 @@ watch(() => route.query.asset, (val) => {
             <tr>
               <th class="table-header">Phiếu</th>
               <th class="table-header">Mẫu thiết bị</th>
-              <th class="table-header">Nhà cung cấp</th>
+              <th class="table-header">Nhà cung cấp / Nguồn</th>
               <th class="table-header">Khoa nhận</th>
               <th class="table-header">Số serial NSX</th>
               <th class="table-header">Ngày hẹn</th>
@@ -416,7 +429,13 @@ watch(() => route.query.asset, (val) => {
                 <div v-if="item.master_item && item.master_item_name" class="text-xs text-slate-400 font-mono truncate">{{ item.master_item }}</div>
               </td>
               <td class="table-cell max-w-32">
-                <div class="text-slate-700 truncate">{{ item.vendor_name || item.vendor || '—' }}</div>
+                <template v-if="item.source_type === COMMISSIONING_SOURCE_DONATION">
+                  <span class="rounded bg-teal-100 px-1.5 py-0.5 text-xs font-medium text-teal-800" data-testid="comm-source-donation">Tài trợ</span>
+                  <router-link
+                    v-if="item.donation_offer" :to="{ name: 'DonationOfferDetail', params: { id: item.donation_offer } }"
+                    class="ml-1 font-mono text-xs text-emerald-700 underline" @click.stop>{{ item.donation_offer }}</router-link>
+                </template>
+                <div v-else class="text-slate-700 truncate">{{ item.vendor_name || item.vendor || '—' }}</div>
               </td>
               <td class="table-cell">
                 <button

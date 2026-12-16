@@ -17,7 +17,7 @@ import { useDetailAccess } from '@/composables/useDetailAccess'
 import { getGateStatus } from '@/api/imm04'
 import type { GateStatus } from '@/api/imm04'
 import { gateStatusErrorMessage } from '@/components/commissioning/gateStatusError'
-import { dossierStatusLabel } from '@/constants/labels'
+import { COMMISSIONING_SOURCE_DONATION, donationStateLabel, dossierStatusLabel } from '@/constants/labels'
 import type { AssetDossierDocItem } from '@/api/imm05'
 
 const props  = defineProps<{ id: string }>()
@@ -258,6 +258,14 @@ function handleSaved() {
   toast.success('Đã lưu thay đổi thành công.')
 }
 
+// P1-E7 — phiếu sinh từ đề nghị tài trợ (BE `_serialize_commissioning.source_type`).
+const isDonationSource = computed(() => store.currentDoc?.source_type === COMMISSIONING_SOURCE_DONATION)
+/** BR-04-46 — bên tặng chưa bàn giao (offer chưa «Received in Hospital» / «Closed»). */
+const awaitingHandover = computed(() => {
+  const st = store.currentDoc?.donation_offer_state || ''
+  return isDonationSource.value && !!st && !['Received in Hospital', 'Closed'].includes(st)
+})
+
 onMounted(load)
 watch(() => props.id, load)
 watch(finalAsset, (asset) => { if (asset) fetchImm05Status(asset) }, { immediate: true })
@@ -450,6 +458,27 @@ stroke-linecap="round" stroke-linejoin="round"
           </button>
         </template>
 </div>
+    </div>
+
+    <!-- P1-E7 (ADR-IMM04-E7-02, BR-04-46) — nguồn phiếu: tài trợ ⇒ thẻ liên kết đề nghị +
+         cảnh báo khi bên tặng CHƯA bàn giao (phiếu chưa được rời nháp). -->
+    <div
+      v-if="isDonationSource && store.currentDoc"
+      class="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm"
+      data-testid="commissioning-donation-source"
+    >
+      <span class="font-semibold text-teal-800">Nguồn: Tài trợ, viện trợ, tặng cho</span>
+      <router-link
+        v-if="store.currentDoc.donation_offer"
+        :to="{ name: 'DonationOfferDetail', params: { id: store.currentDoc.donation_offer } }"
+        class="font-mono text-emerald-700 underline"
+      >{{ store.currentDoc.donation_offer }}</router-link>
+      <span v-if="store.currentDoc.donation_offer_state" class="text-xs text-teal-700">
+        ({{ donationStateLabel(store.currentDoc.donation_offer_state) }})
+      </span>
+      <span v-if="awaitingHandover" class="w-full text-amber-700" role="status" data-testid="commissioning-awaiting-handover">
+        Chờ bàn giao từ bên tặng — phiếu chỉ được rời nháp khi đề nghị tài trợ đã xác nhận bàn giao.
+      </span>
     </div>
 
     <!-- compliance banner -->

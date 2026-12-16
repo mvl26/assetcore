@@ -81,3 +81,20 @@ Source docs (cũ) đã archive tại `docs/architecture/archive/imm-04/`:
 ---
 
 *Module index — auto-generated khi migration. Khi update file thực tế, manual sync README này.*
+
+
+---
+
+## P1-E7 — Tiếp nhận tài trợ, viện trợ, tặng cho (G2-09, G2-10) · bổ sung 15/12/2026
+
+> Epic E7 trong tài liệu BA 16 yêu cầu P1 của COO (14/12/2026 §8, §11.5). Đợt 4 (04–06/2027). **Spec đã chốt (OQ-E7-02…10 chốt theo đề xuất BA, user duyệt 15/12/2026; OQ-E7-01 chờ pháp chế xác nhận); đã code 15/12/2026 trên nhánh `feat/p1-e7-donation` — khác thiết kế ở [`04` §P1-E7.6](./04_Backend_Design.md).** `IMM Donation Offer` + bộ tiêu chí WHO (snapshot từ `IMM Donation Checklist Template`) → quyết định tiếp nhận → sinh `Asset Commissioning` cho từng chiếc → nghiệm thu IMM-04 sẵn có → `AC Asset` nguồn tài trợ. Viết ở IMM-04 (không ở IMM-01) để tránh xung đột với spec E5 chưa commit; spec IMM-01 cần một dòng dẫn chiếu sau khi gộp.
+
+| File | Phần P1-E7 |
+|---|---|
+| [02 Analysis & Design](./02_Analysis_Design.md) | BR-04-30…53, workflow 10 trạng thái, UC-04-E7-01…09, PF/RP-E7, KPI-E7-01…05, ADR-IMM04-E7-01…03 (Accepted), gap G-E7-01…09, **OQ-E7-01…10** |
+| [04 Backend](./04_Backend_Design.md) | 6 DocType/bảng con mới, sửa `Asset Commissioning` (`source_type`, `po_reference`/`vendor` có điều kiện), `services/donation.py`, transition D01–D10 |
+| [05 API](./05_API_Specification.md) | 11 endpoint mới (`api/donation.py`), sửa endpoint IMM-04/IMM-00 |
+| [06 Frontend](./06_Frontend_Design.md) | 5 màn mới, sửa màn nghiệm thu và tài sản |
+| [07 Testing](./07_Testing_QA.md) | TC-IMM04-E7-01…03 (nguyên văn COO §8.7) + 04…25, WF-01…03, SEC-01…02 |
+
+Phụ thuộc: Hospital Profile + role Donation (Đợt 0, đã có); `asset_origin`/`is_public_asset`/`funding_source`, Cost Entry, adapter kế toán (E5, Đợt 3); định mức E5 (đã có); E2 (đã gộp).

@@ -1,0 +1,542 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Donation Offer",
+ "owner": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "naming_series:",
+ "naming_rule": "By \"Naming Series\" field",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "title_field": "donor_name",
+ "show_title_field_in_link": 1,
+ "search_fields": "donor_name,donation_form,workflow_state",
+ "description": "Đề nghị tài trợ, viện trợ, tặng cho thiết bị y tế (P1-E7, BR-04-30…53).",
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "DON-.YYYY.-.####",
+   "default": "DON-.YYYY.-.####",
+   "reqd": 1,
+   "hidden": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "section_donor",
+   "fieldtype": "Section Break",
+   "label": "Bên tặng"
+  },
+  {
+   "fieldname": "donor_name",
+   "fieldtype": "Data",
+   "label": "Tên bên tặng",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "donor_type",
+   "fieldtype": "Select",
+   "label": "Loại bên tặng",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "options": "Tổ chức trong nước\nTổ chức nước ngoài\nCá nhân\nDoanh nghiệp\nNhà thầu (tặng kèm hợp đồng)"
+  },
+  {
+   "fieldname": "donor_country",
+   "fieldtype": "Data",
+   "label": "Quốc gia",
+   "depends_on": "eval:doc.donor_type=='Tổ chức nước ngoài'"
+  },
+  {
+   "fieldname": "column_break_donor",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "donor_contact",
+   "fieldtype": "Small Text",
+   "label": "Đầu mối liên hệ",
+   "permlevel": 1,
+   "description": "Chỉ tên, chức danh, điện thoại hoặc email công việc — không lưu số định danh cá nhân (Luật BVDLCN 91/2025)."
+  },
+  {
+   "fieldname": "contract_ref",
+   "fieldtype": "Link",
+   "label": "Hợp đồng / đơn mua kèm theo",
+   "options": "AC Purchase",
+   "mandatory_depends_on": "eval:doc.donor_type=='Nhà thầu (tặng kèm hợp đồng)'",
+   "depends_on": "eval:doc.donor_type=='Nhà thầu (tặng kèm hợp đồng)'"
+  },
+  {
+   "fieldname": "section_form",
+   "fieldtype": "Section Break",
+   "label": "Hình thức tài trợ"
+  },
+  {
+   "fieldname": "donation_form",
+   "fieldtype": "Select",
+   "label": "Hình thức",
+   "options": "Tặng cho\nViện trợ không hoàn lại\nTài trợ theo chương trình, dự án",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "program_name",
+   "fieldtype": "Data",
+   "label": "Chương trình, dự án",
+   "depends_on": "eval:doc.donation_form=='Tài trợ theo chương trình, dự án'"
+  },
+  {
+   "fieldname": "linked_needs_request",
+   "fieldtype": "Link",
+   "label": "Nhu cầu liên quan",
+   "options": "IMM Needs Request"
+  },
+  {
+   "fieldname": "column_break_form",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "receiving_department",
+   "fieldtype": "Link",
+   "label": "Khoa nhận",
+   "options": "AC Department",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "conditions_attached",
+   "fieldtype": "Small Text",
+   "label": "Điều kiện kèm theo"
+  },
+  {
+   "fieldname": "section_items",
+   "fieldtype": "Section Break",
+   "label": "Thiết bị"
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Thiết bị",
+   "options": "IMM Donation Item",
+   "reqd": 1
+  },
+  {
+   "fieldname": "has_used_equipment",
+   "fieldtype": "Check",
+   "label": "Có thiết bị đã qua sử dụng",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "section_assessment",
+   "fieldtype": "Section Break",
+   "label": "Đánh giá theo bộ tiêu chí"
+  },
+  {
+   "fieldname": "checklist_template",
+   "fieldtype": "Link",
+   "label": "Template bộ tiêu chí",
+   "options": "IMM Donation Checklist Template",
+   "read_only": 1
+  },
+  {
+   "fieldname": "assessment_score",
+   "fieldtype": "Float",
+   "label": "Điểm đánh giá (%)",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "critical_fail",
+   "fieldtype": "Check",
+   "label": "Có tiêu chí bắt buộc không đạt",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_assessment",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "used_equipment_permit_file",
+   "fieldtype": "Attach",
+   "label": "Văn bản cho phép tiếp nhận thiết bị đã qua sử dụng"
+  },
+  {
+   "fieldname": "norm_exceed_reason",
+   "fieldtype": "Small Text",
+   "label": "Lý do vượt định mức"
+  },
+  {
+   "fieldname": "section_assessment_rows",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "assessment",
+   "fieldtype": "Table",
+   "label": "Tiêu chí",
+   "options": "IMM Donation Criterion"
+  },
+  {
+   "fieldname": "section_committee",
+   "fieldtype": "Section Break",
+   "label": "Hội đồng thiết bị"
+  },
+  {
+   "fieldname": "committee_conclusion",
+   "fieldtype": "Select",
+   "label": "Kết luận hội đồng",
+   "options": "\nChấp nhận\nChấp nhận có điều kiện\nTừ chối"
+  },
+  {
+   "fieldname": "remediation_plan",
+   "fieldtype": "Small Text",
+   "label": "Biện pháp khắc phục",
+   "mandatory_depends_on": "eval:doc.committee_conclusion=='Chấp nhận có điều kiện'"
+  },
+  {
+   "fieldname": "column_break_committee",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "committee_minutes_file",
+   "fieldtype": "Attach",
+   "label": "Biên bản họp hội đồng"
+  },
+  {
+   "fieldname": "authority_level",
+   "fieldtype": "Select",
+   "label": "Cấp có thẩm quyền",
+   "options": "\nThủ trưởng đơn vị\nCơ quan quản lý cấp trên\nBộ trưởng / Chủ tịch UBND tỉnh",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "authority_rule_ref",
+   "fieldtype": "Data",
+   "label": "Căn cứ phân cấp",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "section_decision",
+   "fieldtype": "Section Break",
+   "label": "Quyết định tiếp nhận"
+  },
+  {
+   "fieldname": "decision_no",
+   "fieldtype": "Data",
+   "label": "Số quyết định"
+  },
+  {
+   "fieldname": "decision_date",
+   "fieldtype": "Date",
+   "label": "Ngày quyết định"
+  },
+  {
+   "fieldname": "decision_file",
+   "fieldtype": "Attach",
+   "label": "Tệp quyết định"
+  },
+  {
+   "fieldname": "column_break_decision",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "valuation_method",
+   "fieldtype": "Select",
+   "label": "Cách xác định giá trị",
+   "options": "\nGiá trị ghi trên hồ sơ tặng\nGiá thị trường tương đương\nThẩm định giá\nHội đồng đánh giá"
+  },
+  {
+   "fieldname": "recognized_value",
+   "fieldtype": "Currency",
+   "label": "Giá trị ghi sổ",
+   "options": "VND",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "valuation_file",
+   "fieldtype": "Attach",
+   "label": "Tệp thẩm định / biên bản định giá"
+  },
+  {
+   "fieldname": "section_costs",
+   "fieldtype": "Section Break",
+   "label": "Chi phí bệnh viện tự chi"
+  },
+  {
+   "fieldname": "hospital_costs",
+   "fieldtype": "Table",
+   "label": "Chi phí",
+   "options": "IMM Donation Cost",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "section_handover",
+   "fieldtype": "Section Break",
+   "label": "Bàn giao"
+  },
+  {
+   "fieldname": "received_date",
+   "fieldtype": "Date",
+   "label": "Ngày nhận thiết bị",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "handover_minutes",
+   "fieldtype": "Attach",
+   "label": "Biên bản bàn giao",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "column_break_handover",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "commissioning_count",
+   "fieldtype": "Int",
+   "label": "Số phiếu nghiệm thu",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "commissioning_closed_count",
+   "fieldtype": "Int",
+   "label": "Số phiếu đã kết thúc",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "section_end",
+   "fieldtype": "Section Break",
+   "label": "Kết thúc"
+  },
+  {
+   "fieldname": "decline_reason",
+   "fieldtype": "Small Text",
+   "label": "Lý do từ chối"
+  },
+  {
+   "fieldname": "cancel_reason",
+   "fieldtype": "Small Text",
+   "label": "Lý do huỷ / rút",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "state_changed_on",
+   "fieldtype": "Datetime",
+   "label": "Vào trạng thái lúc",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "last_reminded_on",
+   "fieldtype": "Date",
+   "label": "Nhắc gần nhất",
+   "read_only": 1,
+   "no_copy": 1,
+   "hidden": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "workflow_state",
+   "fieldtype": "Link",
+   "label": "Trạng thái",
+   "options": "Workflow State",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Sửa từ",
+   "options": "IMM Donation Offer",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "AssetCore Super Admin",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "export": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "export": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Donation Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "export": 1
+  },
+  {
+   "role": "Donation User",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "write": 1,
+   "create": 1,
+   "export": 1
+  },
+  {
+   "role": "Asset Accountant",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "write": 1
+  },
+  {
+   "role": "Commissioning Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "Commissioning User",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore Auditor",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore Super Admin",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "System Manager",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Donation Manager",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Donation User",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "AssetCore Auditor",
+   "permlevel": 1,
+   "read": 1
+  }
+ ],
+ "field_order": [
+  "naming_series",
+  "section_donor",
+  "donor_name",
+  "donor_type",
+  "donor_country",
+  "column_break_donor",
+  "donor_contact",
+  "contract_ref",
+  "section_form",
+  "donation_form",
+  "program_name",
+  "linked_needs_request",
+  "column_break_form",
+  "receiving_department",
+  "conditions_attached",
+  "section_items",
+  "items",
+  "has_used_equipment",
+  "section_assessment",
+  "checklist_template",
+  "assessment_score",
+  "critical_fail",
+  "column_break_assessment",
+  "used_equipment_permit_file",
+  "norm_exceed_reason",
+  "section_assessment_rows",
+  "assessment",
+  "section_committee",
+  "committee_conclusion",
+  "remediation_plan",
+  "column_break_committee",
+  "committee_minutes_file",
+  "authority_level",
+  "authority_rule_ref",
+  "section_decision",
+  "decision_no",
+  "decision_date",
+  "decision_file",
+  "column_break_decision",
+  "valuation_method",
+  "recognized_value",
+  "valuation_file",
+  "section_costs",
+  "hospital_costs",
+  "section_handover",
+  "received_date",
+  "handover_minutes",
+  "column_break_handover",
+  "commissioning_count",
+  "commissioning_closed_count",
+  "section_end",
+  "decline_reason",
+  "cancel_reason",
+  "state_changed_on",
+  "last_reminded_on",
+  "workflow_state",
+  "amended_from"
+ ]
+}

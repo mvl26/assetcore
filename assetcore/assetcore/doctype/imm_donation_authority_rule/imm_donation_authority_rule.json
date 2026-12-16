@@ -1,0 +1,84 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Donation Authority Rule",
+ "owner": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1,
+ "fields": [
+  {
+   "fieldname": "donation_form",
+   "fieldtype": "Select",
+   "label": "Hình thức",
+   "options": "Tặng cho\nViện trợ không hoàn lại\nTài trợ theo chương trình, dự án",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "min_value",
+   "fieldtype": "Currency",
+   "label": "Giá trị từ",
+   "options": "VND",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "max_value",
+   "fieldtype": "Currency",
+   "label": "Giá trị dưới",
+   "options": "VND",
+   "in_list_view": 1,
+   "description": "Để trống = không giới hạn trên. Khoảng [từ, dưới)."
+  },
+  {
+   "fieldname": "authority_level",
+   "fieldtype": "Select",
+   "label": "Cấp có thẩm quyền",
+   "options": "Thủ trưởng đơn vị\nCơ quan quản lý cấp trên\nBộ trưởng / Chủ tịch UBND tỉnh",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "legal_reference",
+   "fieldtype": "Data",
+   "label": "Căn cứ pháp lý",
+   "reqd": 1
+  },
+  {
+   "fieldname": "effective_from",
+   "fieldtype": "Date",
+   "label": "Hiệu lực từ",
+   "reqd": 1
+  },
+  {
+   "fieldname": "effective_to",
+   "fieldtype": "Date",
+   "label": "Hiệu lực đến"
+  },
+  {
+   "fieldname": "decision_file",
+   "fieldtype": "Attach",
+   "label": "Văn bản phân cấp"
+  }
+ ],
+ "permissions": [],
+ "description": "Phân cấp thẩm quyền tiếp nhận tài trợ (hồ sơ bệnh viện)",
+ "field_order": [
+  "donation_form",
+  "min_value",
+  "max_value",
+  "authority_level",
+  "legal_reference",
+  "effective_from",
+  "effective_to",
+  "decision_file"
+ ]
+}

@@ -1,0 +1,70 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Donation Checklist Item",
+ "owner": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1,
+ "fields": [
+  {
+   "fieldname": "criterion_group",
+   "fieldtype": "Select",
+   "label": "Nhóm tiêu chí",
+   "options": "Nhu cầu và phù hợp với kế hoạch\nChất lượng, an toàn và tình trạng thiết bị\nPháp lý lưu hành\nHạ tầng và điều kiện lắp đặt\nVật tư tiêu hao và phụ tùng\nTài liệu, đào tạo\nBảo trì, hỗ trợ kỹ thuật\nChi phí vận hành và xử lý cuối đời",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "question",
+   "fieldtype": "Data",
+   "label": "Câu hỏi",
+   "reqd": 1,
+   "in_list_view": 1,
+   "length": 500
+  },
+  {
+   "fieldname": "is_critical",
+   "fieldtype": "Check",
+   "label": "Bắt buộc",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "applies_to",
+   "fieldtype": "Select",
+   "label": "Áp dụng cho",
+   "options": "Mọi thiết bị\nThiết bị đã qua sử dụng",
+   "default": "Mọi thiết bị",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "sort_order",
+   "fieldtype": "Int",
+   "label": "Thứ tự"
+  },
+  {
+   "fieldname": "item_key",
+   "fieldtype": "Data",
+   "label": "Mã câu",
+   "description": "Mã ổn định để truy vết (ví dụ REG-01)."
+  }
+ ],
+ "permissions": [],
+ "description": "Câu hỏi trong template bộ tiêu chí tài trợ",
+ "field_order": [
+  "criterion_group",
+  "question",
+  "is_critical",
+  "applies_to",
+  "sort_order",
+  "item_key"
+ ]
+}

@@ -119,7 +119,7 @@ _PTYPES = ("read", "write", "create", "delete", "submit", "cancel")
 # Disposal: `Asset Decommission` đã có nhưng DocPerm thuộc miền Commissioning — E4
 # viết lại và cấp quyền Disposal.
 # Đã chuyển (promoted) sang `_DOMAIN_PRIMARY`: Norm (E5 — IMM-01).
-PROMOTED_P1_DOMAINS: tuple[str, ...] = ("Norm", "Inspection", "Stocktake")  # khối P1-E2/E3 bên dưới
+PROMOTED_P1_DOMAINS: tuple[str, ...] = ("Norm", "Inspection", "Stocktake", "Donation")  # khối P1-E2/E3/E7 bên dưới
 PLANNED_DOMAIN_PRIMARY: dict[str, str] = {
     "Inspection": "IMM Asset Inspection",       # E2 — IMM-11 (phân hệ Kiểm định)
     "Stocktake":  "IMM Asset Stocktake",        # E3 — IMM-05 (phân hệ Kiểm kê)
@@ -167,6 +167,14 @@ for _e3_dt in ("IMM Report Template", "IMM Report Template Column"):
     if _e3_dt not in _DOMAIN_DOCTYPES["Data"]:
         _DOMAIN_DOCTYPES["Data"].append(_e3_dt)
     DOCTYPE_DOMAIN[_e3_dt] = "Data"
+
+# ── P1-E7 (IMM-04 Tiếp nhận tài trợ) — IMM Donation Offer + DocPerm Donation Manager/User
+# thật đã có ⇒ cap `donation.*` hiệu lực (6 cap mới ⇒ CAP_SET_VERSION đổi). Khối riêng.
+_DOMAIN_PRIMARY["Donation"] = PLANNED_DOMAIN_PRIMARY.pop("Donation")
+_DOMAIN_DOCTYPES["Donation"] = ["IMM Donation Offer", "IMM Donation Item", "IMM Donation Criterion",
+                                "IMM Donation Cost", "IMM Donation Checklist Template",
+                                "IMM Donation Checklist Item", "IMM Donation Authority Rule"]
+DOCTYPE_DOMAIN.update({dt: "Donation" for dt in _DOMAIN_DOCTYPES["Donation"]})
 
 CAPABILITY_MAP: dict[str, tuple[str, str]] = {}
 for _dom, _dt in _DOMAIN_PRIMARY.items():

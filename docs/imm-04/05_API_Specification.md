@@ -1682,3 +1682,46 @@ FE bắt tập trung ở `composables/useApi.ts` → `useNotify.fromError` → t
 - [x] Webhook/Realtime events
 - [x] Rate limit
 - [x] Smoke test playbook
+
+
+---
+
+## P1-E7 — API tiếp nhận tài trợ (G2-09, G2-10) · bổ sung 15/12/2026
+
+> Envelope và mã lỗi như phần Conventions của file này (`utils/response.py:ErrorCode`, không thêm mã mới). File mới `assetcore/api/donation.py` (tên chốt theo `assetcore-structure`), gọi `services/donation.py`. BR ở [`02_Analysis_Design.md` §P1-E7](./02_Analysis_Design.md). Trạng thái: **đã code 15/12/2026** (khác thiết kế: [`04` §P1-E7.6](./04_Backend_Design.md)). Lỗi nghiệp vụ mang `message_code` `IMM04-DON-*` (`utils/messages.py`); quyền theo cap `donation.*`, riêng `transition_donation_offer` còn kiểm role của transition (trả `AUTH-403`).
+
+### P1-E7.1 Endpoint mới
+
+| Endpoint | Verb | Quyền | Mô tả | BR / lỗi |
+|---|---|---|---|---|
+| `list_donation_offers` | GET | Donation Manager/User, Asset Accountant, Commissioning Manager/User, Auditor | Lọc `workflow_state`, `donor_type`, `donation_form`, năm, `has_used_equipment`; envelope `{data, pagination}` | — |
+| `get_donation_offer` | GET | như trên | Chi tiết + `items` + `assessment` + `allowed_actions: [{action, to_state, label, blocked_reason}]` + `commissionings: [{name, workflow_state, final_asset}]` + `allocation_preview` | BR-04-39 |
+| `create_donation_offer` | POST | Donation User/Manager | Tạo; `from_needs_request` (tuỳ chọn) điền sẵn khoa, model | BR-04-30/31 · `VALIDATION` |
+| `update_donation_offer` | POST | Donation User (trước Committee Review), Donation Manager, Asset Accountant (trường giá trị) | Sửa trường được phép theo trạng thái | `BAD_STATE`, `FORBIDDEN` |
+| `answer_donation_criteria` | POST | Donation User | `{name, answers: [{row, answer, note?, evidence?}]}` — trả lại `assessment_score`, `critical_fail` | BR-04-32/33 · `VALIDATION` |
+| `transition_donation_offer` | POST | Theo bảng D01–D09 (04 §P1-E7.2) | `{name, action, values?}`; `action` ∈ {`send_assessment`, `withdraw`, `submit_committee`, `return_assessment`, `decline`, `submit_decision`, `decline_decision`, `accept`, `confirm_received`} | BR-04-32…48 · `BUSINESS_RULE`, `BAD_STATE`, `FORBIDDEN` |
+| `cancel_donation_offer` | POST | Donation Manager | `{name, reason}` | BR-04-49 · `BAD_STATE` (đã có phiếu rời Draft) |
+| `preview_donation_rules` | GET | Donation User/Manager | `{name}` hoặc payload nháp → `{norm: [...], authority_level, legal_reference, allocation: [...]}` | BR-04-36/37/39 |
+| `list_donation_templates` / `save_donation_template` | GET / POST | Donation Manager (ghi), Donation User (đọc) | Quản lý template bộ tiêu chí | ADR-IMM04-E7-03 · `VALIDATION` (2 template mặc định chồng hiệu lực) |
+| `get_donation_print` | GET | Donation Manager, Auditor | `{name, template: assessment_sheet \| decline_letter}` → `{title, html}` (HTML; chưa có Print Format nên chưa trả PDF — G-E7-08) | PF-E7-01/02 |
+| `get_annual_donation_report` | GET | Donation Manager, Asset Accountant, Auditor | `{year}` → dòng theo bên tặng, hình thức, số lượng, giá trị ghi sổ, tỷ lệ chấp nhận | RP-E7-01 |
+
+### P1-E7.2 Endpoint sửa (IMM-04, IMM-00)
+
+| Endpoint | Thay đổi | BR |
+|---|---|---|
+| Danh sách / chi tiết phiếu nghiệm thu IMM-04 | Trả thêm `source_type`, `donation_offer`; `po_reference`, `vendor` có thể rỗng | ADR-IMM04-E7-02 |
+| Tạo phiếu nghiệm thu thủ công | Từ chối `source_type = Tài trợ…` (chỉ sinh từ offer) | BR-04-40 |
+| Chuyển trạng thái phiếu nghiệm thu | Phiếu nguồn tài trợ rời Draft khi offer chưa `Received in Hospital` → `BUSINESS_RULE` `DON_NOT_RECEIVED_YET` | BR-04-46 |
+| Tạo / sửa / import `AC Asset` | `asset_origin = Tài trợ…` thiếu offer đã submit → `VALIDATION` `DON_ASSET_ORIGIN_REQUIRES_OFFER` | BR-04-42 |
+| `get_asset` (IMM-00) | Trả thêm `donation_offer` | BR-04-41 |
+| API mobile (đọc phiếu nghiệm thu) | Shape giữ nguyên; `po_reference` có thể `null` — kiểm guard `test_mobile_capability_map` và OpenAPI mobile | ADR-IMM04-E7-02 |
+
+### P1-E7.3 Thông báo
+
+| Mã đề xuất | Khi nào | Người nhận |
+|---|---|---|
+| `MSG.DON_COMMITTEE_REVIEW` | Offer vào Committee Review | Donation Manager |
+| `MSG.DON_STALE_STEP` | Đứng một bước quá `DONATION_STEP_REMINDER_DAYS` ngày | Người phụ trách bước |
+| `MSG.DON_ACCEPTED_COMMISSIONINGS` | Accepted, đã sinh N phiếu nghiệm thu | Commissioning Manager, Donation User |
+| `MSG.DON_CLOSED` | Offer Closed | Donation Manager, Asset Accountant |

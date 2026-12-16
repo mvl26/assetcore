@@ -635,3 +635,20 @@ doc_events["Asset Transfer"]["validate"] = (
 ) + [f"{_E3}.warn_transfer_during_stocktake"]
 # BR-05-E3-24: nhắc kiểm kê năm, tiến độ theo khoa, mốc hạn hồ sơ mất 20/27/30 ngày.
 scheduler_events["daily"].append(f"{_E3}.daily_stocktake_jobs")
+
+# ──────────────────────────────────────────────
+# P1-E7 — IMM-04 Tiếp nhận thiết bị tài trợ (docs/imm-04/04 §P1-E7). Khối riêng, CHỈ THÊM.
+# Workflow "IMM-04 Donation Offer Workflow" + Workflow State + Action Master mới nằm trong
+# fixture RIÊNG fixtures/imm_donation_offer_workflow.json (sync_fixtures nạp *.json).
+# Hook đề nghị tài trợ nằm trong controller (delegate 100% service donation).
+# ──────────────────────────────────────────────
+_E7 = "assetcore.services.donation"
+# BR-04-41/42: mint từ nghiệm thu tài trợ ⇒ gắn đề nghị + nguồn gốc; nguồn gốc khoá theo đề nghị.
+doc_events["AC Asset"]["before_insert"].append(f"{_E7}.apply_donation_on_mint")
+doc_events["AC Asset"]["validate"].append(f"{_E7}.assert_donation_origin")
+doc_events["AC Asset"]["after_insert"].append(f"{_E7}.on_donation_asset_minted")
+# BR-04-40: phiếu nghiệm thu nguồn tài trợ chỉ sinh từ đề nghị; BR-04-47: đóng đề nghị khi xong hết.
+doc_events["Asset Commissioning"]["validate"].append(f"{_E7}.validate_commissioning_source")
+doc_events["Asset Commissioning"]["on_submit"].append(f"{_E7}.on_commissioning_finished")
+# BR-04-53: nhắc bước dừng quá hạn.
+scheduler_events["daily"].append(f"{_E7}.remind_stale_offers")

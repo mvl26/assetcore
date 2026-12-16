@@ -41,6 +41,7 @@ _TARGET = "log_audit_event"
 _ASSET_NAME_ALLOWLIST = {
     ("assetcore/doctype/ac_asset/ac_asset.py", "self"),
     ("services/imm08.py", "asset_doc"),
+    ("services/donation.py", "asset_doc"),  # AC Asset.after_insert (P1-E7)
 }
 
 

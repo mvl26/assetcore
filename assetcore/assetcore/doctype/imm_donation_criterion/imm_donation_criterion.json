@@ -1,0 +1,77 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Donation Criterion",
+ "owner": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1,
+ "fields": [
+  {
+   "fieldname": "criterion_group",
+   "fieldtype": "Select",
+   "label": "Nhóm tiêu chí",
+   "options": "Nhu cầu và phù hợp với kế hoạch\nChất lượng, an toàn và tình trạng thiết bị\nPháp lý lưu hành\nHạ tầng và điều kiện lắp đặt\nVật tư tiêu hao và phụ tùng\nTài liệu, đào tạo\nBảo trì, hỗ trợ kỹ thuật\nChi phí vận hành và xử lý cuối đời",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "question",
+   "fieldtype": "Data",
+   "label": "Câu hỏi",
+   "read_only": 1,
+   "in_list_view": 1,
+   "length": 500
+  },
+  {
+   "fieldname": "is_critical",
+   "fieldtype": "Check",
+   "label": "Bắt buộc",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "answer",
+   "fieldtype": "Select",
+   "label": "Trả lời",
+   "options": "\nĐạt\nKhông đạt\nKhông áp dụng",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "evidence",
+   "fieldtype": "Attach",
+   "label": "Bằng chứng"
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Ghi chú"
+  },
+  {
+   "fieldname": "template_item",
+   "fieldtype": "Data",
+   "label": "Dòng mẫu",
+   "read_only": 1,
+   "hidden": 1
+  }
+ ],
+ "permissions": [],
+ "description": "Câu hỏi đánh giá thiết bị tài trợ (snapshot từ template)",
+ "field_order": [
+  "criterion_group",
+  "question",
+  "is_critical",
+  "answer",
+  "evidence",
+  "note",
+  "template_item"
+ ]
+}

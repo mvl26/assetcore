@@ -222,21 +222,29 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   Không guest; authed ⇒ typed==total GIỮ. Dùng lại tag IMM-05 ⇒ D9-TAGS GIỮ.
 2026-12-16 GỘP E8 (571/268/303/88) với P1-E3 (+21 / get +11 / post +10 / json_param +8)
   ⇒ 592 / get 279 / post 313 / json_param 96 / guest 7 / typed 592.
+2026-12-15 P1-E7-DONATION  557→569 / get 263→269 / post 294→300 / json_param 81→88 / typed 557→569
+  (generate_spec() LIVE trên assetcore-s1.localhost): +12 api/donation.py (docs/imm-04/05 §P1-E7):
+  GET list_donation_offers, get_donation_offer, preview_donation_rules, list_donation_templates,
+  get_donation_print, get_annual_donation_report (+6); POST create/update_donation_offer,
+  answer_donation_criteria, transition_donation_offer, cancel_donation_offer, save_donation_template (+6).
+  Tag cross-cut mới "Tiếp nhận tài trợ" (D9-TAGS 11→12). Không guest ⇒ typed==total GIỮ.
+2026-12-16 GỘP (E8+E3: 592/279/313/96) với P1-E7 (+12 / get +6 / post +6 / json_param +7)
+  ⇒ 604 / get 285 / post 319 / json_param 103 / guest 7 / typed 604.
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 592
+BASELINE_TOTAL: int = 604
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
-BASELINE_GET: int = 279
+BASELINE_GET: int = 285
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
-BASELINE_POST: int = 313
+BASELINE_POST: int = 319
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.
 BASELINE_GUEST: int = 7
 # json_param operation-param dùng parse_json (JSON-string query param).
-BASELINE_JSON_PARAM: int = 96
+BASELINE_JSON_PARAM: int = 103
 # error_responses_typed_count == total: mọi op authed có ≥1 status 4xx (401/403)
 # + guest op có 403 → typed == total (bất biến "mọi op có error contract điển hình").
 BASELINE_TYPED: int = BASELINE_TOTAL

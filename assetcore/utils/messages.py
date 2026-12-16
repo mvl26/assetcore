@@ -458,6 +458,38 @@ class MSG:
     IMM05_BC15_NOT_PUBLIC = "IMM05-BC15-NOT-PUBLIC"
     IMM05_BC15_PERIOD_INVALID = "IMM05-BC15-PERIOD-INVALID"
     IMM05_RPT_TEMPLATE_MISSING = "IMM05-RPT-TEMPLATE-MISSING"
+    # ── P1-E7 tiếp nhận tài trợ (IMM-04, BR-04-30…53) ──
+    DON_NOT_FOUND = "IMM04-DON-NOT-FOUND"
+    DON_ACTION_INVALID = "IMM04-DON-ACTION-INVALID"
+    DON_FIELD_LOCKED = "IMM04-DON-FIELD-LOCKED"
+    DON_ITEMS_REQUIRED = "IMM04-DON-ITEMS-REQUIRED"
+    DON_CRITICAL_FAIL_ACCEPT = "IMM04-DON-CRITICAL-FAIL-ACCEPT"
+    DON_REMEDIATION_REQUIRED = "IMM04-DON-REMEDIATION-REQUIRED"
+    DON_UNANSWERED_CRITERIA = "IMM04-DON-UNANSWERED-CRITERIA"
+    DON_REGISTRATION_MISSING = "IMM04-DON-REGISTRATION-MISSING"
+    DON_USED_EQUIPMENT_REPORT_REQUIRED = "IMM04-DON-USED-EQUIPMENT-REPORT-REQUIRED"
+    DON_USED_EQUIPMENT_PERMIT_REQUIRED = "IMM04-DON-USED-EQUIPMENT-PERMIT-REQUIRED"
+    DON_NORM_REASON_REQUIRED = "IMM04-DON-NORM-REASON-REQUIRED"
+    DON_AUTHORITY_RULE_MISSING = "IMM04-DON-AUTHORITY-RULE-MISSING"
+    DON_COMMITTEE_FIELDS_REQUIRED = "IMM04-DON-COMMITTEE-FIELDS-REQUIRED"
+    DON_DECISION_FIELDS_REQUIRED = "IMM04-DON-DECISION-FIELDS-REQUIRED"
+    DON_ALLOCATION_MISMATCH = "IMM04-DON-ALLOCATION-MISMATCH"
+    DON_SERIAL_COUNT_MISMATCH = "IMM04-DON-SERIAL-COUNT-MISMATCH"
+    DON_DECLINE_REASON_REQUIRED = "IMM04-DON-DECLINE-REASON-REQUIRED"
+    DON_CANCEL_REASON_REQUIRED = "IMM04-DON-CANCEL-REASON-REQUIRED"
+    DON_HANDOVER_REQUIRED = "IMM04-DON-HANDOVER-REQUIRED"
+    DON_CONTRACT_REF_REQUIRED = "IMM04-DON-CONTRACT-REF-REQUIRED"
+    DON_CANCEL_COMMISSIONING_STARTED = "IMM04-DON-CANCEL-COMMISSIONING-STARTED"
+    DON_ASSET_ORIGIN_REQUIRES_OFFER = "IMM04-DON-ASSET-ORIGIN-REQUIRES-OFFER"
+    DON_NOT_RECEIVED_YET = "IMM04-DON-NOT-RECEIVED-YET"
+    DON_MANUAL_COMMISSIONING_FORBIDDEN = "IMM04-DON-MANUAL-COMMISSIONING-FORBIDDEN"
+    DON_TEMPLATE_DEFAULT_OVERLAP = "IMM04-DON-TEMPLATE-DEFAULT-OVERLAP"
+    DON_TEMPLATE_GROUP_MISSING = "IMM04-DON-TEMPLATE-GROUP-MISSING"
+    DON_TEMPLATE_MISSING = "IMM04-DON-TEMPLATE-MISSING"
+    DON_COMMITTEE_REVIEW = "IMM04-DON-COMMITTEE-REVIEW"
+    DON_STALE_STEP = "IMM04-DON-STALE-STEP"
+    DON_ACCEPTED_COMMISSIONINGS = "IMM04-DON-ACCEPTED-COMMISSIONINGS"
+    DON_CLOSED = "IMM04-DON-CLOSED"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -2745,6 +2777,223 @@ MESSAGES: dict[str, MessageEntry] = {
         "action_hint": "Khai báo biểu mẫu trong IMM Report Template.",
         "severity": "warning",
         "http_status": 422,
+    },
+    MSG.DON_NOT_FOUND: {
+        "title": "Không tìm thấy đề nghị tài trợ",
+        "template": "Không tìm thấy đề nghị tài trợ {name}.",
+        "action_hint": "Tải lại danh sách đề nghị tài trợ.",
+        "severity": "warning",
+        "http_status": 404,
+    },
+    MSG.DON_ACTION_INVALID: {
+        "title": "Thao tác không hợp lệ",
+        "template": "Không thực hiện được \"{action}\" khi đề nghị tài trợ đang ở trạng thái {state}.",
+        "action_hint": "Tải lại trang để xem các thao tác được phép.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_FIELD_LOCKED: {
+        "title": "Không sửa được ở bước này",
+        "template": "Không sửa được {fields} khi đề nghị tài trợ đang ở trạng thái {state}.",
+        "action_hint": "Chỉ sửa các trường của bước hiện tại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_ITEMS_REQUIRED: {
+        "title": "Chưa có thiết bị",
+        "template": "Đề nghị tài trợ phải có ít nhất một dòng thiết bị, số lượng từ 1 trở lên.",
+        "action_hint": "Thêm thiết bị vào bảng Thiết bị.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_CRITICAL_FAIL_ACCEPT: {
+        "title": "Có tiêu chí bắt buộc không đạt",
+        "template": "Có tiêu chí bắt buộc không đạt ({criteria}). Hội đồng chỉ được chọn Từ chối hoặc Chấp nhận có điều kiện kèm biện pháp khắc phục (WHO Medical device donations, Phụ lục 1).",
+        "action_hint": "Chọn Từ chối, hoặc Chấp nhận có điều kiện và ghi biện pháp khắc phục.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_REMEDIATION_REQUIRED: {
+        "title": "Thiếu biện pháp khắc phục",
+        "template": "Kết luận \"Chấp nhận có điều kiện\" phải ghi biện pháp khắc phục.",
+        "action_hint": "Nhập Biện pháp khắc phục.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_UNANSWERED_CRITERIA: {
+        "title": "Chưa chấm đủ tiêu chí",
+        "template": "Còn {count} câu chưa đạt yêu cầu chấm: {detail}.",
+        "action_hint": "Trả lời mọi câu; câu Không đạt phải có ghi chú; câu bắt buộc không được chọn Không áp dụng.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_REGISTRATION_MISSING: {
+        "title": "Thiếu số lưu hành / giấy phép nhập khẩu",
+        "template": "Thiết bị {rows} chưa có số lưu hành hoặc giấy phép nhập khẩu tại Việt Nam (NĐ 98/2021/NĐ-CP; TT 05/2022/TT-BYT Đ6). Tiêu chí pháp lý lưu hành được đặt Không đạt.",
+        "action_hint": "Bổ sung số lưu hành hoặc số giấy phép nhập khẩu, rồi chấm lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_USED_EQUIPMENT_REPORT_REQUIRED: {
+        "title": "Thiếu hồ sơ thiết bị đã qua sử dụng",
+        "template": "Thiết bị đã qua sử dụng ({rows}) phải có biên bản kiểm tra tình trạng và xác nhận đã khử nhiễm trước khi trình hội đồng.",
+        "action_hint": "Đính kèm biên bản kiểm tra và đánh dấu Đã khử nhiễm.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_USED_EQUIPMENT_PERMIT_REQUIRED: {
+        "title": "Thiếu văn bản cho phép",
+        "template": "Đề nghị có thiết bị đã qua sử dụng: chỉ được chấp nhận khi có văn bản cho phép của cơ quan có thẩm quyền (NĐ 98/2021/NĐ-CP; tài liệu COO Q10).",
+        "action_hint": "Đính kèm văn bản cho phép tiếp nhận thiết bị đã qua sử dụng.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_NORM_REASON_REQUIRED: {
+        "title": "Vượt định mức",
+        "template": "Thiết bị {rows} vượt định mức theo TT 10/2026/TT-BYT. Phải ghi lý do trước khi trình hội đồng.",
+        "action_hint": "Nhập Lý do vượt định mức.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_AUTHORITY_RULE_MISSING: {
+        "title": "Chưa có phân cấp thẩm quyền",
+        "template": "Chưa có quy định thẩm quyền tiếp nhận còn hiệu lực cho hình thức \"{form}\" với giá trị {value}.",
+        "action_hint": "Bổ sung bảng Thẩm quyền tiếp nhận tài trợ trong hồ sơ bệnh viện.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_COMMITTEE_FIELDS_REQUIRED: {
+        "title": "Thiếu kết luận hội đồng",
+        "template": "Thiếu {missing} của hội đồng thiết bị.",
+        "action_hint": "Nhập kết luận và đính kèm biên bản họp hội đồng.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_DECISION_FIELDS_REQUIRED: {
+        "title": "Thiếu thông tin quyết định tiếp nhận",
+        "template": "Chưa đủ điều kiện tiếp nhận: thiếu {missing}.",
+        "action_hint": "Bổ sung các thông tin còn thiếu trước khi ghi quyết định tiếp nhận.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_ALLOCATION_MISMATCH: {
+        "title": "Phân bổ giá trị không khớp",
+        "template": "Tổng giá trị ghi sổ từng chiếc ({allocated}) khác giá trị ghi sổ của đề nghị ({total}).",
+        "action_hint": "Sửa giá trị ghi sổ từng chiếc hoặc để trống để hệ thống phân bổ theo tỷ lệ kê khai.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_SERIAL_COUNT_MISMATCH: {
+        "title": "Số serial không khớp số lượng",
+        "template": "Dòng {row}: có {serials} số serial nhưng số lượng là {qty}.",
+        "action_hint": "Nhập đủ mỗi chiếc một số serial, hoặc để trống.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_DECLINE_REASON_REQUIRED: {
+        "title": "Thiếu lý do từ chối",
+        "template": "Từ chối tiếp nhận phải ghi lý do.",
+        "action_hint": "Nhập Lý do từ chối.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_CANCEL_REASON_REQUIRED: {
+        "title": "Thiếu lý do",
+        "template": "Rút hoặc huỷ đề nghị tài trợ phải ghi lý do.",
+        "action_hint": "Nhập lý do.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_HANDOVER_REQUIRED: {
+        "title": "Thiếu thông tin bàn giao",
+        "template": "Xác nhận bàn giao phải có ngày nhận thiết bị và biên bản bàn giao.",
+        "action_hint": "Nhập ngày nhận và đính kèm biên bản bàn giao.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_CONTRACT_REF_REQUIRED: {
+        "title": "Thiếu hợp đồng kèm theo",
+        "template": "Bên tặng là nhà thầu tặng kèm hợp đồng: phải chọn hợp đồng / đơn mua kèm theo.",
+        "action_hint": "Chọn hợp đồng hoặc đơn mua liên quan.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_CANCEL_COMMISSIONING_STARTED: {
+        "title": "Không huỷ được đề nghị tài trợ",
+        "template": "Phiếu nghiệm thu {commissionings} đã bắt đầu. Không huỷ được cả đề nghị; xử lý trả lại từng thiết bị trong phiếu nghiệm thu.",
+        "action_hint": "Dùng thao tác Trả lại nhà cung cấp trên từng phiếu nghiệm thu.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.DON_ASSET_ORIGIN_REQUIRES_OFFER: {
+        "title": "Thiếu đề nghị tài trợ",
+        "template": "Tài sản có nguồn hình thành \"Tài trợ, viện trợ, tặng cho\" phải liên kết một đề nghị tài trợ đã có quyết định tiếp nhận.",
+        "action_hint": "Tạo tài sản qua đề nghị tài trợ và phiếu nghiệm thu.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_NOT_RECEIVED_YET: {
+        "title": "Chưa bàn giao từ bên tặng",
+        "template": "Phiếu nghiệm thu thuộc đề nghị tài trợ {offer} chỉ tiếp tục khi bên tặng đã bàn giao thiết bị (trạng thái hiện tại: {state}).",
+        "action_hint": "Xác nhận bàn giao trên đề nghị tài trợ trước.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_MANUAL_COMMISSIONING_FORBIDDEN: {
+        "title": "Không tạo tay phiếu nguồn tài trợ",
+        "template": "Phiếu nghiệm thu nguồn tài trợ chỉ được sinh từ đề nghị tài trợ đã chấp nhận.",
+        "action_hint": "Ghi quyết định tiếp nhận trên đề nghị tài trợ để hệ thống sinh phiếu.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_TEMPLATE_DEFAULT_OVERLAP: {
+        "title": "Trùng template mặc định",
+        "template": "Template mặc định {other} đang có hiệu lực chồng thời gian.",
+        "action_hint": "Đặt ngày hết hiệu lực cho template cũ hoặc bỏ cờ Mặc định.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_TEMPLATE_GROUP_MISSING: {
+        "title": "Template thiếu nhóm tiêu chí",
+        "template": "Template phải có ít nhất một câu cho mỗi nhóm; còn thiếu: {groups}.",
+        "action_hint": "Bổ sung câu hỏi cho các nhóm còn thiếu.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_TEMPLATE_MISSING: {
+        "title": "Chưa có bộ tiêu chí",
+        "template": "Chưa có template bộ tiêu chí tài trợ mặc định còn hiệu lực.",
+        "action_hint": "Tạo hoặc đặt mặc định một template bộ tiêu chí.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DON_COMMITTEE_REVIEW: {
+        "title": "Đề nghị tài trợ chờ hội đồng",
+        "template": "Đề nghị tài trợ {name} ({donor}) đã chuyển hội đồng thiết bị xem xét.",
+        "action_hint": "Mở đề nghị tài trợ để xem kết quả đánh giá.",
+        "severity": "info",
+        "http_status": 200,
+    },
+    MSG.DON_STALE_STEP: {
+        "title": "Đề nghị tài trợ đứng lâu ở một bước",
+        "template": "Đề nghị tài trợ {name} ({donor}) đã ở bước {state} {days} ngày.",
+        "action_hint": "Xử lý bước hiện tại hoặc ghi lý do chậm.",
+        "severity": "warning",
+        "http_status": 200,
+    },
+    MSG.DON_ACCEPTED_COMMISSIONINGS: {
+        "title": "Đã sinh phiếu nghiệm thu thiết bị tài trợ",
+        "template": "Đề nghị tài trợ {name} đã được tiếp nhận; hệ thống sinh {count} phiếu nghiệm thu.",
+        "action_hint": "Lập kế hoạch lắp đặt, nghiệm thu khi thiết bị được bàn giao.",
+        "severity": "info",
+        "http_status": 200,
+    },
+    MSG.DON_CLOSED: {
+        "title": "Đề nghị tài trợ hoàn tất",
+        "template": "Đề nghị tài trợ {name}: mọi phiếu nghiệm thu đã kết thúc ({released} đưa vào sử dụng, {returned} trả lại).",
+        "action_hint": "Kế toán kiểm tra ghi tăng tài sản.",
+        "severity": "info",
+        "http_status": 200,
     },
 }
 

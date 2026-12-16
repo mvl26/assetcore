@@ -90,6 +90,8 @@ export const MODULE_NAV: Record<string, ModuleNav> = {
     code: 'IMM-04', title: 'Lắp đặt & Nghiệm thu', icon: 'clipboard',
     items: [
       { label: 'Tiếp nhận thiết bị', path: '/commissioning', icon: 'clipboard', cap: 'commissioning.read' },
+      // P1-E7 — đề nghị tài trợ, viện trợ, tặng cho (docs/imm-04/06 §P1-E7.1)
+      { label: 'Tài trợ, viện trợ', path: '/donations', icon: 'inbox', cap: 'donation.read' },
     ],
   },
   imm05: {

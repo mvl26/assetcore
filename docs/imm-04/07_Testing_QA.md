@@ -1090,3 +1090,73 @@ alias `Calibration Record`/`Calibration Schedule` (`AC-CR-109`) · vendor-IDOR I
 - [ ] Lighthouse ≥ target — chưa chạy
 - [ ] Bundle size ≤ budget — chưa đo
 - [ ] Screenshot báo cáo gắn vào file 09 — chưa có
+
+
+---
+
+# Phần P1-E7 — Kiểm thử tiếp nhận tài trợ (G2-09, G2-10) · bổ sung 15/12/2026
+
+> BR ở [`02_Analysis_Design.md` §P1-E7](./02_Analysis_Design.md). TDD: mỗi tiêu chí nghiệm thu là một test service-layer RED trước khi code. File đề xuất `assetcore/tests/imm04/test_donation_e7.py` (hàm thuần: `test_donation_rules_e7.py`); tên chốt theo `assetcore-structure`. Test IMM-04 hiện có phải xanh lại sau khi `po_reference`/`vendor` thành bắt buộc có điều kiện.
+
+### P1-E7.A Tiêu chí nghiệm thu E7 — chép nguyên văn tài liệu COO §8.7
+
+| Mã | Tiêu chí (nguyên văn) | Cách kiểm |
+|---|---|---|
+| TC-IMM04-E7-01 | **Cho trước** offer máy siêu âm đã qua sử dụng chưa có số lưu hành tại VN. **Khi** Hội đồng chọn `Chấp nhận`. **Thì** hệ thống chặn vì có tiêu chí bắt buộc không đạt. | Dòng `condition = Đã qua sử dụng`, thiếu `registration_no` và `import_permit_no` → D03 tự đặt câu lưu hành `Không đạt` (BR-04-34) → `critical_fail = 1` → lưu `committee_conclusion = Chấp nhận` bị `BUSINESS_RULE` `DON_CRITICAL_FAIL_ACCEPT` |
+| TC-IMM04-E7-02 | **Cho trước** offer 2 máy monitor được chấp nhận với `recognized_value` 120 triệu. **Khi** submit quyết định. **Thì** có 2 `Asset Commissioning`, và sau nghiệm thu có 2 `AC Asset` mỗi máy 60 triệu, nguồn tài trợ, có trong báo cáo kê khai tài sản công. | D08 → 2 phiếu Draft, `purchase_price` 60 tr mỗi phiếu; D09; đi hết IMM-04 tới Clinical Release → 2 tài sản `gross_purchase_amount = 60.000.000`, `asset_origin = Tài trợ, viện trợ, tặng cho`, `funding_source = Tài trợ`; bệnh viện công lập → `is_public_asset = 1` và có trong BC-15 (E5); offer `Closed` |
+| TC-IMM04-E7-03 | **Cho trước** người dùng tạo `AC Asset` tay với `asset_origin = Tài trợ...` mà không liên kết offer. **Thì** hệ thống chặn lưu. | Insert `AC Asset` trực tiếp, qua API và qua import → `DON_ASSET_ORIGIN_REQUIRES_OFFER`; liên kết offer chưa submit → cũng chặn |
+
+### P1-E7.B Test quy tắc (service-layer)
+
+| Mã | Kịch bản | BR |
+|---|---|---|
+| TC-IMM04-E7-04 | Hồ sơ bệnh viện chưa hoàn chỉnh → tạo offer bị chặn | BR-04-30 |
+| TC-IMM04-E7-05 | Tạo offer → `assessment` chép đủ câu của template mặc định; sửa template sau đó không đổi offer; thêm dòng đã qua sử dụng → có thêm câu riêng | BR-04-31 |
+| TC-IMM04-E7-06 | `Chấp nhận có điều kiện` khi `critical_fail` thiếu `remediation_plan` → chặn; có → cho | BR-04-32 |
+| TC-IMM04-E7-07 | Câu chưa trả lời / câu ★ `Không áp dụng` / `Không đạt` thiếu ghi chú → không rời Technical Assessment; `compute_assessment` 8 Đạt, 2 Không đạt, 3 KAD → 80 | BR-04-33 |
+| TC-IMM04-E7-08 | Thiết bị đã qua sử dụng thiếu `condition_report_file` hoặc `decontamination_confirmed` → không vào Committee Review; thiếu `used_equipment_permit_file` → không vào Accepted (kể cả khi hội đồng chọn có điều kiện) | BR-04-35 |
+| TC-IMM04-E7-09 | Model vượt định mức → cảnh báo, thiếu `norm_exceed_reason` → chặn; có → cho, kể cả khi `norm_check_enabled = 1` | BR-04-36 |
+| TC-IMM04-E7-10 | `resolve_donation_authority`: khớp một dòng; hai dòng → cấp cao nhất; không dòng → chặn; bệnh viện ngoài công lập → `Thủ trưởng đơn vị` không cần bảng | BR-04-37 |
+| TC-IMM04-E7-11 | Accepted thiếu `decision_file` / `recognized_value = 0` / `valuation_file` khi thẩm định giá / dòng thiếu `device_model` / số serial ≠ `qty` → chặn | BR-04-38 |
+| TC-IMM04-E7-12 | `allocate_recognized_value`: theo `recognized_unit_value` nhập tay (tổng lệch → chặn); theo tỷ lệ kê khai (100 tr: 3 máy kê 10/20/30 → 16.666.667 / 33.333.333 / 50.000.000, tổng đúng 100 tr); kê khai 0 → chia đều, phần lẻ dồn chiếc cuối | BR-04-39 |
+| TC-IMM04-E7-13 | Submit hai lần / retry sau lỗi giữa chừng → không sinh phiếu trùng | BR-04-40 |
+| TC-IMM04-E7-14 | Phiếu nguồn tài trợ không cần `po_reference`, `vendor`; phiếu mua sắm vẫn bắt buộc | ADR-IMM04-E7-02 |
+| TC-IMM04-E7-15 | Phiếu nguồn tài trợ rời Draft khi offer còn Accepted → chặn; sau Received in Hospital → cho | BR-04-46 |
+| TC-IMM04-E7-16 | Bệnh viện ngoài công lập: tài sản tài trợ `is_public_asset = 0` | BR-04-41, OQ-E7-03 |
+| TC-IMM04-E7-17 | Máy thở tài trợ (thuộc danh mục kiểm định E2) → khoá kiểm định đặt khi mint, mốc = `commissioning_date` | BR-04-43 |
+| TC-IMM04-E7-18 | Mint → `IMM Asset Cost Entry` `Mua sắm` = 0 và các dòng `hospital_costs` phân bổ theo chiếc | BR-04-44 |
+| TC-IMM04-E7-19 | Một phiếu Clinical Release, một phiếu Return To Vendor → offer Closed; tài sản chỉ có cho phiếu đầu | BR-04-47 |
+| TC-IMM04-E7-20 | Declined thiếu `decline_reason` → chặn; thư từ chối liệt kê câu ★ trước | BR-04-48 |
+| TC-IMM04-E7-21 | Huỷ offer khi mọi phiếu Draft → phiếu bị huỷ theo; khi một phiếu đã sang `Pending Doc Verify` → `BAD_STATE` | BR-04-49 |
+| TC-IMM04-E7-22 | Người không có role Donation đọc `donor_contact` → không thấy (permlevel 1) | BR-04-50 |
+| TC-IMM04-E7-23 | `Nhà thầu (tặng kèm hợp đồng)` thiếu `contract_ref` → chặn | BR-04-51 |
+| TC-IMM04-E7-24 | Mint tài sản tài trợ → event `commissioned` + `Donation Received`; mỗi transition offer có một `IMM Audit Trail`, chuỗi băm hợp lệ | BR-04-52 |
+| TC-IMM04-E7-25 | Offer đứng 16 ngày ở Committee Review → một nhắc; chạy lại cùng ngày không lặp | BR-04-53 |
+
+### P1-E7.C Workflow và quyền
+
+| Mã | Kịch bản |
+|---|---|
+| TC-IMM04-E7-WF-01 | Fixture có đủ 10 trạng thái và D01–D09; Super Admin ở mọi transition |
+| TC-IMM04-E7-WF-02 | Role của mọi transition được ít nhất một Role Profile cấp (INV-COV) |
+| TC-IMM04-E7-WF-03 | Đường đầy đủ Received → Closed với 3 chiếc; đường Declined từ hai điểm |
+| TC-IMM04-E7-SEC-01 | `Commissioning User` đọc được offer nhưng không sửa |
+| TC-IMM04-E7-SEC-02 | Guard mobile: phiếu `po_reference = null` không làm vỡ contract mobile |
+
+### P1-E7.D FE
+
+- `DonationOfferDetailView`: nút theo `allowed_actions`; lựa chọn "Chấp nhận" bị vô hiệu khi `critical_fail`; không chuỗi `workflow_state` tiếng Anh nào lọt ra DOM.
+- Màn chấm: câu ★ không có "Không áp dụng"; câu lưu hành bị khoá khi thiếu số.
+- `CommissioningListView`: phiếu nguồn tài trợ hiện "—" ở cột đơn mua.
+
+### P1-E7.E Test đã viết (15/12/2026)
+
+| File | Phủ |
+|---|---|
+| `assetcore/tests/imm04/test_donation_rules_e7.py` (không ghi DB) | TC-07 (điểm 80), TC-10 (thẩm quyền: 1 dòng, chồng → cấp cao nhất, không dòng → chặn, ngoài công lập), TC-12 (16.666.667 / 33.333.333 / 50.000.000; chia đều; nhập tay lệch tổng → chặn); khoá API phủ mọi transition người dùng |
+| `assetcore/tests/imm04/test_donation_e7.py` | TC-01, 02 (sinh phiếu, giá trị, serial; phần mint 2 tài sản xem TC-24), 03, 04, 05, 06, 07, 08, 09, 11, 13, 14, 15, 19 (Clinical Release + Return To Vendor → Closed; submit Return To Vendor không lỗi), 20, 21, 22 (gộp SEC-01), 23, 24, 25; WF-01 (fixture khớp `DON_TRANSITIONS` + Super Admin ở mọi transition + DocPerm đủ cho role của mọi transition), WF-03, SEC-01 |
+| Helper `assetcore/tests/_helpers/e7_donation.py` | Dựng khoa, model, đề nghị; đi D01→D09; mô phỏng phiếu nghiệm thu tới trạng thái cuối |
+
+Kết quả 15/12/2026 trên site `assetcore-s1.localhost`: `test_donation_rules_e7` 13/13 OK · `test_donation_e7` 29 OK (1 skip — site chưa có `AC Purchase` cho nhánh hợp lệ của TC-23) · hồi quy `tests/imm04` (6 file khác) OK · `test_imm00` 522 OK · `test_purchase` 20 OK.
+
+Chưa có test: TC-16 (cần trường `is_public_asset` của E5), TC-17 (kiểm định khi mint — luồng IMM-04 sẵn có), TC-18 (BR-04-44 chờ E5), WF-02 (guard role profile chung), SEC-02 (guard mobile chung).

@@ -1,0 +1,133 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "links": [],
+ "modified": "2026-12-15 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Donation Item",
+ "owner": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1,
+ "fields": [
+  {
+   "fieldname": "device_model",
+   "fieldtype": "Link",
+   "label": "Model thiết bị",
+   "options": "IMM Device Model",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "model_description",
+   "fieldtype": "Data",
+   "label": "Mô tả (khi chưa có model)",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "qty",
+   "fieldtype": "Int",
+   "label": "Số lượng",
+   "reqd": 1,
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "condition",
+   "fieldtype": "Select",
+   "label": "Tình trạng",
+   "options": "Mới\nĐã qua sử dụng",
+   "default": "Mới",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "manufacture_year",
+   "fieldtype": "Int",
+   "label": "Năm sản xuất"
+  },
+  {
+   "fieldname": "serial_nos",
+   "fieldtype": "Small Text",
+   "label": "Số serial (mỗi dòng một số)"
+  },
+  {
+   "fieldname": "column_break_legal",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "registration_no",
+   "fieldtype": "Data",
+   "label": "Số lưu hành tại Việt Nam"
+  },
+  {
+   "fieldname": "import_permit_no",
+   "fieldtype": "Data",
+   "label": "Số giấy phép nhập khẩu"
+  },
+  {
+   "fieldname": "declared_unit_value",
+   "fieldtype": "Currency",
+   "label": "Giá trị kê khai / chiếc",
+   "options": "VND",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "recognized_unit_value",
+   "fieldtype": "Currency",
+   "label": "Giá trị ghi sổ / chiếc",
+   "options": "VND"
+  },
+  {
+   "fieldname": "section_used",
+   "fieldtype": "Section Break",
+   "label": "Thiết bị đã qua sử dụng"
+  },
+  {
+   "fieldname": "condition_report_file",
+   "fieldtype": "Attach",
+   "label": "Biên bản kiểm tra tình trạng (Biomed)"
+  },
+  {
+   "fieldname": "decontamination_confirmed",
+   "fieldtype": "Check",
+   "label": "Đã khử nhiễm"
+  },
+  {
+   "fieldname": "remaining_life_years",
+   "fieldtype": "Int",
+   "label": "Số năm sử dụng còn lại"
+  },
+  {
+   "fieldname": "norm_status",
+   "fieldtype": "Data",
+   "label": "Kết quả đối chiếu định mức",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "permissions": [],
+ "description": "Dòng thiết bị trong đề nghị tài trợ",
+ "field_order": [
+  "device_model",
+  "model_description",
+  "qty",
+  "condition",
+  "manufacture_year",
+  "serial_nos",
+  "column_break_legal",
+  "registration_no",
+  "import_permit_no",
+  "declared_unit_value",
+  "recognized_unit_value",
+  "section_used",
+  "condition_report_file",
+  "decontamination_confirmed",
+  "remaining_life_years",
+  "norm_status"
+ ]
+}

@@ -422,6 +422,7 @@ _CROSSCUT_TAG_MAP: dict[str, str] = {
     "auth": "Xác thực",
     "connections": "Bản ghi liên quan",
     "dashboard": "Bảng điều khiển",
+    "donation": "Tiếp nhận tài trợ",
     "files": "Tệp đính kèm",
     "import_data": "Nhập liệu",
     "inventory": "Kho",
@@ -481,6 +482,7 @@ _TAG_LABEL_VI: dict[str, str] = {
     "Người dùng": "Quản trị người dùng & phân quyền",
     "Tài liệu API": "Tài liệu OpenAPI (tự sinh)",
     "Tệp đính kèm": "Tệp đính kèm & tải lên tài liệu",
+    "Tiếp nhận tài trợ": "Tiếp nhận thiết bị tài trợ, viện trợ, tặng cho (IMM-04 P1-E7)",
 }
 _TAG_FALLBACK_VI = "Nhóm chức năng AssetCore"
 

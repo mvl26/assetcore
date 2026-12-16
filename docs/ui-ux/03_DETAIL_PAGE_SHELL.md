@@ -1175,6 +1175,8 @@ Xem **ADR-UX-12** ở [`00_AUDIT_HIEN_TRANG.md` §9](./00_AUDIT_HIEN_TRANG.md) �
 > 2026-12-15 P1-E8 (thu hồi thiết bị, gộp sau P1-E6b): họ `*DetailView` = **37** (HEAD 36 = 32 + E1 1 + E5 1 + E2 1 + E6b 1 `views/procurement/PlacedAgreementDetailView.vue`; + E8 1 `views/compliance/RecallNoticeDetailView.vue`, áp `DetailPageShell` + `useDetailAccess` ngay khi sinh, test `views/compliance/tests/RecallNoticeDetailView.states.test.ts`) ⇒ `TOTAL_DETAIL_VIEWS = 37`; `ACCESS_ADOPTION_TARGET` 25 → **26**.
 >
 > 2026-12-15 P1-E3 (kiểm kê thiết bị, gộp sau P1-E8): họ `*DetailView` **37 → 39** — `stocktake/StocktakeDetailView` + `asset-loss/AssetLossCaseDetailView` land **đã áp khuôn** (`DetailPageShell` là thẻ gốc + `useDetailAccess` + `.states.test.ts`), non-adopter vẫn **0**. `TOTAL_DETAIL_VIEWS` = **39**, `ACCESS_ADOPTION_TARGET` 26 → **28** (đổi CÙNG lượt).
+>
+> 2026-12-15 P1-E7 (tiếp nhận tài trợ, gộp sau P1-E3): họ `*DetailView` **39 → 40** — `commissioning/DonationOfferDetailView` land **đã áp khuôn** (`DetailPageShell` là thẻ gốc + `useDetailAccess` + `views/commissioning/tests/DonationOfferDetailView.states.test.ts`), non-adopter vẫn **0**. `TOTAL_DETAIL_VIEWS` = **40**, `ACCESS_ADOPTION_TARGET` 28 → **29** (đổi CÙNG lượt).
 
 | Đại lượng | Lệnh (chạy tại `frontend/`) | **Đĩa 2026-08-04** | Prompt | Kết luận |
 |---|---|---|---|---|
