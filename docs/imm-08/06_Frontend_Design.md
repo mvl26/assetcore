@@ -694,4 +694,5 @@ Tên file theo skill `assetcore-structure` (FE dev xác nhận trước khi tạ
 - Nhãn: `constants/labels.ts` — `EM_STATE_LABEL`, `EM_*_SCORE_LABEL`, `EM_HISTORY_FACTOR_LABEL`, `PM_INTERVAL_SOURCE_LABEL`; `PM_TYPE_LABEL['Tri-Annual'] = '4 tháng/lần'` (thêm vào form `PmScheduleListView`).
 - Sidebar IMM-08: "Chấm điểm EM", "Chương trình IPM". Sổ `docs/ui-ux/00_AUDIT_HIEN_TRANG.md §3.1` thêm 5 route (#46–#50).
 - `AssetDetailView`: "Điểm EM" + "Thuộc chương trình IPM / Chỉ sửa khi hỏng" (chỉ đọc).
-- **Chưa làm** (theo §P1-E1.3): tab "Điểm EM" trong `DeviceModelFormView`; cột "Nguồn chu kỳ" trên `PmScheduleListView` (API `get_pm_interval_preview` đã sẵn).
+- Xem trước chu kỳ PM (2026-12-16, #30): `components/pm/PmIntervalPreview.vue` gọi `getPmIntervalPreview(asset)`, hiện chu kỳ (ngày) + nguồn thắng (`PM_INTERVAL_SOURCE_LABEL`), các ứng viên > 0, cảnh báo của server (thiếu EM), và `skip` (ngoài IPM ⇒ không tạo lịch). Gắn dưới ô Thiết bị của `PMWorkOrderCreateView` (ẩn khi thiết bị đã thanh lý). Test: `components/pm/tests/PmIntervalPreview.test.ts`.
+- **Chưa làm** (theo §P1-E1.3): tab "Điểm EM" trong `DeviceModelFormView`; cột "Nguồn chu kỳ" trên `PmScheduleListView` (có thể dùng lại `PmIntervalPreview`).

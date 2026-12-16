@@ -845,6 +845,11 @@ export const PM_TYPE_LABEL: Record<string, string> = {
 }
 export function pmTypeLabel(v?: string | null) { return v ? (PM_TYPE_LABEL[v] ?? v) : '—' }
 
+// #30 (QT4, BR-08-25) — nhãn nguồn chu kỳ PM mà resolver chọn (`imm08.resolve_pm_interval_detail`).
+export function pmIntervalSourceLabel(v?: string | null) {
+  return v ? (PM_INTERVAL_SOURCE_LABEL[v] ?? v) : '—'
+}
+
 // Loại lệnh công việc PM (pm_work_order.wo_type).
 export const WO_TYPE_LABEL: Record<string, string> = {
   'Preventive': 'Bảo trì định kỳ',
