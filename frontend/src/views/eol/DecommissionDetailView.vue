@@ -15,6 +15,7 @@ import { useNotify } from '@/composables/useNotify'
 import { MSG } from '@/locales/messages'
 import {
   getDecommission, transitionDecommission, cancelDecommission, getDossierPrint,
+  listDecommissions, bulkTransitionDecommissions,
   type DecommissionAction, type DecommissionRecord, type DossierTemplate,
 } from '@/api/imm14'
 import PageHeader from '@/components/common/PageHeader.vue'
@@ -53,6 +54,7 @@ async function load() {
     })
     if (res) {
       record.value = res
+      void loadDossierPeers(res)
     } else {
       loadError.value = api.lastError.value ?? null
       record.value = null
@@ -82,22 +84,50 @@ function openAction(a: DecommissionAction) {
   activeAction.value = a
 }
 
+// ── P1-E4 #20 — chuyển hàng loạt mọi hồ sơ cùng số bộ hồ sơ (ADR-IMM14-E4-03) ─────────
+// BE chỉ nhận khi mọi hồ sơ mở cùng `dossier_no` ở CÙNG trạng thái; tất cả hoặc không.
+const dossierPeers = ref(0)
+const applyToDossier = ref(false)
+
+async function loadDossierPeers(rec: DecommissionRecord): Promise<void> {
+  dossierPeers.value = 0
+  applyToDossier.value = false
+  if (!rec.dossier_no) return
+  const res = await api.run(() => listDecommissions({ dossier_no: rec.dossier_no ?? '' }, 1, 100), {
+    silentSuccess: true,
+    silentError: true,
+  })
+  dossierPeers.value = (res?.data ?? []).filter((r) => r.workflow_state === rec.workflow_state).length
+}
+
+const canBulk = computed(() => dossierPeers.value > 1 && !!record.value?.dossier_no)
+
 async function submitAction(values: Record<string, unknown>) {
   const rec = record.value
   const a = activeAction.value
   if (!rec || !a) return
   busy.value = true
   actionError.value = null
-  const res = await api.run(() => transitionDecommission(rec.name, a.action, values), {
-    silentSuccess: true,
-    silentError: true,
-  })
+  const bulk = canBulk.value && applyToDossier.value
+  const res = bulk
+    ? await api.run(() => bulkTransitionDecommissions(rec.dossier_no ?? '', a.action, values), {
+      silentSuccess: true,
+      silentError: true,
+    })
+    : await api.run(() => transitionDecommission(rec.name, a.action, values), {
+      silentSuccess: true,
+      silentError: true,
+    })
   busy.value = false
   if (res) {
     activeAction.value = null
     notify.show({
       code: MSG.UI_SAVE_SUCCESS,
-      ctx: { entity: `hồ sơ ${rec.name} — ${decommissionStateLabel(res.workflow_state)}` },
+      ctx: {
+        entity: 'count' in res
+          ? `${res.count} hồ sơ thuộc bộ ${res.dossier_no} — ${a.label}`
+          : `hồ sơ ${rec.name} — ${decommissionStateLabel(res.workflow_state)}`,
+      },
     })
     await load()
   } else {
@@ -260,6 +290,15 @@ onMounted(load)
           role="note"
         >{{ fallbackHint }}</p>
       </div>
+      <label
+        v-if="canBulk && actions.length"
+        class="w-full inline-flex items-center justify-end gap-2 text-sm text-slate-600"
+        data-testid="decom-bulk-toggle"
+      >
+        <input v-model="applyToDossier" type="checkbox"
+               class="rounded border-slate-300 focus-visible:ring-2 focus-visible:ring-emerald-500" />
+        Áp dụng thao tác cho cả {{ dossierPeers }} hồ sơ cùng bộ {{ record?.dossier_no }}
+      </label>
       <ul v-if="blockedHints.length" class="w-full text-xs text-amber-700 text-right" role="note"
           data-testid="blocked-hints">
         <li v-for="h in blockedHints" :key="h">{{ h }}</li>

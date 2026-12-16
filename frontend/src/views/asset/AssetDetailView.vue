@@ -14,7 +14,7 @@ import { detailRouteForDoctype } from '@/api/connections'
 import { getCommissioningOrigin, type CommissioningOrigin } from '@/api/imm04'
 import {
   createDecommission, approveDecommission,
-  type DisposalMethod, type CreateDecommissionResult,
+  type DisposalMethod, type DisposalType, type CreateDecommissionResult,
 } from '@/api/imm14'
 import {
   showDecommissionButton, canSubmitDecommission, requiresPatientDataConfirm as needsPhiConfirm,
@@ -33,6 +33,7 @@ import RelatedRecords from '@/components/common/RelatedRecords.vue'
 import AssetOperationalHistory from '@/components/asset/AssetOperationalHistory.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
 import ApproverSelect from '@/components/commissioning/ApproverSelect.vue'
+import DisposalRulesPreview from '@/components/eol/DisposalRulesPreview.vue'
 import type {
   AssetLifecycleEvent, AssetKpi, ChainVerifyResult, LifecycleStatus, PaginatedResponse,
 } from '@/types/imm00'
@@ -379,6 +380,11 @@ const DISPOSAL_OPTIONS: { value: DisposalMethod; label: string }[] = [
 const REASON_MIN_LEN = DECOM_REASON_MIN_LEN
 
 const showDecommissionModal = ref(false)
+// P1-E4 #20 — phương thức cũ → hình thức xử lý (khớp BE imm14_disposal.LEGACY_METHOD_MAP)
+// để xem trước quy tắc; «Lưu trữ» không còn là hình thức xử lý ⇒ không xem trước.
+const LEGACY_TO_DISPOSAL_TYPE: Partial<Record<DisposalMethod, DisposalType>> = {
+  'Huỷ': 'Tiêu hủy', 'Điều chuyển/Donation': 'Điều chuyển', 'Bán/Trade-in': 'Bán',
+}
 const decommissioning = ref(false)
 const decomForm = ref<{
   disposal_method: DisposalMethod | ''
@@ -1357,6 +1363,12 @@ onMounted(loadAsset)
           </select>
           <p class="text-xs text-slate-400 mt-1">Theo WHO §3.8 / NĐ98.</p>
         </div>
+
+        <DisposalRulesPreview
+          v-if="store.currentAsset"
+          :asset="store.currentAsset.name"
+          :disposal-type="decomForm.disposal_method ? (LEGACY_TO_DISPOSAL_TYPE[decomForm.disposal_method] ?? null) : null"
+        />
 
         <!-- Xác nhận xử lý dữ liệu bệnh nhân -->
         <div

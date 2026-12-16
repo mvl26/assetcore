@@ -341,3 +341,103 @@ export function getDossierPrint(
     template, dossier_no: opts.dossier_no ?? '', name: opts.name ?? '',
   })
 }
+
+// ── P1-E4 #20 — sổ tiền thu, widget hạn, xem trước luật, chuyển hàng loạt ─────
+
+/** 1 dòng sổ theo dõi tiền thu thanh lý (RP-E4-01). */
+export interface DisposalProceedsRow {
+  name: string
+  asset: string
+  asset_name_snapshot: string | null
+  disposal_type: DisposalType | null
+  execution_done_date: string | null
+  proceeds_amount: number | null
+  disposal_cost: number | null
+  proceeds_handling: string | null
+  buyer: string | null
+  workflow_state: DecommissionState
+}
+
+export interface DisposalProceedsRegister {
+  items: DisposalProceedsRow[]
+  total_proceeds: number
+  total_cost: number
+  net: number
+}
+
+/** GET get_disposal_proceeds_register — lọc theo ngày thực hiện xong (YYYY-MM-DD). */
+export function getDisposalProceedsRegister(
+  fromDate = '', toDate = '',
+): Promise<DisposalProceedsRegister> {
+  return frappeGet(`${BASE}.get_disposal_proceeds_register`, {
+    from_date: fromDate, to_date: toDate,
+  })
+}
+
+/** Widget hạn xử lý (RP-E4-02): hồ sơ mở theo trạng thái + số quá hạn từng mốc. */
+export interface DisposalDeadlineWidget {
+  open_total: number
+  by_state: Partial<Record<DecommissionState, number>>
+  overdue: { decision: number; execution: number; writeoff: number }
+}
+
+/** GET get_disposal_deadline_widget. */
+export function getDisposalDeadlineWidget(): Promise<DisposalDeadlineWidget> {
+  return frappeGet(`${BASE}.get_disposal_deadline_widget`, {})
+}
+
+export interface DisposalRulesPreviewInput {
+  asset: string
+  disposal_type: DisposalType
+  liquidation_form?: string
+  liquidation_ground?: string
+  estimated_repair_cost?: number | null
+  revalued_amount?: number | null
+  reference_new_price?: number | null
+}
+
+/** Kết quả xem trước quy tắc (BR-14-12/13/15/17) — không ghi DB. */
+export interface DisposalRulesPreview {
+  procedure_type: string
+  original_cost: number
+  net_book_value: number
+  repair_cost_ratio: number | null
+  repair_ratio_threshold: number
+  ratio_ok: boolean | null
+  years_in_use: number
+  useful_life_years: number
+  useful_life_reached: boolean | null
+  sale_method: string | null
+  authority_level: string | null
+  legal_reference: string | null
+  authority_missing: boolean
+  is_radiation_device: 0 | 1
+}
+
+/** GET preview_disposal_rules. */
+export function previewDisposalRules(p: DisposalRulesPreviewInput): Promise<DisposalRulesPreview> {
+  return frappeGet(`${BASE}.preview_disposal_rules`, {
+    asset: p.asset,
+    disposal_type: p.disposal_type,
+    liquidation_form: p.liquidation_form ?? '',
+    liquidation_ground: p.liquidation_ground ?? '',
+    estimated_repair_cost: p.estimated_repair_cost ?? '',
+    revalued_amount: p.revalued_amount ?? '',
+    reference_new_price: p.reference_new_price ?? '',
+  })
+}
+
+export interface BulkTransitionResult {
+  dossier_no: string
+  count: number
+  items: DecommissionTransitionResult[]
+}
+
+/** POST bulk_transition_decommissions — mọi hồ sơ cùng số, tất cả hoặc không. */
+export function bulkTransitionDecommissions(
+  dossierNo: string, action: string, values: Record<string, unknown> = {},
+): Promise<BulkTransitionResult> {
+  return frappePost(`${BASE}.bulk_transition_decommissions`, {
+    dossier_no: dossierNo, action, values: JSON.stringify(values),
+  })
+}

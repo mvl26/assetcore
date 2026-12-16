@@ -786,6 +786,18 @@ export const routes: RouteRecordRaw[] = [
       requiredCapabilities: ['decommission.read'],
     },
   },
+  // P1-E4 RP-E4-01 — Sổ theo dõi tiền thu thanh lý (đứng TRƯỚC `:id`, nếu không
+  // "proceeds" bị bắt làm mã hồ sơ).
+  {
+    path: '/decommissions/proceeds',
+    name: 'DisposalProceedsRegister',
+    component: () => import('@/views/eol/DisposalProceedsRegisterView.vue'),
+    meta: {
+      requiresAuth: true,
+      title: 'Sổ theo dõi tiền thu thanh lý — AssetCore',
+      requiredCapabilities: ['decommission.read'],
+    },
+  },
   // Chi tiết & DUYỆT biên bản giải nhiệm — thu hồi hồ sơ draft mồ côi (create ≠
   // approve, GATE-8/LL-FE-51). CTA duyệt server-driven qua can_approve từ BE.
   {

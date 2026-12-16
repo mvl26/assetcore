@@ -27,6 +27,7 @@ import type { DisposalType, DecommissionState } from '@/api/imm14'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SkeletonLoader from '@/components/common/SkeletonLoader.vue'
 import ListPageShell from '@/components/ui/ListPageShell.vue'
+import DisposalDeadlineWidget from '@/components/eol/DisposalDeadlineWidget.vue'
 import { formatDate } from '@/utils/formatters'
 import {
   disposalMethodLabel,
@@ -193,10 +194,16 @@ onMounted(load)
       title="Hồ sơ xử lý tài sản"
       :subtitle="`IMM-14 · Thanh lý, tiêu hủy, bán, điều chuyển — Tổng ${total} hồ sơ`"
       :breadcrumb="[{ label: 'IMM-14 · Xử lý tài sản' }, { label: 'Hồ sơ xử lý tài sản' }]"
-    />
+    >
+      <template #actions>
+        <router-link :to="{ name: 'DisposalProceedsRegister' }" class="btn-secondary text-sm"
+                     data-testid="decom-proceeds-link">Sổ tiền thu thanh lý</router-link>
+      </template>
+    </PageHeader>
       </template>
 
       <template #filters>
+    <DisposalDeadlineWidget @show-overdue="overdueOnly = true" />
     <!-- Dải chip «đang lọc» (AC-CR-95): deep-link «Xem tất cả» phải NÓI nó đang lọc gì và
          cho một đường ra. Danh sách lọc câm bị người dùng đọc thành "mất dữ liệu".
          Khuôn chip mượn từ ListFilterBar/PmScheduleListView cho nhất quán thị giác. -->
