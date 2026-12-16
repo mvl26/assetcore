@@ -538,7 +538,9 @@ class TestMajorRepairFlag(_Base):
     def _after_repair(self, asset: str, repair: str) -> str | None:
         return frappe.db.get_value(fx.DT_INSP, {
             "asset": asset, "inspection_type": svc.TYPE_AFTER_REPAIR, "linked_repair": repair,
-            "docstatus": ("!=", 2)}, "name")
+            "docstatus": ("!=", 2),
+            # Huỷ phiếu nháp qua workflow ⇒ workflow_state Cancelled, docstatus vẫn 0.
+            "workflow_state": ("!=", svc.InspectionState.CANCELLED)}, "name")
 
     def test_field_exists_on_asset_repair(self) -> None:
         df = frappe.get_meta("Asset Repair").get_field("major_repair")
