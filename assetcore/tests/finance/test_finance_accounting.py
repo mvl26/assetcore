@@ -92,6 +92,28 @@ class TestAdapterDisabled(FinanceTestBase):
         self.assertEqual(frappe.db.get_value("IMM Accounting Posting", doc.name, "status"),
                          "Skipped")
 
+    def _posting(self, status: str) -> str:
+        asset = self.asset(gross_purchase_amount=1_000)
+        return frappe.get_doc({"doctype": "IMM Accounting Posting", "event_type": "Ghi tăng",
+                               "source_doctype": "AC Asset", "source_name": asset,
+                               "amount": 1_000, "status": status}).insert(ignore_permissions=True).name
+
+    def test_claim_skips_posting_no_longer_pending(self) -> None:
+        """Worker và «Thử lại» chạy trùng: posting đã đổi trạng thái ⇒ không xử lý lại."""
+        name = self._posting("Drafted")
+        with self.no_commit():
+            stats = acc._process_names([name])
+        self.assertEqual(stats, {"drafted": 0, "skipped": 0, "failed": 0})
+        self.assertEqual(frappe.db.get_value("IMM Accounting Posting", name, "status"), "Drafted")
+
+    def test_process_names_touches_only_given_posting(self) -> None:
+        """«Thử lại» chỉ xử lý đúng posting được chọn, không chạy cả hàng đợi."""
+        target, other = self._posting("Pending"), self._posting("Pending")
+        with self.no_commit():
+            acc._process_names([target])
+        self.assertEqual(frappe.db.get_value("IMM Accounting Posting", target, "status"), "Skipped")
+        self.assertEqual(frappe.db.get_value("IMM Accounting Posting", other, "status"), "Pending")
+
 
 class TestHooksWiring(FinanceTestBase):
     """Hook chứng từ nguồn + scheduler đã nối (anti-pattern #7/#14)."""

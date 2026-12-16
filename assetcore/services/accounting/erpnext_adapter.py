@@ -184,14 +184,35 @@ def previous_wear_draft_count() -> int:
 
 def process_pending(limit: int = 200) -> dict:
     """Worker (cron 15 phút): tạo JE Draft cho các posting ``Pending``."""
+    return _process_names(AccountingPostingRepo.pending(cint(limit) or 200))
+
+
+def _claim(name: str) -> bool:
+    """Khoá dòng posting tới lúc commit; chỉ xử lý khi vẫn ``Pending``.
+
+    Worker cron và «Thử lại» chạy cùng lúc ⇒ bên tới sau chờ khoá, thấy trạng thái đã
+    đổi thì bỏ qua — không tạo hai Journal Entry cho cùng một phát sinh.
+    """
+    row = frappe.db.sql(f"SELECT status, journal_entry FROM `tab{DT_POSTING}` "
+                        "WHERE name = %s FOR UPDATE", (name,), as_dict=True)
+    if not row or row[0].status != PostingStatus.PENDING:
+        return False
+    je = row[0].journal_entry
+    return not (je and frappe.db.exists(DT_JE, {"name": je, "docstatus": ("<", 2)}))
+
+
+def _process_names(names: list[str]) -> dict:
     enabled, reason = is_enabled()
-    names = AccountingPostingRepo.pending(cint(limit) or 200)
     stats = {"drafted": 0, "skipped": 0, "failed": 0}
     for name in names:
+        if not _claim(name):
+            frappe.db.commit()   # nhả khoá
+            continue
         doc = frappe.get_doc(DT_POSTING, name)
         if not enabled:
             _finish(doc, PostingStatus.SKIPPED, reason)
             stats["skipped"] += 1
+            frappe.db.commit()
             continue
         try:
             status = _process(doc)
@@ -457,12 +478,26 @@ def reconcile(period: str | None = None) -> dict:
             expected[k] = expected.get(k, 0) + flt(a.accumulated_depreciation)
     rows = []
     for (account, fs), amt in sorted(expected.items()):
+        if not _reconcilable(company, account):
+            continue
         gl = _gl_balance(company, account, end)
         bal = abs(gl)
         rows.append({"account": account, "funding_source": fs, "assetcore_amount": round(amt, 2),
                      "gl_balance": round(bal, 2), "diff": round(amt - bal, 2)})
     return {"company": company, "period": period or end.strftime("%Y-%m"), "rows": rows,
             "has_diff": any(abs(r["diff"]) >= 1 for r in rows)}
+
+
+#: Loại TK được đối chiếu (OQ-E5-17): chỉ TK tài sản cố định / hao mòn luỹ kế — ánh xạ
+#: trỏ nhầm sang TK tiền, công nợ… không làm lộ số dư của chúng qua màn đối chiếu.
+_RECONCILE_ACCOUNT_TYPES: frozenset[str] = frozenset({"Fixed Asset", "Accumulated Depreciation", ""})
+
+
+def _reconcilable(company: str, account: str) -> bool:
+    acc = frappe.db.get_value("Account", {"name": account, "company": company},
+                              ["root_type", "account_type"], as_dict=True)
+    return bool(acc) and acc.root_type == "Asset" \
+        and (acc.account_type or "") in _RECONCILE_ACCOUNT_TYPES
 
 
 def _gl_balance(company: str, account: str, end) -> float:
@@ -554,7 +589,7 @@ def retry_posting(name: str) -> dict:
     if not enabled:
         nthrow(MSG.ACC_ADAPTER_DISABLED, reason=reason)
     frappe.db.set_value(DT_POSTING, name, {"status": PostingStatus.PENDING, "message": ""})
-    process_pending(limit=200)
+    _process_names([name])   # chỉ đúng posting được yêu cầu, không chạy cả hàng đợi
     return {k: frappe.db.get_value(DT_POSTING, name, k) for k in _POSTING_FIELDS}
 
 
