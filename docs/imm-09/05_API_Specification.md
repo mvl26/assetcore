@@ -488,6 +488,7 @@ curl -G "https://acme.local/api/method/assetcore.api.imm09.list_repair_work_orde
 | `name` | string | Có | WO name |
 | `diagnosis_notes` | string | Có | Mô tả kỹ thuật chẩn đoán |
 | `needs_parts` | int | Có | `1` = cần vật tư (→ Pending Parts), `0` = không cần (→ In Repair) |
+| `major_repair` | int | Không | (#6, P1-E2 · BR-11-27) `1` = **sửa chữa lớn** — thiết bị thuộc danh mục kiểm định phải kiểm định lại. Bỏ trống = giữ nguyên giá trị cũ. |
 
 ```json
 {
@@ -502,6 +503,7 @@ curl -G "https://acme.local/api/method/assetcore.api.imm09.list_repair_work_orde
 - Set `diagnosis_notes` (`services/imm09.py:1112` — chỉ field này; **KHÔNG** set `root_cause_category` ở action này).
 - Nếu `needs_parts = 1` → `status = "Pending Parts"` **+ `enter_parts_hold(doc)`: stamp `parts_hold_started = now()` (BR-09-10, INV-CM-HOLD-2) + ALE `parts_hold_started`** (SLA bắt đầu tạm dừng, `services/imm09.py:1116-1117`).
 - Nếu `needs_parts = 0` → `status = "In Repair"` (`services/imm09.py:1113`).
+- Nếu truyền `major_repair` → ghi field `Asset Repair.major_repair` trong CÙNG lần save; hook `inspection.on_repair_major_flag` (`hooks.py`, `Asset Repair.on_update`) tự lập phiếu kiểm định **Sau sửa chữa** + khoá vận hành (service hold) nếu thiết bị thuộc danh mục kiểm định; bỏ tick ⇒ huỷ phiếu chưa thực hiện. Thiết bị ngoài danh mục: không tác động.
 - Sinh ALE `event_type = "diagnosis_submitted"` (`services/imm09.py:1120`).
 - Service trả EXACT `{name, status}` (`services/imm09.py:1125`) — Mobile-BE contract REUSE `RepairActionEnvelope`/`RepairActionResponse` (mirror `startRepair`; xem [`docs/mobile/04-api-contract.md §8.11-bis`](../mobile/04-api-contract.md)).
 

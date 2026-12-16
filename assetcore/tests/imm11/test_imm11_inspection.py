@@ -517,3 +517,70 @@ class TestInspectionWorkflowAndPermission(_Base):
                     "inspection.cancel"):
             self.assertIn(cap, rbac.CAPABILITY_MAP)
         self.assertNotIn("Inspection", rbac.PLANNED_DOMAIN_PRIMARY)
+
+
+class TestMajorRepairFlag(_Base):
+    """#6 (QT5, BR-11-27): ``Asset Repair.major_repair`` qua bước chẩn đoán IMM-09 ⇒ phiếu
+    kiểm định "Sau sửa chữa" + khoá kiểm định; bỏ tích khi phiếu còn mở ⇒ huỷ + gỡ khoá."""
+
+    def _repair(self, asset: str) -> str:
+        rep = frappe.get_doc({
+            "doctype": "Asset Repair", "asset_ref": asset, "repair_type": "Corrective",
+            "priority": "Normal", "status": "Assigned", "failure_description": "_Test E2 #6",
+            "requested_by": "Administrator", "risk_class": "Class II", "sla_target_hours": 24,
+            "open_datetime": frappe.utils.now_datetime(),
+        })
+        rep.flags.ignore_links = True
+        rep.flags.ignore_mandatory = True
+        rep.insert(ignore_permissions=True)
+        return rep.name
+
+    def _after_repair(self, asset: str, repair: str) -> str | None:
+        return frappe.db.get_value(fx.DT_INSP, {
+            "asset": asset, "inspection_type": svc.TYPE_AFTER_REPAIR, "linked_repair": repair,
+            "docstatus": ("!=", 2)}, "name")
+
+    def test_field_exists_on_asset_repair(self) -> None:
+        df = frappe.get_meta("Asset Repair").get_field("major_repair")
+        self.assertIsNotNone(df)
+        self.assertEqual(df.fieldtype, "Check")
+
+    def test_diagnosis_with_major_repair_plans_inspection_and_locks(self) -> None:
+        from assetcore.services import imm09
+
+        asset = fx.make_asset(self.model, commissioning_date="2026-03-01")
+        rep = self._repair(asset)
+        out = imm09.submit_diagnosis(rep, diagnosis_notes="Thay bo mạch nguồn chính " * 2,
+                                     major_repair=1)
+        self.assertEqual(set(out), {"name", "status"})  # hợp đồng mobile EXACT {name,status}
+        self.assertEqual(frappe.db.get_value("Asset Repair", rep, "major_repair"), 1)
+        name = self._after_repair(asset, rep)
+        self.assertTrue(name, "sửa chữa lớn phải lập phiếu kiểm định Sau sửa chữa")
+        self.assertIn(name, [h["source_name"] for h in _insp_holds(asset)])
+
+    def test_untick_while_open_cancels_after_repair_inspection(self) -> None:
+        asset = fx.make_asset(self.model, commissioning_date="2026-03-01")
+        rep = self._repair(asset)
+        doc = frappe.get_doc("Asset Repair", rep)
+        doc.major_repair = 1
+        doc.flags.ignore_links = True
+        doc.save(ignore_permissions=True)
+        name = self._after_repair(asset, rep)
+        self.assertTrue(name)
+        doc.reload()
+        doc.major_repair = 0
+        doc.flags.ignore_links = True
+        doc.save(ignore_permissions=True)
+        self.assertIsNone(self._after_repair(asset, rep))
+        self.assertNotIn(name, [h["source_name"] for h in _insp_holds(asset)])
+
+    def test_asset_not_on_inspection_list_is_untouched(self) -> None:
+        plain = fx.make_model(None)
+        asset = fx.make_asset(plain, commissioning_date="2026-03-01")
+        rep = self._repair(asset)
+        doc = frappe.get_doc("Asset Repair", rep)
+        doc.major_repair = 1
+        doc.flags.ignore_links = True
+        doc.save(ignore_permissions=True)
+        self.assertIsNone(self._after_repair(asset, rep))
+        self.assertFalse(_insp_holds(asset))

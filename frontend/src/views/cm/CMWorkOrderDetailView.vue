@@ -587,6 +587,9 @@ Phiếu bảo trì {{ wo.source_pm_wo }} →
           <div v-if="wo.root_cause_category" class="mt-2">
             <span class="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded">{{ rootCauseLabel(wo.root_cause_category) }}</span>
           </div>
+          <p v-if="wo.major_repair" class="mt-2 text-xs text-amber-800" data-testid="cm-major-repair-badge">
+            Sửa chữa lớn — thiết bị phải kiểm định đạt sau sửa chữa mới được dùng lại (nếu thuộc danh mục phải kiểm định).
+          </p>
         </div>
 
         <!-- Spare Parts -->

@@ -670,7 +670,7 @@ _SUBMIT_DIAGNOSIS_DATA_KEYS = {"name", "status"}
 # SubmitDiagnosisRequest — name + diagnosis_notes REQUIRED (positional no-default @api/imm09.py:64);
 #   needs_parts optional (default 0). 2-required (KHÁC StartRepairRequest 1-required {name}).
 _SUBMIT_DIAGNOSIS_REQUEST_REQUIRED = ["name", "diagnosis_notes"]
-_SUBMIT_DIAGNOSIS_REQUEST_PROPS = {"name", "diagnosis_notes", "needs_parts"}
+_SUBMIT_DIAGNOSIS_REQUEST_PROPS = {"name", "diagnosis_notes", "needs_parts", "major_repair"}  # +major_repair #6 P1-E2
 
 # FLOW-2 DEVICE-PROFILE (get_asset_incident_history) — GET read lịch-sử sự-cố của 1 asset (màn hồ-sơ
 #   sau quét QR). LẤP dead-end: getAssetScanInfo trả profile + available_actions NHƯNG KHÔNG có endpoint
@@ -13543,6 +13543,8 @@ class TestMobileSubmitDiagnosisContract(unittest.TestCase):
         self.assertEqual(np.get("enum"), [0, 1], "needs_parts.enum PHẢI [0,1] (INT-vs-BOOL Open#4 cho REQUEST body).")
         self.assertEqual(np.get("default"), 0, "needs_parts.default PHẢI 0 (signature @api/imm09.py:64).")
         self.assertNotEqual(np.get("type"), "boolean", "needs_parts TUYỆT ĐỐI KHÔNG boolean.")
+        mr = props.get("major_repair") or {}
+        self.assertEqual((mr.get("type"), mr.get("enum")), ("integer", [0, 1]), "major_repair PHẢI integer enum[0,1] (#6).")
 
     def test_mob_oas_submitdiag_d_200_oneof_route_by_value(self):
         """(d) 200 = oneOf [RepairActionEnvelope, Error] ở response-content-schema (route-by-VALUE, 0 discriminator)."""
@@ -13681,6 +13683,7 @@ class TestMobileSubmitDiagnosisContract(unittest.TestCase):
                 f"param `{f}` PHẢI KHÔNG default (positional bắt buộc) ⇒ contract required.",
             )
         self.assertEqual(params["needs_parts"].default, 0, "param `needs_parts` PHẢI default 0 ⇒ optional.")
+        self.assertIsNone(params["major_repair"].default, "param `major_repair` PHẢI default None ⇒ optional (#6).")
         live_required = {n for n, p in params.items() if p.default is inspect.Parameter.empty}
         self.assertEqual(
             live_required, set(_SUBMIT_DIAGNOSIS_REQUEST_REQUIRED),

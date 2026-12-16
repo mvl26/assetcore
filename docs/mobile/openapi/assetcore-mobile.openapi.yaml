@@ -6216,7 +6216,7 @@ components:
         `needs_parts` optional (default 0 @signature) — INTEGER enum[0,1] (KHÔNG boolean: handler ép
         int(needs_parts) @api/imm09.py:68; service rẽ nhánh @services/imm09.py:1156). `needs_parts=1` ⇒
         Pending Parts (+ enter_parts_hold stamp parts_hold_started + ALE, SLA tạm dừng BR-09-10
-        @services/imm09.py:1159-1160); else ⇒ In Repair. additionalProperties:false ⇒ body đóng (3 field).
+        @services/imm09.py:1159-1160); else ⇒ In Repair. `major_repair` optional (#6). additionalProperties:false ⇒ body đóng (4 field).
       properties:
         name:
           type: string
@@ -6236,6 +6236,15 @@ components:
             BR-09-10 @services/imm09.py:1159-1160); `0` (hoặc trống) ⇒ status='In Repair'
             (@services/imm09.py:1156). Default 0 (signature @api/imm09.py:64).
           example: 1
+        major_repair:
+          type: integer
+          enum: [0, 1]
+          description: >
+            (#6, P1-E2 · BR-11-27) Cờ SỬA CHỮA LỚN — INTEGER enum[0,1], optional (default None @signature ⇒
+            giữ nguyên giá trị cũ). `1` ⇒ hook inspection.on_repair_major_flag (Asset Repair.on_update) lập
+            phiếu kiểm định Sau sửa chữa + khoá vận hành nếu thiết bị thuộc danh mục kiểm định; `0` ⇒ huỷ
+            phiếu chưa thực hiện. Response KHÔNG đổi (RepairActionEnvelope {name,status}).
+          example: 0
       required: [name, diagnosis_notes]
 
     # ---------------------------------------------------------------------

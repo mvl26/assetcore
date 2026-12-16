@@ -25,6 +25,8 @@ const rootCause = ref<RootCause | ''>('')
 const diagnosisDetail = ref('')
 const needsParts = ref<'no' | 'yes'>('no')
 const needsFirmwareUpdate = ref(false)
+// #6 (BR-11-27, TT 05/2022 Đ8): sửa chữa lớn ⇒ server lập phiếu kiểm định Sau sửa chữa + khoá sử dụng.
+const majorRepair = ref(false)
 const estimatedDate = ref('')
 const estimatedTime = ref('')
 const submitting = ref(false)
@@ -37,6 +39,7 @@ onMounted(async () => {
   if (!store.currentWO || store.currentWO.name !== props.id) {
     await store.fetchWorkOrder(props.id)
   }
+  majorRepair.value = !!store.currentWO?.major_repair
 })
 
 async function handleSubmit() {
@@ -44,7 +47,7 @@ async function handleSubmit() {
   submitting.value = true
   error.value = null
   try {
-    const ok = await store.doSubmitDiagnosis(diagnosisDetail.value, needsParts.value === 'yes')
+    const ok = await store.doSubmitDiagnosis(diagnosisDetail.value, needsParts.value === 'yes', majorRepair.value)
     if (ok) {
       notify.show({ code: MSG.UI_SAVE_SUCCESS, ctx: { entity: 'chẩn đoán sửa chữa' } })
       router.push(`/cm/work-orders/${props.id}`)
@@ -163,6 +166,19 @@ async function handleSubmit() {
             </span>
           </label>
         </div>
+      </div>
+
+      <!-- #6 Sửa chữa lớn (BR-11-27) -->
+      <div class="card" data-testid="cm-major-repair">
+        <label for="cm-major-repair" class="flex items-start gap-3 cursor-pointer group">
+          <input id="cm-major-repair" v-model="majorRepair" type="checkbox" class="mt-0.5 w-4 h-4 text-purple-600 rounded" />
+          <span class="text-sm text-slate-700">
+            <span class="font-medium">Sửa chữa lớn</span>
+            <span class="block text-xs text-slate-500">
+              Thiết bị thuộc danh mục phải kiểm định sẽ được lập phiếu kiểm định sau sửa chữa và tạm ngừng sử dụng tới khi kiểm định đạt.
+            </span>
+          </span>
+        </label>
       </div>
 
       <!-- Firmware update -->
