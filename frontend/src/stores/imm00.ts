@@ -45,8 +45,8 @@ export const useAssetStore = defineStore('imm00_asset', () => {
     }
   }
 
-  async function transition(name: string, to_status: string, reason = '') {
-    const res = await api.transitionStatus(name, to_status, reason)
+  async function transition(name: string, to_status: string, reason = '', reasonCode = '') {
+    const res = await api.transitionStatus(name, to_status, reason, reasonCode)
     if (currentAsset.value?.name === name) {
       currentAsset.value.lifecycle_status = res.lifecycle_status as AcAsset['lifecycle_status']
     }

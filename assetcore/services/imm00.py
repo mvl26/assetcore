@@ -1589,8 +1589,8 @@ def transition_asset_status(
     to_status: str,
     actor: str | None = None,
     reason: str = "",
-    root_doctype: str | None = None,
-    root_record: str | None = None,
+    root_doctype: str | None = None, root_record: str | None = None,
+    reason_code: str | None = None,  # #30a HoldReason khi vào OoS; trống ⇒ suy theo nguồn
 ) -> str:
     """Chuyển lifecycle_status của AC Asset theo state machine (BR-00-02).
 
@@ -1635,7 +1635,7 @@ def transition_asset_status(
 
     # BR-00-59: mỗi lần vào OoS là một nguồn khoá — kể cả khi thiết bị ĐANG OoS.
     if to_status == _STATUS_OUT_OF_SERVICE and prev_status in ("", _STATUS_OUT_OF_SERVICE):
-        asset_hold.place_hold(asset_name, *hold_source, reason=reason, actor=actor)
+        asset_hold.place_hold(asset_name, *hold_source, reason=reason, reason_code=reason_code, actor=actor)
 
     if prev_status == to_status:
         return prev_status
@@ -1703,7 +1703,7 @@ def transition_asset_status(
     # Rơi về OoS do còn khoá (nhánh trên) thì KHÔNG đặt khoá mới cho nguồn gọi: nguồn
     # gọi đã xong việc, thứ giữ thiết bị là các khoá còn lại.
     if to_status == _STATUS_OUT_OF_SERVICE and not held_back:
-        asset_hold.place_hold(asset_name, *hold_source, reason=reason, actor=actor)
+        asset_hold.place_hold(asset_name, *hold_source, reason=reason, reason_code=reason_code, actor=actor)
 
     # T17: status = rollup(lifecycle_status) — ghi cùng lệnh, không bao giờ lệch.
     frappe.db.set_value(_DOCTYPE_ASSET, asset_name, {

@@ -264,6 +264,21 @@ class TestServiceHoldReasonCode(FrappeTestCase):
         self.assertEqual(frappe.db.get_value(_HOLD, h2, "reason_code"), HoldReason.BREAKDOWN)
         self.assertEqual(asset_hold.resolve_reason_code("Some Future DocType"), HoldReason.OTHER)
 
+    def test_manual_transition_records_chosen_reason_code(self) -> None:
+        """#30a — nút «→ Ngừng hoạt động» gửi reason_code; mã lạ bị từ chối, không đổi trạng thái."""
+        from assetcore.api.imm00 import transition_status
+        from assetcore.services.shared.constants import HoldReason
+
+        bad = transition_status(self.asset, _OOS, reason="x", reason_code="Bogus")
+        self.assertFalse(bad.get("success"), bad)
+        self.assertNotEqual(_lifecycle(self.asset), _OOS)
+        ok = transition_status(self.asset, _OOS, reason="Màn hình không lên",
+                               reason_code=HoldReason.BREAKDOWN)
+        self.assertTrue(ok.get("success"), ok)
+        hold = asset_hold.active_holds(self.asset)[0]
+        self.assertEqual((hold["source_doctype"], hold["reason_code"]),
+                         ("AC Asset", HoldReason.BREAKDOWN))
+
     def test_every_source_has_a_label_and_a_reason(self) -> None:
         from assetcore.services.shared.constants import HoldReason
 

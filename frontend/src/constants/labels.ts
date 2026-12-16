@@ -2,6 +2,7 @@
 // Từ điển nhãn tiếng Việt dùng chung cho toàn bộ UI.
 // Các giá trị khóa khớp với enum trong backend (giữ nguyên để gửi lên API),
 // nhưng hiển thị ra UI luôn phải dùng hàm tLabel() từ file này.
+import type { HoldReasonCode } from '@/types/imm00'
 
 // ─── Trạng thái Work Order (IMM-08 / IMM-09) ──────────────────────────────────
 export const WO_STATUS_LABELS: Record<string, string> = {
@@ -798,6 +799,24 @@ export const REPAIR_TYPE_LABEL: Record<string, string> = {
   'Breakdown':   'Hỏng hóc',
   'DOA':         'Hỏng khi nhận',
 }
+
+// ─── Lý do ngừng sử dụng (#30a) ────────────────────────────────────────────────
+/** Mirror `HoldReason.LABELS` (assetcore/services/shared/constants.py) — guard parity
+ *  `src/guards/holdReasonLabels.guard.test.ts`. Value = mã BE gửi lại `reason_code`. */
+export const HOLD_REASON_LABEL: Record<HoldReasonCode, string> = {
+  'Breakdown': 'Sự cố, hỏng hóc',
+  'Repair': 'Đang sửa chữa',
+  'Preventive Maintenance': 'Bảo trì định kỳ',
+  'Calibration': 'Hiệu chuẩn không đạt',
+  'Inspection': 'Kiểm định chưa đạt hoặc quá hạn',
+  'Recall': 'Thu hồi của nhà sản xuất',
+  'Pending Disposal': 'Chờ thanh lý, xử lý tài sản',
+  'Manual': 'Khoá thủ công',
+  'Other': 'Khác',
+}
+export const HOLD_REASON_OPTIONS: ReadonlyArray<{ value: HoldReasonCode; label: string }> =
+  (Object.entries(HOLD_REASON_LABEL) as Array<[HoldReasonCode, string]>)
+    .map(([value, label]) => ({ value, label }))
 
 // ─── Root Cause ───────────────────────────────────────────────────────────────
 export const ROOT_CAUSE_LABEL: Record<string, string> = {

@@ -37,10 +37,10 @@ import BaseModal from '@/components/common/BaseModal.vue'
 import ApproverSelect from '@/components/commissioning/ApproverSelect.vue'
 import DisposalRulesPreview from '@/components/eol/DisposalRulesPreview.vue'
 import type {
-  AssetLifecycleEvent, AssetKpi, ChainVerifyResult, LifecycleStatus, PaginatedResponse,
+  AssetLifecycleEvent, AssetKpi, ChainVerifyResult, HoldReasonCode, LifecycleStatus, PaginatedResponse,
 } from '@/types/imm00'
 import { translateFrequency, translateDepreciationMethod, translateLifecycleEvent, translateStatus } from '@/utils/formatters'
-import { bytDeviceClassLabel } from '@/constants/labels'
+import { bytDeviceClassLabel, HOLD_REASON_OPTIONS } from '@/constants/labels'
 import { useCapabilities } from '@/composables/useCapabilities'
 import { useNotify } from '@/composables/useNotify'
 import { useToast } from '@/composables/useToast'
@@ -320,14 +320,25 @@ async function loadChain() {
 function openTransitionModal(status: LifecycleStatus) {
   targetStatus.value = status
   transitionReason.value = ''
+  transitionReasonCode.value = ''
   showTransitionModal.value = true
 }
 
+// #30a — vào «Ngừng hoạt động» phải chọn lý do có cấu trúc (HoldReason) để đếm/báo cáo.
+const transitionReasonCode = ref<HoldReasonCode | ''>('')
+const needsReasonCode = computed(() => targetStatus.value === 'Out of Service')
+const canConfirmTransition = computed(
+  () => !transitioning.value && (!needsReasonCode.value || !!transitionReasonCode.value),
+)
+
 async function confirmTransition() {
-  if (!targetStatus.value) return
+  if (!targetStatus.value || !canConfirmTransition.value) return
   transitioning.value = true
   try {
-    const res = await store.transition(props.id, targetStatus.value, transitionReason.value)
+    const res = await store.transition(
+      props.id, targetStatus.value, transitionReason.value,
+      needsReasonCode.value ? transitionReasonCode.value : '',
+    )
     if (res.success) {
       showTransitionModal.value = false
       await Promise.all([store.fetchOne(props.id), loadTimeline(), loadKpi()])
@@ -1322,10 +1333,25 @@ onMounted(loadAsset)
     <div v-if="showTransitionModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-md mx-4">
         <h3 class="font-semibold text-slate-900 mb-1">Chuyển trạng thái</h3>
-        <p class="text-sm text-slate-500 mb-4">
-          {{ store.currentAsset?.lifecycle_status }} → <strong>{{ targetStatus }}</strong>
+        <p class="text-sm text-slate-500 mb-4" data-testid="transition-modal-summary">
+          {{ lifecycleLabel[store.currentAsset?.lifecycle_status ?? ''] || store.currentAsset?.lifecycle_status }}
+          → <strong>{{ lifecycleLabel[targetStatus ?? ''] || targetStatus }}</strong>
         </p>
-        <label class="block text-xs font-medium text-slate-600 mb-1">Lý do (tùy chọn)</label>
+        <template v-if="needsReasonCode">
+          <label for="transition-reason-code" class="block text-xs font-medium text-slate-600 mb-1">
+            Lý do ngừng sử dụng <span class="text-danger-500">*</span>
+          </label>
+          <select
+            id="transition-reason-code" v-model="transitionReasonCode"
+            class="form-input w-full text-sm mb-3" data-testid="transition-reason-code"
+          >
+            <option value="" disabled>— Chọn lý do —</option>
+            <option v-for="o in HOLD_REASON_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
+          </select>
+        </template>
+        <label class="block text-xs font-medium text-slate-600 mb-1">
+          {{ needsReasonCode ? 'Diễn giải thêm (tùy chọn)' : 'Lý do (tùy chọn)' }}
+        </label>
         <textarea
           v-model="transitionReason"
           rows="3"
@@ -1334,7 +1360,7 @@ onMounted(loadAsset)
         />
         <div class="flex gap-2 justify-end">
           <button class="btn-ghost text-sm" @click="showTransitionModal = false">Huỷ</button>
-          <button class="btn-primary text-sm" :disabled="transitioning" @click="confirmTransition">
+          <button class="btn-primary text-sm" :disabled="!canConfirmTransition" data-testid="transition-confirm" @click="confirmTransition">
             {{ transitioning ? 'Đang xử lý...' : 'Xác nhận' }}
           </button>
         </div>

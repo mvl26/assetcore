@@ -64,8 +64,11 @@ export function updateAsset(name: string, data: Partial<AcAsset>): Promise<{ nam
   return frappePost(`${BASE}.update_asset`, { name, ...data } as Record<string, unknown>)
 }
 
-export function transitionStatus(name: string, to_status: string, reason = ''): Promise<{ name: string; lifecycle_status: string }> {
-  return frappePost(`${BASE}.transition_status`, { name, to_status, reason })
+export function transitionStatus(
+  name: string, to_status: string, reason = '', reason_code = '',
+): Promise<{ name: string; lifecycle_status: string }> {
+  // reason_code (#30a HoldReason) — chỉ có nghĩa khi vào Out of Service; rỗng ⇒ BE suy theo nguồn.
+  return frappePost(`${BASE}.transition_status`, { name, to_status, reason, reason_code })
 }
 
 export function getAssetTimeline(name: string, page = 1, page_size = 50): Promise<PaginatedResponse<AssetLifecycleEvent>> {

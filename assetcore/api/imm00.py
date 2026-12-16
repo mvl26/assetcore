@@ -1165,7 +1165,7 @@ def update_asset(name: str):
 
 
 @frappe.whitelist(methods=["POST"])
-def transition_status(name: str, to_status: str, reason: str = ""):
+def transition_status(name: str, to_status: str, reason: str = "", reason_code: str = ""):
     """POST /api/method/assetcore.api.imm00.transition_status
 
     Bảo mật — 3 lớp theo thứ tự (MIRROR get_asset:471, CR-WF-00-TRANSITION-AUTHZ,
@@ -1196,7 +1196,7 @@ def transition_status(name: str, to_status: str, reason: str = ""):
     except ServiceError as e:
         return _err(e.message, e.code)
     try:
-        transition_asset_status(name, to_status, actor=frappe.session.user, reason=reason)
+        transition_asset_status(name, to_status, actor=frappe.session.user, reason=reason, reason_code=_hold_reason_code(reason_code))
         frappe.db.commit()
         return _ok({"name": name, "lifecycle_status": to_status})
     except InvalidAssetTransition as e:
@@ -3902,3 +3902,14 @@ def update_hospital_profile(payload: str = "") -> dict:
 
     rbac.require("hospital_profile.write")
     return handle(_hp.update_profile, parse_json(payload, default={}))
+
+
+def _hold_reason_code(reason_code: str) -> str | None:
+    """#30a — mã lý do ngừng sử dụng (``HoldReason``) từ transition_status; rỗng ⇒ None
+    (service suy theo nguồn khoá). Mã lạ ⇒ ValidationError (endpoint trả VALIDATION)."""
+    from assetcore.services.shared.constants import HoldReason  # noqa: PLC0415
+
+    code = (reason_code or "").strip()
+    if code and code not in HoldReason.ALL:
+        frappe.throw(_("Lý do ngừng sử dụng không hợp lệ."), frappe.ValidationError)
+    return code or None
