@@ -489,6 +489,8 @@ export interface InspectionPlan {
 
 export interface RoadmapRow {
   department: string | null
+  /** Tên khoa để hiển thị (BE); `department` (mã) chỉ dùng để lọc/drill. */
+  department_name?: string | null
   total: number
   passed: number
   not_inspected: number

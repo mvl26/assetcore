@@ -646,7 +646,8 @@ def scan_asset(stocktake: str, code: str, department: str | None = None,
                                root_record=doc.name,
                                notes=(f"Kiểm kê «{doc.title}»: có tại "
                                       f"{line.actual_department or '—'} ({line.scan_method})"))
-    return {"result": "found", "duplicate": 0 if first_found else 1, "line": _line_payload(line)}
+    return {"result": "found", "duplicate": 0 if first_found else 1,
+            "line": _line_payload(line, names=True)}
 
 
 def record_surplus(stocktake: str, payload: dict) -> dict:
@@ -669,7 +670,7 @@ def record_surplus(stocktake: str, payload: dict) -> dict:
     line.insert(ignore_permissions=True)
     _audit("stocktake_surplus_recorded", DT_STK, doc.name,
            f"Dòng thừa: {line.surplus_description} (serial {line.surplus_serial or '—'})")
-    return {"line": _line_payload(line)}
+    return {"line": _line_payload(line, names=True)}
 
 
 def mark_unchecked_missing(stocktake: str) -> dict:
@@ -747,7 +748,7 @@ def resolve_line(line: str, resolution: str, note: str | None = None,
     _audit("stocktake_line_resolved", DT_STK, stk.name,
            f"{ln.asset or ln.surplus_description}: {disc} → {resolution}"
            + (f" ({ref})" if ref else "") + (f" — {note}" if note else ""), asset=ln.asset or "")
-    return {"line": _line_payload(frappe.get_doc(DT_LINE, ln.name)), "ref_doctype": ref_dt,
+    return {"line": _line_payload(frappe.get_doc(DT_LINE, ln.name), names=True), "ref_doctype": ref_dt,
             "ref": ref}
 
 
@@ -867,7 +868,7 @@ def approve_line_adjustment(line: str) -> dict:
            f"Kế toán duyệt điều chỉnh: {ln.asset or ln.surplus_description} — {ln.resolution}"
            f" (nguyên giá {flt(ln.book_value):,.0f})", asset=ln.asset or "")
     posting = _post_surplus_increase(ln)
-    return {"line": _line_payload(frappe.get_doc(DT_LINE, ln.name)), "posting": posting}
+    return {"line": _line_payload(frappe.get_doc(DT_LINE, ln.name), names=True), "posting": posting}
 
 
 def _post_surplus_increase(ln) -> str | None:
@@ -980,8 +981,15 @@ _LINE_FIELDS = ["name", "stocktake", "asset", "asset_name", "asset_code", "asset
                 "accounting_approved_at"]
 
 
-def _line_payload(line) -> dict:
+def _line_payload(line, names: bool = False) -> dict:
+    """Dòng kiểm kê cho client. ``names`` (trả MỘT dòng — quét/ghi thừa/xử lý): kèm tên khoa
+    theo sổ/thực tế để màn quét không hiện mã «AC-DEPT-…» (C1); danh sách tự tra theo lô."""
     out = {k: line.get(k) for k in _LINE_FIELDS}
+    if names:
+        deps = Repo.names("AC Department", {line.get("book_department"),
+                                            line.get("actual_department")}, "department_name")
+        out["book_department_name"] = deps.get(line.get("book_department"))
+        out["actual_department_name"] = deps.get(line.get("actual_department"))
     out["scanned_at"] = str(out["scanned_at"]) if out.get("scanned_at") else None
     out["resolved_at"] = str(out["resolved_at"]) if out.get("resolved_at") else None
     out["accounting_approved_at"] = (str(out["accounting_approved_at"])

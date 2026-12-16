@@ -75,7 +75,7 @@ onMounted(load)
           <tbody>
             <tr v-for="r in data.by_department" :key="r.department || '-'" class="cursor-pointer hover:bg-gray-50"
               data-testid="roadmap-row" @click="drill(r.department)">
-              <td>{{ r.department || '—' }}</td>
+              <td>{{ r.department_name || r.department || '—' }}</td>
               <td class="text-right">{{ r.total }}</td>
               <td class="text-right">{{ r.passed }}</td>
               <td class="text-right">{{ r.not_inspected }}</td>

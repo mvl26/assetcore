@@ -125,6 +125,11 @@ class TestInspectionDaily(FrappeTestCase):
         prog = svc.get_roadmap_progress(as_of="2027-09-01", department=dept)
         self.assertEqual(prog["total"]["total"], 1)
         self.assertEqual(prog["total"]["remaining"], 1)
+        # Báo cáo hiển thị TÊN khoa (không lộ mã AC-DEPT-…); mã vẫn trả để lọc.
+        row = prog["by_department"][0]
+        self.assertEqual(row["department"], dept)
+        self.assertEqual(row["department_name"],
+                         frappe.db.get_value("AC Department", dept, "department_name"))
         self.assertEqual(str(prog["deadline"]), "2028-01-01")
         self.assertTrue(svc.monthly_roadmap_digest(today="2027-09-01")["sent"])
         self.assertFalse(svc.monthly_roadmap_digest(today="2028-02-01")["sent"])

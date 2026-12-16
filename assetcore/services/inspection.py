@@ -1459,10 +1459,14 @@ def get_roadmap_progress(*, as_of: Any = None, department: str | None = None) ->
         d[key] += 1
     total = {"department": None, "total": 0, "passed": 0, "not_inspected": 0, "failed": 0,
              "overdue": 0}
+    names = {r.name: r.department_name for r in frappe.get_all(
+        "AC Department", filters={"name": ["in", [k for k in counts if k] or [""]]},
+        fields=["name", "department_name"])}
     rows = []
     for d in sorted(counts.values(), key=lambda x: x["department"]):
         for k in ("total", "passed", "not_inspected", "failed", "overdue"):
             total[k] += d[k]
+        d["department_name"] = names.get(d["department"]) or None  # hiển thị, mã vẫn để lọc
         rows.append(d)
     for d in rows + [total]:
         d["remaining"] = d["total"] - d["passed"]

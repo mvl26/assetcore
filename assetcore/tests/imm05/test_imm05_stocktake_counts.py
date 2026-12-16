@@ -64,3 +64,13 @@ class TestStocktakeCounts(StocktakeFixture):
         row = frappe.db.get_value(DT_STK, stk, ["opened_at", "accounting_regime"], as_dict=True)
         self.assertTrue(row.opened_at)
         self.assertTrue(row.accounting_regime)
+
+    def test_scan_result_carries_department_names(self) -> None:
+        """C1 — màn quét hiện TÊN khoa theo sổ, không hiện mã «AC-DEPT-…»."""
+        dep = self.dept("Tên khoa")
+        assets = self.assets(1, dep)
+        stk = self.open_stocktake([dep])
+        out = svc.scan_asset(stk, self.token(assets[0]), department=dep, condition="Tốt")
+        name = frappe.db.get_value("AC Department", dep, "department_name")
+        self.assertEqual(out["line"]["book_department_name"], name)
+        self.assertEqual(out["line"]["actual_department_name"], name)

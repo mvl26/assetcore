@@ -45,6 +45,21 @@ describe('InspectionRoadmapReport', () => {
     expect(routerPushSpy()).toHaveBeenCalledWith({ path: '/inspection', query: { department: 'Khoa HSTC' } })
   })
 
+  it('hiện TÊN khoa (department_name), không lộ mã AC-DEPT-…; drill vẫn theo mã', async () => {
+    progressSpy.mockResolvedValue({
+      as_of: '2026-12-15', deadline: '2028-01-01', days_left: 382,
+      by_department: [{ ...row('AC-DEPT-0007', 3, 1), department_name: 'Khoa Hồi sức tích cực' }],
+      total: { ...row('', 3, 1), department: null },
+    })
+    const w = mount(InspectionRoadmapReport, { global: { stubs: { PageHeader: true } } })
+    await flushPromises()
+    const r = w.find('[data-testid="roadmap-row"]')
+    expect(r.text()).toContain('Khoa Hồi sức tích cực')
+    expect(r.text()).not.toContain('AC-DEPT-0007')
+    await r.trigger('click')
+    expect(routerPushSpy()).toHaveBeenCalledWith({ path: '/inspection', query: { department: 'AC-DEPT-0007' } })
+  })
+
   it('đã qua mốc ⇒ câu "Lộ trình theo cấu hình đã kết thúc"', async () => {
     progressSpy.mockResolvedValue({
       as_of: '2028-02-01', deadline: '2028-01-01', days_left: -31, by_department: [],
