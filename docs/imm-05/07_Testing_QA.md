@@ -1009,7 +1009,7 @@ File đề xuất (tên chốt theo `assetcore-structure`): BE `assetcore/tests/
 | TC-IMM05-E3-19 | Service | Dòng `Thiếu` / `Thừa` / `Sai vị trí` / `Sai tình trạng` chưa xử lý ⇒ `IMM05-STK-UNRESOLVED-LINES`; hướng xử lý sai loại ⇒ `IMM05-STK-RESOLUTION-INVALID`; thiếu `minutes_file` ⇒ `IMM05-STK-MINUTES-REQUIRED` | BR-05-E3-14 |
 | TC-IMM05-E3-20 | Integration | Đóng phiên hợp lệ ⇒ `Closed`, `docstatus = 1`, số đếm trên phiếu = `GROUP BY`, `location_rate` đúng, `closed_at` có | BR-05-E3-14, 25 |
 | TC-IMM05-E3-21 | Integration | «Cập nhật vị trí» ⇒ `Asset Transfer` `Internal`, `Pending Approval`, từ khoa sổ sang khoa thực tế; `resolution_ref` trỏ đúng; `AC Asset.department` chưa đổi | AC-E3-02, BR-05-E3-15 |
-| TC-IMM05-E3-22 | Service | «Cập nhật tình trạng» thiếu ghi chú ⇒ `IMM05-STK-RESOLUTION-NOTE-REQUIRED`; có ghi chú ⇒ `lifecycle_status` tài sản không đổi | BR-05-E3-16 |
+| TC-IMM05-E3-22 | Service | «Cập nhật tình trạng» thiếu ghi chú ⇒ `IMM05-STK-RESOLUTION-NOTE-REQUIRED`; có ghi chú ⇒ «Hỏng» đổi `Active` → `Out of Service` có `Asset Lifecycle Event`; «Tốt» đưa `Out of Service` → `Active`; `Draft` → `Active` không hợp lệ ⇒ `IMM05-STK-CONDITION-STATUS-INVALID`, dòng chưa xử lý (`test_tc07`, `tc07b`, `tc07c`, `tc07d`) | BR-05-E3-16 |
 | TC-IMM05-E3-23 | Integration | «Lập hồ sơ thiếu mất» ⇒ `IMM Asset Loss Case` Draft, `investigation_deadline = discovered_date + 30`; `AC Asset.lifecycle_status` không đổi | AC-E3-04, BR-05-E3-17 |
 | TC-IMM05-E3-24 | Service | «Tìm thấy sau» bằng quét lại ở `Reconciling` và bằng ghi chú ⇒ `scan_status = Có`, `discrepancy_type` tính lại | BR-05-E3-18 |
 | TC-IMM05-E3-25 | Integration | «Ghi tăng tài sản» ⇒ `AC Asset` `Draft` với tên, nhóm, khoa, serial từ dòng thừa (`asset_origin` chỉ ghi khi trường tồn tại); «Tài sản của bên khác» thiếu ghi chú ⇒ chặn | BR-05-E3-19 |
@@ -1018,12 +1018,14 @@ File đề xuất (tên chốt theo `assetcore-structure`): BE `assetcore/tests/
 | TC-IMM05-E3-28 | Service | Loss Case: *Trình cấp có thẩm quyền* thiếu `cause`/`proposal_form_file`/`authority_level` ⇒ `IMM05-ALC-SUBMIT-INCOMPLETE`; *Ghi nhận quyết định* thiếu số/ngày/tệp ⇒ `IMM05-ALC-DECISION-REQUIRED`; đủ ⇒ `Decided`, `writeoff_deadline = decision_date + 30` | BR-05-E3-22 |
 | TC-IMM05-E3-29 | Integration | *Ghi giảm sổ* `book_writeoff_date < decision_date` ⇒ `IMM05-ALC-WRITEOFF-DATE-INVALID`; hợp lệ ⇒ `Written Off`, `AC Asset` `Decommissioned` (lý do «Mất»), có `Asset Lifecycle Event` `decommissioned` root = hồ sơ; trước `Decided` thì tài sản chưa bị ghi giảm | AC-E3-04, BR-05-E3-22, ADR-IMM05-13 |
 | TC-IMM05-E3-30 | Integration | Cổng IMM-14: `assert_decommission_gate` cho qua với Loss Case `Decided` đúng tài sản; Loss Case của tài sản khác / chưa `Decided` ⇒ vẫn chặn `IMM14-GATE-NO-CLOSURE` | BR-05-E3-22 |
-| TC-IMM05-E3-31 | Service | Ghi giảm quá `writeoff_deadline` ⇒ vẫn `Written Off`, không chặn ([ROADMAP] cảnh báo quá hạn ghi giảm) | BR-05-E3-22 |
+| TC-IMM05-E3-31 | Service | Ghi giảm quá `writeoff_deadline` ⇒ vẫn `Written Off`, không chặn (cảnh báo quá hạn ghi giảm ở TC-IMM05-E3-35b) | BR-05-E3-22 |
 | TC-IMM05-E3-32 | Service | *Đã tìm thấy* thiếu ghi chú ⇒ `IMM05-ALC-FOUND-NOTE-REQUIRED`; đủ ⇒ `Found`, dòng nguồn resolution «Tìm thấy sau», `scan_status = Có` | BR-05-E3-23 |
 | TC-IMM05-E3-33 | Scheduler | Ngày 01/11 chưa có phiên `Định kỳ năm` ⇒ gửi thông báo nhắc lập phiên năm cho `Stocktake Manager`; đã có ⇒ không gửi; ngày khác ⇒ không gửi | BR-05-E3-24a |
 | TC-IMM05-E3-34 | Scheduler | Phiên `In Progress` ⇒ thông báo tiến độ có tiến độ từng khoa cho thành viên hội đồng | BR-05-E3-24b |
 | TC-IMM05-E3-35 | Scheduler | Loss Case ngày 20, 27, 30 ⇒ mỗi mốc gửi một lần (chạy job hai lần cùng ngày không gửi lặp nhờ `last_reminder_mark`); quá hạn ⇒ thông báo quá hạn + audit `loss_case_overdue`; `Decided` ⇒ không nhắc | BR-05-E3-24c |
+| TC-IMM05-E3-35b | Scheduler | Loss Case `Decided`: ngày 0 không nhắc; ngày 21 ⇒ nhắc «Nhắc hạn ghi giảm», `writeoff_reminder_mark = 20`, chạy lại không lặp; quá hạn ⇒ mốc 31 + audit `loss_case_overdue`; đã `Written Off` ⇒ không nhắc (`test_tc24b`, `tc24c`) | BR-05-E3-24d |
 | TC-IMM05-E3-36 | API | `get_location_rate_trend` trả mỗi năm một giá trị từ phiên `Closed` `Định kỳ năm` | BR-05-E3-25 |
+| TC-IMM05-E3-36b | Service | `location_rate_kpi` lấy phiên năm gần nhất đã đóng; thẻ dashboard `stocktake_location_rate` hiện «97,5%», chân «195/200», drill `/stocktakes/<mã>`; chưa có phiên ⇒ value `null`, không drill (`TestLocationRateKpi`) | BR-05-E3-25 |
 | TC-IMM05-E3-37 | API | `list_stocktake_lines` / `list_stocktakes` / `list_loss_cases`: `total` bằng số dòng đi qua toàn bộ trang với cùng bộ lọc (count == rows) | §P1-E3.0 (05) |
 | TC-IMM05-E3-38 | API | `get_stocktake_minutes` chọn mẫu theo `accounting_regime` (HCSN → `C53-HD`, DN → `05-TSCĐ`, «Khác» → fallback); dòng bên thứ ba không vào giá trị | BR-05-E3-04; COO §11.5 |
 | TC-IMM05-E3-39 | Unit | `IMM Report Template`: hai bản cùng (`report_code`, `applies_to_regime`) chồng hiệu lực ⇒ chặn; `resolve` ưu tiên đúng chế độ rồi `Tất cả` | ADR-IMM05-12 |
@@ -1066,8 +1068,8 @@ File đề xuất (tên chốt theo `assetcore-structure`): BE `assetcore/tests/
 | BR-05-E3-21 | TC-IMM05-E3-10, -17, -27 |
 | BR-05-E3-22 | TC-IMM05-E3-28, -29, -30, -31 |
 | BR-05-E3-23 | TC-IMM05-E3-32 |
-| BR-05-E3-24 | TC-IMM05-E3-33, -34, -35 |
-| BR-05-E3-25 | TC-IMM05-E3-20, -36 |
+| BR-05-E3-24 | TC-IMM05-E3-33, -34, -35, -35b |
+| BR-05-E3-25 | TC-IMM05-E3-20, -36, -36b |
 | BR-05-BC15-01…08 | TC-IMM05-BC15-01…08 (cùng số) |
 
 ### §P1-E3.D UAT

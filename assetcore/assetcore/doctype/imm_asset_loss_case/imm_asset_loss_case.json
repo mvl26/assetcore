@@ -36,6 +36,7 @@
   "book_writeoff_date",
   "section_status",
   "last_reminder_mark",
+  "writeoff_reminder_mark",
   "workflow_state",
   "status",
   "amended_from"
@@ -237,6 +238,15 @@
    "allow_on_submit": 1
   },
   {
+   "fieldname": "writeoff_reminder_mark",
+   "fieldtype": "Int",
+   "label": "Mốc nhắc ghi giảm gần nhất",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
    "fieldname": "workflow_state",
    "fieldtype": "Link",
    "label": "Trạng thái quy trình",
@@ -269,7 +279,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-15 00:00:00.000000",
+ "modified": "2026-12-16 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "AssetCore",
  "name": "IMM Asset Loss Case",

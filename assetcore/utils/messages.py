@@ -472,6 +472,7 @@ class MSG:
     IMM05_STK_SURPLUS_PHOTO_REQUIRED = "IMM05-STK-SURPLUS-PHOTO-REQUIRED"
     IMM05_STK_RESOLUTION_INVALID = "IMM05-STK-RESOLUTION-INVALID"
     IMM05_STK_RESOLUTION_NOTE_REQUIRED = "IMM05-STK-RESOLUTION-NOTE-REQUIRED"
+    IMM05_STK_CONDITION_STATUS_INVALID = "IMM05-STK-CONDITION-STATUS-INVALID"
     IMM05_STK_SURPLUS_CATEGORY_REQUIRED = "IMM05-STK-SURPLUS-CATEGORY-REQUIRED"
     IMM05_STK_LINE_NOT_FOUND = "IMM05-STK-LINE-NOT-FOUND"
     IMM05_STK_TRANSFER_WARNING = "IMM05-STK-TRANSFER-WARNING"
@@ -2918,6 +2919,13 @@ MESSAGES: dict[str, MessageEntry] = {
         "title": "Thiếu ghi chú xử lý",
         "template": "Hướng xử lý «{resolution}» cần ghi chú giải trình.",
         "action_hint": "Nhập ghi chú rồi lưu lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM05_STK_CONDITION_STATUS_INVALID: {
+        "title": "Không đổi được trạng thái tài sản",
+        "template": "Không chuyển tài sản {asset} từ «{from_status}» sang «{to_status}»: {reason}.",
+        "action_hint": "Xử lý phiếu đang mở của tài sản (sửa chữa, bảo trì, hiệu chuẩn, khoá ngừng sử dụng) rồi chọn lại hướng xử lý.",
         "severity": "warning",
         "http_status": 422,
     },

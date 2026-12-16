@@ -122,6 +122,17 @@
  },
  {
   "doctype": "IMM Legal Parameter",
+  "name": "LP-STOCKTAKE_LOSS_WRITEOFF_REMINDER_DAYS-2026-01-01",
+  "param_code": "STOCKTAKE_LOSS_WRITEOFF_REMINDER_DAYS",
+  "value": "20,27,31",
+  "value_type": "Số ngày",
+  "description": "Các mốc (ngày kể từ ngày quyết định xử lý tài sản bị mất) nhắc hạn ghi giảm sổ kế toán; mốc sau hạn ghi giảm là nhắc quá hạn.",
+  "legal_reference": "NĐ 186/2025/NĐ-CP Đ35",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
   "name": "LP-STOCKTAKE_ANNUAL_REMINDER_DATE-2026-01-01",
   "param_code": "STOCKTAKE_ANNUAL_REMINDER_DATE",
   "value": "2026-11-01",

@@ -100,6 +100,34 @@ CONDITION_LIFECYCLE: dict[str, frozenset[str]] = {
     "Chờ thanh lý": frozenset({"Out of Service"}),
 }
 
+#: «Cập nhật tình trạng» (BR-05-E3-14) — trạng thái vòng đời đích mặc định theo tình trạng thực tế.
+#: Mỗi đích thuộc ``CONDITION_LIFECYCLE[tình trạng]``; «cần sửa» vẫn đang dùng được ⇒ Active
+#: (đưa vào sửa chữa phải đi qua phiếu sửa chữa IMM-09, không đổi tay ở đây).
+CONDITION_TARGET_STATUS: dict[str, str] = {
+    "Tốt": "Active",
+    "Hoạt động nhưng cần sửa": "Active",
+    "Hỏng": "Out of Service",
+    "Không sử dụng": "Out of Service",
+    "Chờ thanh lý": "Out of Service",
+}
+
+
+#: Đích được phép chọn tay. Bảo trì / sửa chữa / hiệu chuẩn chỉ vào qua phiếu công việc.
+_CONDITION_MANUAL_TARGETS = frozenset({"Active", "Out of Service"})
+
+
+def condition_target_status(condition: str | None, requested: str | None = None) -> str | None:
+    """Đích chuyển trạng thái cho «Cập nhật tình trạng» — hàm thuần.
+
+    ``requested`` (nếu có) phải nằm trong tập trạng thái chấp nhận được của tình trạng;
+    trả ``None`` khi tình trạng không có trong bảng hoặc ``requested`` không hợp lệ.
+    """
+    allowed = CONDITION_LIFECYCLE.get(condition or "")
+    if not allowed:
+        return None
+    target = requested or CONDITION_TARGET_STATUS.get(condition or "")
+    return target if target in allowed and target in _CONDITION_MANUAL_TARGETS else None
+
 
 class STKState:
     DRAFT = "Draft"
@@ -676,6 +704,8 @@ def resolve_line(line: str, resolution: str, note: str | None = None,
         ref_dt, ref = DT_LOSS, create_loss_case_from_line(ln, stk)
     elif resolution == Resolution.RECORD_ASSET:
         ref_dt, ref = DT_ASSET, _record_surplus_asset(ln, payload)
+    elif resolution == Resolution.UPDATE_CONDITION:
+        ref_dt, ref = DT_ASSET, _apply_condition_status(ln, stk, note, payload.get("target_status"))
     elif resolution == Resolution.THIRD_PARTY and payload.get("placed_agreement"):
         ref_dt, ref = "IMM Placed Equipment Agreement", payload["placed_agreement"]
     values: dict[str, Any] = {"resolution": resolution, "resolution_note": note or None,
@@ -700,6 +730,49 @@ def resolve_line(line: str, resolution: str, note: str | None = None,
            + (f" ({ref})" if ref else "") + (f" — {note}" if note else ""), asset=ln.asset or "")
     return {"line": _line_payload(frappe.get_doc(DT_LINE, ln.name)), "ref_doctype": ref_dt,
             "ref": ref}
+
+
+def _apply_condition_status(ln, stk, note: str, requested: str | None = None) -> str:
+    """«Cập nhật tình trạng» — đổi ``lifecycle_status`` của tài sản theo tình trạng thực tế.
+
+    Đi qua ``transition_asset_status`` (state machine + khoá ngừng hoạt động + lifecycle event
+    + audit). Gọi như thao tác tay trên tài sản (không ``root_doctype``) để khoá «Ngừng sử
+    dụng» do kiểm kê đặt được gỡ bằng thao tác kích hoạt lại thông thường; phiên + dòng kiểm kê
+    nằm trong lý do. Tài sản đã ở trạng thái phù hợp ⇒ không chuyển. Trả mã tài sản.
+    """
+    from assetcore.services.imm00 import (
+        _LIFECYCLE_VI,
+        InvalidAssetTransition,
+        is_valid_asset_transition,
+        transition_asset_status,
+    )
+
+    asset, cond = ln.asset, ln.actual_condition
+    if not asset:
+        nthrow(MSG.IMM05_STK_RESOLUTION_INVALID, resolution=Resolution.UPDATE_CONDITION,
+               discrepancy=ln.discrepancy_type or Discrepancy.NONE)
+    current = frappe.db.get_value(DT_ASSET, asset, "lifecycle_status") or ""
+    if current in CONDITION_LIFECYCLE.get(cond or "", ()):
+        return asset  # đã khớp (vd đã sửa tay sau khi quét) ⇒ chỉ ghi nhận
+    target = condition_target_status(cond, requested)
+
+    def _fail(reason: str) -> None:
+        nthrow(MSG.IMM05_STK_CONDITION_STATUS_INVALID, asset=asset,
+               from_status=_LIFECYCLE_VI.get(current, current or "—"),
+               to_status=_LIFECYCLE_VI.get(target or requested or "", target or requested or "—"),
+               reason=reason)
+
+    if not target:
+        _fail(f"trạng thái đích không phù hợp với tình trạng «{cond or '—'}»")
+    if not is_valid_asset_transition(current, target):
+        _fail("quy trình vòng đời không cho phép bước chuyển này")
+    reason = (f"Kiểm kê {stk.name} (dòng {ln.name}): tình trạng thực tế «{cond}»"
+              + (f" — {note}" if note else ""))
+    try:
+        transition_asset_status(asset, target, actor=frappe.session.user, reason=reason)
+    except InvalidAssetTransition as e:
+        _fail(str(e))
+    return asset
 
 
 def _create_internal_transfer(ln, stk, note: str) -> str:
@@ -914,6 +987,21 @@ def list_lines(stocktake: str, filters: dict, page: int = 1, page_size: int = 50
         p["actual_department_name"] = deps.get(r.actual_department)
         items.append(p)
     return {"items": items, "pagination": {"page": page, "page_size": page_size, "total": total}}
+
+
+def location_rate_kpi() -> dict | None:
+    """KPI dashboard — tỷ lệ định vị của phiên kiểm kê năm gần nhất đã đóng (BR-05-E3-25).
+
+    Số tổng hợp, không lộ dòng tài sản ⇒ không kiểm quyền đọc phiên (dashboard đã gate
+    theo persona). ``None`` khi chưa có phiên ``Định kỳ năm`` nào đóng.
+    """
+    rows = Repo.closed_annual_stocktakes()
+    if not rows:
+        return None
+    r = rows[-1]
+    return {"year": getdate(r.reference_date).year, "stocktake": r.name,
+            "book_count": cint(r.book_count), "found_count": cint(r.found_count),
+            "location_rate": flt(r.location_rate)}
 
 
 def get_location_rate_trend() -> dict:
@@ -1377,7 +1465,51 @@ def daily_stocktake_jobs(on_date=None) -> dict:
             _audit("loss_case_overdue", DT_LOSS, c.name, f"Quá hạn điều tra ({age} ngày)",
                    asset=c.asset)
         out["loss_reminders"] += 1
+    out["writeoff_reminders"] = remind_writeoff_deadlines(today)
     return out
+
+
+def remind_writeoff_deadlines(on_date=None) -> int:
+    """Nhắc TRƯỚC hạn ghi giảm sổ tài sản mất (NĐ 186/2025 Đ35) — hồ sơ đã có quyết định.
+
+    Mốc = số ngày kể từ ``decision_date`` (``STOCKTAKE_LOSS_WRITEOFF_REMINDER_DAYS``), mỗi mốc
+    nhắc một lần (``writeoff_reminder_mark``). Mốc cuối ≥ hạn ⇒ «Quá hạn» + audit.
+    """
+    today = getdate(on_date or nowdate())
+    try:
+        marks = _param("STOCKTAKE_LOSS_WRITEOFF_REMINDER_DAYS", today)
+        marks = sorted({int(m) for m in (marks if isinstance(marks, list) else [marks])
+                        if int(m) > 0})
+    except Exception:
+        marks = []
+    if not marks:
+        return 0
+    sent = 0
+    users = sorted(set(_role_users("Asset Accountant")) | set(_role_users("Stocktake Manager")))
+    for c in Repo.loss_cases_awaiting_writeoff():
+        if not c.decision_date:
+            continue
+        age = date_diff(today, c.decision_date)
+        due = [m for m in marks if age >= m and m > cint(c.writeoff_reminder_mark)]
+        if not due:
+            continue
+        m = max(due)
+        frappe.db.set_value(DT_LOSS, c.name, "writeoff_reminder_mark", m, update_modified=False)
+        deadline = c.writeoff_deadline
+        overdue = bool(deadline) and today > getdate(deadline)
+        left = date_diff(deadline, today) if deadline else None
+        when = ("đã quá hạn" if overdue else
+                f"còn {left} ngày" if left is not None else "chưa tính được hạn")
+        _notify(users,
+                f"{'Quá hạn' if overdue else 'Nhắc hạn'} ghi giảm tài sản mất {c.asset}",
+                (f"Hồ sơ {c.name} ({c.asset_name}) đã có quyết định {c.decision_no or ''} ngày "
+                 f"{_fmt(c.decision_date)}; hạn ghi giảm sổ kế toán là {_fmt(deadline)} ({when}, "
+                 "NĐ 186/2025/NĐ-CP Đ35)."), frappe.get_doc(DT_LOSS, c.name))
+        if overdue:
+            _audit("loss_case_overdue", DT_LOSS, c.name,
+                   f"Quá hạn ghi giảm sổ ({_fmt(deadline)})", asset=c.asset)
+        sent += 1
+    return sent
 
 
 # ═════════════════════════════════════════════════════════════════════════════
