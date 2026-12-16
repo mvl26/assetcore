@@ -108,6 +108,9 @@ def default_cost_bearer(doc) -> str:
     """Bảo hành / thiết bị đặt NCC bảo trì ⇒ ``Nhà cung cấp``; còn lại ``Bệnh viện``."""
     if cint(doc.get("is_warranty_claim")):
         return CostBearer.VENDOR
+    from assetcore.services.imm03_placed_maintenance import is_supplier_borne
+    if is_supplier_borne(doc):  # P1-E6 QT6 (#24)
+        return CostBearer.VENDOR
     return CostBearer.HOSPITAL
 
 
@@ -295,6 +298,9 @@ def record_manual(asset: str, amount: float, period_from: str, period_to: str,
                   note: str = "") -> dict:
     """Kế toán nhập chi phí ``Năng lượng, vận hành`` theo kỳ (BR-00-65)."""
     rbac.require("cost.create_manual")
+    # §11.1: chặn khi Hồ sơ bệnh viện chưa đủ (loại hình, chế độ kế toán, cơ quan chủ quản).
+    from assetcore.services.hospital_profile import require_complete_profile
+    require_complete_profile()
     if not frappe.db.exists(DT_ASSET, asset):
         nthrow(MSG.COST_ASSET_NOT_FOUND, asset=asset)
     doc = frappe.get_doc({
@@ -430,6 +436,39 @@ def _tco_estimate(commissioning: str | None) -> float | None:
         return None
 
 
+def _tco_estimates(assets: list[str]) -> dict[str, float]:
+    """``tco_5y`` ước tính cho nhiều tài sản — cùng chuỗi với ``_tco_estimate``, truy vấn gộp.
+
+    Tài sản không truy được tới đề xuất nhu cầu có ``tco_5y`` thì không có trong kết quả.
+    """
+    def hop(doctype: str, keys: set, field: str) -> dict:
+        keys = {k for k in keys if k}
+        if not keys:
+            return {}
+        rows = frappe.get_all(doctype, filters={"name": ("in", list(keys))},
+                              fields=["name", field])
+        return {r.name: r.get(field) for r in rows if r.get(field)}
+
+    if not assets:
+        return {}
+    try:
+        comm = hop(DT_ASSET, set(assets), "commissioning_ref")
+        po = hop("Asset Commissioning", set(comm.values()), "po_reference")
+        dec = hop("AC Purchase", set(po.values()), "procurement_decision_ref")
+        spec = hop("IMM Procurement Decision", set(dec.values()), "spec_ref")
+        nr = hop("IMM Tech Spec", set(spec.values()), "source_needs_request")
+        tco = hop("IMM Needs Request", set(nr.values()), "tco_5y")
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), "P1 #26 tco estimates")
+        return {}
+    out = {}
+    for a in assets:
+        v = tco.get(nr.get(spec.get(dec.get(po.get(comm.get(a))))))
+        if flt(v):
+            out[a] = flt(v)
+    return out
+
+
 _GROUP_KEYS = {"asset": "asset", "device_model": "device_model", "department": "department"}
 
 
@@ -450,23 +489,35 @@ def get_tco_report(group_by: str = "asset", from_date: Any = None, to_date: Any 
     groups: dict[str, dict[str, Any]] = {}
     for r in agg:
         k = r.get(key) or ""
-        g = groups.setdefault(k, {"key": k, "label": k, "assets": set(),
+        g = groups.setdefault(k, {"key": k, "label": k, "assets": {},
                                   "by_cost_type": {}, "total": 0.0})
         if key == "asset":
             g["label"] = gross_map.get(k, (0, k))[1] or k
-        g["assets"].add(r.asset)
+        g["assets"][r.asset] = g["assets"].get(r.asset, 0.0) + flt(r.total)
         g["by_cost_type"][r.cost_type] = round(g["by_cost_type"].get(r.cost_type, 0) + flt(r.total), 2)
         g["total"] = round(g["total"] + flt(r.total), 2)
+    estimates = _tco_estimates(list(assets))
     rows = []
-    totals: dict[str, float] = {"gross": 0.0, "total": 0.0}
+    totals: dict[str, float] = {"gross": 0.0, "total": 0.0, "tco_5y_estimate": 0.0}
     for g in groups.values():
-        gross = round(sum(gross_map.get(a, (0, ""))[0] for a in g.pop("assets")), 2)
+        members = g.pop("assets")
+        gross = round(sum(gross_map.get(a, (0, ""))[0] for a in members), 2)
         operating = sum(v for t, v in g["by_cost_type"].items() if t in CostType.OPERATING)
         g["gross"] = gross
         g["cosr_pct"] = round(operating / gross * 100, 2) if gross else None
+        # P1 #26: so tco_5y ước tính — chỉ cộng tài sản có ước tính; "thực tế" cũng chỉ tính
+        # các tài sản đó (trong nhóm) để chênh lệch không lệch vì tài sản thiếu ước tính.
+        est_assets = [a for a in members if a in estimates]
+        est = round(sum(estimates[a] for a in est_assets), 2)
+        g["asset_count"] = len(members)
+        g["tco_5y_asset_count"] = len(est_assets)
+        g["tco_5y_estimate"] = est or None
+        g["tco_5y_actual"] = round(sum(members[a] for a in est_assets), 2) if est else None
+        g["tco_5y_gap"] = round(g["tco_5y_actual"] - est, 2) if est else None
         rows.append(g)
         totals["gross"] += gross
         totals["total"] += g["total"]
+        totals["tco_5y_estimate"] += est
         for t, v in g["by_cost_type"].items():
             totals[t] = round(totals.get(t, 0) + v, 2)
     rows.sort(key=lambda x: x["total"], reverse=True)
@@ -518,3 +569,83 @@ def record_purchase(asset: str, commissioning_doc) -> str | None:
     gross = flt(frappe.db.get_value(DT_ASSET, asset, "gross_purchase_amount"))
     date = frappe.db.get_value(DT_ASSET, asset, "commissioning_date") or nowdate()
     return record(commissioning_doc, CostType.PURCHASE, gross, asset=asset, posting_date=date)
+
+
+#: Ô chi phí bệnh viện chi ngoài giá mua trên ``Asset Commissioning`` (P1 #26).
+COMMISSIONING_EXTRA_COSTS: tuple[tuple[str, str], ...] = (
+    ("installation_cost", CostType.INSTALLATION),
+    ("training_cost", CostType.TRAINING),
+)
+
+
+def record_commissioning_extras(asset: str, commissioning_doc) -> list[str]:
+    """Dòng ``Lắp đặt, vận chuyển`` + ``Đào tạo`` từ nghiệm thu (bỏ ô trống/0).
+
+    Nguồn = ``Asset Commissioning`` ⇒ huỷ nghiệm thu thì huỷ theo (``on_commissioning_cancel``).
+    """
+    meta = frappe.get_meta(commissioning_doc.doctype)
+    date = frappe.db.get_value(DT_ASSET, asset, "commissioning_date") or nowdate()
+    out = []
+    for field, cost_type in COMMISSIONING_EXTRA_COSTS:
+        if not meta.has_field(field):
+            continue
+        name = record(commissioning_doc, cost_type, flt(commissioning_doc.get(field)),
+                      asset=asset, posting_date=date)
+        if name:
+            out.append(name)
+    return out
+
+
+def on_commissioning_cancel(doc, method: str | None = None) -> None:
+    """``on_cancel`` của ``Asset Commissioning`` ⇒ huỷ các dòng chi phí lấy nguồn từ nó."""
+    cancel_for_source(doc.doctype, doc.name)
+
+
+# ── Hợp đồng dịch vụ (P1 #26) ────────────────────────────────────────────────
+
+DT_SERVICE_CONTRACT = "Service Contract"
+
+
+def service_contract_allocation(doc) -> dict[str, float]:
+    """Chia đều ``contract_value`` cho các tài sản trong ``covered_assets``.
+
+    Phần lẻ do làm tròn dồn vào tài sản cuối để tổng khớp giá trị hợp đồng. Hợp đồng không
+    có giá trị hoặc không có tài sản ⇒ rỗng.
+    """
+    assets = list(dict.fromkeys(r.get("asset") for r in (doc.get("covered_assets") or [])
+                                if r.get("asset")))
+    value = round(flt(doc.get("contract_value")), 2)
+    if not assets or value <= 0:
+        return {}
+    share = round(value / len(assets), 2)
+    alloc = {a: share for a in assets}
+    alloc[assets[-1]] = round(value - share * (len(assets) - 1), 2)
+    return alloc
+
+
+def sync_service_contract_costs(doc, method: str | None = None) -> int:
+    """``on_update`` của ``Service Contract`` ⇒ sổ chi phí khớp phân bổ hiện tại.
+
+    Phân bổ không đổi ⇒ không làm gì. Đổi giá trị / danh sách tài sản ⇒ huỷ dòng cũ, ghi lại
+    (lịch sử huỷ vẫn còn trong sổ). Ngày ghi = ngày bắt đầu hợp đồng (hoặc ngày ký).
+    """
+    try:
+        want = service_contract_allocation(doc)
+        have = {r.asset: round(flt(r.amount), 2)
+                for r in CostEntryRepo.active_for_source(doc.doctype, doc.name)}
+        if want == have:
+            return 0
+        if have:
+            cancel_for_source(doc.doctype, doc.name,
+                              f"Cập nhật phân bổ hợp đồng dịch vụ {doc.name}")
+        date = doc.get("contract_start") or doc.get("sign_date") or nowdate()
+        n = 0
+        for asset, amount in want.items():
+            if record(doc, CostType.SERVICE_CONTRACT, amount, asset=asset, posting_date=date,
+                      dedupe=False, note=f"Phân bổ đều hợp đồng {doc.name}"):
+                n += 1
+        return n
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), f"P1 #26 service contract cost {doc.name}")
+        return 0
+

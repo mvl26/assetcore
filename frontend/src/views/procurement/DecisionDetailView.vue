@@ -107,6 +107,7 @@
 
     <DecisionItemsTable
       :items="store.currentDecision.items || []"
+      :decision-name="store.currentDecision.name"
       :editable="canEditItems"
       :saving="savingItems"
       class="mb-4"

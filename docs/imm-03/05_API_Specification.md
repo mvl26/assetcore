@@ -1335,3 +1335,16 @@ curl -X POST "http://localhost:8000/api/method/assetcore.api.imm03.award_decisio
 4. Vendor Scorecard idempotent: `frappe.db.exists("IMM Vendor Scorecard", {"period_year": y, "period_quarter": q, "supplier": v})` → update nếu có, insert nếu chưa.
 5. Scheduler quarterly: khai trong `hooks.py` dưới `"cron"` key với expression `"0 2 1 1,4,7,10 *"` — Frappe v15 KHÔNG hỗ trợ key `"quarterly"`.
 6. Mọi state transition phải qua `frappe.workflow.apply_transition()` — không set `workflow_state` trực tiếp trong service.
+
+## §P1-E6 bổ sung 16/12/2026 — TT 57 hàng trúng thầu, báo cáo phân nhóm, bảo trì thiết bị đặt
+
+| # | Endpoint | Verb | Gate | Tham số | `data` |
+|---|---|---|---|---|---|
+| T57-R1 | `imm03.get_tt57_grouping_report` | GET | `procurement.read` | `plan_ref?`, `from_date?`, `to_date?` (ngày tạo quyết định) | `{groups[7], effective_from, packages: [{decision, plan_ref, plan_approved_date, applies, workflow_state, procurement_method, winner_supplier(_name), items_count, by_group{}, missing_group, missing_doc, items[]}], totals}` |
+
+* `save_decision_items`: khoá `grouping_doc` của dòng — không gửi ⇒ giữ tệp cũ; rỗng ⇒ gỡ; URL ⇒ chỉ nhận `File` đính kèm chính quyết định đó (tải qua `files.upload_attachment` với `doctype=IMM Procurement Item`, `parent_doctype=IMM Procurement Decision`, `docname=<quyết định>`), khác ⇒ `VAL-INVALID-PARAMS`.
+* `IMM Procurement Item.byt_device_class` (chỉ đọc, fetch từ model).
+* `AC Purchase` (cho sửa sau duyệt): `awarded_group`, `marketing_authorisations` (bảng con `IMM Marketing Authorisation`: cơ quan, nước, cờ Phụ lục, số giấy phép, hiệu lực, bản giấy phép), `appraisal_confirmed` / `appraisal_note` / `appraisal_file`; `meets_group` chỉ đọc, tính theo COO §7.4 quy tắc 2. Điều kiện phân biệt cặp nhóm 1–2, 3–4, 5–6 **chờ pháp chế**.
+* Nghiệm thu (`Asset Commissioning.before_submit`) của gói thuộc diện TT 57: chưa có giấy phép ⇒ `IMM03-TT57-LICENCE-MISSING` (422). `meets_group = 0` và chưa có xác nhận tổ thẩm định ⇒ `IMM03-TT57-GROUP-NOT-MET` (422) **chỉ khi** bật `assetcore_tt57_enforce_meets_group` trong site_config (mặc định tắt).
+* QT6 (không thêm endpoint): phiếu PM / hiệu chuẩn / kiểm định MỚI của thiết bị đặt có trách nhiệm «Nhà cung cấp» ⇒ giao `Vendor Engineer` của NCC (khớp email KTV uỷ quyền; ưu tiên KTV phụ trách tài sản), hiệu chuẩn điền `lab_supplier`, `cost_bearer = Nhà cung cấp`. Trách nhiệm «Bệnh viện» / «Chia sẻ»: không đổi.
+

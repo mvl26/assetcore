@@ -307,7 +307,7 @@ import * as stkApi from '@/api/imm05'
 import type {
   StocktakeListItem, StocktakeListFilters, StocktakeDoc, StocktakePayload, StocktakeLine,
   StocktakeLineFilters, ScanResult, SurplusPayload, StocktakeMinutes, LocationRateTrendRow,
-  LossCaseListItem, LossCaseDoc, PublicAssetReport, PublicAssetReportFilters,
+  LossCaseListItem, LossCaseDoc, PublicAssetReport, PublicAssetReportFilters, PublicDisclosureReport,
 } from '@/types/imm05'
 
 export const useStocktakeStore = defineStore('imm05-stocktake', () => {
@@ -327,6 +327,8 @@ export const useStocktakeStore = defineStore('imm05-stocktake', () => {
   const currentLoss = ref<LossCaseDoc | null>(null)
   // BC-15 (R-01)
   const report = ref<PublicAssetReport | null>(null)
+  // P1 #17 — công khai tài sản công (R-04)
+  const disclosure = ref<PublicDisclosureReport | null>(null)
 
   const loading = ref(false)
   const saving = ref(false)
@@ -471,11 +473,31 @@ export const useStocktakeStore = defineStore('imm05-stocktake', () => {
 
   function exportReport(f: PublicAssetReportFilters) { return _act(() => stkApi.exportPublicAssetReport(f)) }
 
+  // ── Công khai tài sản công (P1 #17) ──
+  async function fetchDisclosure(from: string, to: string): Promise<PublicDisclosureReport | null> {
+    loading.value = true
+    error.value = null
+    lastApiError.value = null
+    try {
+      disclosure.value = await stkApi.getPublicDisclosureReport(from, to)
+      return disclosure.value
+    } catch (e: unknown) {
+      disclosure.value = null
+      _capture(e)
+      return null
+    } finally { loading.value = false }
+  }
+
+  function exportDisclosure(from: string, to: string) {
+    return _act(() => stkApi.exportPublicDisclosureReport(from, to))
+  }
+
   return {
     items, total, trend, current, lines, linesTotal, linesLoading, linesError, lossItems, lossTotal,
-    currentLoss, report, loading, saving, error, lastApiError,
+    currentLoss, report, disclosure, loading, saving, error, lastApiError,
     fetchList, fetchTrend, fetchOne, refreshOne, fetchLines, create, update, transition, scan,
     recordSurplus, markMissing, resolveLine, approveAdjustment, fetchMinutes, exportDiscrepancies,
     fetchLossList, fetchLoss, updateLoss, transitionLoss, fetchReport, exportReport,
+    fetchDisclosure, exportDisclosure,
   }
 })

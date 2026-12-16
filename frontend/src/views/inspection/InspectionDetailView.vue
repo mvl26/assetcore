@@ -293,6 +293,9 @@ onMounted(load)
             <p class="text-xs text-gray-500">
               Ưu tiên ngày ghi trên giấy chứng nhận.
               <template v-if="doc.valid_until_suggested">Gợi ý theo chu kỳ: {{ formatDate(doc.valid_until_suggested) }}.</template>
+              <span v-else-if="doc.cycle_configured === false" class="text-amber-700" data-testid="no-cycle-hint">
+                Loại thiết bị này chưa cấu hình chu kỳ kiểm định — nhập hạn theo giấy chứng nhận.
+              </span>
             </p>
             <p v-if="fieldErrors.valid_until" class="text-xs text-red-600">{{ fieldErrors.valid_until }}</p>
           </div>

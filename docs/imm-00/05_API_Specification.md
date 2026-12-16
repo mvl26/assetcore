@@ -2878,15 +2878,21 @@ rbac.can(cap_b) is False  ⇒  endpoint_b trả ĐÚNG:
 | F-03 | `finance.create_manual_cost_entry` | POST | `cost.create_manual` | `asset`, `amount > 0`, `period_from`, `period_to`, `note` | `{name}` | BR-00-65 |
 | F-04 | `finance.get_tco_report` | GET | `cost.read` | `group_by ∈ {asset, device_model, department}`, `from_date`, `to_date`, `department?` | `{rows: [{key, gross, <cost_type>…, total, cosr_pct, tco_5y_estimate}], totals}` (BC-09) | COO §6.7 |
 | F-05 | `finance.list_wear_rate_rules` / `finance.save_wear_rate_rule` | GET / POST | `asset.read` / cap `accounting.configure` | `rule_code, asset_class_name, applies_to_regime, useful_life_years, annual_wear_rate, legal_reference, effective_from, effective_to?` | rule | BR-00-72, 86 |
+| F-05b | `finance.import_wear_rate_rules` / `finance.download_wear_rate_template` | POST / GET | cap `accounting.configure` (+ hồ sơ bệnh viện đủ) | `filename`, `content` (base64 .xlsx/.csv ≤ 2 MB), `dry_run` (mặc định 1) / — | `{rows: [{row, rule_code, asset_class_name, action: created\|updated, superseded, errors[]}], total, error_count, dry_run, committed}` / tệp mẫu .xlsx (chỉ hướng dẫn, **không có số**) | P1 #11 |
 | F-06 | `finance.change_asset_wear_rule` | POST | `accounting.configure` | `asset`, `wear_rate_rule`, `reason` (bắt buộc) | `{asset, regenerated_periods, kept_executed}` | BR-00-76 |
 | F-07 | `finance.get_accounting_status` | GET | `accounting.read` | — | `{enabled: bool, reason?: str, company?, erpnext_installed: bool, mapping_count}` | BR-00-78 |
 | F-08 | `finance.list_accounting_postings` | GET | `accounting.read` | `status?`, `event_type?`, `period?`, `page`, `page_size` | phân trang | BR-00-79…83 |
 | F-09 | `finance.retry_posting` | POST | `accounting.configure` | `name` (chỉ `Failed`/`Skipped`) | posting | BR-00-78 |
 | F-10 | `finance.get_reconciliation` | GET | `accounting.read` | `period`, `company?` | `{rows: [{funding_source, account, assetcore_amount, gl_balance, diff}], has_diff}` | BR-00-84 |
 | F-11 | `finance.list_accounting_mappings` / `finance.save_accounting_mapping` | GET / POST | `accounting.read` / `accounting.configure` | trường 02 §P1-E5.3g | mapping (kèm `account_errors[]` khi TK không tồn tại) | OQ-E5-17 |
-| F-12 | `finance.get_public_asset_declaration` | GET | `asset.read` | `year?`, `department?`, `asset_category?`, `funding_source?`, `asset_origin?` | `{applicable, rows: [...], totals, by_funding_source}` — chỉ `is_public_asset = 1`; hồ sơ không áp tài sản công ⇒ `applicable = false` + `message_code = PUBLIC-ASSET-NOT-APPLICABLE`. **[ĐÃ CÀI — JSON]**; xuất `.xlsx` theo `IMM Report Template` để Đợt 5 (OQ-E5-21) | BR-00-85 |
+| F-12 | ~~`finance.get_public_asset_declaration`~~ | — | — | — | **ĐÃ GỠ 16/12/2026** (P1 #4/#12): BC-15 chỉ còn một bản `imm05.get_public_asset_report` (IMM Report Template có phiên bản, bổ sung lọc `funding_source` / `asset_origin` + `by_funding_source`); route FE `/finance/public-asset-declaration` chuyển redirect sang `/reports/public-assets` | — |
 | F-13 | `finance.get_source_costs` | GET | `<miền>.read` của phiếu (pm/repair/calibration/inspection) | `doctype ∈ {PM Work Order, Asset Repair, IMM Asset Calibration, IMM Asset Inspection}`, `name` | `{doctype, name, total_field, input_fields[], <ô chi phí>…, cost_bearer, can_edit_costs}` — FE lái nút sửa theo `can_edit_costs` | BR-00-68, 69 |
 | F-14 | `finance.set_source_costs` | POST | `<miền>.write` của phiếu | `doctype`, `name`, `costs` (JSON: ô nhập + `cost_bearer?`) | như F-13; chỉ khi `docstatus = 0` (đã hoàn thành ⇒ `COST-SOURCE-LOCKED` 409); ghi `db.set_value` + audit `source_cost_updated` | BR-00-68, 69 |
+
+> **Bổ sung 16/12/2026 (P1 #11 — bảng tỷ lệ TT 141 Phụ lục 1 cấu hình được, chờ kế toán nhập số):**
+> * **Phiên bản** = các dòng `IMM Wear Rate Rule` cùng (`asset_class_name`, `applies_to_regime`), nối tiếp theo `effective_from`; cấm trùng khoảng hiệu lực (`IMM00-LEGAL-CONFIG-OVERLAP`). Tạo dòng mới (F-05 hoặc F-05b) ⇒ phiên bản đang mở của cùng loại tự kết thúc ngày trước `effective_from` mới (ghi `IMM Audit Trail` `legal_parameter_changed`). F-05 `data.rows[]` thêm `version_no`, `version_count`; `data` thêm `unconfigured_category_count`, `unconfigured_categories[]` (nhóm tài sản chưa gán tỷ lệ).
+> * Luật gán cho nhóm/tài sản hết hiệu lực ở ngày bắt đầu hao mòn ⇒ dùng phiên bản cùng loại còn hiệu lực ở ngày đó; không có ⇒ `DEP-WEAR-RULE-MISSING` («Chưa cấu hình tỷ lệ hao mòn … không áp tỷ lệ mặc định»), **không** tự đặt tỷ lệ.
+> * F-05b nhập Excel tất cả-hoặc-không: `dry_run=1` kiểm tra từng dòng (không ghi); ghi thật chỉ khi 0 dòng lỗi. Mã luật đã có ⇒ sửa; mã mới ⇒ phiên bản mới. Lỗi: `DEP-WEAR-IMPORT-FILE-INVALID` (đuôi/nội dung/>2 MB), dòng: `DEP-WEAR-IMPORT-ROW-REQUIRED`, `DEP-WEAR-IMPORT-ROW-INVALID`. Không có tỷ lệ nào nạp sẵn (fixture rỗng) — chờ kế toán.
 
 **Endpoint có sẵn thay đổi hành vi (không đổi chữ ký):** `api/imm00.run_due_depreciation_now` (:3300) có thể trả lỗi mới `ACC-PREV-PERIOD-DRAFT` (BR-00-82); `list_assets_depreciation` (:3369) và `get_depreciation_stats` (:3445) thêm cột `wear_rate_rule`, `annual_wear_rate`, `ownership`; tài sản bên thứ ba có `depreciation_state = "Không tính (thiết bị bên thứ ba)"`; `compute_all_depreciation` (:3684) bỏ qua tài sản bên thứ ba và tài sản thiếu luật TT 141.
 
@@ -2915,3 +2921,24 @@ export interface AssetTco {
 }
 export interface AccountingStatus { enabled: boolean; reason?: string; company?: string; erpnext_installed: boolean; mapping_count: number }
 ```
+
+### §P1-E5 bổ sung 16/12/2026 — sổ chi phí (P1 #26)
+
+* **F-04** mỗi dòng nhóm có thêm `asset_count`, `tco_5y_asset_count`, `tco_5y_estimate`, `tco_5y_actual`, `tco_5y_gap`; `totals.tco_5y_estimate`. Ước tính lấy theo chuỗi nghiệm thu → đơn hàng → quyết định → hồ sơ kỹ thuật → đề xuất nhu cầu (`tco_5y`), truy vấn gộp. Chỉ thiết bị có ước tính mới vào cả ước tính lẫn "thực tế" để chênh lệch không lệch.
+* Nguồn chi phí mới (không thêm endpoint): `Asset Commissioning.installation_cost` / `training_cost` ⇒ dòng «Lắp đặt, vận chuyển» / «Đào tạo» khi tạo tài sản (huỷ nghiệm thu ⇒ huỷ dòng); `Service Contract` (`on_update`) ⇒ «Hợp đồng dịch vụ» chia đều `contract_value` cho `covered_assets`, đổi phân bổ ⇒ huỷ dòng cũ và ghi lại.
+* Thiết bị đặt, mượn có trách nhiệm «Nhà cung cấp» (E6 QT6): phiếu PM / hiệu chuẩn / kiểm định mới có `cost_bearer = Nhà cung cấp` ⇒ không ghi sổ chi phí bệnh viện.
+
+## §P1-HP — Hồ sơ bệnh viện trên SPA (bổ sung 16/12/2026)
+
+Màn `/settings/hospital-profile`. Endpoint đặt trong namespace `api/imm00.py` (giữ tag OAS sẵn có).
+
+| # | Endpoint | Method | Gate | Request | Response `data` |
+|---|---|---|---|---|---|
+| HP-01 | `imm00.get_hospital_profile` | GET | `hospital_profile.read` | — | `{values: {12 trường sửa được}, tables: {holidays, report_deadlines, disposal_authority_rules, donation_authority_rules}, options: {<field>` hoặc `<table>.<col>`: [...]}, is_complete, missing[], can_edit, modified}` |
+| HP-02 | `imm00.update_hospital_profile` | POST | `hospital_profile.write` | `payload` (JSON): `{values?, tables?, modified}` | như HP-01 |
+
+* `modified` khác bản đang lưu ⇒ `BIZ-CONFLICT` (409). Mỗi bảng gửi lên thay toàn bộ bảng cũ; dòng có `name` trùng dòng cũ giữ các cột không gửi (vd `decision_file`) và cột chỉ đọc (`report_deadlines.last_reminded_for`).
+* `report_deadlines` (bảng con `IMM Report Deadline`): lỗi `IMM00-REPORT-DEADLINE-INVALID` (422 — ngày 1–31, kỳ Năm cần tháng 1–12, nhắc trước ≥ 0), `IMM00-REPORT-DEADLINE-DUPLICATE` (409 — trùng mã + kỳ). Job ngày `report_deadline.remind_report_deadlines` gửi `IMM00-REPORT-DEADLINE-REMINDER`; bảng trống ⇒ không gửi gì. Hạn nộp cụ thể (Q6) **chờ kế toán / cơ quan chủ quản xác nhận** — không có giá trị mặc định trong mã.
+* Cap mới `hospital_profile.read` / `hospital_profile.write` (DocPerm `IMM Hospital Profile`) ⇒ `CAP_SET_VERSION` = `v147.c25d35ff6a7f`.
+* `require_complete_profile` bổ sung ở: `finance.create_manual_cost_entry`, `save_wear_rate_rule`, `change_asset_wear_rule`, `save_accounting_mapping`, BC-15 (`imm05.get_public_asset_report` / `export_public_asset_report`).
+

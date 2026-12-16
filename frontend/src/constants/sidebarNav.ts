@@ -84,6 +84,7 @@ export const MODULE_NAV: Record<string, ModuleNav> = {
       // P1-E6b — thiết bị đặt, mượn, thuê của bên thứ ba
       { label: 'Hợp đồng đặt, mượn thiết bị', path: '/procurement/placed-agreements', icon: 'contract', cap: 'procurement.read' },
       { label: 'Thiết bị đặt, mượn đang dùng', path: '/procurement/placed-equipment-report', icon: 'list', cap: 'procurement.read' },
+      { label: 'Phân nhóm TT 57 theo gói thầu', path: '/procurement/tt57-grouping-report', icon: 'chart', cap: 'procurement.read' },
     ],
   },
   imm04: {
@@ -105,6 +106,7 @@ export const MODULE_NAV: Record<string, ModuleNav> = {
       { label: 'Kê khai tài sản công',   path: '/reports/public-assets', icon: 'chart',  cap: 'stocktake.read' },
       // P1-E1 #22 — báo cáo phân loại A–D (NĐ98, BR-05-34)
       { label: 'Danh mục theo loại A–D', path: '/reports/device-class',  icon: 'chart',  cap: 'asset.read' },
+      { label: 'Công khai tài sản công', path: '/reports/public-asset-disclosure', icon: 'chart', cap: 'stocktake.read' },
     ],
   },
   imm06: {
@@ -223,7 +225,8 @@ export const MODULE_NAV: Record<string, ModuleNav> = {
       // P1-E5 — tài chính tài sản (docs/imm-00/06 §P1-E5). Cap khớp route meta (sidebar-ẩn = route-chặn).
       { label: 'Chi phí vòng đời thiết bị', path: '/finance/lifecycle-cost', icon: 'trending', cap: 'cost.read' },
       { label: 'Luật hao mòn TT 141/2025', path: '/finance/wear-rate-rules', icon: 'list', cap: 'cost.read' },
-      { label: 'Kê khai tài sản công', path: '/finance/public-asset-declaration', icon: 'list', cap: 'cost.read' },
+      { label: 'Kê khai tài sản công', path: '/reports/public-assets', icon: 'list', cap: 'cost.read' },
+      { label: 'Công khai tài sản công', path: '/reports/public-asset-disclosure', icon: 'list', cap: 'cost.read' },
       { label: 'Kế toán ERPNext', path: '/finance/accounting', icon: 'database', cap: 'accounting.read' },
       { label: 'Quét mã QR',         path: '/qr-scan',           icon: 'qr'       },
       { label: 'Model thiết bị',     path: '/device-models',     icon: 'template', cap: 'data.read' },
@@ -238,6 +241,7 @@ export const MODULE_NAV: Record<string, ModuleNav> = {
       { label: 'Dashboard tổng quan', path: '/dashboard',         icon: 'chart'    },
       { label: 'Người dùng',          path: '/user-profiles',     icon: 'users',    cap: 'data.admin' },
       { label: 'Dữ liệu tham chiếu',  path: '/reference-data',    icon: 'database', cap: 'data.admin' },
+      { label: 'Hồ sơ bệnh viện',     path: '/settings/hospital-profile', icon: 'building', cap: 'hospital_profile.read' },
       { label: 'Phê duyệt chờ',       path: '/approvals/pending', icon: 'inbox'    },
     ],
   },

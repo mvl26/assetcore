@@ -172,6 +172,7 @@ def get_device_class_register(filters: str = "") -> dict:
 # Gate capability nằm ở service (stocktake.* — miền D3 Stocktake); quyền dòng theo DocPerm.
 # ═════════════════════════════════════════════════════════════════════════════
 from assetcore.services import imm05_public_asset as svc_bc15  # noqa: E402
+from assetcore.services import imm05_public_disclosure as svc_disc  # noqa: E402
 from assetcore.services import imm05_stocktake as svc_stk  # noqa: E402
 
 
@@ -304,18 +305,33 @@ def transition_loss_case(name: str, action: str) -> dict:
 
 @frappe.whitelist()
 def get_public_asset_report(period_from: str = "", period_to: str = "", department: str = "",
-                            category: str = "") -> dict:
+                            category: str = "", funding_source: str = "",
+                            asset_origin: str = "") -> dict:
     """R-01 — BC-15 báo cáo kê khai tài sản công (NĐ 186/2025, TT 120/2025)."""
     return _handle(svc_bc15.build_report, period_from or None, period_to or None,
-                   department or None, category or None)
+                   department or None, category or None, funding_source or None,
+                   asset_origin or None)
 
 
 @frappe.whitelist()
 def export_public_asset_report(period_from: str = "", period_to: str = "",
-                               department: str = "", category: str = "") -> None:
-    """R-02 — BC-15 xuất .xlsx đúng cột mẫu."""
+                               department: str = "", category: str = "",
+                               funding_source: str = "", asset_origin: str = "") -> None:
+    """R-02 — BC-15 xuất .xlsx đúng cột mẫu (+ sheet tổng theo nguồn vốn)."""
     _binary(svc_bc15.export_report(period_from or None, period_to or None, department or None,
-                                   category or None))
+                                   category or None, funding_source or None, asset_origin or None))
+
+
+@frappe.whitelist()
+def get_public_disclosure_report(period_from: str = "", period_to: str = "") -> dict:
+    """R-04 — công khai tài sản công NĐ 186/2025 Đ104–Đ105 (hình thành · sử dụng · xử lý)."""
+    return _handle(svc_disc.build_disclosure, period_from or None, period_to or None)
+
+
+@frappe.whitelist()
+def export_public_disclosure_report(period_from: str = "", period_to: str = "") -> None:
+    """R-05 — xuất .xlsx công khai tài sản công (mỗi phần một sheet, cột theo mẫu)."""
+    _binary(svc_disc.export_disclosure(period_from or None, period_to or None))
 
 
 @frappe.whitelist()

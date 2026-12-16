@@ -1,0 +1,105 @@
+{
+ "actions": [],
+ "creation": "2026-12-16 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "links": [],
+ "modified": "2026-12-16 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Report Deadline",
+ "owner": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1,
+ "description": "Hạn nộp báo cáo định kỳ (kê khai tài sản công, …) — bảng con của Hồ sơ bệnh viện. Hạn cụ thể do kế toán/cơ quan chủ quản xác nhận (Q6).",
+ "field_order": [
+  "report_code",
+  "report_name",
+  "frequency",
+  "due_month",
+  "due_day",
+  "remind_days_before",
+  "notify_role",
+  "legal_reference",
+  "is_active",
+  "last_reminded_for"
+ ],
+ "fields": [
+  {
+   "fieldname": "report_code",
+   "fieldtype": "Data",
+   "label": "Mã báo cáo",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Mã nội bộ, ví dụ BC15_PUBLIC_ASSET (trùng mã IMM Report Template nếu có)."
+  },
+  {
+   "fieldname": "report_name",
+   "fieldtype": "Data",
+   "label": "Tên báo cáo",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "frequency",
+   "fieldtype": "Select",
+   "label": "Kỳ nộp",
+   "options": "Năm\nQuý\nTháng",
+   "default": "Năm",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "due_month",
+   "fieldtype": "Int",
+   "label": "Tháng hạn nộp",
+   "in_list_view": 1,
+   "description": "Chỉ dùng cho kỳ Năm (1–12)."
+  },
+  {
+   "fieldname": "due_day",
+   "fieldtype": "Int",
+   "label": "Ngày hạn nộp",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "1–31. Kỳ Quý: ngày này của tháng đầu quý sau (1, 4, 7, 10). Kỳ Tháng: ngày này hằng tháng. Tháng ngắn hơn ⇒ lấy ngày cuối tháng."
+  },
+  {
+   "fieldname": "remind_days_before",
+   "fieldtype": "Int",
+   "label": "Nhắc trước (ngày)",
+   "default": "15",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "notify_role",
+   "fieldtype": "Link",
+   "label": "Vai trò nhận nhắc",
+   "options": "Role",
+   "description": "Để trống ⇒ Asset Accountant."
+  },
+  {
+   "fieldname": "legal_reference",
+   "fieldtype": "Data",
+   "label": "Căn cứ pháp lý"
+  },
+  {
+   "fieldname": "is_active",
+   "fieldtype": "Check",
+   "label": "Đang áp dụng",
+   "default": "1"
+  },
+  {
+   "fieldname": "last_reminded_for",
+   "fieldtype": "Date",
+   "label": "Đã nhắc cho hạn",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Hạn nộp gần nhất đã gửi nhắc (chống nhắc trùng)."
+  }
+ ],
+ "permissions": []
+}

@@ -22,6 +22,14 @@
   "devices",
   "section_items",
   "items",
+  "section_tt57_award",
+  "awarded_group",
+  "meets_group",
+  "column_break_tt57_award",
+  "appraisal_confirmed",
+  "appraisal_note",
+  "appraisal_file",
+  "marketing_authorisations",
   "section_totals",
   "total_value",
   "notes",
@@ -134,6 +142,58 @@
    "description": "Phụ tùng (→ phiếu nhập kho IMM-00). Có thể để trống nếu đơn hàng chỉ có thiết bị."
   },
   {
+   "fieldname": "section_tt57_award",
+   "fieldtype": "Section Break",
+   "label": "Phân nhóm TT 57 — hàng trúng thầu",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "awarded_group",
+   "fieldtype": "Select",
+   "label": "Nhóm trúng thầu",
+   "options": "\nNhóm 1\nNhóm 2\nNhóm 3\nNhóm 4\nNhóm 5\nNhóm 6\nKhông phân nhóm",
+   "allow_on_submit": 1,
+   "description": "Mặc định lấy từ dòng hàng hoá của quyết định mua sắm khi chỉ có một nhóm."
+  },
+  {
+   "fieldname": "meets_group",
+   "fieldtype": "Check",
+   "label": "Đáp ứng điều kiện nhóm",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Hệ thống tính theo giấy phép lưu hành (COO §7.4 quy tắc 2). Điều kiện phân biệt cặp nhóm 1–2, 3–4, 5–6 theo tiêu chuẩn kỹ thuật: chờ pháp chế xác nhận."
+  },
+  {
+   "fieldname": "column_break_tt57_award",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "appraisal_confirmed",
+   "fieldtype": "Check",
+   "label": "Tổ thẩm định đã xác nhận",
+   "allow_on_submit": 1,
+   "description": "Cho phép nghiệm thu khi hàng chưa đáp ứng điều kiện nhóm (COO §7.4 quy tắc 3)."
+  },
+  {
+   "fieldname": "appraisal_note",
+   "fieldtype": "Small Text",
+   "label": "Ý kiến tổ thẩm định",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "appraisal_file",
+   "fieldtype": "Attach",
+   "label": "Biên bản tổ thẩm định",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "marketing_authorisations",
+   "fieldtype": "Table",
+   "label": "Giấy phép lưu hành của hàng trúng thầu",
+   "options": "IMM Marketing Authorisation",
+   "allow_on_submit": 1
+  },
+  {
    "fieldname": "section_totals",
    "fieldtype": "Section Break",
    "label": "Tổng kết"
@@ -158,7 +218,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-04-23 00:00:00.000000",
+ "modified": "2026-12-16 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "AssetCore",
  "name": "AC Purchase",

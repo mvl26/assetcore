@@ -18,6 +18,8 @@
   "asset_description",
   "delivery_note_no",
   "purchase_price",
+  "installation_cost",
+  "training_cost",
   "warranty_expiry_date",
   "section_installation",
   "installation_date",
@@ -168,6 +170,20 @@
    "label": "Giá trị Mua sắm (VNĐ)",
    "description": "Giá trị theo PO/hợp đồng. Dùng khi tạo AC Asset.",
    "reqd": 0
+  },
+  {
+   "fieldname": "installation_cost",
+   "fieldtype": "Currency",
+   "label": "Chi phí lắp đặt, vận chuyển (VNĐ)",
+   "description": "Bệnh viện chi ngoài giá mua. Ghi vào sổ chi phí vòng đời khi tạo tài sản (BC-09).",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "training_cost",
+   "fieldtype": "Currency",
+   "label": "Chi phí đào tạo (VNĐ)",
+   "description": "Bệnh viện chi cho đào tạo vận hành ban đầu. Ghi vào sổ chi phí vòng đời khi tạo tài sản.",
+   "non_negative": 1
   },
   {
    "fieldname": "warranty_expiry_date",
@@ -570,7 +586,7 @@
  ],
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-15 12:00:00.000000",
+ "modified": "2026-12-16 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "AssetCore",
  "name": "Asset Commissioning",

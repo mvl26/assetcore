@@ -622,6 +622,49 @@ class TestPublicAssetReport(StocktakeFixture):
         self.assertIn("Bien dong", wb.sheetnames)
         self.assertTrue(fname.endswith(".xlsx"))
 
+    def test_tc25b_e5_columns_funding_filter_and_summary(self) -> None:
+        """Việc #4/#12: một bản BC-15 — cột nguồn vốn, nguồn hình thành, mã CSDL quốc gia lấy
+        từ trường E5; lọc theo nguồn vốn; tổng theo nguồn vốn (cả sheet Excel)."""
+        from openpyxl import load_workbook
+
+        dep = self.dept()
+        year = getdate(nowdate()).year
+        a1 = self.asset(dep, in_service_date=f"{year}-02-01")
+        a2 = self.asset(dep, in_service_date=f"{year}-03-01")
+        frappe.db.set_value("AC Asset", a1, {"funding_source": "NSNN",
+                                             "asset_origin": "Mua sắm",
+                                             "national_db_code": "CSDL-TEST-001"})
+        frappe.db.set_value("AC Asset", a2, {"funding_source": "Xã hội hóa",
+                                             "asset_origin": "Tài trợ, viện trợ, tặng cho"})
+        rep = bc15.build_report(f"{year}-01-01", f"{year}-12-31", department=dep)
+        row1 = next(r for r in rep["rows"] if r["asset"] == a1)
+        self.assertEqual((row1["funding_source"], row1["asset_origin"], row1["national_db_code"]),
+                         ("NSNN", "Mua sắm", "CSDL-TEST-001"))
+        labels = {c["key"]: c["label"] for c in rep["columns"]}
+        self.assertEqual(labels["funding_source"], "Nguồn vốn")
+        self.assertEqual(labels["asset_origin"], "Nguồn hình thành")
+        self.assertIn("national_db_code", labels)
+        by_fs = {g["funding_source"]: g["count"] for g in rep["by_funding_source"]}
+        self.assertEqual(by_fs, {"NSNN": 1, "Xã hội hóa": 1})
+        only = bc15.build_report(f"{year}-01-01", f"{year}-12-31", department=dep,
+                                 funding_source="NSNN")
+        self.assertEqual([r["asset"] for r in only["rows"]], [a1])
+        _f, content = bc15.export_report(f"{year}-01-01", f"{year}-12-31", department=dep)
+        self.assertIn("Theo nguon von", load_workbook(io.BytesIO(content)).sheetnames)
+
+    def test_tc25c_deadline_from_profile(self) -> None:
+        """Hạn nộp lấy từ ``report_deadlines`` (Q6); chưa khai ⇒ None."""
+        year = getdate(nowdate()).year
+        rep = bc15.build_report(f"{year}-01-01", f"{year}-12-31", department=self.dept())
+        self.assertIsNone(rep["deadline"])
+        doc = frappe.get_single("IMM Hospital Profile")
+        doc.append("report_deadlines", {"report_code": "BC15_PUBLIC_ASSET",
+                                        "report_name": "Kê khai tài sản công", "frequency": "Năm",
+                                        "due_month": 1, "due_day": 31, "is_active": 1})
+        doc.save(ignore_permissions=True)
+        rep = bc15.build_report(f"{year}-01-01", f"{year}-12-31", department=self.dept())
+        self.assertEqual(rep["deadline"], f"{year + 1}-01-31")
+
     def test_tc26_not_public_blocked(self) -> None:
         from assetcore.tests._helpers.e5_norm import set_profile
 

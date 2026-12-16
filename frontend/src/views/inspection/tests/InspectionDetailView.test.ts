@@ -53,6 +53,20 @@ describe('InspectionDetailView', () => {
     confirmSpy.mockReset().mockResolvedValue(true)
   })
 
+  it('P1 #9 — loại thiết bị chưa cấu hình chu kỳ ⇒ báo rõ, không gợi ý hạn', async () => {
+    getSpy.mockResolvedValue(detail({ cycle_configured: false, valid_until_suggested: null }))
+    const w = await mountView()
+    expect(w.find('[data-testid="no-cycle-hint"]').text()).toContain('chưa cấu hình chu kỳ')
+    expect(w.text()).not.toContain('Gợi ý theo chu kỳ')
+  })
+
+  it('P1 #9 — đã có chu kỳ ⇒ hiện gợi ý, không hiện cảnh báo', async () => {
+    getSpy.mockResolvedValue(detail({ cycle_configured: true, valid_until_suggested: '2027-12-10' }))
+    const w = await mountView()
+    expect(w.text()).toContain('Gợi ý theo chu kỳ')
+    expect(w.find('[data-testid="no-cycle-hint"]').exists()).toBe(false)
+  })
+
   it('nút workflow lấy đúng từ allowed_transitions', async () => {
     const w = await mountView()
     const btns = w.find('[data-testid="workflow-actions"]').findAll('button').map((b) => b.text())

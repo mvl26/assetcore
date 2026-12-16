@@ -4,8 +4,9 @@
 import { frappeGet, frappePost } from './helpers'
 import type {
   AccountingMapping, AccountingMappingList, AccountingPosting, AccountingPostingList,
-  AccountingStatus, AssetTco, CostEntryList, CostSourceDoctype, PublicAssetDeclaration,
-  Reconciliation, SourceCosts, TcoReport, WearRateRule, WearRateRuleList, WearRateRulePayload,
+  AccountingStatus, AssetTco, CostEntryList, CostSourceDoctype,
+  Reconciliation, SourceCosts, TcoReport, WearRateImportResult, WearRateRule, WearRateRuleList,
+  WearRateRulePayload,
 } from '@/types/finance'
 
 const BASE = '/api/method/assetcore.api.finance'
@@ -54,17 +55,20 @@ export function saveWearRateRule(payload: WearRateRulePayload): Promise<WearRate
   return frappePost(`${BASE}.save_wear_rate_rule`, { payload: JSON.stringify(payload) })
 }
 
+/** F-05b — kiểm tra (`dryRun`) hoặc nhập bảng tỷ lệ TT 141 từ file .xlsx/.csv (gửi base64). */
+export function importWearRateRules(filename: string, contentBase64: string, dryRun: boolean):
+  Promise<WearRateImportResult> {
+  return frappePost(`${BASE}.import_wear_rate_rules`, {
+    filename, content: contentBase64, dry_run: dryRun ? 1 : 0,
+  })
+}
+
+/** F-05b — đường dẫn tải file mẫu (chỉ hướng dẫn, không có tỷ lệ). */
+export const WEAR_RATE_TEMPLATE_URL = `${BASE}.download_wear_rate_template`
+
 export function changeAssetWearRule(asset: string, wear_rate_rule: string, reason: string):
   Promise<{ asset: string; wear_rate_rule: string; regenerated_periods: number; kept_executed: number }> {
   return frappePost(`${BASE}.change_asset_wear_rule`, { asset, wear_rate_rule, reason })
-}
-
-// ─── Kê khai tài sản công (F-12) ─────────────────────────────────────────────
-
-export function getPublicAssetDeclaration(params: {
-  year?: number; department?: string; asset_category?: string; funding_source?: string; asset_origin?: string
-} = {}): Promise<PublicAssetDeclaration> {
-  return frappeGet(`${BASE}.get_public_asset_declaration`, params)
 }
 
 // ─── Kế toán ERPNext (F-07…F-11) ─────────────────────────────────────────────

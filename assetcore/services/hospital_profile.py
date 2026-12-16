@@ -13,7 +13,7 @@ Thiết kế:
     cài/sửa được DocType. Chỉ kiểm tra Company tồn tại khi ERPNext đã cài.
   * Đọc có cache Redis (``get_hospital_profile``); ``on_update`` xoá cache.
 
-Không có endpoint ``@frappe.whitelist`` (chưa cần cho SPA ở Đợt 0).
+Endpoint SPA: ``assetcore.api.imm00.{get,update}_hospital_profile`` (đọc/sửa, gate ``hospital_profile.*``).
 """
 from __future__ import annotations
 
@@ -103,6 +103,46 @@ def validate_hospital_profile(doc) -> None:
         kept.append(row)
     if len(kept) != len(doc.get("holidays") or []):
         doc.set("holidays", kept)
+    validate_report_deadlines(doc.get("report_deadlines") or [])
+
+
+class ReportFrequency:
+    """``IMM Report Deadline.frequency`` — đồng bộ Select options."""
+
+    YEARLY = "Năm"
+    QUARTERLY = "Quý"
+    MONTHLY = "Tháng"
+    ALL = (YEARLY, QUARTERLY, MONTHLY)
+
+
+def validate_report_deadlines(rows: list) -> None:
+    """Bảng ``report_deadlines`` (Q6).
+
+    Ngày 1–31; kỳ Năm cần tháng 1–12; nhắc trước ≥ 0; mỗi cặp (mã báo cáo, kỳ) một dòng.
+    Hạn cụ thể do kế toán/cơ quan chủ quản xác nhận — hệ thống KHÔNG có giá trị mặc định.
+    """
+    seen: set[tuple[str, str]] = set()
+    for row in rows:
+        code = (row.get("report_code") or "").strip()
+        row.report_code = code
+        label = row.get("report_name") or code
+        freq = row.get("frequency") or ReportFrequency.YEARLY
+        if freq not in ReportFrequency.ALL:
+            nthrow_in_hook(MSG.IMM00_REPORT_DEADLINE_INVALID, report=label,
+                           detail=f"kỳ nộp «{freq}» không hợp lệ")
+        if not 1 <= cint(row.get("due_day")) <= 31:
+            nthrow_in_hook(MSG.IMM00_REPORT_DEADLINE_INVALID, report=label,
+                           detail="ngày hạn nộp phải từ 1 đến 31")
+        if freq == ReportFrequency.YEARLY and not 1 <= cint(row.get("due_month")) <= 12:
+            nthrow_in_hook(MSG.IMM00_REPORT_DEADLINE_INVALID, report=label,
+                           detail="kỳ Năm cần tháng hạn nộp từ 1 đến 12")
+        if cint(row.get("remind_days_before")) < 0:
+            nthrow_in_hook(MSG.IMM00_REPORT_DEADLINE_INVALID, report=label,
+                           detail="số ngày nhắc trước không được âm")
+        key = (code.upper(), freq)
+        if key in seen:
+            nthrow_in_hook(MSG.IMM00_REPORT_DEADLINE_DUPLICATE, report=label, frequency=freq)
+        seen.add(key)
 
 
 def _erpnext_installed() -> bool:
@@ -137,6 +177,7 @@ def _build(raw: dict[str, Any]) -> dict[str, Any]:
     prof["pause_wear_when_out_of_service"] = bool(cint(raw_pause) if raw_pause is not None
                                                   else not is_tt24)
     prof["erpnext_posting_enabled"] = bool(cint(raw.get("erpnext_posting_enabled")))
+    prof["report_deadlines"] = [dict(r) for r in raw.get("report_deadlines") or []]
     prof["is_complete"] = all(prof[f] for f in _REQUIRED_FOR_COMPLETE)
     return prof
 
@@ -146,7 +187,7 @@ def get_hospital_profile(*, use_cache: bool = True) -> dict[str, Any]:
 
     Khoá: ownership_type, public_asset_rules_apply (bool), accounting_regime,
     governing_body, company (None nếu trống), holidays (list ISO date),
-    norm_check_enabled (bool, P1-E5), is_complete.
+    norm_check_enabled (bool, P1-E5), report_deadlines (list dict, Q6), is_complete.
     """
     if use_cache:
         # expires=True: khoá có TTL (setex) không được lưu vào frappe.local.cache —
@@ -191,3 +232,107 @@ def require_complete_profile(profile: dict | None = None) -> dict[str, Any]:
 def get_configured_holidays() -> frozenset[date]:
     """Ngày nghỉ lễ đã cấu hình — nguồn mặc định của ``services/shared/working_days``."""
     return frozenset(getdate(d) for d in get_hospital_profile()["holidays"])
+
+
+# ── Màn SPA «Hồ sơ bệnh viện» (việc #7 bản đối chiếu P1) ─────────────────────
+# Gate capability ở tầng API (``hospital_profile.read`` / ``.write`` ⇒ DocPerm của
+# ``IMM Hospital Profile``). Lưu qua ``doc.save()`` ⇒ chạy đủ ``validate`` + ``on_update``
+# (xoá cache, tính lại cờ tài sản công) và ``track_changes`` ghi ``Version`` (audit trail).
+
+EDITABLE_FIELDS: tuple[str, ...] = (
+    "ownership_type", "public_asset_rules_apply", "governing_body", "accounting_regime",
+    "company", "norm_check_enabled", "wear_posting_frequency",
+    "pause_wear_when_out_of_service", "erpnext_posting_enabled", "governing_level",
+    "autonomy_level", "default_proceeds_handling",
+)
+# Bảng con: fieldname → cột được ghi từ SPA (``last_reminded_for`` do job ghi, chỉ đọc).
+EDITABLE_TABLES: dict[str, tuple[str, ...]] = {
+    "holidays": ("holiday_date", "description", "legal_reference"),
+    "report_deadlines": ("report_code", "report_name", "frequency", "due_month", "due_day",
+                         "remind_days_before", "notify_role", "legal_reference", "is_active"),
+    "disposal_authority_rules": ("disposal_type", "min_original_cost", "max_original_cost",
+                                 "min_revalued", "max_revalued", "authority_level",
+                                 "legal_reference", "effective_from", "effective_to",
+                                 "decision_file"),
+    "donation_authority_rules": ("donation_form", "min_value", "max_value", "authority_level",
+                                 "legal_reference", "effective_from", "effective_to",
+                                 "decision_file"),
+}
+_READONLY_TABLE_COLS: dict[str, tuple[str, ...]] = {"report_deadlines": ("last_reminded_for",)}
+_PROFILE_DT = "IMM Hospital Profile"
+
+
+def _select_options(meta, fieldname: str) -> list[str]:
+    f = meta.get_field(fieldname)
+    if not f or f.fieldtype != "Select":
+        return []
+    return [o for o in (f.options or "").split("\n") if o]
+
+
+def _options() -> dict[str, list[str]]:
+    """Giá trị Select đọc từ meta (SSoT là DocType JSON — FE không chép lại)."""
+    meta = frappe.get_meta(_PROFILE_DT)
+    out = {f: _select_options(meta, f) for f in EDITABLE_FIELDS if _select_options(meta, f)}
+    for table in EDITABLE_TABLES:
+        tf = meta.get_field(table)
+        if not tf:
+            continue
+        child = frappe.get_meta(tf.options)
+        for col in EDITABLE_TABLES[table]:
+            opts = _select_options(child, col)
+            if opts:
+                out[f"{table}.{col}"] = opts
+    return out
+
+
+def get_profile_for_edit(*, can_edit: bool = False) -> dict[str, Any]:
+    """Toàn bộ hồ sơ cho màn SPA: trường, bảng con, lựa chọn Select, cờ đủ/sửa được."""
+    doc = frappe.get_single(_PROFILE_DT)
+    meta = frappe.get_meta(_PROFILE_DT)
+    values = {f: doc.get(f) for f in EDITABLE_FIELDS if meta.has_field(f)}
+    tables: dict[str, list[dict]] = {}
+    for table, cols in EDITABLE_TABLES.items():
+        if not meta.has_field(table):
+            continue
+        keep = ("name", *cols, *_READONLY_TABLE_COLS.get(table, ()))
+        tables[table] = [{k: r.get(k) for k in keep} for r in doc.get(table) or []]
+    prof = get_hospital_profile(use_cache=False)
+    return {
+        "values": values,
+        "tables": tables,
+        "options": _options(),
+        "is_complete": prof["is_complete"],
+        "missing": [f for f in _REQUIRED_FOR_COMPLETE if not prof.get(f)],
+        "can_edit": bool(can_edit),
+        "modified": str(doc.modified) if doc.modified else None,
+    }
+
+
+def update_profile(payload: dict[str, Any]) -> dict[str, Any]:
+    """Ghi hồ sơ từ SPA. Chỉ nhận trường/bảng trong whitelist; bảng gửi lên thay TOÀN BỘ
+    bảng hiện có (dòng cùng ``name`` giữ cột không gửi lên và ``last_reminded_for``). ``modified`` gửi lên
+    lệch bản đang lưu ⇒ ``BIZ_CONFLICT`` (chặn ghi đè khi hai người cùng sửa)."""
+    doc = frappe.get_single(_PROFILE_DT)
+    if payload.get("modified") and doc.modified and str(doc.modified) != str(payload["modified"]):
+        nthrow(MSG.BIZ_CONFLICT)
+    meta = frappe.get_meta(_PROFILE_DT)
+    values = payload.get("values") or {}
+    for f in EDITABLE_FIELDS:
+        if f in values and meta.has_field(f):
+            doc.set(f, values[f])
+    tables = payload.get("tables") or {}
+    for table, cols in EDITABLE_TABLES.items():
+        if table not in tables or not meta.has_field(table):
+            continue
+        old = {r.name: r for r in doc.get(table) or []}
+        rows = []
+        for raw in tables[table] or []:
+            prev = old.get(raw.get("name") or "")
+            # Dòng cũ: giữ cột không gửi lên (vd tệp quyết định) + cột chỉ đọc.
+            keep = (*cols, *_READONLY_TABLE_COLS.get(table, ()))
+            row = {k: prev.get(k) for k in keep} if prev is not None else {}
+            row.update({k: raw.get(k) for k in cols if k in raw})
+            rows.append(row)
+        doc.set(table, rows)
+    doc.save()
+    return get_profile_for_edit(can_edit=True)

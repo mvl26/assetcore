@@ -57,6 +57,12 @@ export interface TcoReportRow {
   total: number
   cosr_pct: number | null
   by_cost_type: Partial<Record<CostType, number>>
+  /** P1 #26 — so `tco_5y` ước tính (chỉ các thiết bị truy được tới đề xuất nhu cầu). */
+  asset_count?: number
+  tco_5y_asset_count?: number
+  tco_5y_estimate?: number | null
+  tco_5y_actual?: number | null
+  tco_5y_gap?: number | null
 }
 
 export interface TcoReport {
@@ -93,6 +99,9 @@ export interface WearRateRule {
   description?: string | null
   is_effective?: boolean
   category_count?: number
+  /** P1 #11 — thứ tự phiên bản trong (loại tài sản, chế độ kế toán), theo «hiệu lực từ». */
+  version_no?: number
+  version_count?: number
 }
 
 export interface WearRateRuleList {
@@ -100,6 +109,27 @@ export interface WearRateRuleList {
   can_configure: boolean
   regime?: string | null
   applies: boolean
+  /** P1 #11 — nhóm tài sản chưa gán tỷ lệ ⇒ không sinh hao mòn (không áp mặc định). */
+  unconfigured_category_count?: number
+  unconfigured_categories?: string[]
+}
+
+/** P1 #11 F-05b — kết quả kiểm tra / nhập bảng tỷ lệ từ Excel (từng dòng). */
+export interface WearRateImportRow {
+  row: number | null
+  rule_code: string | null
+  asset_class_name: string | null
+  action: 'created' | 'updated' | null
+  superseded: string | null
+  errors: string[]
+}
+
+export interface WearRateImportResult {
+  rows: WearRateImportRow[]
+  total: number
+  error_count: number
+  dry_run: boolean
+  committed: boolean
 }
 
 export interface WearRateRulePayload {
@@ -107,7 +137,7 @@ export interface WearRateRulePayload {
   rule_code?: string
   asset_class_name: string
   applies_to_regime?: string
-  useful_life_years: number
+  useful_life_years: number | null
   annual_wear_rate?: number | null
   legal_reference: string
   effective_from: string
@@ -187,32 +217,3 @@ export interface Reconciliation {
   has_diff: boolean
 }
 
-/** F-12 `get_public_asset_declaration`. */
-export interface PublicAssetRow {
-  name: string
-  asset_name?: string | null
-  asset_code?: string | null
-  asset_category?: string | null
-  department?: string | null
-  device_model?: string | null
-  asset_origin?: string | null
-  funding_source?: string | null
-  commissioning_date?: string | null
-  gross_purchase_amount?: number | null
-  accumulated_depreciation?: number | null
-  current_book_value?: number | null
-  national_db_code?: string | null
-  lifecycle_status?: string | null
-  annual_wear_rate?: number | null
-}
-
-export interface PublicAssetTotals { count: number; gross: number; accumulated: number; book: number }
-
-export interface PublicAssetDeclaration {
-  applicable: boolean
-  year?: number
-  rows: PublicAssetRow[]
-  totals: PublicAssetTotals | Record<string, never>
-  by_funding_source: (PublicAssetTotals & { funding_source: string })[]
-  message_code?: string
-}

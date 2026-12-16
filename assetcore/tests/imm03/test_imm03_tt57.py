@@ -282,8 +282,19 @@ class TestSaveDecisionItems(FrappeTestCase):
             items=[_FakeRow(name="old-1", grouping_doc="/private/files/qd.pdf")],
         )
 
+    #: (file_url, attached_to_name) của File coi như tồn tại — mô phỏng tệp đã tải lên.
+    files: tuple = ()
+
+    def _exists(self, doc):
+        def fake(dt, filters=None, *a, **kw):
+            if dt == "File":
+                f = filters or {}
+                return (f.get("file_url"), f.get("attached_to_name")) in self.files
+            return bool(doc)
+        return fake
+
     def _call(self, doc, items):
-        with patch.object(frappe.db, "exists", return_value=bool(doc)), \
+        with patch.object(frappe.db, "exists", side_effect=self._exists(doc)), \
              patch.object(frappe, "get_doc", return_value=doc), \
              patch.object(svc, "log_audit_event") as audit:
             out = svc.save_decision_items("PD-TEST-ITEMS", items)
@@ -343,7 +354,7 @@ class TestSaveDecisionItems(FrappeTestCase):
         doc = self._doc()
         out = self._call(doc, [
             {"name": "old-1", "item_description": "Máy thở", "tt57_group": "Nhóm 1",
-             "grouping_doc": "/files/hack.pdf", "parent": "PD-OTHER", "docstatus": 1},
+             "parent": "PD-OTHER", "docstatus": 1},
             {"item_description": "Monitor", "tt57_group": "Nhóm 3"},
         ])
         self.assertTrue(doc.saved)
@@ -355,3 +366,25 @@ class TestSaveDecisionItems(FrappeTestCase):
             self.assertFalse(hasattr(row, "parent"))
             self.assertFalse(hasattr(row, "docstatus"))
         self.assertEqual(first.tt57_group, "Nhóm 1")
+
+    # ── P1 #25: văn bản phân nhóm tải lên từ SPA ─────────────────────────────
+    def test_grouping_doc_from_other_record_rejected(self) -> None:
+        doc = self._doc()
+        self.assertEqual(self._code(doc, [{"name": "old-1", "item_description": "Máy thở",
+                                           "grouping_doc": "/files/hack.pdf"}]),
+                         "VAL-INVALID-PARAMS")
+        self.assertFalse(doc.saved)
+
+    def test_grouping_doc_uploaded_to_this_decision_accepted(self) -> None:
+        self.files = (("/private/files/pn-moi.pdf", "PD-TEST-ITEMS"),)
+        doc = self._doc()
+        self._call(doc, [{"item_description": "Monitor", "grouping_doc": "/private/files/pn-moi.pdf"},
+                         {"name": "old-1", "item_description": "Máy thở",
+                          "grouping_doc": "/private/files/qd.pdf"}])
+        self.assertEqual([r.grouping_doc for r in doc.items],
+                         ["/private/files/pn-moi.pdf", "/private/files/qd.pdf"])
+
+    def test_grouping_doc_cleared_with_empty_value(self) -> None:
+        doc = self._doc()
+        self._call(doc, [{"name": "old-1", "item_description": "Máy thở", "grouping_doc": ""}])
+        self.assertIsNone(doc.items[0].grouping_doc)

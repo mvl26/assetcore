@@ -830,6 +830,8 @@ def list_mappings() -> dict:
 
 def save_mapping(payload: dict) -> dict:
     rbac.require("accounting.configure")
+    # §11.1: chặn khi Hồ sơ bệnh viện chưa đủ (loại hình, chế độ kế toán, cơ quan chủ quản).
+    hospital_profile.require_complete_profile()
     data = {k: payload.get(k) for k in _MAPPING_FIELDS if k in payload and k != "name"}
     name = payload.get("name")
     if name:

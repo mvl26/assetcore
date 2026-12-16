@@ -1,0 +1,81 @@
+{
+ "actions": [],
+ "creation": "2026-12-16 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "links": [],
+ "modified": "2026-12-16 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Marketing Authorisation",
+ "owner": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1,
+ "description": "Giấy phép lưu hành của hàng trúng thầu (TT 57/2025/TT-BYT Đ4) — bảng con của AC Purchase.",
+ "field_order": [
+  "authority",
+  "authority_other",
+  "country_or_region",
+  "in_appendix",
+  "column_break_licence",
+  "licence_no",
+  "valid_until",
+  "licence_file"
+ ],
+ "fields": [
+  {
+   "fieldname": "authority",
+   "fieldtype": "Link",
+   "label": "Cơ quan cho phép lưu hành",
+   "options": "IMM TT57 Reference Authority",
+   "description": "Chọn trong danh mục cơ quan tham chiếu TT 57; cơ quan ngoài danh mục: để trống và ghi tên ở ô bên dưới.",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "authority_other",
+   "fieldtype": "Data",
+   "label": "Cơ quan khác (ngoài danh mục)"
+  },
+  {
+   "fieldname": "country_or_region",
+   "fieldtype": "Data",
+   "label": "Nước / vùng lãnh thổ",
+   "fetch_from": "authority.country_or_region",
+   "fetch_if_empty": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "in_appendix",
+   "fieldtype": "Check",
+   "label": "Thuộc Phụ lục TT 57",
+   "fetch_from": "authority.in_appendix",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "column_break_licence",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "licence_no",
+   "fieldtype": "Data",
+   "label": "Số giấy phép lưu hành",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "valid_until",
+   "fieldtype": "Date",
+   "label": "Hiệu lực đến"
+  },
+  {
+   "fieldname": "licence_file",
+   "fieldtype": "Attach",
+   "label": "Bản giấy phép"
+  }
+ ],
+ "permissions": []
+}

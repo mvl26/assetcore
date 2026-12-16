@@ -226,6 +226,13 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/master-data/ReferenceDataView.vue'),
     meta: { requiresAuth: true, title: 'Dữ liệu tham chiếu', requiredCapabilities: ['data.admin'] },
   },
+  // P1 §11.1 — Hồ sơ bệnh viện (xem: hospital_profile.read; sửa theo `can_edit` từ BE).
+  {
+    path: '/settings/hospital-profile',
+    name: 'HospitalProfile',
+    component: () => import('@/views/settings/HospitalProfileView.vue'),
+    meta: { requiresAuth: true, title: 'Hồ sơ bệnh viện', requiredCapabilities: ['hospital_profile.read'] },
+  },
 
   // ─── 3. IMM-04 — Commissioning ─────────────────────────────────────────────
   {
@@ -372,7 +379,15 @@ export const routes: RouteRecordRaw[] = [
     path: '/reports/public-assets',
     name: 'PublicAssetReport',
     component: () => import('@/views/report/PublicAssetReportView.vue'),
-    meta: { requiresAuth: true, title: 'Kê khai tài sản công', requiredCapabilities: ['stocktake.read'] },
+    // BC-15 DUY NHẤT (PO chốt 16/12/2026) — kiểm kê HOẶC kế toán chi phí (khớp BE `_can_read`).
+    meta: { requiresAuth: true, title: 'Kê khai tài sản công', requiredCapabilities: ['stocktake.read', 'cost.read'] },
+  },
+  {
+    path: '/reports/public-asset-disclosure',
+    name: 'PublicAssetDisclosure',
+    component: () => import('@/views/report/PublicAssetDisclosureView.vue'),
+    // P1 #17 — công khai NĐ 186/2025 Đ104–Đ105; cùng quyền đọc với BC-15 (BE `_can_read`).
+    meta: { requiresAuth: true, title: 'Công khai tài sản công', requiredCapabilities: ['stocktake.read', 'cost.read'] },
   },
   {
     // P1-E1 #22 (BR-05-34) — Danh mục thiết bị theo loại A/B/C/D (NĐ98).
@@ -858,12 +873,8 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/finance/WearRateRuleListView.vue'),
     meta: { requiresAuth: true, title: 'Luật hao mòn TT 141/2025', requiredCapabilities: ['cost.read'] },
   },
-  {
-    path: '/finance/public-asset-declaration',
-    name: 'PublicAssetDeclaration',
-    component: () => import('@/views/finance/PublicAssetDeclarationView.vue'),
-    meta: { requiresAuth: true, title: 'Kê khai tài sản công', requiredCapabilities: ['cost.read'] },
-  },
+  // Bản BC-15 thứ hai của E5 đã gộp vào `/reports/public-assets` (giữ link cũ không gãy).
+  { path: '/finance/public-asset-declaration', redirect: '/reports/public-assets' },
   {
     path: '/finance/accounting',
     name: 'AccountingPostingList',
@@ -1242,6 +1253,13 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/procurement/PlacedEquipmentReportView.vue'),
     meta: { requiresAuth: true, title: 'Thiết bị đặt, mượn đang sử dụng', requiredCapabilities: ['procurement.read'] },
   },
+  // P1 #25 — báo cáo "Phân nhóm TT 57 theo gói thầu" (COO §7.5).
+  {
+    path: '/procurement/tt57-grouping-report',
+    name: 'Tt57GroupingReport',
+    component: () => import('@/views/procurement/Tt57GroupingReportView.vue'),
+    meta: { requiresAuth: true, title: 'Phân nhóm TT 57 theo gói thầu', requiredCapabilities: ['procurement.read'] },
+  },
 
   // ─── IMM-06 — Training & Competency ────────────────────────────────────────
   { path: '/imm06', redirect: '/imm06/programs' },
@@ -1379,6 +1397,7 @@ const MODULE_RULES: Array<[RegExp, string]> = [
   [/^\/stocktakes/,            'imm05'],   // P1-E3 Kiểm kê
   [/^\/asset-loss-cases/,      'imm05'],   // P1-E3 Hồ sơ tài sản bị mất
   [/^\/reports\/public-assets/, 'imm05'],   // P1-E3 BC-15
+  [/^\/reports\/public-asset-disclosure/, 'imm05'],   // P1 #17 công khai NĐ 186
   [/^\/imm06/,                 'imm06'],
   // Khối 3 — Vận hành & Bảo trì
   [/^\/pm/,                    'imm08'],
@@ -1410,6 +1429,7 @@ const MODULE_RULES: Array<[RegExp, string]> = [
   [/^\/dashboard/,             'system'],
   [/^\/user-profiles/,         'system'],
   [/^\/reference-data/,        'system'],
+  [/^\/settings\/hospital-profile/, 'system'],
   [/^\/account/,               'system'],
   [/^\/approvals/,             'system'],
 ]

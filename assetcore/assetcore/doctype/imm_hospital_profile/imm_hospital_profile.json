@@ -4,7 +4,7 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "links": [],
- "modified": "2026-12-15 20:00:00.000000",
+ "modified": "2026-12-16 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "AssetCore",
  "name": "IMM Hospital Profile",
@@ -27,16 +27,18 @@
   "holidays",
   "section_finance_e5",
   "norm_check_enabled",
+  "wear_posting_frequency",
+  "pause_wear_when_out_of_service",
+  "erpnext_posting_enabled",
+  "section_report_deadlines",
+  "report_deadlines",
   "section_donation_e7",
   "donation_authority_rules",
   "section_disposal_e4",
   "governing_level",
   "autonomy_level",
   "default_proceeds_handling",
-  "disposal_authority_rules",
-  "wear_posting_frequency",
-  "pause_wear_when_out_of_service",
-  "erpnext_posting_enabled"
+  "disposal_authority_rules"
  ],
  "fields": [
   {
@@ -98,7 +100,7 @@
   {
    "fieldname": "section_finance_e5",
    "fieldtype": "Section Break",
-   "label": "Tài chính & kê khai (P1-E5)"
+   "label": "Tài chính & kê khai"
   },
   {
    "fieldname": "norm_check_enabled",
@@ -106,6 +108,38 @@
    "label": "Kiểm tra định mức TT 10/2026 khi lập đề xuất",
    "default": "0",
    "description": "Mặc định theo \"Áp dụng quy định tài sản công\" (OQ-E5-03). Bật: đề xuất thiếu hoặc vượt định mức bị chặn; tắt: vẫn hiện số liệu, chỉ cảnh báo."
+  },
+  {
+   "fieldname": "wear_posting_frequency",
+   "fieldtype": "Select",
+   "label": "Tần suất ghi sổ hao mòn",
+   "options": "Tháng\nNăm",
+   "description": "Để trống = theo chế độ kế toán (TT 24/2024: Năm; khác: Tháng)."
+  },
+  {
+   "fieldname": "pause_wear_when_out_of_service",
+   "fieldtype": "Check",
+   "default": "1",
+   "label": "Dừng tính hao mòn khi ngừng sử dụng",
+   "description": "OQ-E5-12: mặc định tắt với TT 24/2024, bật với chế độ khác."
+  },
+  {
+   "fieldname": "erpnext_posting_enabled",
+   "fieldtype": "Check",
+   "label": "Bật bút toán sang ERPNext",
+   "default": "0"
+  },
+  {
+   "fieldname": "section_report_deadlines",
+   "fieldtype": "Section Break",
+   "label": "Hạn nộp báo cáo",
+   "description": "Hạn nộp báo cáo định kỳ (Q6) — chưa xác nhận hạn thì để trống; job nhắc không chạy khi bảng trống."
+  },
+  {
+   "fieldname": "report_deadlines",
+   "fieldtype": "Table",
+   "label": "Hạn nộp báo cáo",
+   "options": "IMM Report Deadline"
   },
   {
    "fieldname": "section_donation_e7",
@@ -146,26 +180,6 @@
    "fieldtype": "Table",
    "label": "Phân cấp thẩm quyền xử lý tài sản",
    "options": "IMM Disposal Authority Rule"
-  },
-  {
-   "fieldname": "wear_posting_frequency",
-   "fieldtype": "Select",
-   "label": "Tần suất ghi sổ hao mòn",
-   "options": "Tháng\nNăm",
-   "description": "Để trống = theo chế độ kế toán (TT 24/2024: Năm; khác: Tháng)."
-  },
-  {
-   "fieldname": "pause_wear_when_out_of_service",
-   "fieldtype": "Check",
-   "default": "1",
-   "label": "Dừng tính hao mòn khi ngừng sử dụng",
-   "description": "OQ-E5-12: mặc định tắt với TT 24/2024, bật với chế độ khác."
-  },
-  {
-   "fieldname": "erpnext_posting_enabled",
-   "fieldtype": "Check",
-   "label": "Bật bút toán sang ERPNext",
-   "default": "0"
   }
  ],
  "permissions": [

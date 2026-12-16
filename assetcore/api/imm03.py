@@ -710,6 +710,13 @@ def save_decision_items(name: str, items: str = "") -> dict:
 
 
 @frappe.whitelist()
+def get_tt57_grouping_report(plan_ref: str = "", from_date: str = "", to_date: str = "") -> dict:
+    """Báo cáo "Phân nhóm TT 57 theo gói thầu" (COO §7.5 — P1 #25)."""
+    rbac.require("procurement.read")
+    return handle(svc.tt57_grouping_report, plan_ref or None, from_date or None, to_date or None)
+
+
+@frappe.whitelist()
 def get_avl(name: str) -> dict:
     return _handle(_get_avl, name)
 

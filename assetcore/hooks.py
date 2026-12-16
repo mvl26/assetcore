@@ -706,6 +706,20 @@ for _e5_dt in ("PM Work Order", "Asset Repair", "IMM Asset Calibration", "IMM As
     _e5_hook_list(_e5_dt, "validate").append(f"{_E5_COST}.compute_source_totals")
     _e5_hook_list(_e5_dt, "on_submit").append(f"{_E5_COST}.on_source_submit")
     _e5_hook_list(_e5_dt, "on_cancel").append(f"{_E5_COST}.on_source_cancel")
+# P1 #26: nguồn chi phí bổ sung — nghiệm thu (lắp đặt, đào tạo) huỷ theo; hợp đồng dịch vụ
+# phân bổ đều cho tài sản được bao phủ.
+_e5_hook_list("Asset Commissioning", "on_cancel").append(f"{_E5_COST}.on_commissioning_cancel")
+_e5_hook_list("Service Contract", "on_update").append(f"{_E5_COST}.sync_service_contract_costs")
+# P1-E6 QT6 (#24): phiếu PM / hiệu chuẩn / kiểm định của thiết bị đặt do NCC chịu trách
+# nhiệm ⇒ giao Vendor Engineer của NCC + cost_bearer mặc định «Nhà cung cấp».
+for _e6_dt in ("PM Work Order", "IMM Asset Calibration", "IMM Asset Inspection"):
+    _e5_hook_list(_e6_dt, "validate").insert(
+        0, "assetcore.services.imm03_placed_maintenance.apply_vendor_defaults")
+# P1-E6 #14: giấy phép lưu hành hàng trúng thầu (TT 57) trên AC Purchase + chặn nghiệm thu.
+_E6_AWARD = "assetcore.services.imm03_tt57_award"
+_e5_hook_list("AC Purchase", "validate").append(f"{_E6_AWARD}.apply_award_fields")
+_e5_hook_list("AC Purchase", "before_update_after_submit").append(f"{_E6_AWARD}.apply_award_fields")
+_e5_hook_list("Asset Commissioning", "before_submit").append(f"{_E6_AWARD}.gate_commissioning")
 # BR-00-71: is_public_asset tính, chỉ đọc.
 _e5_hook_list("AC Asset", "validate").append(
     "assetcore.services.asset_finance.apply_asset_finance_fields")
@@ -717,3 +731,7 @@ scheduler_events["daily"].append(f"{_E5_ACC}.sync_journal_status")
 scheduler_events["cron"].setdefault("*/15 * * * *", []).append(f"{_E5_ACC}.process_pending")
 # OQ-E5-18: custom field liên kết ngược trên Journal Entry khi ERPNext có cài.
 after_migrate = [after_migrate, f"{_E5_ACC}.ensure_erpnext_setup"]
+
+# ── P1 §11.1 / Q6 — nhắc hạn nộp báo cáo định kỳ theo Hồ sơ bệnh viện ──────────────
+# Bảng `report_deadlines` trống ⇒ job trả 0 (không có hạn mặc định trong code).
+scheduler_events["daily"].append("assetcore.services.report_deadline.remind_report_deadlines")

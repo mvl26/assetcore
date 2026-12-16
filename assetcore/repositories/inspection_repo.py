@@ -115,6 +115,20 @@ class InspectionRegulationRepo:
         return frappe.get_all(cls.DOCTYPE, fields=cls.FIELDS, order_by="code asc")
 
     @classmethod
+    def current_values(cls, regulation: str, fields: tuple[str, ...]) -> dict:
+        """Giá trị đang lưu (rỗng nếu chưa có dòng) — dùng khi nạp lại fixture."""
+        if not regulation or not frappe.db.exists(cls.DOCTYPE, regulation):
+            return {}
+        return frappe.db.get_value(cls.DOCTYPE, regulation, list(fields), as_dict=True) or {}
+
+    @classmethod
+    def versions(cls, regulation: str, limit: int = 50) -> list[dict]:
+        """Bản ghi ``Version`` (track_changes) của một dòng, mới nhất trước."""
+        return frappe.get_all("Version", filters={"ref_doctype": cls.DOCTYPE, "docname": regulation},
+                              fields=["owner", "creation", "data"], order_by="creation desc",
+                              limit_page_length=limit)
+
+    @classmethod
     def models_using(cls, regulation: str) -> list[str]:
         if not frappe.get_meta("IMM Device Model").has_field("inspection_regulation"):
             return []

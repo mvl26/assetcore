@@ -4,7 +4,7 @@
 import { frappeGet, frappePost } from './helpers'
 import type {
   EvalListItem, EvalDoc, AvlListItem, DecisionListItem, DecisionDoc,
-  DashboardKpis, VendorQuotationLine, ProcurementMethod, ProcurementItem,
+  DashboardKpis, VendorQuotationLine, ProcurementMethod, ProcurementItem, Tt57GroupingReport,
 } from '@/types/imm03'
 
 const BASE = '/api/method/assetcore.api.imm03'
@@ -151,6 +151,11 @@ export function recordContract(name: string, contract_no: string, contract_doc =
 export function saveDecisionItems(name: string, items: ProcurementItem[]):
     Promise<{ name: string; items: ProcurementItem[] }> {
   return frappePost(`${BASE}.save_decision_items`, { name, items: JSON.stringify(items) })
+}
+/** P1 #25 — báo cáo "Phân nhóm TT 57 theo gói thầu" — BE `get_tt57_grouping_report`. */
+export function getTt57GroupingReport(params: { plan_ref?: string; from_date?: string; to_date?: string }):
+    Promise<Tt57GroupingReport> {
+  return frappeGet(`${BASE}.get_tt57_grouping_report`, params)
 }
 export function transitionDecisionWorkflow(name: string, action: string): Promise<{ name: string; workflow_state: string; docstatus: number }> {
   return frappePost(`${BASE}.transition_decision_workflow`, { name, action })

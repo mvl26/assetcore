@@ -5,6 +5,7 @@
  "engine": "InnoDB",
  "field_order": [
   "device_model",
+  "byt_device_class",
   "item_description",
   "quantity",
   "contract_model",
@@ -22,6 +23,16 @@
    "options": "IMM Device Model",
    "label": "Model thiết bị",
    "in_list_view": 1
+  },
+  {
+   "fieldname": "byt_device_class",
+   "fieldtype": "Select",
+   "label": "Loại TTBYT (NĐ98)",
+   "options": "\nA\nB\nC\nD",
+   "fetch_from": "device_model.byt_device_class",
+   "read_only": 1,
+   "in_list_view": 0,
+   "description": "Lấy từ model thiết bị (E1) — chỉ đọc."
   },
   {
    "fieldname": "item_description",
@@ -82,7 +93,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-14 00:00:00.000000",
+ "modified": "2026-12-16 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "AssetCore",
  "name": "IMM Procurement Item",

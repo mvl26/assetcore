@@ -106,8 +106,11 @@ onMounted(load)
               <td>
                 <template v-if="r.cycle_months">{{ r.cycle_months }} tháng <span class="text-gray-400">({{ r.cycle_source }})</span></template>
                 <span v-else class="text-amber-700" data-testid="no-cycle">
-                  Chưa có chu kỳ theo quy trình kiểm định của Bộ Y tế — hạn lấy theo giấy chứng nhận
+                  Chưa cấu hình chu kỳ (chờ quy trình kiểm định của Bộ Y tế) — hạn lấy theo giấy chứng nhận
                 </span>
+                <p v-if="r.cycle_history?.length" class="text-xs text-gray-500 mt-1" data-testid="cycle-history">
+                  Sửa lần cuối {{ formatDate(r.cycle_history[0].at) }} bởi {{ r.cycle_history[0].by_name || r.cycle_history[0].by }}
+                </p>
               </td>
               <td>
                 {{ formatDate(r.effective_from) }} – {{ r.effective_to ? formatDate(r.effective_to) : '…' }}
@@ -140,8 +143,18 @@ onMounted(load)
           <input v-model="editing.inspection_procedure_ref" class="form-input" /></label>
         <label class="form-group"><span class="form-label">Chu kỳ (tháng)</span>
           <input v-model.number="editing.cycle_months" type="number" min="1" class="form-input" /></label>
-        <label class="form-group"><span class="form-label">Căn cứ chu kỳ</span>
-          <input v-model="editing.cycle_source" class="form-input" /></label>
+        <label class="form-group"><span class="form-label">Căn cứ chu kỳ (số quyết định)</span>
+          <input v-model="editing.cycle_source" class="form-input" placeholder="Bắt buộc khi có chu kỳ" /></label>
+        <p class="text-xs text-gray-500 md:col-span-2">
+          Để trống chu kỳ khi Bộ Y tế chưa ban hành quy trình — hệ thống không tự tính hạn, chỉ lấy hạn ghi trên giấy chứng nhận.
+          Mỗi lần sửa được lưu vết (người sửa, thời điểm, giá trị cũ → mới).
+        </p>
+        <ul v-if="editing.cycle_history?.length" class="text-xs text-gray-600 md:col-span-2" data-testid="cycle-history-list">
+          <li v-for="(h, i) in editing.cycle_history" :key="i">
+            {{ formatDate(h.at) }} · {{ h.by_name || h.by }} · {{ h.field === 'cycle_months' ? 'Chu kỳ' : 'Căn cứ' }}:
+            {{ h.old ?? '—' }} → {{ h.new ?? '—' }}
+          </li>
+        </ul>
         <label class="form-group"><span class="form-label">Mốc nhắc (ngày)</span>
           <input v-model="editing.reminder_days" class="form-input" placeholder="60,30,7" /></label>
         <label class="form-group"><span class="form-label">Lập kế hoạch trước (ngày)</span>

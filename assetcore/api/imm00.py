@@ -3879,3 +3879,26 @@ def _log_compute_all_backfill_audit(inherited: int, assets: list[str]) -> None:
         )
     except Exception:
         frappe.log_error(frappe.get_traceback(), "compute_all_depreciation audit failed")
+
+
+# ─── Hồ sơ bệnh viện (P1 §11.1, việc #7 bản đối chiếu P1) ───────────────────────
+# Spec: docs/imm-00/05_API_Specification.md §P1-HP (HP-01, HP-02). Tier 1 mỏng: gate cap
+# `hospital_profile.*` (DocPerm IMM Hospital Profile) là câu lệnh đầu, service lo phần còn lại.
+
+@frappe.whitelist()
+def get_hospital_profile() -> dict:
+    """HP-01 — hồ sơ bệnh viện (trường, bảng con, lựa chọn Select, ``can_edit``)."""
+    from assetcore.services import hospital_profile as _hp
+
+    rbac.require("hospital_profile.read")
+    return handle(_hp.get_profile_for_edit, can_edit=rbac.can("hospital_profile.write"))
+
+
+@frappe.whitelist(methods=["POST"])
+def update_hospital_profile(payload: str = "") -> dict:
+    """HP-02 — lưu hồ sơ (``values`` + ``tables`` + ``modified`` để chống ghi đè)."""
+    from assetcore.services import hospital_profile as _hp
+    from assetcore.utils.api_handler import parse_json
+
+    rbac.require("hospital_profile.write")
+    return handle(_hp.update_profile, parse_json(payload, default={}))

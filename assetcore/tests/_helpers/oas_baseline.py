@@ -267,21 +267,37 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   (DS thiết bị bị ảnh hưởng theo khoa / Báo cáo kết quả thu hồi, P1-E8). Param đều str
   (không parse_json), không guest, cap-gate inspection.read / recall.read ⇒ typed==total GIỮ.
   Dùng lại tag IMM-11 / IMM-10 ⇒ D9-TAGS GIỮ.
+2026-12-16 P1-FOLLOWUPS 629→631 / get 300→301 / post 329→330 / json_param 110→111 / typed 629→631:
+  −1 GET finance.get_public_asset_declaration (BC-15 hợp nhất về imm05.get_public_asset_report,
+  route FE cũ chuyển redirect). +1 GET imm00.get_hospital_profile · +1 POST
+  imm00.update_hospital_profile (payload → parse_json, json_param +1) — màn "Hồ sơ bệnh viện",
+  cap hospital_profile.read/write. +1 GET imm03.get_tt57_grouping_report (báo cáo "Phân nhóm TT 57
+  theo gói thầu", cap procurement.read). Không guest; tag giữ nguyên (namespace imm00/imm03 sẵn có).
+2026-12-16 P1-#11 WEAR-IMPORT 631→633 / get 301→302 / post 330→331 / typed 631→633:
+  +1 POST finance.import_wear_rate_rules (nhập bảng tỷ lệ TT 141 Phụ lục 1 từ Excel, content base64,
+  dry_run) · +1 GET finance.download_wear_rate_template (file mẫu, không có số). Cap
+  accounting.configure; không parse_json ⇒ json_param GIỮ; không guest; tag 'Tài chính tài sản' sẵn có.
+2026-12-16 P1-#17 PUBLIC-DISCLOSURE 633→635 / get 302→304 / typed 633→635:
+  +2 GET imm05.get_public_disclosure_report · imm05.export_public_disclosure_report (công khai tài sản
+  công NĐ 186/2025 Đ104–Đ105: hình thành · sử dụng · xử lý; cap stocktake.read | cost.read như BC-15).
+  Param str ⇒ json_param GIỮ; không guest; tag IMM-05 sẵn có.
+2026-12-16 GỘP follow-ups (E4 + E2/E8: 635/305/330/110) với hồ sơ/tài chính (+6 / get +4 / post +2 /
+  json_param +1) ⇒ 641 / get 309 / post 332 / json_param 111.
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 635
+BASELINE_TOTAL: int = 641
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
-BASELINE_GET: int = 305
+BASELINE_GET: int = 309
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
-BASELINE_POST: int = 330
+BASELINE_POST: int = 332
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.
 BASELINE_GUEST: int = 7
 # json_param operation-param dùng parse_json (JSON-string query param).
-BASELINE_JSON_PARAM: int = 110
+BASELINE_JSON_PARAM: int = 111
 # error_responses_typed_count == total: mọi op authed có ≥1 status 4xx (401/403)
 # + guest op có 403 → typed == total (bất biến "mọi op có error contract điển hình").
 BASELINE_TYPED: int = BASELINE_TOTAL

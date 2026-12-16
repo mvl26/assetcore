@@ -348,6 +348,10 @@ class MSG:
     # ── IMM-00 Cấu hình — hồ sơ bệnh viện & bảng cấu hình pháp lý (P1 Đợt 0) ──
     IMM00_HOSPITAL_PROFILE_INCOMPLETE = "IMM00-HOSPITAL-PROFILE-INCOMPLETE"
     IMM00_HOSPITAL_PROFILE_COMPANY_NOT_FOUND = "IMM00-HOSPITAL-PROFILE-COMPANY-NOT-FOUND"
+    # P1 (§11.1, Q6) — bảng hạn nộp báo cáo ``report_deadlines`` + job nhắc hằng ngày.
+    IMM00_REPORT_DEADLINE_INVALID = "IMM00-REPORT-DEADLINE-INVALID"
+    IMM00_REPORT_DEADLINE_DUPLICATE = "IMM00-REPORT-DEADLINE-DUPLICATE"
+    IMM00_REPORT_DEADLINE_REMINDER = "IMM00-REPORT-DEADLINE-REMINDER"
     IMM00_LEGAL_CONFIG_NOT_FOUND = "IMM00-LEGAL-CONFIG-NOT-FOUND"
     IMM00_LEGAL_CONFIG_REFERENCE_REQUIRED = "IMM00-LEGAL-CONFIG-REFERENCE-REQUIRED"
     IMM00_LEGAL_CONFIG_EFFECTIVE_FROM_REQUIRED = "IMM00-LEGAL-CONFIG-EFFECTIVE-FROM-REQUIRED"
@@ -417,6 +421,8 @@ class MSG:
     IMM03_PEA_ASSET_IN_OTHER_AGREEMENT = "IMM03-PEA-ASSET-IN-OTHER-AGREEMENT"
     IMM03_PEA_ASSET_NOT_ATTACHABLE = "IMM03-PEA-ASSET-NOT-ATTACHABLE"
     IMM03_PEA_NOT_ATTACHABLE = "IMM03-PEA-NOT-ATTACHABLE"
+    IMM03_TT57_LICENCE_MISSING = "IMM03-TT57-LICENCE-MISSING"
+    IMM03_TT57_GROUP_NOT_MET = "IMM03-TT57-GROUP-NOT-MET"
     IMM03_PEA_ACTION_INVALID = "IMM03-PEA-ACTION-INVALID"
     IMM03_PEA_OPEN_ASSETS = "IMM03-PEA-OPEN-ASSETS"
     IMM03_PEA_TERMINATION_REASON_REQUIRED = "IMM03-PEA-TERMINATION-REASON-REQUIRED"
@@ -539,6 +545,9 @@ class MSG:
     DEP_WEAR_RULE_NOT_FOUND = "DEP-WEAR-RULE-NOT-FOUND"
     DEP_WEAR_RULE_INVALID = "DEP-WEAR-RULE-INVALID"
     DEP_WEAR_REASON_REQUIRED = "DEP-WEAR-REASON-REQUIRED"
+    DEP_WEAR_IMPORT_FILE_INVALID = "DEP-WEAR-IMPORT-FILE-INVALID"
+    DEP_WEAR_IMPORT_ROW_REQUIRED = "DEP-WEAR-IMPORT-ROW-REQUIRED"
+    DEP_WEAR_IMPORT_ROW_INVALID = "DEP-WEAR-IMPORT-ROW-INVALID"
     DEP_START_DATE_MISSING = "DEP-START-DATE-MISSING"
     ACC_PREV_PERIOD_DRAFT = "ACC-PREV-PERIOD-DRAFT"
     ACC_ADAPTER_DISABLED = "ACC-ADAPTER-DISABLED"
@@ -546,7 +555,6 @@ class MSG:
     ACC_POSTING_NOT_FOUND = "ACC-POSTING-NOT-FOUND"
     ACC_MAPPING_NOT_FOUND = "ACC-MAPPING-NOT-FOUND"
     ACC_MAPPING_REQUIRED = "ACC-MAPPING-REQUIRED"
-    PUBLIC_ASSET_NOT_APPLICABLE = "PUBLIC-ASSET-NOT-APPLICABLE"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -2104,6 +2112,27 @@ MESSAGES: dict[str, MessageEntry] = {
         "severity": "warning",
         "http_status": 422,
     },
+    MSG.IMM00_REPORT_DEADLINE_INVALID: {
+        "title": "Hạn nộp báo cáo không hợp lệ",
+        "template": "Dòng hạn nộp \"{report}\": {detail}",
+        "action_hint": "Sửa ngày/tháng hạn nộp rồi lưu lại hồ sơ.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM00_REPORT_DEADLINE_DUPLICATE: {
+        "title": "Trùng hạn nộp báo cáo",
+        "template": "Báo cáo \"{report}\" kỳ {frequency} đã có một dòng hạn nộp.",
+        "action_hint": "Giữ một dòng cho mỗi báo cáo và kỳ nộp.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM00_REPORT_DEADLINE_REMINDER: {
+        "title": "Sắp đến hạn nộp báo cáo",
+        "template": "Báo cáo \"{report}\" ({code}) phải nộp trước ngày {due_date} — còn {days} ngày.",
+        "action_hint": "Mở báo cáo, kiểm tra số liệu và lập hồ sơ nộp.",
+        "severity": "info",
+        "http_status": 200,
+    },
     MSG.IMM00_HOSPITAL_PROFILE_COMPANY_NOT_FOUND: {
         "title": "Không tìm thấy công ty kế toán",
         "template": "Công ty \"{company}\" chưa có trong phân hệ kế toán ERPNext.",
@@ -2554,6 +2583,20 @@ MESSAGES: dict[str, MessageEntry] = {
         "action_hint": "Chỉ gắn thiết bị vào hợp đồng đang soạn hoặc còn hiệu lực.",
         "severity": "warning",
         "http_status": 409,
+    },
+    MSG.IMM03_TT57_LICENCE_MISSING: {
+        "title": "Chưa có giấy phép lưu hành của hàng trúng thầu",
+        "template": "Đơn hàng {purchase} thuộc gói phân nhóm theo TT 57/2025 nhưng chưa khai giấy phép lưu hành nào.",
+        "action_hint": "Nhập giấy phép lưu hành (cơ quan, số giấy phép, bản giấy phép) trên đơn hàng rồi nghiệm thu lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM03_TT57_GROUP_NOT_MET: {
+        "title": "Hàng trúng thầu chưa đáp ứng điều kiện nhóm",
+        "template": "Đơn hàng {purchase}: giấy phép lưu hành chưa đáp ứng điều kiện {group} theo TT 57/2025.",
+        "action_hint": "Bổ sung giấy phép phù hợp hoặc nhập xác nhận của tổ thẩm định trên đơn hàng.",
+        "severity": "warning",
+        "http_status": 422,
     },
     MSG.IMM03_PEA_ACTION_INVALID: {
         "title": "Thao tác không hợp lệ",
@@ -3355,9 +3398,9 @@ MESSAGES: dict[str, MessageEntry] = {
         "http_status": 422,
     },
     MSG.DEP_WEAR_RULE_MISSING: {
-        "title": "Chưa cấu hình hao mòn TT 141/2025",
-        "template": "Thiết bị {asset} chưa có luật hao mòn TT 141/2025 còn hiệu lực nên chưa sinh lịch hao mòn.",
-        "action_hint": "Kế toán khai báo luật hao mòn và gán cho nhóm tài sản của thiết bị.",
+        "title": "Chưa cấu hình tỷ lệ hao mòn TT 141/2025",
+        "template": "Thiết bị {asset} chưa có tỷ lệ hao mòn TT 141/2025 còn hiệu lực cho loại tài sản của nó nên chưa sinh lịch hao mòn — hệ thống không áp tỷ lệ mặc định.",
+        "action_hint": "Kế toán nhập tỷ lệ theo Phụ lục 1 TT 141/2025 và gán cho nhóm tài sản của thiết bị.",
         "severity": "warning",
         "http_status": 422,
     },
@@ -3372,6 +3415,27 @@ MESSAGES: dict[str, MessageEntry] = {
         "title": "Luật hao mòn không hợp lệ",
         "template": "Số năm sử dụng phải lớn hơn 0 và tỷ lệ hao mòn trong khoảng 0–100% (nhận được: {years} năm, {rate}%).",
         "action_hint": "Nhập đúng số năm và tỷ lệ theo Phụ lục 1 TT 141/2025.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DEP_WEAR_IMPORT_FILE_INVALID: {
+        "title": "File tỷ lệ hao mòn không đọc được",
+        "template": "Không đọc được file {filename}: {reason}.",
+        "action_hint": "Dùng file mẫu tải từ màn «Luật hao mòn TT 141/2025» (.xlsx hoặc .csv, tối đa 2 MB).",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DEP_WEAR_IMPORT_ROW_REQUIRED: {
+        "title": "Thiếu dữ liệu bắt buộc",
+        "template": "Thiếu «{field}».",
+        "action_hint": "Điền đủ các cột bắt buộc theo file mẫu.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.DEP_WEAR_IMPORT_ROW_INVALID: {
+        "title": "Giá trị không hợp lệ",
+        "template": "«{field}» không hợp lệ: {value}.",
+        "action_hint": "Sửa giá trị theo hướng dẫn ở dòng 4 của file mẫu.",
         "severity": "warning",
         "http_status": 422,
     },
@@ -3430,13 +3494,6 @@ MESSAGES: dict[str, MessageEntry] = {
         "action_hint": "Bổ sung company và nhóm tài sản.",
         "severity": "warning",
         "http_status": 422,
-    },
-    MSG.PUBLIC_ASSET_NOT_APPLICABLE: {
-        "title": "Chỉ áp dụng đơn vị công lập",
-        "template": "Báo cáo kê khai tài sản công chỉ áp dụng khi hồ sơ bệnh viện bật quy định tài sản công.",
-        "action_hint": "Kiểm tra loại hình bệnh viện trong hồ sơ bệnh viện.",
-        "severity": "info",
-        "http_status": 409,
     },
 }
 

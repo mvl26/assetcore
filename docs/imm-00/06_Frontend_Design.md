@@ -3516,9 +3516,9 @@ Màn danh sách của module này áp **khuôn dùng chung** `frontend/src/compo
 | Màn «Khấu hao tài sản» có sẵn | `views/asset/DepreciationView.vue`, `components/asset/AssetDepreciationSchedule.vue` | Thêm cột «Luật hao mòn (TT 141/2025)», «Tỷ lệ/năm», «Chủ sở hữu»; trạng thái «Chưa cấu hình hao mòn TT 141/2025», «Không tính (thiết bị bên thứ ba)»; nút «Đổi luật hao mòn» bắt buộc lý do | BR-00-72…76 |
 | Danh mục «Luật hao mòn TT 141/2025» | `views/finance/WearRateRuleListView.vue` | Bảng cấu hình có hiệu lực từ/đến, dẫn chiếu văn bản | BR-00-86 |
 | Kế toán ERPNext | `views/finance/AccountingPostingListView.vue`, `views/finance/AccountingMappingListView.vue`, `views/finance/AccountingReconciliationView.vue` | Chỉ hiện trong menu khi `get_accounting_status.enabled` **hoặc** ERPNext có cài (để khai báo). Dải trạng thái nêu lý do tắt. Danh sách posting lọc `Skipped/Failed` + nút «Chạy lại»; đối chiếu tô đỏ dòng lệch | BR-00-78…84 |
-| Hồ sơ bệnh viện | màn hồ sơ của Đợt 0 | Thêm khối «Tài chính & kê khai»: tần suất ghi hao mòn, dừng hao mòn khi ngừng sử dụng, kiểm tra định mức, bật bút toán ERPNext, hạn nộp báo cáo | §P1-E5.3e |
+| Hồ sơ bệnh viện | `views/settings/HospitalProfileView.vue` (đã cài 16/12/2026, route `/settings/hospital-profile`, xem §P1-HP) | Thêm khối «Tài chính & kê khai»: tần suất ghi hao mòn, dừng hao mòn khi ngừng sử dụng, kiểm tra định mức, bật bút toán ERPNext, hạn nộp báo cáo | §P1-E5.3e |
 | Chi tiết tài sản — khối «Kê khai tài sản công» | `views/asset/AssetDetailView.vue` | Nguồn hình thành, nguồn vốn, là tài sản công (chỉ đọc), mã CSDL quốc gia | §P1-E5.3c |
-| BC-15 «Báo cáo kê khai tài sản công» | `views/finance/PublicAssetDeclarationView.vue` | **Đợt 5**; chỉ hiện khi `public_asset_rules_apply` | BR-00-85 |
+| BC-15 «Báo cáo kê khai tài sản công» | ~~`views/finance/PublicAssetDeclarationView.vue`~~ — **đã gỡ 16/12/2026**: một bản duy nhất `views/report/PublicAssetReportView.vue` (`/reports/public-assets`); `/finance/public-asset-declaration` redirect | BR-00-85 |
 
 Store/API: `api/finance.ts`, `stores/finance.ts`, `types/finance.ts`; route `/finance/*`, launcher nhóm «Tài chính tài sản». Cap: `cost.read` cho tab chi phí; `accounting.read` cho menu kế toán.
 
@@ -3527,3 +3527,11 @@ Store/API: `api/finance.ts`, `stores/finance.ts`, `types/finance.ts`; route `/fi
 - Tài sản chưa có chi phí: «Chưa có chi phí nào được ghi nhận cho thiết bị này» (không hiện 0 ₫ như số thật).
 - Adapter tắt: «Chưa nối sổ kế toán ERPNext: {reason}» — không hiện nút tạo bút toán.
 - Lỗi `DEP-WEAR-RULE-MISSING`: thông báo kèm liên kết tới danh mục luật hao mòn.
+
+## §P1-HP — Màn «Hồ sơ bệnh viện» (bổ sung 16/12/2026)
+
+Route `/settings/hospital-profile` (cap `hospital_profile.read`; sửa khi BE trả `can_edit`), sidebar nhóm Hệ thống. File: `api/hospitalProfile.ts`, `stores/hospitalProfile.ts`, `types/hospitalProfile.ts`, `views/settings/HospitalProfileView.vue`, `components/settings/ProfileRuleTable.vue` (bảng con sửa được: text/number/date/select/check/currency/file chỉ xem/readonly-date).
+
+Khối: Loại hình bệnh viện và cơ quan chủ quản · Chế độ kế toán · Tài chính & kê khai · Lịch nghỉ lễ · Hạn nộp báo cáo (ghi chú: hạn do kế toán xác nhận, bảng trống thì không nhắc) · Phân cấp thẩm quyền xử lý tài sản (+ xử lý tiền thu mặc định) · Thẩm quyền tiếp nhận tài trợ. Hồ sơ chưa đủ ⇒ banner nêu trường thiếu. Lựa chọn Select lấy từ `options` của BE. Lưu ⇒ `UI_SAVE_SUCCESS` / `notify.fromError` (xung đột `BIZ-CONFLICT` khi người khác vừa lưu).
+
+BC-09 (`LifecycleCostReportView`) thêm cột «Tổng chi phí sở hữu 5 năm (ước tính)» và «Chênh lệch thực tế − ước tính» (kèm «x/y thiết bị có ước tính» khi chưa đủ), cả trong CSV.

@@ -113,6 +113,8 @@ export type ProcurementContractModel =
 export interface ProcurementItem {
   name?: string
   device_model?: string
+  /** Loại TTBYT A–D lấy từ model (fetch, chỉ đọc — P1 #25). */
+  byt_device_class?: string
   item_description: string
   quantity?: number
   contract_model?: ProcurementContractModel | ''
@@ -303,4 +305,40 @@ export interface AssetOwnershipInfo {
   placed_agreement_supplier_name?: string | null
   can_create_decommission?: 0 | 1
   can_create_return?: 0 | 1
+}
+
+/** P1 #25 — báo cáo "Phân nhóm TT 57 theo gói thầu" (BE `get_tt57_grouping_report`). */
+export interface Tt57ReportItem {
+  idx: number
+  device_model?: string | null
+  byt_device_class?: string | null
+  item_description: string
+  quantity?: number | null
+  contract_model?: string | null
+  tt57_group?: string | null
+  standard_evidence_type?: string | null
+  grouping_doc?: string | null
+}
+
+export interface Tt57ReportPackage {
+  decision: string
+  plan_ref?: string | null
+  plan_approved_date?: string | null
+  applies: boolean
+  workflow_state?: string | null
+  procurement_method?: string | null
+  winner_supplier?: string | null
+  winner_supplier_name?: string | null
+  items_count: number
+  by_group: Record<string, number>
+  missing_group: number
+  missing_doc: number
+  items: Tt57ReportItem[]
+}
+
+export interface Tt57GroupingReport {
+  groups: string[]
+  effective_from: string
+  packages: Tt57ReportPackage[]
+  totals: { packages: number; items: number; missing_group: number; missing_doc: number; by_group: Record<string, number> }
 }
