@@ -472,6 +472,12 @@ class TestCancelAndGate(DisposalTestBase):
 class TestWriteOffAndCompletionEffects(DisposalTestBase):
     """#10 COO §11.2c + BR-00-65 (bút toán, sổ chi phí) · #13 QT8 (dừng hẳn lịch PM/HC)."""
 
+    def setUp(self) -> None:
+        super().setUp()
+        # Số hồ sơ lặp lại giữa các lượt chạy (naming series rollback cùng test) ⇒ dòng hàng đợi
+        # cũ còn sót trên site sẽ trùng tên. Xoá trong savepoint của test (rollback ở tearDown).
+        frappe.db.delete("IMM Accounting Posting", {"source_doctype": DT})
+
     def _schedules(self, asset: str) -> tuple[str, str]:
         pm = frappe.get_doc({"doctype": "PM Schedule", "asset_ref": asset, "pm_type": "Annual",
                              "status": "Active", "pm_interval_days": 365})
