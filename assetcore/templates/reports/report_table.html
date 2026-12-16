@@ -1,0 +1,16 @@
+{#- #19 — bảng dùng chung cho mẫu in (cột = IMM Report Template.columns). Biến: columns, rows. -#}
+{% autoescape true %}
+<table class="ac-report-table" style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+  <thead><tr>{% for c in columns %}<th>{{ c.label }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>{% for c in columns %}{% set v = r.get(c.source) %}
+      <td{% if c.fmt in ("Số", "Tiền") %} style="text-align:right"{% endif %}>
+        {%- if v is none -%}{%- elif c.fmt == "Tiền" -%}{{ fmt_money(v) }}{%- else -%}{{ v }}{%- endif -%}
+      </td>{% endfor %}</tr>
+  {% else %}
+    <tr><td colspan="{{ columns|length }}" style="text-align:center"><i>Không có dữ liệu.</i></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endautoescape %}

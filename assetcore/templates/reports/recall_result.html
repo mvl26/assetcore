@@ -1,0 +1,44 @@
+{#- #19 / P1-E8 — Báo cáo kết quả thực hiện thu hồi (gửi Sở Y tế / Bộ Y tế). Mẫu: IMM Report Template RECALL_RESULT. -#}
+{% autoescape true %}
+<div class="ac-report">
+  <table style="width:100%"><tr>
+    <td>Đơn vị: ....................<br>Số: ......./BC</td>
+    <td style="text-align:right">{% if template.form_no %}Mẫu số: {{ template.form_no }}<br>{% endif %}<i>({{ template.report_name }} — phiên bản {{ template.version }})</i></td>
+  </tr></table>
+  <h2 style="text-align:center">BÁO CÁO KẾT QUẢ THỰC HIỆN THU HỒI THIẾT BỊ Y TẾ</h2>
+  <p>Thông báo: <b>{{ report.notice }}</b> — {{ report.title }}<br>
+     Nguồn: {{ report.source or "—" }} · Loại: {{ report.notice_type or "—" }}<br>
+     Số văn bản: {{ report.reference_no or "—" }}{% if report.byt_decision_no %} · QĐ BYT: {{ report.byt_decision_no }}{% endif %}<br>
+     Căn cứ: {{ template.legal_reference }}</p>
+  <h3>1. Tổng hợp</h3>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <tr><td>Số thiết bị bị ảnh hưởng</td><td style="text-align:right">{{ summary.affected }}</td>
+        <td>Đã cách ly</td><td style="text-align:right">{{ summary.isolated }}</td></tr>
+    <tr><td>Đang khắc phục</td><td style="text-align:right">{{ summary.fixing }}</td>
+        <td>Đã khắc phục</td><td style="text-align:right">{{ summary.fixed }}</td></tr>
+    <tr><td>Đã trả lại</td><td style="text-align:right">{{ summary.returned }}</td>
+        <td>Không bị ảnh hưởng (đã kiểm tra)</td><td style="text-align:right">{{ summary.not_affected }}</td></tr>
+    <tr><td>Chờ xử lý</td><td style="text-align:right">{{ summary.pending }}</td>
+        <td>Đúng hạn / trễ hạn</td><td style="text-align:right">{{ summary.on_time }} / {{ summary.late }}</td></tr>
+  </table>
+  <h3>2. Theo khoa/phòng</h3>
+  <table style="width:100%;border-collapse:collapse" border="1" cellpadding="4">
+    <tr><th>Khoa/phòng</th><th>Tổng</th><th>Đã xong</th><th>Còn mở</th></tr>
+    {% for d in by_department %}
+    <tr><td>{{ d.department_name or "—" }}</td><td style="text-align:right">{{ d.total }}</td>
+        <td style="text-align:right">{{ d.closed }}</td><td style="text-align:right">{{ d.open }}</td></tr>
+    {% endfor %}
+  </table>
+  <h3>3. Chi tiết từng thiết bị</h3>
+  {% include "assetcore/templates/reports/report_table.html" %}
+  {% if report.unmatched_serials %}
+  <h3>4. Serial trong văn bản không có trong sổ tài sản ({{ report.unmatched_serials|length }})</h3>
+  <p>{{ report.unmatched_serials|join(", ") }}</p>
+  {% endif %}
+  <p style="margin-top:16px"><i>Ngày lập: {{ today }}</i></p>
+  <div style="display:flex;justify-content:space-between;margin-top:24px;text-align:center">
+    <div><b>Người lập báo cáo</b><br><i>(Ký, họ tên)</i></div>
+    <div><b>Thủ trưởng đơn vị</b><br><i>(Ký, họ tên, đóng dấu)</i></div>
+  </div>
+</div>
+{% endautoescape %}

@@ -160,6 +160,7 @@ class MSG:
     IMM08_EM_RETURN_REASON_REQUIRED = "IMM08-EM-RETURN-REASON-REQUIRED"
     IMM08_EM_DELETE_FORBIDDEN = "IMM08-EM-DELETE-FORBIDDEN"
     IMM08_EM_LOW_FOR_CLASS = "IMM08-EM-LOW-FOR-CLASS"
+    IMM08_EM_LOW_FOR_INSPECTION = "IMM08-EM-LOW-FOR-INSPECTION"
     IMM08_EM_NOT_IN_IPM = "IMM08-EM-NOT-IN-IPM"
     IMM08_EM_MISSING = "IMM08-EM-MISSING"
     IMM08_EM_DRAFT_SUGGESTED = "IMM08-EM-DRAFT-SUGGESTED"
@@ -434,6 +435,7 @@ class MSG:
     IMM10_RECALL_NOT_EDITABLE = "IMM10-RECALL-NOT-EDITABLE"
     IMM10_RECALL_BAD_STATE = "IMM10-RECALL-BAD-STATE"
     IMM10_RECALL_INVALID_ACTION = "IMM10-RECALL-INVALID-ACTION"
+    IMM10_RECALL_PRINT_INVALID = "IMM10-RECALL-PRINT-INVALID"  # #19 mẫu in không hợp lệ
     IMM10_RECALL_MODELS_REQUIRED = "IMM10-RECALL-MODELS-REQUIRED"
     IMM10_RECALL_MFG_RANGE_INVALID = "IMM10-RECALL-MFG-RANGE-INVALID"
     IMM10_RECALL_MATCH_REQUIRED = "IMM10-RECALL-MATCH-REQUIRED"
@@ -1113,6 +1115,13 @@ MESSAGES: dict[str, MessageEntry] = {
         "title": "Điểm EM thấp so với loại thiết bị",
         "template": "Model {model} loại {cls} có điểm EM {em} dưới 12 — đề nghị người duyệt xem lại.",
         "action_hint": "Kiểm tra lại các điểm thành phần trước khi duyệt.",
+        "severity": "warning",
+        "http_status": 200,
+    },
+    MSG.IMM08_EM_LOW_FOR_INSPECTION: {
+        "title": "Điểm EM thấp cho thiết bị phải kiểm định",
+        "template": "Model {model} thuộc danh mục phải kiểm định ({regulation}) có điểm EM {em} dưới 12 — thiết bị sẽ không có lịch bảo trì định kỳ; đề nghị người duyệt xem lại.",
+        "action_hint": "Kiểm tra lại các điểm thành phần; thiết bị phải kiểm định thường cần bảo trì định kỳ.",
         "severity": "warning",
         "http_status": 200,
     },
@@ -2663,6 +2672,13 @@ MESSAGES: dict[str, MessageEntry] = {
         "title": "Thao tác không hợp lệ",
         "template": "Thao tác \"{action}\" không có trong quy trình thông báo thu hồi.",
         "action_hint": "Chọn một nút thao tác hiển thị trên màn chi tiết.",
+        "severity": "error",
+        "http_status": 400,
+    },
+    MSG.IMM10_RECALL_PRINT_INVALID: {
+        "title": "Mẫu in không hợp lệ",
+        "template": "Mẫu in \"{template}\" không thuộc thông báo thu hồi.",
+        "action_hint": "Chọn «Danh sách thiết bị theo khoa» hoặc «Báo cáo kết quả thu hồi».",
         "severity": "error",
         "http_status": 400,
     },

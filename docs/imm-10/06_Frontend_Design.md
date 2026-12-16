@@ -202,7 +202,7 @@ imm10:
 
 ## P1-E8 — Frontend thu hồi (G7-05) · bổ sung 14/12/2026
 
-> BR ở [`02_Analysis_Design.md` §P1-E8](./02_Analysis_Design.md). Trạng thái: **đã code 15/12/2026** — 4 view ở `views/compliance/` + `components/compliance/RecallActionEditor.vue`, thêm route `/recalls/:id/edit`; sidebar nhóm IMM-16 «Theo dõi tuân thủ». Chưa làm: widget trên dashboard, mẫu in §P1-E8.5, nạp CSV serial từ giao diện (API `import_recall_serials` đã có). Tên file và route chốt theo skill `assetcore-structure`.
+> BR ở [`02_Analysis_Design.md` §P1-E8](./02_Analysis_Design.md). Trạng thái: **đã code 15/12/2026** — 4 view ở `views/compliance/` + `components/compliance/RecallActionEditor.vue`, thêm route `/recalls/:id/edit`. Widget dashboard + nhóm sidebar IMM-10 + `recall_level` dạng chọn: xong 16/12/2026 (#23). Mẫu in §P1-E8.5: xong 16/12/2026 (#19). Chưa làm: nạp CSV serial từ giao diện (API `import_recall_serials` đã có). Tên file và route chốt theo skill `assetcore-structure`.
 
 ### P1-E8.1 Sitemap
 
@@ -213,7 +213,9 @@ imm10:
 | `/recalls/:id` | `views/compliance/RecallNoticeDetailView.vue` | như danh sách |
 | `/recalls/my-department` | `views/compliance/RecallDepartmentActionsView.vue` | Trưởng khoa |
 
-Sidebar nhóm "Tuân thủ": thêm "Thu hồi thiết bị". Dashboard Trưởng phòng VT-TTBYT: widget "Thông báo thu hồi đang mở".
+Sidebar: nhóm riêng **IMM-10 «Thu hồi thiết bị»** (`MODULE_NAV.imm10`, 2 mục gate `recall.read`), route `/recalls*` mang `moduleId: 'imm10'`. Persona có nhóm này: admin, opsmgr (Trưởng phòng VT-TTBYT), workshop, qa, clinical (Trưởng khoa). *(#23 2026-12-16: trước đây 2 mục gắn nhờ vào nhóm imm16 «Theo dõi tuân thủ» + route `moduleId: 'imm16'` ⇒ Trưởng phòng VT-TTBYT — persona không có imm16 — không thấy menu thu hồi.)*
+
+Dashboard Trưởng phòng VT-TTBYT (`OpsmgrDashboardView`): widget **«Thu hồi đang mở»** = `components/dashboard/OpenRecallsCard.vue` gọi `imm10.get_open_recalls_widget` — 4 ô tổng (thông báo · thiết bị chưa xử lý xong · quá hạn · đang khoá sử dụng) + tối đa 8 dòng thông báo (nhãn trạng thái VI, số quá hạn, link chi tiết) + «Xem tất cả» → `/recalls`; chỉ hiện khi `can('recall.read')`; lỗi ⇒ thông báo + «Thử lại». *(#23 2026-12-16.)*
 
 ### P1-E8.2 Chi tiết thông báo (mockup chữ)
 
@@ -265,4 +267,4 @@ Giá trị `action_status`, `match_basis`, `required_action`, `notice_type` đã
 
 - "Danh sách thiết bị bị ảnh hưởng" theo khoa (gửi khoa).
 - "Báo cáo kết quả thực hiện thu hồi".
-Cách làm print format chốt một lần cho cả P1 (PLAN §1.3.6).
+Cách làm print format chốt một lần cho cả P1 (PLAN §1.3.6). **Đã làm 16/12/2026 (#19)** qua cơ chế mẫu in chung (`imm-00/04 §VI.2b`): tab «Báo cáo kết quả» của `RecallNoticeDetailView` có nút «In danh sách theo khoa», «In / xuất báo cáo kết quả» và «In bản gửi khoa» từng dòng khoa → `ReportPrintModal` (iframe sandbox, In + Xuất CSV).

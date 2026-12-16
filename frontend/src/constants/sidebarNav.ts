@@ -103,6 +103,8 @@ export const MODULE_NAV: Record<string, ModuleNav> = {
       { label: 'Phiên kiểm kê',          path: '/stocktakes',            icon: 'clipboard',   cap: 'stocktake.read' },
       { label: 'Hồ sơ tài sản bị mất',   path: '/asset-loss-cases',      icon: 'alert',  cap: 'stocktake.read' },
       { label: 'Kê khai tài sản công',   path: '/reports/public-assets', icon: 'chart',  cap: 'stocktake.read' },
+      // P1-E1 #22 — báo cáo phân loại A–D (NĐ98, BR-05-34)
+      { label: 'Danh mục theo loại A–D', path: '/reports/device-class',  icon: 'chart',  cap: 'asset.read' },
     ],
   },
   imm06: {
@@ -133,6 +135,15 @@ export const MODULE_NAV: Record<string, ModuleNav> = {
       { label: 'Lệnh sửa chữa',                 path: '/cm/work-orders', icon: 'tool',     cap: 'repair.read' },
       { label: 'Yêu cầu cập nhật firmware',     path: '/cm/firmware',    icon: 'code',     cap: 'repair.write' },
       { label: 'Thời gian sửa chữa trung bình', path: '/cm/mttr',        icon: 'trending', cap: 'repair.read' },
+    ],
+  },
+  // P1-E8 (#23) — IMM-10 Thu hồi thiết bị: nhóm riêng (trước đây gắn nhờ vào imm16
+  // "Tuân thủ" ⇒ persona Trưởng phòng VT-TTBYT không có imm16 nên không thấy menu).
+  imm10: {
+    code: 'IMM-10', title: 'Thu hồi thiết bị', icon: 'alert',
+    items: [
+      { label: 'Thông báo thu hồi',          path: '/recalls',               icon: 'alert', cap: 'recall.read' },
+      { label: 'Thiết bị thu hồi cần xử lý', path: '/recalls/my-department', icon: 'inbox', cap: 'recall.read' },
     ],
   },
   imm11: {
@@ -314,8 +325,3 @@ export function buildSidebarGroupsForRoles(
   return out
 }
 
-// P1-E8 — IMM-10 Thu hồi thiết bị (06 §P1-E8.1): thêm vào nhóm "Tuân thủ".
-MODULE_NAV.imm16.items.push(
-  { label: 'Thu hồi thiết bị',        path: '/recalls',               icon: 'alert', cap: 'recall.read' },
-  { label: 'Thiết bị thu hồi cần xử lý', path: '/recalls/my-department', icon: 'inbox', cap: 'recall.read' },
-)

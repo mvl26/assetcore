@@ -23,7 +23,7 @@ import { FRAPPE_ADMIN_ROLES } from './roles'
 export type ModuleId =
   | 'master' | 'system'
   | 'imm01' | 'imm02' | 'imm03' | 'imm04' | 'imm05' | 'imm06'
-  | 'imm08' | 'imm09' | 'imm11' | 'imm12' | 'imm13' | 'imm14'
+  | 'imm08' | 'imm09' | 'imm10' | 'imm11' | 'imm12' | 'imm13' | 'imm14'
   | 'imm15' | 'imm16'
 
 export type PersonaCode =
@@ -69,7 +69,7 @@ export const PERSONAS: readonly Persona[] = [
     modules: [
       'system', 'master',
       'imm01', 'imm02', 'imm03', 'imm04', 'imm05', 'imm06',
-      'imm08', 'imm09', 'imm11', 'imm12', 'imm13', 'imm14', 'imm15', 'imm16',
+      'imm08', 'imm09', 'imm10', 'imm11', 'imm12', 'imm13', 'imm14', 'imm15', 'imm16',
     ],
     rank: 100,
     roleProfile: 'Quản trị viên IT',
@@ -83,7 +83,8 @@ export const PERSONAS: readonly Persona[] = [
     ],
     // CR-TRF-AUTHZ (2026-07-15): +imm13 (Điều chuyển) — BE gate transfer theo
     // Commissioning (DocPerm + commissioning.submit/write), persona này là owner.
-    modules: ['master', 'imm01', 'imm02', 'imm03', 'imm04', 'imm13', 'imm14', 'system'],
+    // P1-E8 (#23): +imm10 (Thu hồi) — chủ trì đối chiếu/đóng thông báo thu hồi.
+    modules: ['master', 'imm01', 'imm02', 'imm03', 'imm04', 'imm10', 'imm13', 'imm14', 'system'],
     rank: 70,
     roleProfile: 'Trưởng phòng VT-TTBYT',
   },
@@ -94,7 +95,7 @@ export const PERSONAS: readonly Persona[] = [
     inferenceRoles: [
       'PM Manager', 'Repair Manager', 'Calibration Manager', 'Corrective Manager',
     ],
-    modules: ['imm08', 'imm09', 'imm11', 'imm12', 'master', 'imm15'],
+    modules: ['imm08', 'imm09', 'imm10', 'imm11', 'imm12', 'master', 'imm15'],
     rank: 60,
     roleProfile: 'Trưởng xưởng kỹ thuật',
   },
@@ -103,7 +104,7 @@ export const PERSONAS: readonly Persona[] = [
     label: 'Cán bộ đảm bảo chất lượng / Kiểm toán',
     color: '#DC2626',
     inferenceRoles: ['Compliance Manager', 'Compliance User', 'AssetCore Auditor'],
-    modules: ['imm14', 'imm16', 'system'],
+    modules: ['imm10', 'imm14', 'imm16', 'system'],
     rank: 50,
     roleProfile: 'Cán bộ QA / Kiểm toán',
   },
@@ -143,7 +144,7 @@ export const PERSONAS: readonly Persona[] = [
     label: 'Trưởng khoa lâm sàng',
     color: '#7C3AED',
     inferenceRoles: ['Corrective User', 'Corrective Manager'],
-    modules: ['imm12', 'master'],
+    modules: ['imm12', 'imm10', 'master'],
     rank: 30,
     roleProfile: 'Trưởng khoa lâm sàng',
   },

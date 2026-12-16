@@ -1119,6 +1119,7 @@ File đề xuất: `assetcore/tests/imm08/test_em_scoring.py` (tên chốt theo 
 | TC-IMM08-E1-08 | Integration | Duyệt EM → `AC Asset.em_number`, `in_ipm_program` của mọi tài sản model cập nhật | BR-08-31 |
 | TC-IMM08-E1-09 | Unit (resolver) | Ứng viên EM 6 th (183 ngày), category 180, model 365 → 180; chỉ có EM → 183; không ứng viên → `suggested` | BR-08-25 |
 | TC-IMM08-E1-10 | Integration | Duyệt EM < 12 cho model loại D → duyệt thành công, response có `warnings` | BR-08-26 |
+| TC-IMM08-E1-10b | Unit + Integration | Model loại B thuộc danh mục phải kiểm định còn hiệu lực, EM < 12 → `IMM08-EM-LOW-FOR-INSPECTION`; EM 12 / không thuộc danh mục / regulation hết hiệu lực → không cảnh báo; loại D thuộc danh mục → đủ 2 cảnh báo; duyệt không bị chặn (`TestLowEmInspectionWarning`) | BR-08-26 |
 | TC-IMM08-E1-11 | Integration (scheduler) | Model có 3 tài sản, 6 `Asset Repair` trong 30 tháng → gợi ý khác bản đang dùng → sinh 1 bản `Draft`, bản cũ giữ nguyên; chạy lại không sinh trùng | BR-08-27, BR-08-32 |
 | TC-IMM08-E1-12 | Integration (scheduler) | Bản có `valid_until` sau 30 ngày → có thông báo; sau 31 ngày → không | BR-08-33 |
 | TC-IMM08-E1-13 | Workflow | Mọi transition của `IMM EM Scoring Workflow` thực thi được bằng đúng role (guard D2) | BR-08-29 |
@@ -1137,7 +1138,7 @@ File đề xuất: `assetcore/tests/imm08/test_em_scoring.py` (tên chốt theo 
 | BR-08-23 | TC-IMM08-E1-01, -02, -05 |
 | BR-08-24 | TC-IMM08-E1-04 |
 | BR-08-25 | TC-IMM08-E1-09, -15, -17, -18 |
-| BR-08-26 | TC-IMM08-E1-10 |
+| BR-08-26 | TC-IMM08-E1-10, TC-IMM08-E1-10b |
 | BR-08-27 | TC-IMM08-E1-11 |
 | BR-08-28 | TC-IMM08-E1-07 |
 | BR-08-29 | TC-IMM08-E1-06, -13 |

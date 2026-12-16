@@ -18,7 +18,7 @@ from __future__ import annotations
 import frappe
 from frappe.utils import nowdate
 
-from assetcore.services.shared.constants import BytDeviceClass
+from assetcore.services.shared.constants import AssetStatus, BytDeviceClass
 from assetcore.utils.messages import MSG
 from assetcore.utils.notify import nthrow_in_hook
 
@@ -29,6 +29,7 @@ _DT_DOCUMENT = "Asset Document"
 #: Nhận diện tài liệu "Giấy phép lưu hành" trong ``Asset Document.doc_type_detail``.
 _REGISTRATION_DOC_PATTERN = "%lưu hành%"
 _DOC_ACTIVE_STATE = "Active"
+_STATUS_DECOMMISSIONED = AssetStatus.DECOMMISSIONED
 
 
 def risk_for_class(byt_class: str | None) -> str:
@@ -130,17 +131,24 @@ def get_device_class_register(filters: dict | None = None) -> dict:
     nguồn (``Asset Document`` → ``Device Model`` → rỗng). Đếm qua ``frappe.get_list``
     dưới quyền người gọi (row-scope áp dụng như danh sách tài sản).
 
-    Filter nhận: ``byt_device_class``, ``department``, ``device_model`` (str | list).
+    Filter nhận (str | list cho mỗi khoá): ``byt_device_class``, ``department``,
+    ``device_model``, ``asset_category`` (nhóm thiết bị), ``lifecycle_status`` (trạng thái).
+    Không lọc trạng thái ⇒ bỏ tài sản đã thanh lý (``Decommissioned``): danh mục là thiết bị
+    còn quản lý; muốn xem cả tài sản đã thanh lý thì truyền ``lifecycle_status`` tường minh.
+
+    ``by_class``: luôn đủ 4 dòng A–D (kể cả 0) + dòng ``""`` (chưa phân loại) nếu có, để
+    báo cáo đếm theo loại không thiếu loại nào.
     """
     filters = dict(filters or {})
     asset_filters: dict = {"device_model": ["is", "set"]}
-    if filters.get("byt_device_class"):
-        asset_filters["byt_device_class"] = filters["byt_device_class"]
-    if filters.get("department"):
-        asset_filters["department"] = filters["department"]
-    if filters.get("device_model"):
-        dm = filters["device_model"]
-        asset_filters["device_model"] = ["in", dm] if isinstance(dm, (list, tuple)) else dm
+    for key in ("byt_device_class", "department", "device_model", "asset_category",
+                "lifecycle_status"):
+        val = filters.get(key)
+        if val in (None, "", []):
+            continue
+        asset_filters[key] = ["in", list(val)] if isinstance(val, (list, tuple)) else val
+    if "lifecycle_status" not in asset_filters:
+        asset_filters["lifecycle_status"] = ["!=", _STATUS_DECOMMISSIONED]
 
     assets = frappe.get_list(
         _DT_ASSET,
@@ -195,4 +203,25 @@ def get_device_class_register(filters: dict | None = None) -> dict:
             "registration_source": source,
         })
         totals[cls] = totals.get(cls, 0) + count
-    return {"rows": rows, "totals": totals, "total_assets": sum(totals.values())}
+    return {"rows": rows, "totals": totals, "total_assets": sum(totals.values()),
+            "by_class": _summarise_by_class(groups)}
+
+
+def _summarise_by_class(groups: dict[tuple, int]) -> list[dict]:
+    """Đếm theo loại: số tài sản, số model, số khoa — đủ A–D, thêm "" nếu có chưa phân loại."""
+    out: dict[str, dict] = {
+        c: {"byt_device_class": c, "asset_count": 0, "models": set(), "departments": set()}
+        for c in BytDeviceClass.ALL
+    }
+    for (cls, dept, model), count in groups.items():
+        row = out.setdefault(cls, {"byt_device_class": cls, "asset_count": 0,
+                                   "models": set(), "departments": set()})
+        row["asset_count"] += count
+        row["models"].add(model)
+        if dept:
+            row["departments"].add(dept)
+    return [
+        {"byt_device_class": r["byt_device_class"], "asset_count": r["asset_count"],
+         "model_count": len(r["models"]), "department_count": len(r["departments"])}
+        for r in out.values()
+    ]

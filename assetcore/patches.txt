@@ -68,3 +68,7 @@ assetcore.patches.v3_3.003_e5_asset_finance_fields
 assetcore.patches.v3_3.004_e5_backfill_cost_ledger
 # ── P1-E4 #29 ── contract_ref (Data) → Dynamic Link AC Purchase / IMM Procurement Decision
 assetcore.patches.v3_3.005_e4_contract_ref_dynamic_link
+# ── #30 (§10.1) ── lý do ngừng sử dụng có cấu trúc cho khoá cũ
+assetcore.patches.v3_3.005_hold_reason_code
+# ── #23 (P1-E8) ── recall_level Data → Select: chuẩn hoá giá trị cũ
+assetcore.patches.v3_3.006_e8_recall_level_select

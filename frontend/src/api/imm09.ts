@@ -69,6 +69,8 @@ export interface AssetRepair {
   incident_report: string | null
   source_pm_wo: string | null
   diagnosis_notes: string
+  /** #6 (BR-11-27): sửa chữa lớn ⇒ server tự lập phiếu kiểm định Sau sửa chữa nếu thiết bị phải kiểm định. */
+  major_repair?: 0 | 1
   root_cause_category: string
   repair_summary: string
   firmware_updated: boolean
@@ -342,11 +344,11 @@ export function submitDiagnosis(
   name: string,
   diagnosisNotes: string,
   needsParts: boolean,
-): Promise<{ name: string; status: string }> {
-  return frappePost<{ name: string; status: string }>(
-    `${BASE}.submit_diagnosis`,
-    { name, diagnosis_notes: diagnosisNotes, needs_parts: needsParts ? 1 : 0 },
-  )
+  majorRepair?: boolean,
+): Promise<{ name: string; status: string; major_repair?: 0 | 1 }> {
+  const body: Record<string, unknown> = { name, diagnosis_notes: diagnosisNotes, needs_parts: needsParts ? 1 : 0 }
+  if (majorRepair !== undefined) body.major_repair = majorRepair ? 1 : 0
+  return frappePost<{ name: string; status: string; major_repair?: 0 | 1 }>(`${BASE}.submit_diagnosis`, body)
 }
 
 export function closeWorkOrder(payload: {

@@ -357,3 +357,14 @@ def get_inspection_kpis() -> dict:
     """I-12 GET — thẻ dashboard kiểm định."""
     rbac.require("inspection.read")
     return handle(insp_svc.get_inspection_kpis)
+
+
+@frappe.whitelist()
+def get_inspection_log_print(asset: str) -> dict:
+    """I-13 GET — #19 bản in "Sổ theo dõi kiểm định" của 1 thiết bị (html + cột/dòng xuất tệp)."""
+    rbac.require("inspection.read")
+    try:
+        assert_vendor_can_access("AC Asset", asset)
+    except ServiceError as e:
+        return _err(e.message, e.code, http_status=e.http_status)
+    return handle(insp_svc.get_inspection_log_print, asset)

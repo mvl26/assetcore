@@ -374,6 +374,13 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('@/views/report/PublicAssetReportView.vue'),
     meta: { requiresAuth: true, title: 'Kê khai tài sản công', requiredCapabilities: ['stocktake.read'] },
   },
+  {
+    // P1-E1 #22 (BR-05-34) — Danh mục thiết bị theo loại A/B/C/D (NĐ98).
+    path: '/reports/device-class',
+    name: 'DeviceClassRegister',
+    component: () => import('@/views/report/DeviceClassRegisterView.vue'),
+    meta: { requiresAuth: true, title: 'Danh mục thiết bị theo loại A/B/C/D', requiredCapabilities: ['asset.read'] },
+  },
 
   // ─── 5. IMM-08 — Preventive Maintenance ───────────────────────────────────
   { path: '/pm', redirect: '/pm/dashboard' },
@@ -1317,33 +1324,33 @@ export const routes: RouteRecordRaw[] = [
     path: '/recalls',
     name: 'RecallNoticeList',
     component: () => import('@/views/compliance/RecallNoticeListView.vue'),
-    meta: { requiresAuth: true, title: 'Thu hồi thiết bị', moduleId: 'imm16', requiredCapabilities: ['recall.read'] },
+    meta: { requiresAuth: true, title: 'Thu hồi thiết bị', moduleId: 'imm10', requiredCapabilities: ['recall.read'] },
   },
   {
     path: '/recalls/new',
     name: 'RecallNoticeCreate',
     component: () => import('@/views/compliance/RecallNoticeFormView.vue'),
-    meta: { requiresAuth: true, title: 'Nhập thông báo thu hồi', moduleId: 'imm16', requiredCapabilities: ['recall.create'] },
+    meta: { requiresAuth: true, title: 'Nhập thông báo thu hồi', moduleId: 'imm10', requiredCapabilities: ['recall.create'] },
   },
   {
     path: '/recalls/my-department',
     name: 'RecallDepartmentActions',
     component: () => import('@/views/compliance/RecallDepartmentActionsView.vue'),
-    meta: { requiresAuth: true, title: 'Thiết bị bị thu hồi cần xử lý', moduleId: 'imm16', requiredCapabilities: ['recall.read'] },
+    meta: { requiresAuth: true, title: 'Thiết bị bị thu hồi cần xử lý', moduleId: 'imm10', requiredCapabilities: ['recall.read'] },
   },
   {
     path: '/recalls/:id/edit',
     name: 'RecallNoticeEdit',
     component: () => import('@/views/compliance/RecallNoticeFormView.vue'),
     props: true,
-    meta: { requiresAuth: true, title: 'Sửa thông báo thu hồi', moduleId: 'imm16', requiredCapabilities: ['recall.write'] },
+    meta: { requiresAuth: true, title: 'Sửa thông báo thu hồi', moduleId: 'imm10', requiredCapabilities: ['recall.write'] },
   },
   {
     path: '/recalls/:id',
     name: 'RecallNoticeDetail',
     component: () => import('@/views/compliance/RecallNoticeDetailView.vue'),
     props: true,
-    meta: { requiresAuth: true, title: 'Chi tiết thông báo thu hồi', moduleId: 'imm16', requiredCapabilities: ['recall.read'] },
+    meta: { requiresAuth: true, title: 'Chi tiết thông báo thu hồi', moduleId: 'imm10', requiredCapabilities: ['recall.read'] },
   },
 ]
 
@@ -1520,5 +1527,5 @@ router.onError((err, to) => {
 
 export default router
 
-// P1-E8 — deep-link `/recalls/*` thuộc nhóm sidebar Tuân thủ (IMM-16).
-MODULE_RULES.push([/^\/recalls/, 'imm16'])
+// P1-E8 (#23) — deep-link `/recalls/*` thuộc nhóm sidebar IMM-10 Thu hồi thiết bị.
+MODULE_RULES.push([/^\/recalls/, 'imm10'])

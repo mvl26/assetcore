@@ -2094,7 +2094,15 @@ def assign_technician(name: str, *, technician: str, priority: str = "") -> dict
     return {"name": name, "status": RepairStatus.ASSIGNED, "assigned_to": technician}
 
 
-def submit_diagnosis(name: str, *, diagnosis_notes: str, needs_parts: int = 0) -> dict:
+def submit_diagnosis(name: str, *, diagnosis_notes: str, needs_parts: int = 0,
+                     major_repair: int | None = None) -> dict:
+    """Ghi chẩn đoán → Pending Parts / In Repair.
+
+    ``major_repair`` (#6, BR-11-27): kỹ thuật viên đánh dấu sửa chữa lớn ngay khi chẩn
+    đoán. Lưu cùng lệnh ⇒ hook ``inspection.on_repair_major_flag`` (on_update) tự lập phiếu
+    kiểm định "Sau sửa chữa" + khoá sử dụng nếu thiết bị thuộc danh mục phải kiểm định.
+    ``None`` ⇒ giữ nguyên giá trị đang có.
+    """
     rbac.require("repair.create")
     doc = RepairRepo.get(name)
     if not doc:
@@ -2104,6 +2112,8 @@ def submit_diagnosis(name: str, *, diagnosis_notes: str, needs_parts: int = 0) -
         nthrow(MSG.IMM09_BAD_STATE, state=doc.status,
                expected="Assigned/Diagnosing")
     doc.diagnosis_notes = diagnosis_notes
+    if major_repair is not None and doc.meta.has_field("major_repair"):
+        doc.major_repair = 1 if int(major_repair) else 0
     doc.status = RepairStatus.PENDING_PARTS if int(needs_parts) else RepairStatus.IN_REPAIR
     # BR-09-10 ENTER hold: vào Pending Parts ⇒ stamp parts_hold_started + ALE
     # parts_hold_started (SLA tạm dừng). enter_parts_hold idempotent.

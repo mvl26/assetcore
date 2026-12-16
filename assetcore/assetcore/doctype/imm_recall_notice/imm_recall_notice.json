@@ -108,8 +108,10 @@
   },
   {
    "fieldname": "recall_level",
-   "fieldtype": "Data",
-   "label": "Mức độ theo văn bản thu hồi"
+   "fieldtype": "Select",
+   "label": "Mức độ theo văn bản thu hồi",
+   "options": "\nCấp 1 - Nguy cơ nghiêm trọng\nCấp 2 - Nguy cơ trung bình\nCấp 3 - Nguy cơ thấp\nKhác",
+   "in_standard_filter": 1
   },
   {
    "fieldname": "required_action",
@@ -326,7 +328,7 @@
  "sort_field": "published_date",
  "sort_order": "DESC",
  "creation": "2026-07-16 00:00:00",
- "modified": "2026-12-15 16:00:00",
+ "modified": "2026-12-16 16:10:00",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "doctype": "DocType",

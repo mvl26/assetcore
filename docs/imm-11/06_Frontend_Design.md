@@ -260,6 +260,9 @@ const canReschedule = computed(() => {
 | `CalibrationStatusBadge` | Badge màu trạng thái CAL | `status: CalibrationStatus` |
 | `ComplianceKPICard` | Card KPI compliance rate, OOT rate | `title, value, target, unit` |
 | `CalibrationTimeline` | Timeline lịch sử cal của 1 asset | `assetName` |
+| `components/asset/AssetInspectionPanel` *(#8, P1-E2)* | Khối «Kiểm định pháp lý» trên `AssetDetailView` (tab thông tin): trạng thái (`assetInspectionStatusClass`), cảnh báo đỏ/vàng **do server tính** (`warning` của I-07 `get_asset_inspection_status`) + lý do khoá, hạn theo lộ trình, hạn tiếp theo, link phiếu đang mở / lịch sử `/inspection?asset=`. Tự ẩn khi thiết bị không thuộc danh mục phải kiểm định; lỗi ⇒ thông báo + «Thử lại». Nút «In sổ theo dõi kiểm định» (#19, cần `inspection.read`) mở `ReportPrintModal` | `asset` |
+
+> **#8 (P1-E2) — `DeviceModelFormView`**: thêm ô chọn «Loại thiết bị phải kiểm định» (`inspection_regulation` → `IMM Inspection Regulation`, nạp từ I-08 `list_regulations` khi có `inspection.read`; thiếu quyền ⇒ chỉ đọc). Không điền chu kỳ kiểm định cho 6 loại thiết bị — chờ Bộ Y tế ban hành.
 
 > **Round 18 — CR-WF-11-CAL — 0 đổi FE (BE-only lockstep).** Fix desync `workflow_state ⇄ status` (`04_Backend_Design.md §3.2` + ADR-IMM11-06) là BE-only. `CalibrationDetailView` gate nút workflow theo `allowed_transitions` (status-keyed `_CAL_VALID_TRANSITIONS` server-driven CTA, §3.1) + `calibrationButtonGating` — **KHÔNG đọc `workflow_state`** (verified `grep workflow_state frontend/src/…calibration = none`). `workflow_state` chỉ phục vụ desk workflow-engine (admin/QTV). ⇒ contract FE + component KHÔNG đổi.
 

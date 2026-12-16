@@ -11,8 +11,12 @@ import StatusDonutChart from '@/components/dashboard/StatusDonutChart.vue'
 import BarsCard from '@/components/dashboard/BarsCard.vue'
 import TimelineCard from '@/components/dashboard/TimelineCard.vue'
 import { useSectionDrill } from '@/composables/useSectionDrill'
+import { useCapabilities } from '@/composables/useCapabilities'
+import OpenRecallsCard from '@/components/dashboard/OpenRecallsCard.vue'
 
 const drill = useSectionDrill()
+// P1-E8 (#23) — widget thu hồi chỉ hiện khi có quyền đọc thu hồi.
+const { can } = useCapabilities()
 const router = useRouter()
 const { data, isLoading, error, refetch } = usePersonaDashboard('opsmgr')
 const kpis = computed(() => data.value?.kpis ?? [])
@@ -126,5 +130,6 @@ const mkBars = computed(() => {
         />
       </div>
     </div>
+    <OpenRecallsCard v-if="can('recall.read')" />
   </PersonaDashboardShell>
 </template>

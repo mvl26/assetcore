@@ -218,6 +218,15 @@ def get_recall_result_report(name: str) -> dict:
 
 
 @frappe.whitelist()
+def get_recall_print(name: str, report_code: str, department: str = "") -> dict:
+    """GET — #19 bản in E8 qua mẫu chung: ``RECALL_AFFECTED_BY_DEPT`` (danh sách thiết bị bị
+    ảnh hưởng theo khoa) | ``RECALL_RESULT`` (báo cáo kết quả). Trả html + cột/dòng xuất tệp."""
+    rbac.require("recall.read")
+    return handle(recall_svc.get_recall_print, name, str(report_code or ""),
+                  department=department or None)
+
+
+@frappe.whitelist()
 def get_open_recalls_widget() -> dict:
     """GET — widget "Thông báo thu hồi đang mở" (dashboard Trưởng phòng VT-TTBYT)."""
     rbac.require("recall.read")

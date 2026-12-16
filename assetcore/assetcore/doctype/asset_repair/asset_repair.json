@@ -33,6 +33,7 @@
   "assigned_by",
   "section_diagnosis",
   "diagnosis_notes",
+  "major_repair",
   "root_cause_category",
   "repair_summary",
   "section_parts",
@@ -253,6 +254,14 @@
    "label": "Chẩn đoán"
   },
   {
+   "fieldname": "major_repair",
+   "fieldtype": "Check",
+   "label": "Sửa chữa lớn (phải kiểm định lại)",
+   "description": "Tích khi sửa chữa lớn thiết bị thuộc danh mục phải kiểm định: hệ thống tự lập phiếu kiểm định Sau sửa chữa và khoá sử dụng tới khi đạt (TT 05/2022 Đ8, BR-11-27). Không bỏ tích được khi phiếu đã đóng.",
+   "default": "0",
+   "in_standard_filter": 1
+  },
+  {
    "fieldname": "diagnosis_notes",
    "fieldtype": "Text",
    "label": "Kết quả chẩn đoán"
@@ -406,7 +415,7 @@
   }
  ],
  "is_submittable": 1,
- "modified": "2026-04-17 09:00:00.000000",
+ "modified": "2026-12-16 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "AssetCore",
  "name": "Asset Repair",

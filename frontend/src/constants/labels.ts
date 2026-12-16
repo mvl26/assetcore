@@ -845,6 +845,11 @@ export const PM_TYPE_LABEL: Record<string, string> = {
 }
 export function pmTypeLabel(v?: string | null) { return v ? (PM_TYPE_LABEL[v] ?? v) : '—' }
 
+// #30 (QT4, BR-08-25) — nhãn nguồn chu kỳ PM mà resolver chọn (`imm08.resolve_pm_interval_detail`).
+export function pmIntervalSourceLabel(v?: string | null) {
+  return v ? (PM_INTERVAL_SOURCE_LABEL[v] ?? v) : '—'
+}
+
 // Loại lệnh công việc PM (pm_work_order.wo_type).
 export const WO_TYPE_LABEL: Record<string, string> = {
   'Preventive': 'Bảo trì định kỳ',
@@ -1185,6 +1190,14 @@ export const PLACED_END_OF_TERM = ['Trả lại', 'Chuyển giao cho bệnh vi�
 /** Chủ sở hữu tài sản (AC Asset.ownership). */
 export const OWNERSHIP_THIRD_PARTY = 'Đặt, mượn, thuê của bên thứ ba'
 // ── P1-E8 — IMM-10 Thu hồi thiết bị (docs/imm-10 §P1-E8) ─────────────────────
+/** P1-E8 #23 — mức độ thu hồi (khớp Select `IMM Recall Notice.recall_level` / BE `RecallLevel`). */
+export const RECALL_LEVELS: readonly string[] = [
+  'Cấp 1 - Nguy cơ nghiêm trọng',
+  'Cấp 2 - Nguy cơ trung bình',
+  'Cấp 3 - Nguy cơ thấp',
+  'Khác',
+] as const
+
 export const RECALL_STATE_LABEL: Record<string, string> = {
   Draft: 'Nháp',
   'Under Review': 'Chờ duyệt phạm vi',

@@ -1,0 +1,24 @@
+{#- #19 / P1-E8 — Danh sách thiết bị bị ảnh hưởng theo khoa. Mẫu: IMM Report Template RECALL_AFFECTED_BY_DEPT. -#}
+{% autoescape true %}
+<div class="ac-report">
+  <table style="width:100%"><tr>
+    <td>Đơn vị: ....................<br>Gửi: {{ department_name }}</td>
+    <td style="text-align:right">{% if template.form_no %}Mẫu số: {{ template.form_no }}<br>{% endif %}<i>({{ template.report_name }} — phiên bản {{ template.version }})</i></td>
+  </tr></table>
+  <h2 style="text-align:center">DANH SÁCH THIẾT BỊ BỊ ẢNH HƯỞNG THU HỒI</h2>
+  <p>Thông báo: <b>{{ report.notice }}</b> — {{ report.title }}<br>
+     Số văn bản: {{ report.reference_no or "—" }}{% if report.byt_decision_no %} · QĐ BYT: {{ report.byt_decision_no }}{% endif %}<br>
+     Hành động yêu cầu: {{ report.required_action or "—" }} · Đối chiếu ngày: {{ match_run_on or "—" }}</p>
+  {% for g in groups %}
+    <h3>Khoa/phòng: {{ g.department_name }} ({{ g.rows|length }} thiết bị)</h3>
+    {% with rows = g.rows %}{% include "assetcore/templates/reports/report_table.html" %}{% endwith %}
+  {% else %}
+    <p><i>Không có thiết bị bị ảnh hưởng trong phạm vi.</i></p>
+  {% endfor %}
+  <p style="margin-top:16px"><i>Ngày in: {{ today }}</i></p>
+  <div style="display:flex;justify-content:space-between;margin-top:24px;text-align:center">
+    <div><b>Trưởng khoa/phòng</b><br><i>(Ký, họ tên — xác nhận đã nhận)</i></div>
+    <div><b>Trưởng phòng Vật tư - TTBYT</b><br><i>(Ký, họ tên)</i></div>
+  </div>
+</div>
+{% endautoescape %}

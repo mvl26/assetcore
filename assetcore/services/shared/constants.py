@@ -125,6 +125,83 @@ class AssetStatus:
     DOWNTIME = (UNDER_MAINTENANCE, UNDER_REPAIR, CALIBRATING, OUT_OF_SERVICE)
 
 
+class RecallLevel:
+    """Mức độ thu hồi theo văn bản (``IMM Recall Notice.recall_level``, P1-E8 #23).
+
+    Trước #23 trường là Data tự do ⇒ ``normalize`` quy văn bản cũ ("1", "Cấp I", "Class II",
+    "mức 3"…) về giá trị chuẩn; không nhận ra ⇒ ``None`` (patch ghi ``OTHER`` + giữ nguyên văn).
+    """
+
+    LEVEL_1 = "Cấp 1 - Nguy cơ nghiêm trọng"
+    LEVEL_2 = "Cấp 2 - Nguy cơ trung bình"
+    LEVEL_3 = "Cấp 3 - Nguy cơ thấp"
+    OTHER = "Khác"
+    ALL = (LEVEL_1, LEVEL_2, LEVEL_3, OTHER)
+    _BY_DIGIT = {"1": LEVEL_1, "2": LEVEL_2, "3": LEVEL_3}
+    _ROMAN = {"iii": "3", "ii": "2", "i": "1"}
+
+    @classmethod
+    def normalize(cls, raw: str | None) -> str | None:
+        """Quy văn bản mức độ cũ về giá trị chuẩn; rỗng/không nhận ra ⇒ ``None``."""
+        import re
+
+        text = (raw or "").strip()
+        if not text:
+            return None
+        if text in cls.ALL:
+            return text
+        low = text.lower()
+        m = (re.fullmatch(r"(iii|ii|i|[123])", low)
+             or re.search(r"(?:cấp|cap|mức|muc|class|level|loại|loai)\s*(iii|ii|i|[123])\b", low))
+        if not m:
+            return None
+        digit = cls._ROMAN.get(m.group(1), m.group(1))
+        return cls._BY_DIGIT.get(digit)
+
+
+class HoldReason:
+    """``AC Asset Service Hold.reason_code`` — lý do ngừng sử dụng có cấu trúc (§10.1, #30).
+
+    Đồng bộ với Select options của DocType. Mỗi nguồn khoá có lý do mặc định
+    (``BY_SOURCE``); nguồn gọi có thể truyền lý do cụ thể hơn. ``reason`` (Small Text) vẫn
+    giữ diễn giải tự do — ``reason_code`` là trục để đếm và báo cáo.
+    """
+
+    BREAKDOWN = "Breakdown"
+    REPAIR = "Repair"
+    PREVENTIVE_MAINTENANCE = "Preventive Maintenance"
+    CALIBRATION = "Calibration"
+    INSPECTION = "Inspection"
+    RECALL = "Recall"
+    PENDING_DISPOSAL = "Pending Disposal"
+    MANUAL = "Manual"
+    OTHER = "Other"
+    ALL = (BREAKDOWN, REPAIR, PREVENTIVE_MAINTENANCE, CALIBRATION, INSPECTION, RECALL,
+           PENDING_DISPOSAL, MANUAL, OTHER)
+    LABELS: dict[str, str] = {
+        BREAKDOWN: "Sự cố, hỏng hóc",
+        REPAIR: "Đang sửa chữa",
+        PREVENTIVE_MAINTENANCE: "Bảo trì định kỳ",
+        CALIBRATION: "Hiệu chuẩn không đạt",
+        INSPECTION: "Kiểm định chưa đạt hoặc quá hạn",
+        RECALL: "Thu hồi của nhà sản xuất",
+        PENDING_DISPOSAL: "Chờ thanh lý, xử lý tài sản",
+        MANUAL: "Khoá thủ công",
+        OTHER: "Khác",
+    }
+    #: Lý do mặc định theo loại nguồn khoá (``source_doctype``).
+    BY_SOURCE: dict[str, str] = {
+        "Incident Report": BREAKDOWN,
+        "Asset Repair": REPAIR,
+        "PM Work Order": PREVENTIVE_MAINTENANCE,
+        "IMM Asset Calibration": CALIBRATION,
+        "IMM Asset Inspection": INSPECTION,
+        "IMM Recall Asset Action": RECALL,
+        "Asset Decommission": PENDING_DISPOSAL,
+        "AC Asset": MANUAL,
+    }
+
+
 class CalibrationStatus:
     """AC Asset.calibration_status — thống kê vòng đời hiệu chuẩn."""
 

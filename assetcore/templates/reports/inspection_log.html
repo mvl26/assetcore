@@ -1,0 +1,24 @@
+{#- #19 / P1-E2 — Sổ theo dõi kiểm định theo thiết bị. Mẫu: IMM Report Template INSPECTION_LOG. -#}
+{% autoescape true %}
+<div class="ac-report">
+  <table style="width:100%"><tr>
+    <td>Đơn vị: ....................<br>Khoa/phòng: {{ department_name }}</td>
+    <td style="text-align:right">{% if template.form_no %}Mẫu số: {{ template.form_no }}<br>{% endif %}<i>({{ template.report_name }} — phiên bản {{ template.version }})</i></td>
+  </tr></table>
+  <h2 style="text-align:center">SỔ THEO DÕI KIỂM ĐỊNH THIẾT BỊ Y TẾ</h2>
+  <table style="width:100%;margin-bottom:12px">
+    <tr><td>Mã thiết bị: <b>{{ asset.name }}</b></td><td>Tên thiết bị: <b>{{ asset.asset_name }}</b></td></tr>
+    <tr><td>Model: {{ model_name }}</td><td>Số serial: {{ asset.manufacturer_sn or "" }}</td></tr>
+    <tr><td>Loại thiết bị phải kiểm định: {{ status.device_type_name or "—" }}</td>
+        <td>Căn cứ: {{ status.legal_reference or template.legal_reference }}</td></tr>
+    <tr><td>Hạn kiểm định lần đầu theo lộ trình: {{ legal_deadline or "—" }}</td>
+        <td>Hạn kiểm định tiếp theo: {{ next_due or "—" }}</td></tr>
+  </table>
+  {% include "assetcore/templates/reports/report_table.html" %}
+  <p style="margin-top:16px"><i>Ngày in: {{ today }}</i></p>
+  <div style="display:flex;justify-content:space-between;margin-top:24px;text-align:center">
+    <div><b>Người lập sổ</b><br><i>(Ký, họ tên)</i></div>
+    <div><b>Trưởng phòng Vật tư - TTBYT</b><br><i>(Ký, họ tên)</i></div>
+  </div>
+</div>
+{% endautoescape %}

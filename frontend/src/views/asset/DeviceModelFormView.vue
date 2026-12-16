@@ -6,6 +6,7 @@ import {
   listAssetCategories, uploadDeviceModelFile,
 } from '@/api/imm00'
 import PageHeader from '@/components/common/PageHeader.vue'
+import { listRegulations, type InspectionRegulation } from '@/api/imm11'
 import type { ImmDeviceModel, AcAssetCategory } from '@/types/imm00'
 import { useFormDraft } from '@/composables/useFormDraft'
 import { translateDepreciationMethod } from '@/utils/formatters'
@@ -40,6 +41,7 @@ const form = ref<Partial<ImmDeviceModel> & Record<string, unknown>>({
   intl_class: '',
   registration_no: '',
   registration_expiry: '',
+  inspection_regulation: '',
   stores_patient_data: 0,
   manufacturer_pm_interval_days: 0,
   gmdn_code: '',
@@ -208,7 +210,20 @@ watch(() => form.value.asset_category, (catName, prev) => {
   }
 })
 
-onMounted(load)
+// #8 (P1-E2, BR-11-21): gán model vào danh mục phải kiểm định. Danh mục đọc cần inspection.read;
+// thiếu quyền ⇒ ô chỉ hiện giá trị đang gán (không đoán danh sách).
+const regulations = ref<InspectionRegulation[]>([])
+const regulationsError = ref('')
+async function loadRegulations(): Promise<void> {
+  if (!can('inspection.read')) return
+  try {
+    regulations.value = await listRegulations()
+  } catch (e: unknown) {
+    regulationsError.value = (e as Error).message || 'Không tải được danh mục phải kiểm định'
+  }
+}
+
+onMounted(() => { void load(); void loadRegulations() })
 </script>
 
 <template>
@@ -329,6 +344,20 @@ onMounted(load)
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">Hạn số lưu hành</label>
           <input v-model="form.registration_expiry" type="date" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div data-testid="dm-inspection-regulation">
+          <label for="dm-inspection-regulation" class="block text-sm font-medium text-gray-700 mb-1">Danh mục phải kiểm định</label>
+          <select v-if="can('inspection.read')" id="dm-inspection-regulation" v-model="form.inspection_regulation"
+            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" :disabled="readonly">
+            <option value="">— Không thuộc danh mục —</option>
+            <option v-for="r in regulations" :key="r.name" :value="r.name">
+              {{ r.device_type_name }} ({{ r.code }}){{ r.is_effective === false ? ' — hết hiệu lực' : '' }}
+            </option>
+          </select>
+          <input v-else id="dm-inspection-regulation" :value="form.inspection_regulation || '—'" readonly
+            class="w-full border border-gray-200 bg-gray-50 rounded-lg px-3 py-2 text-sm" />
+          <p class="text-xs text-gray-500 mt-1">Thiết bị của model thuộc danh mục sẽ được theo dõi hạn kiểm định và khoá sử dụng khi quá hạn (TT 05/2022/TT-BYT).</p>
+          <p v-if="regulationsError" class="text-xs text-red-600 mt-1" role="alert">{{ regulationsError }}</p>
         </div>
         <div>
           <label class="block text-sm font-medium text-gray-700 mb-1">Phân loại quốc tế (tham chiếu)</label>

@@ -2,6 +2,7 @@
 // API client cho Module IMM-11 — Calibration
 
 import { frappeGet, frappePost } from './helpers'
+import type { ReportPrint } from '@/types/reportPrint'
 
 export interface CalibrationSchedule {
   name: string
@@ -590,4 +591,9 @@ export async function getRoadmapProgress(asOf = '', department = '') {
 /** I-12 — thẻ dashboard kiểm định. */
 export async function getInspectionKpis() {
   return frappeGet<InspectionKpis>(`${BASE}.get_inspection_kpis`)
+}
+
+/** I-13 — #19 bản in "Sổ theo dõi kiểm định" của 1 thiết bị (mẫu in chung). */
+export async function getInspectionLogPrint(asset: string) {
+  return frappeGet<ReportPrint>(`${BASE}.get_inspection_log_print`, { asset })
 }

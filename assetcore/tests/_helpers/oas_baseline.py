@@ -261,15 +261,21 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   imm14.list_parts_receipt_warehouses, +1 POST imm14.create_parts_receipt (BR-14-16 — chọn
   kho khi khoa có nhiều kho). Không guest, không parse_json; cap-gate decommission.read
   (+ inventory.create ở service).
+2026-12-16 #19-REPORT-PRINT 633→635 / get 303→305 / typed 633→635 (sau gộp E4 follow-ups):
+  +2 GET cơ chế mẫu in chung qua IMM Report Template (services/shared/report_print.py):
+  imm11.get_inspection_log_print (Sổ theo dõi kiểm định, P1-E2) · imm10.get_recall_print
+  (DS thiết bị bị ảnh hưởng theo khoa / Báo cáo kết quả thu hồi, P1-E8). Param đều str
+  (không parse_json), không guest, cap-gate inspection.read / recall.read ⇒ typed==total GIỮ.
+  Dùng lại tag IMM-11 / IMM-10 ⇒ D9-TAGS GIỮ.
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 633
+BASELINE_TOTAL: int = 635
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
-BASELINE_GET: int = 303
+BASELINE_GET: int = 305
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
 BASELINE_POST: int = 330
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.

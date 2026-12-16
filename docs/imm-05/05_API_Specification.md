@@ -1252,11 +1252,11 @@ Ghi `byt_device_class` vào `create_asset`/`update_asset`: **bỏ qua im lặng*
 
 | Endpoint | Verb | Quyền | Mô tả | BR |
 |---|---|---|---|---|
-| `get_device_class_register` | GET | Role đọc `AC Asset` | Báo cáo "Danh mục thiết bị theo loại A/B/C/D": nhóm theo loại × khoa, số lượng, số lưu hành, hạn số lưu hành. Filter: `department`, `byt_device_class` | BR-05-34 |
+| `get_device_class_register` | GET | Role đọc `AC Asset` | Báo cáo "Danh mục thiết bị theo loại A/B/C/D": nhóm theo loại × khoa, số lượng, số lưu hành, hạn số lưu hành, đếm theo loại. Filter: `department`, `byt_device_class`, `asset_category`, `lifecycle_status`, `device_model` | BR-05-34 |
 
 Nguồn số lưu hành đã chốt (OQ-E1-03): `Asset Document` loại "Giấy phép lưu hành" còn hiệu lực, dự phòng `IMM Device Model.registration_no/registration_expiry`. Mỗi dòng trả về gồm tối thiểu: `byt_device_class`, `department`, `asset_count`, `registration_no`, `registration_expiry`, `registration_source` (`Asset Document` / `Device Model` / rỗng).
 
-**Shape LIVE** (`api/imm05.py::get_device_class_register(filters: str = "")`, `filters` JSON nhận `byt_device_class`, `department`, `device_model`):
+**Shape LIVE** (`api/imm05.py::get_device_class_register(filters: str = "")`, `filters` JSON nhận `byt_device_class`, `department`, `device_model`, `asset_category` (nhóm), `lifecycle_status` (trạng thái); mỗi khoá là chuỗi hoặc mảng. Không truyền `lifecycle_status` ⇒ bỏ tài sản `Decommissioned`. `by_class` luôn đủ A–D, kể cả loại có 0 tài sản; thêm dòng `""` nếu có tài sản chưa phân loại):
 
 ```json
 {"success": true, "data": {
@@ -1264,8 +1264,12 @@ Nguồn số lưu hành đã chốt (OQ-E1-03): `Asset Document` loại "Giấy 
             "device_model": "IMM-MDL-2026-0001", "model_name": "Máy thở X", "manufacturer": "…",
             "asset_count": 4, "registration_no": "…", "registration_expiry": "2027-06-30",
             "registration_source": "Asset Document"}],
-  "totals": {"C": 4}, "total_assets": 4}}
+  "totals": {"C": 4}, "total_assets": 4,
+  "by_class": [{"byt_device_class": "A", "asset_count": 0, "model_count": 0, "department_count": 0},
+               {"byt_device_class": "C", "asset_count": 4, "model_count": 1, "department_count": 1}]}}
 ```
+
+Màn FE: `/reports/device-class` (`DeviceClassRegisterView.vue`), lọc khoa, nhóm, loại, trạng thái; xuất CSV (mở bằng Excel).
 
 `list_device_models` nhận thêm tham số `byt_device_class` (A–D) và trả cột `byt_device_class` thay `medical_device_class`. `upload_device_model_file` nhận `fieldname = classification_doc`. `create_asset`/`update_asset` không ghi được `byt_device_class` (trường read_only + fetch từ model).
 

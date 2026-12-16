@@ -7,7 +7,7 @@ import type { DetailTab } from '@/components/common/DetailTabBar.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useRecallStore } from '@/stores/imm10'
 import type { RecallAction, RecallAllowedAction, RecallNoticeInput } from '@/api/imm10'
-import { getRecallResultReport } from '@/api/imm10'
+import { getRecallPrint, getRecallResultReport, type RecallPrintCode } from '@/api/imm10'
 import type { RecallResultReport } from '@/api/imm10'
 import { toApiError } from '@/api/errors'
 import { useModal } from '@/composables/useModal'
@@ -23,6 +23,7 @@ import { useDetailAccess } from '@/composables/useDetailAccess'
 import SmartSelect from '@/components/common/SmartSelect.vue'
 import FileUploadField from '@/components/common/FileUploadField.vue'
 import RecallActionEditor from '@/components/compliance/RecallActionEditor.vue'
+import ReportPrintModal from '@/components/common/ReportPrintModal.vue'
 
 /** Chỉ mở liên kết tới tệp đã tải lên hệ thống — chặn `javascript:` / URL lạ từ dữ liệu. */
 function safeFileHref(url?: string | null): string {
@@ -180,6 +181,19 @@ async function openReport(): Promise<void> {
   } catch (e) {
     showError(e)
   }
+}
+
+// #19 — bản in qua mẫu chung (IMM Report Template): danh sách theo khoa / báo cáo kết quả.
+const printing = ref<{ title: string; code: RecallPrintCode; department: string } | null>(null)
+function openPrint(code: RecallPrintCode, department = '', departmentName = ''): void {
+  const title = code === 'RECALL_RESULT'
+    ? 'Báo cáo kết quả thực hiện thu hồi'
+    : `Danh sách thiết bị bị ảnh hưởng — ${departmentName || 'toàn viện'}`
+  printing.value = { title, code, department }
+}
+function printLoader() {
+  const p = printing.value!
+  return getRecallPrint(name.value, p.code, p.department)
 }
 
 onMounted(load)
@@ -349,6 +363,12 @@ onMounted(load)
 
       <div v-else class="card p-4" data-testid="report">
         <template v-if="report">
+          <div class="mb-3 flex flex-wrap gap-2" data-testid="recall-print-actions">
+            <button type="button" class="btn-ghost text-sm" data-testid="recall-print-by-dept"
+              @click="openPrint('RECALL_AFFECTED_BY_DEPT')">In danh sách theo khoa</button>
+            <button type="button" class="btn-primary text-sm" data-testid="recall-print-result"
+              @click="openPrint('RECALL_RESULT')">In / xuất báo cáo kết quả</button>
+          </div>
           <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-sm mb-4">
             <div>Bị ảnh hưởng: <b>{{ report.summary.affected }}</b></div>
             <div>Đã cách ly: <b>{{ report.summary.isolated }}</b></div>
@@ -361,16 +381,22 @@ onMounted(load)
             <div>TB ngày xử lý: <b>{{ report.summary.avg_processing_days ?? '—' }}</b></div>
           </div>
           <table class="table w-full text-sm">
-            <thead><tr><th>Khoa</th><th>Tổng</th><th>Còn mở</th><th>Đã đóng</th></tr></thead>
+            <thead><tr><th>Khoa</th><th>Tổng</th><th>Còn mở</th><th>Đã đóng</th><th></th></tr></thead>
             <tbody>
               <tr v-for="d in report.by_department" :key="d.department">
                 <td>{{ d.department_name || '—' }}</td><td>{{ d.total }}</td><td>{{ d.open }}</td><td>{{ d.closed }}</td>
+                <td class="text-right">
+                  <button v-if="d.department" type="button" class="text-xs text-blue-700 hover:underline"
+                    :data-testid="`recall-print-dept-${d.department}`"
+                    @click="openPrint('RECALL_AFFECTED_BY_DEPT', d.department, d.department_name)">In bản gửi khoa</button>
+                </td>
               </tr>
             </tbody>
           </table>
         </template>
         <p v-else class="text-gray-500 text-sm">Đang tải báo cáo…</p>
       </div>
+      <ReportPrintModal v-if="printing" :title="printing.title" :loader="printLoader" @close="printing = null" />
     </template>
   </DetailPageShell>
 </template>

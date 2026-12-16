@@ -9,6 +9,7 @@ import type { RecallAffectedModel, RecallNoticeInput, RequiredAction } from '@/a
 import { toApiError } from '@/api/errors'
 import { useToast } from '@/composables/useToast'
 import {
+  RECALL_LEVELS,
   RECALL_BLOCKING_ACTIONS, RECALL_NOTICE_TYPE_OPTIONS, RECALL_REQUIRED_ACTION_OPTIONS,
   RECALL_SEVERITY_LABEL, RECALL_SOURCE_LABEL,
 } from '@/constants/labels'
@@ -143,7 +144,10 @@ onMounted(loadExisting)
           </div>
           <div class="form-group">
             <label class="form-label" for="level">Cấp thu hồi</label>
-            <input id="level" v-model="form.recall_level" class="form-input" placeholder="vd: Cấp 1" />
+            <select id="level" v-model="form.recall_level" class="form-input">
+              <option value="">—</option>
+              <option v-for="lv in RECALL_LEVELS" :key="lv" :value="lv">{{ lv }}</option>
+            </select>
           </div>
           <div class="form-group">
             <label class="form-label" for="ref">Số văn bản / FSCA</label>

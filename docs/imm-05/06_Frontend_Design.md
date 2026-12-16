@@ -673,7 +673,8 @@ Thêm guard test FE: không file `.vue` nào trong `views/` render chuỗi `Clas
 - `DeviceModelListView.vue`: cột + bộ lọc "Loại TTBYT". `AssetCreateView`/`AssetEditView`: nhãn chỉ đọc lấy từ model. `AssetDetailView`: dòng "Loại TTBYT (NĐ98)" + "Điểm EM".
 - Nghiệm thu: `CommissioningCreateView` lấy `risk_class` từ model; `CommissioningForm` hiển thị chỉ đọc, bỏ lựa chọn `Radiation`; `stores/imm04.ts::isHighRisk` = C/D hoặc cờ bức xạ.
 - Guard TC-IMM05-E1-10: `frontend/src/guards/bytDeviceClassLabels.guard.test.ts` (không SFC nào còn `medical_device_class` hay nhãn "Loại I/II/III — Rủi ro").
-- **Chưa làm**: báo cáo FE "Danh mục thiết bị theo loại A/B/C/D" (BE đã có `get_device_class_register`); lọc theo loại trên `AssetListView`.
+- Báo cáo "Danh mục thiết bị theo loại A/B/C/D" (2026-12-16, #22): route `/reports/device-class` → `views/report/DeviceClassRegisterView.vue` (cap `asset.read`, menu IMM-05). Lọc loại, khoa, nhóm, trạng thái (mặc định bỏ đã thanh lý); 4 thẻ đếm A–D luôn hiện kể cả 0; bảng loại × khoa × model với số lưu hành, hạn và nguồn; xuất CSV mở bằng Excel (`utils/csv.toCsv`, chống chèn công thức). Test: `views/report/tests/DeviceClassRegisterView.test.ts`.
+- **Chưa làm**: lọc theo loại trên `AssetListView`.
 
 
 ---

@@ -11,6 +11,7 @@ import { frappeGet } from '@/api/helpers'
 import { translateStatus } from '@/utils/formatters'
 import { pmTypeLabel } from '@/constants/labels'
 import SmartSelect from '@/components/common/SmartSelect.vue'
+import PmIntervalPreview from '@/components/pm/PmIntervalPreview.vue'
 import DateInput from '@/components/common/DateInput.vue'
 import ApproverSelect from '@/components/commissioning/ApproverSelect.vue'
 import { useFormDraft } from '@/composables/useFormDraft'
@@ -261,6 +262,8 @@ onMounted(() => {
         <div v-if="assetMeta?.lifecycle_status === 'Decommissioned'" class="mt-2 alert-error text-sm">
           Thiết bị đã thanh lý — không thể tạo phiếu bảo trì định kỳ.
         </div>
+        <!-- #30 (QT4): chu kỳ PM resolver sẽ dùng cho thiết bị này (EM / tài sản / nhóm / NSX / model). -->
+        <PmIntervalPreview v-if="form.asset_ref && assetMeta?.lifecycle_status !== 'Decommissioned'" :asset="form.asset_ref" />
 
         <!-- Pre-flight compliance gate banner (BR-16-09) — cảnh báo SỚM trước
              khi submit. Render verbatim BE gate result; status dịch qua SSoT. -->

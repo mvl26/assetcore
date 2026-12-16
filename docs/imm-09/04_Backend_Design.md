@@ -688,7 +688,7 @@ Bồi **2 path** vào contract mobile `docs/mobile/openapi/assetcore-mobile.open
 
 > **Status:** 🔴 SPEC CHỐT 2026-07-25 ([BA] Bước-2) — BE thực thi ở **Bước-4**.
 > **Supersede:** mọi dòng "EXACT 10-key" / cite `services/imm09.py:1398-1423`, `:1237-1246` trong §3.5 và trong ADR-IMM09-SPARE-SEARCH là **hiện trạng TRƯỚC CR-73a** — giữ nguyên để truy vết, KHÔNG còn là hợp đồng. Hợp đồng hiện hành: **13 khoá**, đặc tả đầy đủ ở [`05_API_Specification.md §3.13-bis`](./05_API_Specification.md) + BR-09-21/22 + ADR-IMM09-SPARE-01/02/03.
-> **⚠️ Cite-drift:** dòng THẬT của `search_spare_parts` lúc chốt spec = `services/imm09.py:2280-2305` (row literal `:2103-2112`). Mọi cite trong doc/OAS phải refresh bằng số dòng **đọc tại chỗ sau khi sửa**.
+> **⚠️ Cite-drift:** dòng THẬT của `search_spare_parts` lúc chốt spec = `services/imm09.py:2290-2315` (row literal `:2103-2112`). Mọi cite trong doc/OAS phải refresh bằng số dòng **đọc tại chỗ sau khi sửa**.
 
 **Chữ ký GIỮ NGUYÊN** — `search_spare_parts(query: str, *, limit: int = 10) -> list[dict]`. 0 param mới ⇒ 0 path/opId/parameter mới trong OAS ⇒ `oas_baseline` GIỮ 105. 0 DocType/field mới ⇒ **KHÔNG `bench migrate`**.
 
@@ -711,7 +711,7 @@ Decorator: `@rowscoped` trên chính `search_spare_parts` ⇒ `frappe.Permission
 | Bọc 403 envelope | `services/shared/permissions.py::rowscoped` |
 | Escape LIKE (K2, optional) | `services/imm00.py::escape_like_term` |
 
-**API tier `api/imm09.py:200-201` KHÔNG đổi** (`handle(svc.search_spare_parts, query, limit=int(limit))`) ⇒ không phát sinh cap-403 in-handler ở api-level; slot OAS `{200, 401}` GIỮ NGUYÊN (403 của role-gate là **Error envelope trên HTTP-200**, không phải status-line — nhất quán Decision-B).
+**API tier `api/imm09.py:202-203` KHÔNG đổi** (`handle(svc.search_spare_parts, query, limit=int(limit))`) ⇒ không phát sinh cap-403 in-handler ở api-level; slot OAS `{200, 401}` GIỮ NGUYÊN (403 của role-gate là **Error envelope trên HTTP-200**, không phải status-line — nhất quán Decision-B).
 
 ### 3.6 Mobile-BE contract — `listRepairWorkOrders` self-scope `mine` (A2-symmetry CUỐI: tab "Phiếu CM của tôi" MVP-5b)
 
