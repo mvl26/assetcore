@@ -57,6 +57,12 @@ export interface TcoReportRow {
   total: number
   cosr_pct: number | null
   by_cost_type: Partial<Record<CostType, number>>
+  /** P1 #26 — so `tco_5y` ước tính (chỉ các thiết bị truy được tới đề xuất nhu cầu). */
+  asset_count?: number
+  tco_5y_asset_count?: number
+  tco_5y_estimate?: number | null
+  tco_5y_actual?: number | null
+  tco_5y_gap?: number | null
 }
 
 export interface TcoReport {

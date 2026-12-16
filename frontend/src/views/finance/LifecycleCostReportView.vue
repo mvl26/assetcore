@@ -38,9 +38,11 @@ function exportCsv(): void {
   const r = store.report
   if (!r) return
   const groupLabel = GROUPS.find(g => g.value === groupBy.value)?.label ?? ''
-  const head = [groupLabel, 'Nguyên giá', ...columns.value, 'Tổng chi phí', 'Chi phí vận hành, bảo trì / nguyên giá (%)']
+  const head = [groupLabel, 'Nguyên giá', ...columns.value, 'Tổng chi phí', 'Chi phí vận hành, bảo trì / nguyên giá (%)',
+    'Tổng chi phí sở hữu 5 năm (ước tính)', 'Chênh lệch thực tế - ước tính']
   const rows = r.rows.map(x => [x.label || x.key || '(không xác định)', x.gross,
-    ...columns.value.map(t => x.by_cost_type[t] ?? 0), x.total, x.cosr_pct ?? ''])
+    ...columns.value.map(t => x.by_cost_type[t] ?? 0), x.total, x.cosr_pct ?? '',
+    x.tco_5y_estimate ?? '', x.tco_5y_gap ?? ''])
   const csv = toCsv([head, ...rows])
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
   const a = document.createElement('a')
@@ -102,6 +104,8 @@ onMounted(load)
             <th v-for="c in columns" :key="c" class="num">{{ c }}</th>
             <th class="num">Tổng chi phí</th>
             <th class="num">Vận hành, bảo trì / nguyên giá</th>
+            <th class="num" title="Tổng chi phí sở hữu 5 năm ước tính lúc đề xuất nhu cầu, so với chi phí thực tế của các thiết bị có ước tính">Tổng chi phí sở hữu 5 năm (ước tính)</th>
+            <th class="num">Chênh lệch thực tế − ước tính</th>
           </tr>
         </thead>
         <tbody>
@@ -116,6 +120,18 @@ onMounted(load)
             <td v-for="c in columns" :key="c" class="num">{{ r.by_cost_type[c] ? formatCurrency(r.by_cost_type[c]) : '—' }}</td>
             <td class="num font-medium">{{ formatCurrency(r.total) }}</td>
             <td class="num">{{ r.cosr_pct === null ? '—' : `${r.cosr_pct}%` }}</td>
+            <td class="num" data-testid="tco5y-estimate">
+              <template v-if="r.tco_5y_estimate">
+                {{ formatCurrency(r.tco_5y_estimate) }}
+                <span v-if="r.asset_count && r.tco_5y_asset_count !== r.asset_count" class="block text-xs text-slate-500">
+                  {{ r.tco_5y_asset_count }}/{{ r.asset_count }} thiết bị có ước tính
+                </span>
+              </template>
+              <span v-else>—</span>
+            </td>
+            <td class="num" data-testid="tco5y-gap" :class="(r.tco_5y_gap ?? 0) > 0 ? 'text-red-700' : ''">
+              {{ r.tco_5y_gap === null || r.tco_5y_gap === undefined ? '—' : formatCurrency(r.tco_5y_gap) }}
+            </td>
           </tr>
         </tbody>
         <tfoot>
@@ -124,6 +140,8 @@ onMounted(load)
             <td class="num">{{ formatCurrency(store.report.totals.gross) }}</td>
             <td v-for="c in columns" :key="c" class="num">{{ formatCurrency(store.report.totals[c] ?? 0) }}</td>
             <td class="num">{{ formatCurrency(store.report.totals.total) }}</td>
+            <td></td>
+            <td class="num">{{ store.report.totals.tco_5y_estimate ? formatCurrency(store.report.totals.tco_5y_estimate) : '—' }}</td>
             <td></td>
           </tr>
         </tfoot>

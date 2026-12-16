@@ -102,6 +102,7 @@ def on_asset_minted(asset: str, commissioning_doc) -> None:
             # viện tự chi do `donation.record_donation_costs` ghi (qua `asset_cost.record`).
             from assetcore.services import cost_ledger
             cost_ledger.record_purchase(asset, commissioning_doc)
+            cost_ledger.record_commissioning_extras(asset, commissioning_doc)
         from assetcore.services.accounting import erpnext_adapter
         gross = flt(frappe.db.get_value(DT_ASSET, asset, "gross_purchase_amount"))
         if gross:

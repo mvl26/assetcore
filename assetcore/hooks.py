@@ -701,6 +701,10 @@ for _e5_dt in ("PM Work Order", "Asset Repair", "IMM Asset Calibration", "IMM As
     _e5_hook_list(_e5_dt, "validate").append(f"{_E5_COST}.compute_source_totals")
     _e5_hook_list(_e5_dt, "on_submit").append(f"{_E5_COST}.on_source_submit")
     _e5_hook_list(_e5_dt, "on_cancel").append(f"{_E5_COST}.on_source_cancel")
+# P1 #26: nguồn chi phí bổ sung — nghiệm thu (lắp đặt, đào tạo) huỷ theo; hợp đồng dịch vụ
+# phân bổ đều cho tài sản được bao phủ.
+_e5_hook_list("Asset Commissioning", "on_cancel").append(f"{_E5_COST}.on_commissioning_cancel")
+_e5_hook_list("Service Contract", "on_update").append(f"{_E5_COST}.sync_service_contract_costs")
 # BR-00-71: is_public_asset tính, chỉ đọc.
 _e5_hook_list("AC Asset", "validate").append(
     "assetcore.services.asset_finance.apply_asset_finance_fields")
