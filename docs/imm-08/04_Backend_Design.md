@@ -989,6 +989,7 @@ Mọi transition phải thực thi được (có DocPerm khớp) và có guard t
 |---|---|---|
 | `compute_em(scoring) -> dict` | Trả `em_number`, `in_ipm_program`, `suggested_ipm_months` (hàm thuần, không đụng DB) | BR-08-21/22/23 |
 | `validate_approval(scoring) -> None` | Chặn khi `approved_ipm_months > suggested_ipm_months` và thiếu `deviation_reason`; cảnh báo BR-08-26 | BR-08-24, BR-08-26 |
+| `low_em_warnings(scoring) -> list[dict]` | EM < 12: `IMM08-EM-LOW-FOR-CLASS` khi loại C/D; `IMM08-EM-LOW-FOR-INSPECTION` khi model có `inspection_regulation` còn hiệu lực (`inspection.effective_regulation_for_model`, #30). Không chặn | BR-08-26 |
 | `on_approved(scoring) -> None` | Chuyển bản cũ cùng model sang `Superseded`; cập nhật `em_number`/`in_ipm_program` trên `AC Asset`; tính lại chu kỳ PM Schedule đang mở của tài sản qua resolver | BR-08-29, BR-08-31, BR-08-25 |
 | `suggest_history_factor() -> dict` | Scheduler **monthly**: đếm `Asset Repair` do hỏng thật 30 tháng/model (loại phiếu là `linked_repair` của `IMM Recall Asset Action` và phiếu lắp đặt — BE xác nhận trường phân biệt phiếu lắp đặt; OQ-E1-10), chia số thiết bị, quy ra bậc `history_factor`; khác bản đang dùng → tạo `Draft` + thông báo | BR-08-32 |
 | `notify_expiring(days: int = 30) -> dict` | Scheduler **daily**: nhắc bản `Approved` sắp hết `valid_until` | BR-08-33 |

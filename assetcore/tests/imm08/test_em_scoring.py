@@ -502,3 +502,59 @@ class TestIpmProgramReport(FrappeTestCase):
         row = next(r for r in data["rows"] if r["device_model"] == model)
         self.assertEqual((row["em_number"], row["in_ipm_program"], row["suggested_ipm_months"],
                           row["approved_ipm_months"], row["deviation_months"]), (17, 1, 6, 12, 6))
+
+
+class TestLowEmInspectionWarning(FrappeTestCase):
+    """#30 (QT5, BR-08-26): EM < 12 cũng cảnh báo khi model thuộc danh mục phải kiểm định E2.
+
+    Dữ liệu tạo trong từng test ⇒ rollback per-test (regulation + model không lọt ra site).
+    """
+
+    def setUp(self):
+        from assetcore.tests._helpers import inspection_fixtures as fx
+
+        frappe.set_user("Administrator")
+        self.cat = ensure_category(_CAT)
+        self.reg = fx.make_regulation("EM")
+
+    def _doc(self, model: str, em_number: int, cls: str = "B") -> frappe._dict:
+        return frappe._dict(device_model=model, em_number=em_number, byt_device_class=cls)
+
+    def _codes(self, model: str, em_number: int, cls: str = "B") -> list[str]:
+        return [w["code"] for w in em.low_em_warnings(self._doc(model, em_number, cls))]
+
+    def test_class_b_on_inspection_list_warns_below_12_only(self):
+        model = make_device_model(_uniq("B-insp"), self.cat, byt_class="B",
+                                  inspection_regulation=self.reg)
+        self.assertEqual(self._codes(model, 11), ["IMM08-EM-LOW-FOR-INSPECTION"])
+        self.assertEqual(self._codes(model, 12), [])
+        msg = em.low_em_warnings(self._doc(model, 11))[0]["message"]
+        self.assertIn("kiểm định", msg)
+        self.assertIn("11", msg)
+
+    def test_not_on_inspection_list_class_b_no_warning(self):
+        model = make_device_model(_uniq("B-plain"), self.cat, byt_class="B")
+        self.assertEqual(self._codes(model, 5), [])
+
+    def test_class_d_on_inspection_list_gets_both_warnings(self):
+        model = make_device_model(_uniq("D-insp"), self.cat, byt_class="D",
+                                  inspection_regulation=self.reg)
+        self.assertEqual(self._codes(model, 11, "D"),
+                         ["IMM08-EM-LOW-FOR-CLASS", "IMM08-EM-LOW-FOR-INSPECTION"])
+
+    def test_expired_regulation_does_not_warn(self):
+        model = make_device_model(_uniq("B-expired"), self.cat, byt_class="B",
+                                  inspection_regulation=self.reg)
+        frappe.db.set_value("IMM Inspection Regulation", self.reg, "effective_to",
+                            add_days(nowdate(), -1))
+        self.assertEqual(self._codes(model, 11), [])
+
+    def test_approval_returns_inspection_warning_without_blocking(self):
+        model = make_device_model(_uniq("B-approve"), self.cat, byt_class="B",
+                                  inspection_regulation=self.reg)
+        res = em.create_em_scoring({"device_model": model, **_scores(5, 3, 3, 0)})  # EM 11
+        em.submit_em_scoring(res["name"])
+        out = em.approve_em_scoring(res["name"])
+        self.assertEqual(frappe.db.get_value("IMM EM Scoring", res["name"], "workflow_state"),
+                         "Approved")
+        self.assertIn("IMM08-EM-LOW-FOR-INSPECTION", [w["code"] for w in out["warnings"]])

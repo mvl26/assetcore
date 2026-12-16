@@ -160,6 +160,7 @@ class MSG:
     IMM08_EM_RETURN_REASON_REQUIRED = "IMM08-EM-RETURN-REASON-REQUIRED"
     IMM08_EM_DELETE_FORBIDDEN = "IMM08-EM-DELETE-FORBIDDEN"
     IMM08_EM_LOW_FOR_CLASS = "IMM08-EM-LOW-FOR-CLASS"
+    IMM08_EM_LOW_FOR_INSPECTION = "IMM08-EM-LOW-FOR-INSPECTION"
     IMM08_EM_NOT_IN_IPM = "IMM08-EM-NOT-IN-IPM"
     IMM08_EM_MISSING = "IMM08-EM-MISSING"
     IMM08_EM_DRAFT_SUGGESTED = "IMM08-EM-DRAFT-SUGGESTED"
@@ -1109,6 +1110,13 @@ MESSAGES: dict[str, MessageEntry] = {
         "title": "Điểm EM thấp so với loại thiết bị",
         "template": "Model {model} loại {cls} có điểm EM {em} dưới 12 — đề nghị người duyệt xem lại.",
         "action_hint": "Kiểm tra lại các điểm thành phần trước khi duyệt.",
+        "severity": "warning",
+        "http_status": 200,
+    },
+    MSG.IMM08_EM_LOW_FOR_INSPECTION: {
+        "title": "Điểm EM thấp cho thiết bị phải kiểm định",
+        "template": "Model {model} thuộc danh mục phải kiểm định ({regulation}) có điểm EM {em} dưới 12 — thiết bị sẽ không có lịch bảo trì định kỳ; đề nghị người duyệt xem lại.",
+        "action_hint": "Kiểm tra lại các điểm thành phần; thiết bị phải kiểm định thường cần bảo trì định kỳ.",
         "severity": "warning",
         "http_status": 200,
     },

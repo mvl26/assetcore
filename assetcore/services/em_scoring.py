@@ -165,17 +165,36 @@ def history_factor_from_rate(failures_per_device: float) -> int:
     return -2
 
 
+def _warning(code: str, **ctx) -> dict:
+    title, message, entry = render(code, **ctx)
+    return {"code": code, "title": title, "message": message,
+            "severity": entry.get("severity", "warning")}
+
+
 def low_em_warnings(doc) -> list[dict]:
-    """BR-08-26 — thiết bị loại C/D mà EM < 12 → cảnh báo người duyệt, KHÔNG chặn."""
-    cls = doc.get("byt_device_class") or ""
+    """BR-08-26 (QT5) — EM < 12 → cảnh báo người duyệt, KHÔNG chặn, khi model:
+
+    * là loại C/D (NĐ98), hoặc
+    * thuộc danh mục phải kiểm định còn hiệu lực (E2, ``inspection_regulation``; #30).
+
+    EM < 12 ⇒ ngoài chương trình IPM ⇒ không có lịch bảo trì định kỳ; với thiết bị
+    phải kiểm định đó thường là chấm điểm sai, nên người duyệt cần xem lại.
+    """
     em_number = cint(doc.get("em_number"))
-    if cls not in BytDeviceClass.HIGH or em_number >= IPM_THRESHOLD:
+    if em_number >= IPM_THRESHOLD:
         return []
-    title, message, entry = render(
-        MSG.IMM08_EM_LOW_FOR_CLASS, model=doc.get("device_model"), cls=cls, em=em_number,
-    )
-    return [{"code": MSG.IMM08_EM_LOW_FOR_CLASS, "title": title, "message": message,
-             "severity": entry.get("severity", "warning")}]
+    model = doc.get("device_model")
+    out: list[dict] = []
+    cls = doc.get("byt_device_class") or ""
+    if cls in BytDeviceClass.HIGH:
+        out.append(_warning(MSG.IMM08_EM_LOW_FOR_CLASS, model=model, cls=cls, em=em_number))
+    from assetcore.services.inspection import effective_regulation_for_model  # noqa: PLC0415
+
+    reg = effective_regulation_for_model(model)
+    if reg:
+        out.append(_warning(MSG.IMM08_EM_LOW_FOR_INSPECTION, model=model, em=em_number,
+                            regulation=reg.get("device_type_name") or reg.get("name")))
+    return out
 
 
 # ─── DocType hooks ───────────────────────────────────────────────────────────

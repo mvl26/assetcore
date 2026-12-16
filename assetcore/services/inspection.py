@@ -222,6 +222,13 @@ def effective_regulation(regulation: str | None, on_date: Any = None) -> dict | 
     return rec
 
 
+def effective_regulation_for_model(model: str | None, on_date: Any = None) -> dict | None:
+    """Regulation của model còn hiệu lực ⇒ dict; model không thuộc danh mục ⇒ ``None``."""
+    if not model:
+        return None
+    return effective_regulation(InspectionAssetRepo.model_regulation(model), on_date)
+
+
 def effective_regulation_for_asset(asset: str, on_date: Any = None) -> dict | None:
     """BR-11-21 — model.inspection_regulation còn hiệu lực ⇒ dict; ngược lại ``None``."""
     model = frappe.db.get_value(DT_ASSET, asset, "device_model")
