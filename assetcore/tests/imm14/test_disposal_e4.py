@@ -470,7 +470,19 @@ class TestCancelAndGate(DisposalTestBase):
 
 
 class TestWriteOffAndCompletionEffects(DisposalTestBase):
-    """#10 COO §11.2c + BR-00-65 (bút toán ghi giảm / thu thanh lý, sổ chi phí)."""
+    """#10 COO §11.2c + BR-00-65 (bút toán, sổ chi phí) · #13 QT8 (dừng hẳn lịch PM/HC)."""
+
+    def _schedules(self, asset: str) -> tuple[str, str]:
+        pm = frappe.get_doc({"doctype": "PM Schedule", "asset_ref": asset, "pm_type": "Annual",
+                             "status": "Active", "pm_interval_days": 365})
+        pm.name = f"_E4-PMS-{frappe.generate_hash(length=8)}"
+        pm.db_insert()
+        cal = frappe.get_doc({"doctype": "IMM Calibration Schedule", "asset": asset,
+                              "calibration_type": "External", "interval_days": 365,
+                              "is_active": 1})
+        cal.name = f"_E4-CAL-{frappe.generate_hash(length=8)}"
+        cal.db_insert()
+        return pm.name, cal.name
 
     def _executed_with_money(self, a: str) -> str:
         name = self.record(a)
@@ -492,11 +504,18 @@ class TestWriteOffAndCompletionEffects(DisposalTestBase):
         self.assertEqual(rows["Thu thanh lý"].amount, 5_000_000)
         self.assertEqual(rows["Ghi giảm"].status, "Skipped", "adapter tắt ⇒ giữ lịch sử, có lý do")
 
-    def test_completed_records_costs(self):
+    def test_completed_records_costs_and_deactivates_schedules(self):
         a = self.asset()
+        pm, cal = self._schedules(a)
         name = self._executed_with_money(a)
         self.go(name, "write_off", writeoff_date=nowdate(), proceeds_handling="Nộp NSNN")
+        self.assertEqual(frappe.db.get_value("PM Schedule", pm, "status"), "Active")
         self.go(name, "complete")
+        self.assertEqual(frappe.db.get_value("PM Schedule", pm, "status"), "Suspended")
+        self.assertEqual(frappe.db.get_value("IMM Calibration Schedule", cal, "is_active"), 0)
+        for ref in (pm, cal):
+            self.assertTrue(frappe.db.exists("IMM Audit Trail", {"asset": a, "ref_name": ref}),
+                            f"thiếu audit dừng lịch {ref}")
         costs = {r.cost_type: r.amount for r in frappe.get_all(
             "IMM Asset Cost Entry", filters={"source_doctype": DT, "source_name": name,
                                              "status": "Active"},
