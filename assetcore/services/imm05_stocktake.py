@@ -1244,11 +1244,27 @@ def _write_off_asset(doc) -> None:
                                 root_doctype=DT_LOSS, root_record=doc.name)
     frappe.db.set_value(DT_ASSET, doc.asset, "out_of_service_reason", LOSS_REASON,
                         update_modified=False)
+    _post_loss_writeoff_accounting(doc)
     if doc.writeoff_deadline and doc.book_writeoff_date and getdate(
             doc.book_writeoff_date) > getdate(doc.writeoff_deadline):
         _audit("loss_case_overdue", DT_LOSS, doc.name,
                f"Ghi giảm sổ ngày {_fmt(doc.book_writeoff_date)} quá hạn "
                f"{_fmt(doc.writeoff_deadline)} (NĐ 186/2025/NĐ-CP Đ35)", asset=doc.asset)
+
+
+def _post_loss_writeoff_accounting(doc) -> str | None:
+    """COO §11.2c — ghi giảm tài sản mất vào hàng đợi bút toán (JE Draft, kế toán duyệt).
+
+    Adapter tắt / thiếu ánh xạ ⇒ dòng ``Skipped`` kèm lý do; lỗi adapter không chặn
+    ghi giảm hồ sơ (ADR-IMM00-E5-03) — ghi Error Log.
+    """
+    from assetcore.services.accounting import erpnext_adapter
+
+    try:
+        return erpnext_adapter.post_stocktake_adjustment(doc.name)
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), f"P1-E3 post_stocktake_adjustment {doc.name}")
+        return None
 
 
 def _mark_source_found(doc) -> None:

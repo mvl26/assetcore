@@ -446,12 +446,17 @@ class TestLossCase(StocktakeFixture):
             svc.transition_loss_case(case, L.WRITE_OFF)
         self.assertMsg(ctx, MSG.IMM05_ALC_WRITEOFF_DATE_INVALID)
         svc.update_loss_case(case, {"book_writeoff_date": nowdate()})
+        frappe.db.set_value("AC Asset", asset, "gross_purchase_amount", 50_000_000)
         svc.transition_loss_case(case, L.WRITE_OFF)
         self.assertEqual(frappe.db.get_value("AC Asset", asset, "lifecycle_status"),
                          "Decommissioned")
         self.assertEqual(frappe.db.get_value("AC Asset", asset, "out_of_service_reason"), "Mất")
         self.assertTrue(frappe.db.exists("IMM Audit Trail", {
             "ref_name": case, "event_type": "loss_case_written_off"}))
+        # COO §11.2c: ghi giảm ⇒ hàng đợi bút toán «Điều chỉnh kiểm kê» theo nguyên giá sổ.
+        posting = frappe.db.get_value("IMM Accounting Posting", {
+            "source_doctype": DT_LOSS, "source_name": case}, ["event_type", "amount"], as_dict=True)
+        self.assertEqual((posting.event_type, posting.amount), ("Điều chỉnh kiểm kê", 50_000_000))
 
     def test_tc22_found_marks_source_line(self) -> None:
         stk, _asset, ln, case = self._case()

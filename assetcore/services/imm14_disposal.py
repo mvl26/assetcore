@@ -683,6 +683,8 @@ def on_workflow_change(doc) -> None:
         if updates:
             frappe.db.set_value(DT, doc.name, updates, update_modified=False)
         _notify_roles(["Asset Accountant"], MSG.IMM14_WRITEOFF_REQUESTED, doc, key="wo")
+    elif target == S.WRITTEN_OFF:
+        _post_writeoff_accounting(doc)
     elif target == S.COMPLETED:
         _complete(doc, actor=actor)
     elif target in (S.WITHDRAWN, S.REJECTED):
@@ -731,6 +733,42 @@ def _complete(doc, *, actor: str) -> None:
             root_doctype=DT, root_record=doc.name)
     frappe.db.set_value(DT, doc.name, "decommissioned_on", frappe.utils.now_datetime(),
                         update_modified=False)
+    _record_disposal_costs(doc)
+
+
+def _post_writeoff_accounting(doc) -> list[str]:
+    """COO §11.2c: ghi giảm + thu thanh lý vào hàng đợi bút toán (JE Draft do worker lập).
+
+    Adapter tắt / thiếu ánh xạ ⇒ dòng ``Skipped`` kèm lý do; lỗi adapter không chặn
+    hồ sơ (ADR-IMM00-E5-03) — ghi Error Log.
+    """
+    from assetcore.services.accounting import erpnext_adapter  # noqa: PLC0415
+
+    try:
+        return erpnext_adapter.post_disposal(doc.name)
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), f"P1-E4 post_disposal {doc.name}")
+        return []
+
+
+def _record_disposal_costs(doc) -> list[str]:
+    """BR-00-65 (bảng nguồn 04 §P1-E5.3): Completed ⇒ dòng «Xử lý cuối đời» (chi phí xử lý)
+    và «Thu từ thanh lý» (số âm). Idempotent theo (hồ sơ, loại chi phí)."""
+    from assetcore.services import cost_ledger  # noqa: PLC0415
+
+    out: list[str] = []
+    when = doc.get("writeoff_date") or nowdate()
+    try:
+        for cost_type, amount in ((cost_ledger.CostType.DISPOSAL, flt(doc.get("disposal_cost"))),
+                                  (cost_ledger.CostType.PROCEEDS,
+                                   -flt(doc.get("proceeds_amount")))):
+            name = cost_ledger.record(doc, cost_type, amount, asset=doc.asset,
+                                      posting_date=when)
+            if name:
+                out.append(name)
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), f"P1-E4 disposal cost ledger {doc.name}")
+    return out
 
 
 def _release_and_restore(doc, *, actor: str, note: str) -> str:

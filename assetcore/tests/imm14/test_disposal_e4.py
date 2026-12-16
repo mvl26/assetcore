@@ -469,6 +469,41 @@ class TestCancelAndGate(DisposalTestBase):
         self.assertEqual(self.state(name), S.WRITTEN_OFF)
 
 
+class TestWriteOffAndCompletionEffects(DisposalTestBase):
+    """#10 COO §11.2c + BR-00-65 (bút toán ghi giảm / thu thanh lý, sổ chi phí)."""
+
+    def _executed_with_money(self, a: str) -> str:
+        name = self.record(a)
+        self.to_decided(name)
+        self.go(name, "start_execution")
+        self.go(name, "confirm_executed", proceeds_amount=5_000_000, disposal_cost=2_000_000,
+                **self.execution_values())
+        return name
+
+    def test_written_off_enqueues_decrease_and_proceeds(self):
+        a = self.asset()
+        name = self._executed_with_money(a)
+        self.assertFalse(frappe.db.exists("IMM Accounting Posting", {"source_name": name}))
+        self.go(name, "write_off", writeoff_date=nowdate(), proceeds_handling="Nộp NSNN")
+        rows = {r.event_type: r for r in frappe.get_all(
+            "IMM Accounting Posting", filters={"source_doctype": DT, "source_name": name},
+            fields=["event_type", "amount", "status"])}
+        self.assertEqual(rows["Ghi giảm"].amount, 200_000_000, "ghi giảm theo nguyên giá sổ")
+        self.assertEqual(rows["Thu thanh lý"].amount, 5_000_000)
+        self.assertEqual(rows["Ghi giảm"].status, "Skipped", "adapter tắt ⇒ giữ lịch sử, có lý do")
+
+    def test_completed_records_costs(self):
+        a = self.asset()
+        name = self._executed_with_money(a)
+        self.go(name, "write_off", writeoff_date=nowdate(), proceeds_handling="Nộp NSNN")
+        self.go(name, "complete")
+        costs = {r.cost_type: r.amount for r in frappe.get_all(
+            "IMM Asset Cost Entry", filters={"source_doctype": DT, "source_name": name,
+                                             "status": "Active"},
+            fields=["cost_type", "amount"])}
+        self.assertEqual(costs, {"Xử lý cuối đời": 2_000_000, "Thu từ thanh lý": -5_000_000})
+
+
 class TestReadAndBulk(DisposalTestBase):
     """get_decommission CTA, list lọc quá hạn, bulk theo dossier_no, preview, nhắc, in."""
 
