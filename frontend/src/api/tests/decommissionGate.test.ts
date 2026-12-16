@@ -51,7 +51,7 @@ describe('IMM-14 gate — requiresPatientDataConfirm (WHO §3.6 risk C/D)', () =
 describe('IMM-14 gate — canSubmitDecommission', () => {
   const ASSET = 'AC-ASSET-2026-00407'
   const valid: DecomFormState = {
-    disposal_method: 'Huỷ',
+    disposal_type: 'Thanh lý',
     patient_data_sanitized: true,
     decommission_reason: 'Thiết bị hết khấu hao, sửa chữa không kinh tế, đã có QĐ thanh lý.',
     responsible: 'manager@hospital.vn',
@@ -74,8 +74,8 @@ describe('IMM-14 gate — canSubmitDecommission', () => {
     expect(canSubmitDecommission(f, ASSET, 'Medium')).toBe(true)
   })
 
-  it('thiếu disposal_method → disabled', () => {
-    expect(canSubmitDecommission({ ...valid, disposal_method: '' }, ASSET, 'Low')).toBe(false)
+  it('thiếu disposal_type → disabled', () => {
+    expect(canSubmitDecommission({ ...valid, disposal_type: '' }, ASSET, 'Low')).toBe(false)
   })
 
   it(`reason < ${DECOM_REASON_MIN_LEN} ký tự → disabled`, () => {

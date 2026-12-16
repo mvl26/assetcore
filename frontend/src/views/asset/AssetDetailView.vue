@@ -14,7 +14,7 @@ import { detailRouteForDoctype } from '@/api/connections'
 import { getCommissioningOrigin, type CommissioningOrigin } from '@/api/imm04'
 import {
   createDecommission, approveDecommission,
-  type DisposalMethod, type DisposalType, type CreateDecommissionResult,
+  type DisposalType, type CreateDecommissionResult,
 } from '@/api/imm14'
 import {
   showDecommissionButton, canSubmitDecommission, requiresPatientDataConfirm as needsPhiConfirm,
@@ -384,30 +384,28 @@ async function remove() {
 // NEG-09 (đang bảo trì/sửa/hiệu chuẩn) KHÔNG disable cứng ở FE — BE là SoT, bấm sẽ nhận
 // lỗi gate VI → toast cảnh báo (doc §11.2).
 
-const DISPOSAL_OPTIONS: { value: DisposalMethod; label: string }[] = [
-  { value: 'Huỷ', label: 'Huỷ (tiêu huỷ vật lý)' },
-  { value: 'Điều chuyển/Donation', label: 'Điều chuyển / Hiến tặng' },
-  { value: 'Bán/Trade-in', label: 'Bán / Đổi cũ lấy mới' },
-  { value: 'Lưu trữ', label: 'Lưu trữ' },
+// C6 — chọn thẳng HÌNH THỨC XỬ LÝ (P1-E4, khớp Select `disposal_type` BE) — có «Thanh lý»;
+// hồ sơ tạo ra mang sẵn hình thức ⇒ bước «Gửi đánh giá kỹ thuật» điền sẵn ô này.
+// «Chuyển giao nguồn bức xạ» chọn ở hồ sơ (chỉ thiết bị bức xạ).
+const DISPOSAL_OPTIONS: { value: DisposalType; label: string }[] = [
+  { value: 'Thanh lý', label: 'Thanh lý' },
+  { value: 'Tiêu hủy', label: 'Tiêu hủy (huỷ vật lý)' },
+  { value: 'Bán', label: 'Bán / Đổi cũ lấy mới' },
+  { value: 'Điều chuyển', label: 'Điều chuyển / Hiến tặng' },
 ]
 const REASON_MIN_LEN = DECOM_REASON_MIN_LEN
 
 const showDecommissionModal = ref(false)
-// P1-E4 #20 — phương thức cũ → hình thức xử lý (khớp BE imm14_disposal.LEGACY_METHOD_MAP)
-// để xem trước quy tắc; «Lưu trữ» không còn là hình thức xử lý ⇒ không xem trước.
-const LEGACY_TO_DISPOSAL_TYPE: Partial<Record<DisposalMethod, DisposalType>> = {
-  'Huỷ': 'Tiêu hủy', 'Điều chuyển/Donation': 'Điều chuyển', 'Bán/Trade-in': 'Bán',
-}
 const decommissioning = ref(false)
 const decomForm = ref<{
-  disposal_method: DisposalMethod | ''
+  disposal_type: DisposalType | ''
   patient_data_sanitized: boolean
   sanitization_note: string
   decommission_reason: string
   responsible: string
   confirm_name: string
 }>({
-  disposal_method: '',
+  disposal_type: '',
   patient_data_sanitized: false,
   sanitization_note: '',
   decommission_reason: '',
@@ -464,7 +462,7 @@ const decomCanSubmit = computed(
 
 function openDecommissionModal() {
   decomForm.value = {
-    disposal_method: '',
+    disposal_type: '',
     patient_data_sanitized: false,
     sanitization_note: '',
     decommission_reason: '',
@@ -487,7 +485,7 @@ async function confirmDecommission() {
   try {
     created = await createDecommission({
       asset: store.currentAsset.name,
-      disposal_method: decomForm.value.disposal_method as DisposalMethod,
+      disposal_type: decomForm.value.disposal_type as DisposalType,
       decommission_reason: decomForm.value.decommission_reason.trim(),
       patient_data_sanitized: decomForm.value.patient_data_sanitized,
       responsible: decomForm.value.responsible,
@@ -1384,14 +1382,14 @@ onMounted(loadAsset)
         <!-- Phương thức xử lý -->
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">
-            Phương thức xử lý <span class="text-danger-500">*</span>
+            Hình thức xử lý <span class="text-danger-500">*</span>
           </label>
           <select
-            v-model="decomForm.disposal_method"
+            v-model="decomForm.disposal_type"
             class="form-input w-full text-sm"
             data-testid="decom-disposal-method"
           >
-            <option value="" disabled>— Chọn phương thức xử lý —</option>
+            <option value="" disabled>— Chọn hình thức xử lý —</option>
             <option v-for="o in DISPOSAL_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
           </select>
           <p class="text-xs text-slate-400 mt-1">Theo WHO §3.8 / NĐ98.</p>
@@ -1400,7 +1398,7 @@ onMounted(loadAsset)
         <DisposalRulesPreview
           v-if="store.currentAsset"
           :asset="store.currentAsset.name"
-          :disposal-type="decomForm.disposal_method ? (LEGACY_TO_DISPOSAL_TYPE[decomForm.disposal_method] ?? null) : null"
+          :disposal-type="decomForm.disposal_type || null"
         />
 
         <!-- Xác nhận xử lý dữ liệu bệnh nhân -->

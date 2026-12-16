@@ -5,7 +5,7 @@
 //   2. RED-prove được bằng vitest mà không phải mount cả SFC.
 //
 // KHÔNG chứa I/O — chỉ logic mirror BE BR-14-W2-* (defense-in-depth FE-side; BE là SoT).
-import type { DisposalMethod } from './imm14'
+import type { DisposalType } from './imm14'
 
 export const DECOM_REASON_MIN_LEN = 20
 
@@ -31,7 +31,8 @@ export function showDecommissionButton(
 }
 
 export interface DecomFormState {
-  disposal_method: DisposalMethod | ''
+  /** C6 — hình thức xử lý (P1-E4) chọn thẳng, có «Thanh lý»; bỏ phương thức cũ. */
+  disposal_type: DisposalType | ''
   patient_data_sanitized: boolean
   decommission_reason: string
   responsible: string
@@ -40,7 +41,7 @@ export interface DecomFormState {
 
 /**
  * Nút "Xác nhận giải nhiệm" trong modal có cho bấm không (mirror BE BR-14-W2-02..05).
- * - disposal_method bắt buộc
+ * - disposal_type (hình thức xử lý) bắt buộc
  * - reason ≥ DECOM_REASON_MIN_LEN ký tự (trim)
  * - responsible bắt buộc
  * - C/D → patient_data_sanitized BẮT BUỘC tick
@@ -51,7 +52,7 @@ export function canSubmitDecommission(
   assetName: string,
   riskClassification?: string | null,
 ): boolean {
-  if (!form.disposal_method) return false
+  if (!form.disposal_type) return false
   if (form.decommission_reason.trim().length < DECOM_REASON_MIN_LEN) return false
   if (!form.responsible) return false
   if (requiresPatientDataConfirm(riskClassification) && !form.patient_data_sanitized) return false

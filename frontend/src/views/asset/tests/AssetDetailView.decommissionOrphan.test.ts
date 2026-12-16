@@ -78,6 +78,16 @@ const stubs = {
   'router-link': { template: '<a><slot /></a>' },
 }
 
+it('C6 — ô hình thức xử lý có «Thanh lý», không còn «Lưu trữ»', async () => {
+  const w = mount(AssetDetailView, { props: { id: 'AC-ASSET-2026-00042' }, global: { stubs } })
+  await flushPromises()
+  await w.find('[data-testid="btn-decommission"]').trigger('click')
+  await flushPromises()
+  const opts = w.find('[data-testid="decom-disposal-method"]').findAll('option').map(o => o.text())
+  expect(opts).toContain('Thanh lý')
+  expect(opts).not.toContain('Lưu trữ')
+})
+
 async function mountAndFillForm() {
   const w = mount(AssetDetailView, { props: { id: 'AC-ASSET-2026-00042' }, global: { stubs } })
   await flushPromises()
@@ -85,7 +95,7 @@ async function mountAndFillForm() {
   await w.find('[data-testid="btn-decommission"]').trigger('click')
   await flushPromises()
   // Điền form đủ điều kiện submit (risk Low → không cần patient_data).
-  await w.find('[data-testid="decom-disposal-method"]').setValue('Huỷ')
+  await w.find('[data-testid="decom-disposal-method"]').setValue('Thanh lý')
   await w.find('[data-testid="decom-reason"]').setValue('Thiết bị hết khấu hao, có quyết định thanh lý.')
   await w.find('[data-testid="decom-confirm-name"]').setValue('AC-ASSET-2026-00042')
   await flushPromises()
@@ -113,6 +123,9 @@ describe('AssetDetailView.confirmDecommission — orphan draft guard', () => {
     await flushPromises()
 
     expect(createDecommission).toHaveBeenCalledTimes(1)
+    // C6 — gửi HÌNH THỨC xử lý (có «Thanh lý»), không còn phương thức cũ.
+    expect(createDecommission.mock.calls[0][0]).toMatchObject({ disposal_type: 'Thanh lý' })
+    expect(createDecommission.mock.calls[0][0]).not.toHaveProperty('disposal_method')
     expect(approveDecommission).toHaveBeenCalledTimes(1)
     // Lỗi được surface (toast cảnh báo VI) + điều hướng tới biên bản draft.
     expect(notifyFromError).toHaveBeenCalled()
