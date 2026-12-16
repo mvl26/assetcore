@@ -586,3 +586,67 @@ class TestMajorRepairFlag(_Base):
         doc.save(ignore_permissions=True)
         self.assertIsNone(self._after_repair(asset, rep))
         self.assertFalse(_insp_holds(asset))
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# #19 — Bản in "Sổ theo dõi kiểm định" + cơ chế mẫu in chung (IMM Report Template)
+# ═══════════════════════════════════════════════════════════════════════════
+
+class TestInspectionLogPrint(_Base):
+    def setUp(self) -> None:
+        super().setUp()
+        from assetcore.tests._helpers.report_templates import ensure_report_templates
+
+        ensure_report_templates("INSPECTION_LOG")
+
+    def _confirmed(self, asset: str, date: str, valid_until: str) -> str:
+        name = fx.performed(asset, self.reg, result="Đạt", org=self.org, inspection_date=date,
+                            valid_until=valid_until)
+        apply_workflow(frappe.get_doc(fx.DT_INSP, name).as_dict(), "Xác nhận")
+        return name
+
+    def test_log_lists_confirmed_inspections_oldest_first_with_template_columns(self) -> None:
+        asset = fx.make_asset(self.model, commissioning_date="2026-03-01")
+        n2 = self._confirmed(asset, "2026-06-01", "2027-06-01")
+        n1 = self._confirmed(asset, "2026-04-01", "2026-06-01")
+        out = svc.get_inspection_log_print(asset)
+        self.assertEqual(out["template"]["report_code"], "INSPECTION_LOG")
+        self.assertTrue(out["template"]["version"])
+        keys = [c["key"] for c in out["columns"]]
+        self.assertEqual(keys[:2], ["stt", "inspection_date"])
+        self.assertEqual([r["name"] for r in out["rows"]], [n1, n2])
+        self.assertEqual([r["stt"] for r in out["rows"]], [1, 2])
+        self.assertEqual(out["rows"][0]["inspection_date"], "01/04/2026")
+        self.assertIn("SỔ THEO DÕI KIỂM ĐỊNH", out["html"])
+        self.assertIn(n1, out["html"])
+        self.assertTrue(out["filename"].endswith(asset))
+
+    def test_user_text_is_escaped_in_html(self) -> None:
+        asset = fx.make_asset(self.model, commissioning_date="2026-03-01")
+        frappe.db.set_value("AC Asset", asset, "asset_name", "<script>alert(1)</script>")
+        out = svc.get_inspection_log_print(asset)
+        self.assertNotIn("<script>alert(1)</script>", out["html"])
+        self.assertIn("&lt;script&gt;", out["html"])
+
+    def test_render_refuses_template_outside_reports_dir(self) -> None:
+        from assetcore.services.shared import report_print
+
+        self.assertFalse(report_print.is_safe_template_path("assetcore/hooks.py"))
+        self.assertFalse(report_print.is_safe_template_path("../templates/reports/x.html"))
+        self.assertTrue(report_print.is_safe_template_path(
+            "assetcore/templates/reports/inspection_log.html"))
+
+    def test_newer_template_version_wins(self) -> None:
+        from assetcore.services.shared import report_print
+
+        old = frappe.get_doc("IMM Report Template", "RPT-INSPECTION_LOG-2026")
+        newer = frappe.copy_doc(old)
+        newer.version = "2027.1"
+        newer.effective_from = "2027-01-01"
+        old.effective_to = "2026-12-31"
+        old.save(ignore_permissions=True)
+        newer.insert(ignore_permissions=True)
+        self.assertEqual(report_print.resolve_template("INSPECTION_LOG", "2027-03-01")["version"],
+                         "2027.1")
+        self.assertEqual(report_print.resolve_template("INSPECTION_LOG", "2026-06-01")["version"],
+                         old.version)

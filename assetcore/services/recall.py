@@ -1383,3 +1383,44 @@ def recall_notices_for_asset(asset: str) -> list[str]:
                                 pluck="name"):
             names.append(n)
     return list(dict.fromkeys(names))
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# #19 — Bản in E8 qua cơ chế mẫu in chung (IMM Report Template)
+# ═══════════════════════════════════════════════════════════════════════════
+
+def get_recall_print(name: str, report_code: str, department: str | None = None) -> dict:
+    """"Danh sách thiết bị bị ảnh hưởng theo khoa" / "Báo cáo kết quả thực hiện thu hồi".
+
+    Dữ liệu = ``get_result_report`` (đã kiểm quyền + lọc phạm vi trưởng khoa/Vendor) ⇒ bản in
+    không lộ dòng ngoài phạm vi. ``department`` lọc 1 khoa (bản gửi khoa).
+    """
+    from assetcore.services.shared import report_print  # noqa: PLC0415 — tránh vòng nạp
+
+    codes = (report_print.ReportCode.RECALL_AFFECTED_BY_DEPT, report_print.ReportCode.RECALL_RESULT)
+    if report_code not in codes:
+        nthrow(MSG.IMM10_RECALL_PRINT_INVALID, template=report_code)
+    rep = get_result_report(name)
+    rows = [r for r in rep["rows"]  # đã _enrich_rows trong get_result_report
+            if not department or r.get("department") == department]
+    for r in rows:
+        r["closed_on"] = report_print.fmt_date(r.get("closed_on"))
+        r["deadline_status"] = r.get("deadline_status") or ""
+    groups: dict[str, dict] = {}
+    for r in rows:
+        g = groups.setdefault(r["department_name"] or "—", {"department_name": r["department_name"]
+                                                           or "—", "rows": []})
+        g["rows"].append(r)
+    by_dept = rep["by_department"]
+    if department:
+        by_dept = [d for d in by_dept if d["department"] == department]
+    out = report_print.render(report_code, {
+        "report": rep, "summary": rep["summary"], "by_department": by_dept,
+        "groups": sorted(groups.values(), key=lambda g: g["department_name"]),
+        "department_name": (frappe.db.get_value("AC Department", department, "department_name")
+                            or department) if department else "Toàn viện",
+        "match_run_on": report_print.fmt_date(rep.get("match_run_on")),
+    }, rows=rows)
+    suffix = "ds-theo-khoa" if report_code == codes[0] else "bao-cao-ket-qua"
+    out["filename"] = f"thu-hoi-{name}-{suffix}"
+    return out

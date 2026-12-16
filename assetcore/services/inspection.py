@@ -1454,3 +1454,47 @@ def department_scope(user: str | None = None) -> list[str] | None:
     if user == "Administrator" or _user_roles(user) & _FULL_READ_ROLES:
         return None
     return departments_headed_by(user)
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# #19 — Bản in "Sổ theo dõi kiểm định" theo thiết bị (cơ chế mẫu in chung)
+# ═════════════════════════════════════════════════════════════════════════════
+
+def get_inspection_log_print(asset: str) -> dict:
+    """Sổ theo dõi kiểm định của 1 thiết bị: mọi lần kiểm định ĐÃ XÁC NHẬN, cũ → mới.
+
+    Mẫu + cột lấy từ ``IMM Report Template`` mã ``INSPECTION_LOG`` (đổi mẫu = thêm phiên bản).
+    Đọc qua ``frappe.get_list`` ⇒ tôn trọng quyền (trưởng khoa chỉ thấy khoa mình).
+    """
+    from assetcore.services.shared import report_print  # noqa: PLC0415 — tránh vòng nạp
+
+    if not frappe.db.exists(DT_ASSET, asset):
+        nthrow(MSG.IMM11_INSP_NOT_APPLICABLE, asset=asset)
+    if not frappe.has_permission(DT_ASSET, "read", doc=asset):
+        nthrow(MSG.IMM11_INSP_FORBIDDEN)
+    a = frappe.db.get_value(DT_ASSET, asset, ["name", "asset_name", "device_model",
+                                              "manufacturer_sn", "department"], as_dict=True)
+    status = get_asset_inspection_status(asset)
+    items = frappe.get_list(
+        DT_INSPECTION, filters={"asset": asset, "docstatus": 1},
+        fields=["name", "inspection_type", "inspection_date", "inspection_org", "result",
+                "certificate_no", "stamp_no", "valid_until", "cost_bearer"],
+        order_by="inspection_date asc, creation asc", limit_page_length=0)
+    orgs = {r.inspection_org for r in items if r.inspection_org}
+    org_names = dict(frappe.get_all("AC Supplier", filters={"name": ("in", list(orgs))},
+                                    fields=["name", "supplier_name"], as_list=True)) if orgs else {}
+    rows = [{**r, "inspection_date": report_print.fmt_date(r.inspection_date),
+             "valid_until": report_print.fmt_date(r.valid_until),
+             "inspection_org": org_names.get(r.inspection_org) or r.inspection_org or ""}
+            for r in items]
+    dept = frappe.db.get_value("AC Department", a.department, "department_name") \
+        if a.department else ""
+    model = frappe.db.get_value("IMM Device Model", a.device_model, "model_name") \
+        if a.device_model else ""
+    out = report_print.render(report_print.ReportCode.INSPECTION_LOG, {
+        "asset": a, "department_name": dept or "", "model_name": model or "", "status": status,
+        "next_due": report_print.fmt_date(status.get("next_inspection_due")),
+        "legal_deadline": report_print.fmt_date(status.get("inspection_legal_deadline")),
+    }, rows=rows)
+    out["filename"] = f"so-theo-doi-kiem-dinh-{asset}"
+    return out

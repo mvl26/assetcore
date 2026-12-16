@@ -5,10 +5,12 @@
 // (`warning`: red = đang bị khoá, yellow = sắp tới hạn / trước mốc lộ trình). FE không so ngày.
 // Thiết bị không thuộc danh mục phải kiểm định ⇒ không hiện khối (không gây nhiễu).
 import { computed, ref, watch } from 'vue'
-import { getAssetInspectionStatus, type AssetInspectionStatusInfo } from '@/api/imm11'
+import { getAssetInspectionStatus, getInspectionLogPrint, type AssetInspectionStatusInfo } from '@/api/imm11'
 import { toApiError } from '@/api/errors'
 import { assetInspectionStatusClass } from '@/constants/labels'
 import { formatDate } from '@/utils/formatters'
+import { useCapabilities } from '@/composables/useCapabilities'
+import ReportPrintModal from '@/components/common/ReportPrintModal.vue'
 
 const props = defineProps<{ asset: string }>()
 
@@ -37,6 +39,11 @@ async function load(): Promise<void> {
 }
 
 watch(() => props.asset, load, { immediate: true })
+
+// #19 — bản in «Sổ theo dõi kiểm định» qua mẫu chung (cần quyền đọc kiểm định).
+const { can } = useCapabilities()
+const printOpen = ref(false)
+const printLoader = () => getInspectionLogPrint(props.asset)
 </script>
 
 <template>
@@ -89,6 +96,9 @@ watch(() => props.asset, load, { immediate: true })
       </RouterLink>
       <RouterLink v-else :to="{ path: '/inspection', query: { asset: info.asset } }"
         class="text-blue-700 hover:underline">Xem lịch sử kiểm định</RouterLink>
+      <button v-if="can('inspection.read')" type="button" class="ml-3 text-blue-700 hover:underline"
+        data-testid="asset-inspection-print" @click="printOpen = true">In sổ theo dõi kiểm định</button>
     </p>
+    <ReportPrintModal v-if="printOpen" title="Sổ theo dõi kiểm định" :loader="printLoader" @close="printOpen = false" />
   </section>
 </template>

@@ -711,3 +711,52 @@ class TestRecallLevelSelect(_Base):
         self.assertEqual(level, L.OTHER)
         self.assertIn("Lô A", note)
         self.assertEqual(note.count("Theo công văn 123"), 1)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# #19 — Bản in E8 qua mẫu chung: DS thiết bị theo khoa + Báo cáo kết quả
+# ═══════════════════════════════════════════════════════════════════════════
+
+class TestRecallPrint(_Base):
+    def setUp(self) -> None:
+        super().setUp()
+        from assetcore.tests._helpers.report_templates import ensure_report_templates
+
+        ensure_report_templates("RECALL_AFFECTED_BY_DEPT", "RECALL_RESULT")
+
+    def test_affected_by_department_groups_and_filters(self):
+        a1, a2 = self.asset(), self.asset(department=self.dept2)
+        n = self.notice()
+        svc.match_assets(n)
+        out = svc.get_recall_print(n, "RECALL_AFFECTED_BY_DEPT")
+        self.assertEqual({r["asset"] for r in out["rows"]}, {a1, a2})
+        self.assertIn("DANH SÁCH THIẾT BỊ BỊ ẢNH HƯỞNG", out["html"])
+        one = svc.get_recall_print(n, "RECALL_AFFECTED_BY_DEPT", department=self.dept)
+        self.assertEqual([r["asset"] for r in one["rows"]], [a1])
+        self.assertNotIn(a2, one["html"])
+
+    def test_result_report_has_summary_and_escapes_title(self):
+        self.asset()
+        n = self.notice(title=f"{fx.PREFIX} <img src=x onerror=alert(1)>")
+        svc.match_assets(n)
+        out = svc.get_recall_print(n, "RECALL_RESULT")
+        self.assertEqual(out["template"]["report_code"], "RECALL_RESULT")
+        self.assertIn("BÁO CÁO KẾT QUẢ THỰC HIỆN THU HỒI", out["html"])
+        self.assertNotIn("<img src=x", out["html"])
+        self.assertEqual(len(out["rows"]), 1)
+        self.assertIn("action_status", [c["key"] for c in out["columns"]])
+
+    def test_unknown_report_code_rejected(self):
+        n = self.notice()
+        with self.assertRaises(ServiceError):
+            svc.get_recall_print(n, "INSPECTION_LOG")
+
+    def test_out_of_scope_user_cannot_print(self):
+        self.asset()
+        n = self.notice()
+        svc.match_assets(n)
+        outsider = fx.make_user("nobody", ["Corrective User"])
+        _USERS.append(outsider)
+        frappe.set_user(outsider)
+        with self.assertRaises((ServiceError, frappe.PermissionError)):
+            svc.get_recall_print(n, "RECALL_RESULT")

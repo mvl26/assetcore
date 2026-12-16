@@ -432,6 +432,7 @@ class MSG:
     IMM10_RECALL_NOT_EDITABLE = "IMM10-RECALL-NOT-EDITABLE"
     IMM10_RECALL_BAD_STATE = "IMM10-RECALL-BAD-STATE"
     IMM10_RECALL_INVALID_ACTION = "IMM10-RECALL-INVALID-ACTION"
+    IMM10_RECALL_PRINT_INVALID = "IMM10-RECALL-PRINT-INVALID"  # #19 mẫu in không hợp lệ
     IMM10_RECALL_MODELS_REQUIRED = "IMM10-RECALL-MODELS-REQUIRED"
     IMM10_RECALL_MFG_RANGE_INVALID = "IMM10-RECALL-MFG-RANGE-INVALID"
     IMM10_RECALL_MATCH_REQUIRED = "IMM10-RECALL-MATCH-REQUIRED"
@@ -2646,6 +2647,13 @@ MESSAGES: dict[str, MessageEntry] = {
         "title": "Thao tác không hợp lệ",
         "template": "Thao tác \"{action}\" không có trong quy trình thông báo thu hồi.",
         "action_hint": "Chọn một nút thao tác hiển thị trên màn chi tiết.",
+        "severity": "error",
+        "http_status": 400,
+    },
+    MSG.IMM10_RECALL_PRINT_INVALID: {
+        "title": "Mẫu in không hợp lệ",
+        "template": "Mẫu in \"{template}\" không thuộc thông báo thu hồi.",
+        "action_hint": "Chọn «Danh sách thiết bị theo khoa» hoặc «Báo cáo kết quả thu hồi».",
         "severity": "error",
         "http_status": 400,
     },

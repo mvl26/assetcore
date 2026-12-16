@@ -2,6 +2,7 @@
 // API client cho Module IMM-10 — Thu hồi thiết bị (P1-E8, docs/imm-10/05 §P1-E8).
 // Mirror BE `assetcore.api.imm10` — route `/recalls/*`, capability `recall.*`.
 
+import type { ReportPrint } from '@/types/reportPrint'
 import { frappeGet, frappePost } from './helpers'
 
 const BASE = 'assetcore.api.imm10'
@@ -293,4 +294,14 @@ export async function getRecallResultReport(name: string) {
 /** R-13 — widget "Thông báo thu hồi đang mở". */
 export async function getOpenRecallsWidget() {
   return frappeGet<OpenRecallsWidget>(`${BASE}.get_open_recalls_widget`)
+}
+
+/** #19 — mã mẫu in E8 (IMM Report Template.report_code). */
+export type RecallPrintCode = 'RECALL_AFFECTED_BY_DEPT' | 'RECALL_RESULT'
+
+/** #19 — bản in E8: danh sách thiết bị theo khoa | báo cáo kết quả (mẫu in chung). */
+export async function getRecallPrint(name: string, reportCode: RecallPrintCode, department = '') {
+  return frappeGet<ReportPrint>(`${BASE}.get_recall_print`, {
+    name, report_code: reportCode, ...(department ? { department } : {}),
+  })
 }

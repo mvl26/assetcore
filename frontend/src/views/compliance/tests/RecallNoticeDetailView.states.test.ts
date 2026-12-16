@@ -13,12 +13,16 @@ const transitionSpy = vi.fn()
 const matchSpy = vi.fn()
 const blockSpy = vi.fn()
 const confirmSpy = vi.fn()
+const reportSpy = vi.fn()
+const printSpy = vi.fn()
 vi.mock('@/api/imm10', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getRecallNotice: (...a: unknown[]) => getSpy(...a),
   transitionRecallNotice: (...a: unknown[]) => transitionSpy(...a),
   runRecallMatch: (...a: unknown[]) => matchSpy(...a),
   blockRecallAction: (...a: unknown[]) => blockSpy(...a),
+  getRecallResultReport: (...a: unknown[]) => reportSpy(...a),
+  getRecallPrint: (...a: unknown[]) => printSpy(...a),
 }))
 vi.mock('@/composables/useModal', () => ({ useModal: () => ({ confirm: confirmSpy }) }))
 vi.mock('vue-router', async () => (await import('@/test/vueRouterMock')).vueRouterMockFactory())
@@ -184,4 +188,30 @@ describe('RecallNoticeDetailView — 4 trạng thái loại trừ (DetailPageShe
     expect(w.find('[data-testid="state-badge"]').exists()).toBe(true)
     expect(w.find('[data-testid="workflow-actions"]').exists()).toBe(true)
   })
+
+  it('#19: tab báo cáo — In báo cáo kết quả / bản gửi khoa gọi get_recall_print đúng mã mẫu', async () => {
+    reportSpy.mockReset().mockResolvedValue({
+      summary: { affected: 2, isolated: 0, fixing: 0, fixed: 0, returned: 0, not_affected: 0, pending: 2,
+        on_time: 2, late: 0, avg_processing_days: null },
+      by_department: [{ department: 'D1', department_name: 'Hồi sức', total: 2, open: 2, closed: 0 }],
+      rows: [], serial_count: 0, unmatched_serials: [],
+    })
+    printSpy.mockReset().mockResolvedValue({
+      html: '<p>x</p>', columns: [], rows: [], filename: 'f',
+      template: { name: 'T', report_code: 'RECALL_RESULT', report_name: 'BC', form_no: '', version: '2026.1', legal_reference: '' },
+    })
+    getSpy.mockResolvedValue(detail())
+    const w = await mountView()
+    await w.find('[data-testid="tab-report"]').trigger('click')
+    await flushPromises()
+    await w.get('[data-testid="recall-print-result"]').trigger('click')
+    await flushPromises()
+    expect(printSpy).toHaveBeenLastCalledWith('RCL-2026-00001', 'RECALL_RESULT', '')
+    w.findComponent({ name: 'ReportPrintModal' }).vm.$emit('close')
+    await flushPromises()
+    await w.get('[data-testid="recall-print-dept-D1"]').trigger('click')
+    await flushPromises()
+    expect(printSpy).toHaveBeenLastCalledWith('RCL-2026-00001', 'RECALL_AFFECTED_BY_DEPT', 'D1')
+  })
 })
+

@@ -1226,3 +1226,11 @@ Severity tuân quy tắc §11.5. Tái dùng mã hệ thống (`AUTH_FORBIDDEN`,
 - [x] ✅ FE types: `frontend/src/api/imm11.ts` (interfaces CalibrationSchedule, AssetCalibration, CalibrationMeasurement, CalibrationKpis, DueCalibrationItem)
 - [x] ✅ FE store: `frontend/src/stores/imm11.ts` (useImm11Store)
 - [ ] Reviewed bởi BE Lead + FE Lead
+
+## P1-E2 — I-13 `get_inspection_log_print` (#19, 16/12/2026)
+
+| Method | Path | Quyền | Tham số |
+|---|---|---|---|
+| GET | `/api/method/assetcore.api.imm11.get_inspection_log_print` | `inspection.read` + quyền đọc tài sản (Vendor chỉ tài sản được giao) | `asset` |
+
+Bản in «Sổ theo dõi kiểm định» của 1 thiết bị qua cơ chế mẫu in chung (`docs/imm-00/04_Backend_Design.md §VI.2b`, mẫu `IMM Report Template` mã `INSPECTION_LOG`). Dòng = mọi phiếu kiểm định **đã xác nhận** (`docstatus=1`), cũ → mới, đọc qua `frappe.get_list` (tôn trọng phạm vi trưởng khoa). Trả `{html, template{name,report_code,report_name,form_no,version,legal_reference}, columns[], rows[], filename}`. Lỗi: `IMM11-INSP-NOT-APPLICABLE` (không có tài sản), `IMM11-INSP-FORBIDDEN`, `IMM00-LEGAL-CONFIG-NOT-FOUND` (chưa khai báo mẫu). FE: nút «In sổ theo dõi kiểm định» trên `AssetInspectionPanel` (#8) → `ReportPrintModal`.

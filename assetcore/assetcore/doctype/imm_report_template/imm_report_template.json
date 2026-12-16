@@ -35,7 +35,7 @@
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "options": "STOCKTAKE_MINUTES\nSTOCKTAKE_DISCREPANCY\nBC15_PUBLIC_ASSET"
+   "options": "STOCKTAKE_MINUTES\nSTOCKTAKE_DISCREPANCY\nBC15_PUBLIC_ASSET\nINSPECTION_LOG\nRECALL_AFFECTED_BY_DEPT\nRECALL_RESULT"
   },
   {
    "fieldname": "report_name",
@@ -123,7 +123,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-15 00:00:00.000000",
+ "modified": "2026-12-16 17:00:00",
  "modified_by": "Administrator",
  "module": "AssetCore",
  "name": "IMM Report Template",

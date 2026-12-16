@@ -260,7 +260,7 @@ const canReschedule = computed(() => {
 | `CalibrationStatusBadge` | Badge màu trạng thái CAL | `status: CalibrationStatus` |
 | `ComplianceKPICard` | Card KPI compliance rate, OOT rate | `title, value, target, unit` |
 | `CalibrationTimeline` | Timeline lịch sử cal của 1 asset | `assetName` |
-| `components/asset/AssetInspectionPanel` *(#8, P1-E2)* | Khối «Kiểm định pháp lý» trên `AssetDetailView` (tab thông tin): trạng thái (`assetInspectionStatusClass`), cảnh báo đỏ/vàng **do server tính** (`warning` của I-07 `get_asset_inspection_status`) + lý do khoá, hạn theo lộ trình, hạn tiếp theo, link phiếu đang mở / lịch sử `/inspection?asset=`. Tự ẩn khi thiết bị không thuộc danh mục phải kiểm định; lỗi ⇒ thông báo + «Thử lại» | `asset` |
+| `components/asset/AssetInspectionPanel` *(#8, P1-E2)* | Khối «Kiểm định pháp lý» trên `AssetDetailView` (tab thông tin): trạng thái (`assetInspectionStatusClass`), cảnh báo đỏ/vàng **do server tính** (`warning` của I-07 `get_asset_inspection_status`) + lý do khoá, hạn theo lộ trình, hạn tiếp theo, link phiếu đang mở / lịch sử `/inspection?asset=`. Tự ẩn khi thiết bị không thuộc danh mục phải kiểm định; lỗi ⇒ thông báo + «Thử lại». Nút «In sổ theo dõi kiểm định» (#19, cần `inspection.read`) mở `ReportPrintModal` | `asset` |
 
 > **#8 (P1-E2) — `DeviceModelFormView`**: thêm ô chọn «Loại thiết bị phải kiểm định» (`inspection_regulation` → `IMM Inspection Regulation`, nạp từ I-08 `list_regulations` khi có `inspection.read`; thiếu quyền ⇒ chỉ đọc). Không điền chu kỳ kiểm định cho 6 loại thiết bị — chờ Bộ Y tế ban hành.
 

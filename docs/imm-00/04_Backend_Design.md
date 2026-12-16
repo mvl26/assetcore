@@ -4310,6 +4310,26 @@ Hợp đồng chung cho 5 DocType: `IMM Inspection Regulation` (E2), `IMM Dispos
 
 Mã thông báo: `IMM00-LEGAL-CONFIG-{NOT-FOUND,REFERENCE-REQUIRED,EFFECTIVE-FROM-REQUIRED,RANGE-INVALID,OVERLAP}`.
 
+#### VI.2b Cơ chế mẫu in chung — `services/shared/report_print.py` (#19, 16/12/2026)
+
+Mọi bản in/xuất tệp mới đi qua `IMM Report Template` (đổi mẫu = thêm phiên bản, không sửa code):
+
+| Hàm | Việc |
+|---|---|
+| `resolve_template(report_code, on_date=None, regime=None)` | Phiên bản hiệu lực (ưu tiên chế độ kế toán, rồi «Tất cả»); không có ⇒ `IMM00-LEGAL-CONFIG-NOT-FOUND` |
+| `template_columns(name)` | Cột `{key,label,source,fmt}` theo bảng con |
+| `render(report_code, context, rows=…)` | Trả `{html, template{name,report_code,report_name,form_no,version,legal_reference}, columns, rows}`; `rows` tự đánh `stt`, khoá theo `columns[].key` để xuất CSV |
+
+An toàn: `template_path` chỉ nhận `assetcore/templates/reports/<a-z0-9_>.html`; tệp mẫu **phải** tự bọc `{% autoescape true %}` (Jinja không truyền autoescape qua `include`) — thiếu ⇒ từ chối render; guard `tests/guards/test_report_template_autoescape.py` (cấm cả `|safe`). FE hiện HTML trong `<iframe sandbox>` KHÔNG `allow-scripts` (`components/common/ReportPrintModal.vue`, cùng nút «In» + «Xuất tệp (CSV)»).
+
+| `report_code` | Bản in | Endpoint |
+|---|---|---|
+| `INSPECTION_LOG` | Sổ theo dõi kiểm định theo thiết bị (E2) | `imm11.get_inspection_log_print(asset)` |
+| `RECALL_AFFECTED_BY_DEPT` | Danh sách thiết bị bị ảnh hưởng theo khoa (E8) | `imm10.get_recall_print(name, report_code, department?)` |
+| `RECALL_RESULT` | Báo cáo kết quả thực hiện thu hồi (E8) | như trên |
+
+Chưa chuyển sang cơ chế này (giữ nguyên, ngoài phạm vi #19): biên bản kiểm kê E3 (đã dùng `IMM Report Template` theo cách riêng), mẫu in giải nhiệm E4 (`_PRINT_TEMPLATES` trong Python), phiếu tài trợ E7.
+
 ### VI.3 Ngày làm việc — `services/shared/working_days.py`
 
 Thay cho `Holiday List` của ERPNext (BA §10.1 điểm 5) theo D1. Nghỉ Thứ Bảy + Chủ nhật (`DEFAULT_WEEKEND=(5,6)`, đổi được qua tham số `weekend`) + ngày lễ ở `IMM Hospital Profile.holidays`. Mọi hàm nhận `holidays` tường minh; bỏ trống thì đọc cấu hình (có cache).

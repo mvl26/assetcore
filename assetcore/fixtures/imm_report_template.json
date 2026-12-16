@@ -479,5 +479,224 @@
     "fmt": "Text"
    }
   ]
+ },
+ {
+  "doctype": "IMM Report Template",
+  "applies_to_regime": "Tất cả",
+  "effective_from": "2026-01-01",
+  "effective_to": null,
+  "print_format": null,
+  "version": "2026.1",
+  "name": "RPT-INSPECTION_LOG-2026",
+  "report_code": "INSPECTION_LOG",
+  "report_name": "Sổ theo dõi kiểm định thiết bị y tế",
+  "form_no": "",
+  "legal_reference": "NĐ 98/2021/NĐ-CP (sửa đổi NĐ 07/2023/NĐ-CP) Đ.53; TT 24/2026/TT-BYT (danh mục thiết bị y tế phải kiểm định)",
+  "template_path": "assetcore/templates/reports/inspection_log.html",
+  "notes": "#19 (P1-E2). Cột/mẫu là cấu hình — đổi mẫu thì thêm phiên bản mới, không sửa code.",
+  "columns": [
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "stt",
+    "column_label": "STT",
+    "source_field": "",
+    "fmt": "Số"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "inspection_date",
+    "column_label": "Ngày kiểm định",
+    "source_field": "inspection_date",
+    "fmt": "Ngày"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "inspection_type",
+    "column_label": "Loại kiểm định",
+    "source_field": "inspection_type",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "inspection_org",
+    "column_label": "Tổ chức kiểm định",
+    "source_field": "inspection_org",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "result",
+    "column_label": "Kết quả",
+    "source_field": "result",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "certificate_no",
+    "column_label": "Số giấy chứng nhận",
+    "source_field": "certificate_no",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "stamp_no",
+    "column_label": "Số tem",
+    "source_field": "stamp_no",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "valid_until",
+    "column_label": "Hạn kiểm định",
+    "source_field": "valid_until",
+    "fmt": "Ngày"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "name",
+    "column_label": "Mã phiếu",
+    "source_field": "name",
+    "fmt": "Text"
+   }
+  ]
+ },
+ {
+  "doctype": "IMM Report Template",
+  "applies_to_regime": "Tất cả",
+  "effective_from": "2026-01-01",
+  "effective_to": null,
+  "print_format": null,
+  "version": "2026.1",
+  "name": "RPT-RECALL_AFFECTED_BY_DEPT-2026",
+  "report_code": "RECALL_AFFECTED_BY_DEPT",
+  "report_name": "Danh sách thiết bị bị ảnh hưởng thu hồi theo khoa",
+  "form_no": "",
+  "legal_reference": "NĐ 98/2021/NĐ-CP Đ.38–39 (thu hồi thiết bị y tế)",
+  "template_path": "assetcore/templates/reports/recall_affected_by_dept.html",
+  "notes": "#19 (P1-E8). Bản gửi khoa — lọc 1 khoa hoặc toàn viện.",
+  "columns": [
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "stt",
+    "column_label": "STT",
+    "source_field": "",
+    "fmt": "Số"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "asset",
+    "column_label": "Mã thiết bị",
+    "source_field": "asset",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "asset_name",
+    "column_label": "Tên thiết bị",
+    "source_field": "asset_name",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "department_name",
+    "column_label": "Khoa/phòng",
+    "source_field": "department_name",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "match_basis",
+    "column_label": "Căn cứ khớp",
+    "source_field": "match_basis",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "action_status",
+    "column_label": "Trạng thái xử lý",
+    "source_field": "action_status",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "action_taken",
+    "column_label": "Hành động đã làm",
+    "source_field": "action_taken",
+    "fmt": "Text"
+   }
+  ]
+ },
+ {
+  "doctype": "IMM Report Template",
+  "applies_to_regime": "Tất cả",
+  "effective_from": "2026-01-01",
+  "effective_to": null,
+  "print_format": null,
+  "version": "2026.1",
+  "name": "RPT-RECALL_RESULT-2026",
+  "report_code": "RECALL_RESULT",
+  "report_name": "Báo cáo kết quả thực hiện thu hồi thiết bị y tế",
+  "form_no": "",
+  "legal_reference": "NĐ 98/2021/NĐ-CP Đ.38–39 (thu hồi thiết bị y tế) — báo cáo Sở Y tế / Bộ Y tế",
+  "template_path": "assetcore/templates/reports/recall_result.html",
+  "notes": "#19 (P1-E8). Số hiệu mẫu điền khi Sở/Bộ ban hành mẫu chính thức.",
+  "columns": [
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "stt",
+    "column_label": "STT",
+    "source_field": "",
+    "fmt": "Số"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "asset",
+    "column_label": "Mã thiết bị",
+    "source_field": "asset",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "asset_name",
+    "column_label": "Tên thiết bị",
+    "source_field": "asset_name",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "department_name",
+    "column_label": "Khoa/phòng",
+    "source_field": "department_name",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "action_status",
+    "column_label": "Trạng thái xử lý",
+    "source_field": "action_status",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "action_taken",
+    "column_label": "Hành động đã làm",
+    "source_field": "action_taken",
+    "fmt": "Text"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "closed_on",
+    "column_label": "Ngày hoàn tất",
+    "source_field": "closed_on",
+    "fmt": "Ngày"
+   },
+   {
+    "doctype": "IMM Report Template Column",
+    "column_key": "deadline_status",
+    "column_label": "Đúng/trễ hạn",
+    "source_field": "deadline_status",
+    "fmt": "Text"
+   }
+  ]
  }
 ]

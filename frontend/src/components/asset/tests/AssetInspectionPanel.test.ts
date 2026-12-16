@@ -7,7 +7,13 @@ import type { AssetInspectionStatusInfo } from '@/api/imm11'
 enableAutoUnmount(afterEach)
 
 const getAssetInspectionStatus = vi.fn()
-vi.mock('@/api/imm11', () => ({ getAssetInspectionStatus: (...a: unknown[]) => getAssetInspectionStatus(...a) }))
+const getInspectionLogPrint = vi.fn()
+vi.mock('@/api/imm11', () => ({
+  getAssetInspectionStatus: (...a: unknown[]) => getAssetInspectionStatus(...a),
+  getInspectionLogPrint: (...a: unknown[]) => getInspectionLogPrint(...a),
+}))
+const caps = new Set<string>(['inspection.read'])
+vi.mock('@/composables/useCapabilities', () => ({ useCapabilities: () => ({ can: (c: string) => caps.has(c) }) }))
 
 import AssetInspectionPanel from '@/components/asset/AssetInspectionPanel.vue'
 
@@ -62,5 +68,20 @@ describe('AssetInspectionPanel', () => {
     await w.find('[data-testid="asset-inspection-error"] button').trigger('click')
     await flushPromises()
     expect(w.find('[data-testid="asset-inspection-panel"]').exists()).toBe(true)
+  })
+
+  it('#19: nút In sổ theo dõi kiểm định mở bản in qua mẫu chung (cần inspection.read)', async () => {
+    getInspectionLogPrint.mockResolvedValue({
+      html: '<h2>SỔ THEO DÕI</h2>', columns: [], rows: [], filename: 'so',
+      template: { name: 'T', report_code: 'INSPECTION_LOG', report_name: 'Sổ', form_no: '', version: '2026.1', legal_reference: '' },
+    })
+    const w = await mountPanel()
+    await w.get('[data-testid="asset-inspection-print"]').trigger('click')
+    await flushPromises()
+    expect(getInspectionLogPrint).toHaveBeenCalledWith('AC-1')
+    caps.delete('inspection.read')
+    const w2 = await mountPanel()
+    expect(w2.find('[data-testid="asset-inspection-print"]').exists()).toBe(false)
+    caps.add('inspection.read')
   })
 })

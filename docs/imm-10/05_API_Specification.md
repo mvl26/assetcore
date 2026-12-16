@@ -209,6 +209,7 @@ Ngược lại, IMM-10 consume từ IMM-16:
 | `get_recall_result_report` | GET | Recall Manager, Auditor | Báo cáo kết quả thực hiện thu hồi, gồm mục "Serial không tìm thấy trong sổ" | COO §9.7, BR-10-26 |
 | `block_recall_action` | POST | Recall Manager | Khoá tay một dòng (`reason` bắt buộc) khi hành động không tự khoá | BR-10-24 · `BAD_STATE` |
 | `get_open_recalls_widget` | GET | Recall Manager | Dữ liệu widget "Thông báo thu hồi đang mở" | COO §9.7 |
+| `get_recall_print` *(#19)* | GET | như `get_recall_result_report` (lọc phạm vi trưởng khoa/Vendor) | Bản in qua mẫu chung `IMM Report Template`: `RECALL_AFFECTED_BY_DEPT` (theo khoa, `department` tuỳ chọn) / `RECALL_RESULT` | `IMM10-RECALL-PRINT-INVALID` (mã mẫu lạ), `FORBIDDEN` |
 
 ### P1-E8.2 Endpoint sửa
 
@@ -246,5 +247,6 @@ Mọi endpoint authed, cap-gate `rbac.require("recall.read|write|create")` đầ
 | `block_recall_action` | `name`, `reason` | 1 dòng (`is_blocked = 1`) |
 | `get_recall_result_report` | `name` | `{notice, title, workflow_state, …, summary{affected,isolated,fixing,fixed,returned,not_affected,pending,on_time,late,avg_processing_days}, by_status, by_department[], rows[], serial_count, unmatched_serials[]}` |
 | `get_open_recalls_widget` | — | `{items[] (Under Review/Active/Reporting, + overdue_count), totals{notices,under_review,open_actions,overdue_actions,blocked_assets}}` |
+| `get_recall_print` | `name`, `report_code`, `department?` | `{html, template{name,report_code,report_name,form_no,version,legal_reference}, columns[{key,label,source,fmt}], rows[], filename}` |
 
 `check_asset_recall` giữ nguyên 8 trường; nguồn = dòng mở của chính tài sản trong thông báo Active/Reporting + thông báo Active theo model chưa chạy đối chiếu. `status` (Draft/Active/Closed) do Workflow ghi qua `update_field` của từng state.
