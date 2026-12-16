@@ -255,6 +255,14 @@ const riskLabel = computed(() =>
 const overdue = computed(() => record.value?.deadlines?.overdue ?? [])
 const holds = computed(() => record.value?.asset_holds ?? [])
 const money = (v?: number | null) => (v || v === 0 ? formatCurrency(v) : '—')
+// C7 — có nguyên giá nhưng hao mòn luỹ kế và giá trị còn lại đều 0 ⇒ tài sản chưa từng được
+// tính hao mòn (chưa cấu hình tỷ lệ), KHÔNG phải còn 0 ₫ — tránh đọc nhầm khi quyết định xử lý.
+const netBookText = computed(() => {
+  const r = record.value
+  if (!r) return '—'
+  const notComputed = Number(r.original_cost) > 0 && !Number(r.accumulated_wear) && !Number(r.net_book_value)
+  return notComputed ? 'Chưa tính (chưa cấu hình tỷ lệ hao mòn)' : money(r.net_book_value)
+})
 
 function goAsset() {
   if (record.value?.asset) router.push(`/assets/${record.value.asset}`)
@@ -399,7 +407,7 @@ onMounted(load)
           </div>
           <div>
             <dt class="text-slate-400 mb-0.5">Giá trị còn lại</dt>
-            <dd class="text-slate-700">{{ money(record.net_book_value) }}</dd>
+            <dd class="text-slate-700" data-testid="decom-net-book-value">{{ netBookText }}</dd>
           </div>
           <div>
             <dt class="text-slate-400 mb-0.5">Tỷ lệ chi phí sửa chữa</dt>

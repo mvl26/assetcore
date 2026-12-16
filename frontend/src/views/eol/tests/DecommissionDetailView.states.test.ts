@@ -6,8 +6,8 @@
 // điều kiện tắt phụ thuộc `v-if` từng nhánh chứ không phải CẤU TRÚC. Sau fix: shell quyết định 4 trạng
 // thái, CTA vào slot `#actions` ⇒ 403/404 ⇒ 0 nút trên một biên bản không đọc được.
 import { ref } from 'vue'
-import { vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { vi, describe, it, expect } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
 import { ApiError } from '@/api/errors'
 import type { DecommissionRecord } from '@/api/imm14'
 import { setRouteParams, resetRouteMock, routerPushSpy } from '@/test/vueRouterMock'
@@ -78,4 +78,24 @@ describeDetailStates({
   recordId: 'DEC-2026-0011',
   ctaTestIds: ['decom-actions', 'cta-open-asset'],
   routerPush: routerPushSpy() as never,
+})
+
+// C7 — chưa cấu hình tỷ lệ hao mòn: nguyên giá > 0 nhưng hao mòn và còn lại đều 0 ⇒ KHÔNG
+// hiển thị "0 ₫" (đọc nhầm là hết giá trị) mà "Chưa tính (chưa cấu hình tỷ lệ hao mòn)".
+describe('DecommissionDetailView — giá trị còn lại chưa tính (C7)', () => {
+  async function netText(over: Record<string, unknown>) {
+    getDecommissionSpy.mockReset().mockResolvedValue({ ...recordFixture(), ...over })
+    const w = mountView()
+    await flushPromises()
+    return w.find('[data-testid="decom-net-book-value"]').text()
+  }
+  it('nguyên giá có, hao mòn 0, còn lại 0 ⇒ «Chưa tính»', async () => {
+    const t = await netText({ original_cost: 500000000, accumulated_wear: 0, net_book_value: 0 })
+    expect(t).toContain('Chưa tính')
+    expect(t).not.toContain('0 ₫')
+  })
+  it('đã khấu hao hết (hao mòn = nguyên giá) ⇒ vẫn hiện 0 ₫ thật', async () => {
+    const t = await netText({ original_cost: 500000000, accumulated_wear: 500000000, net_book_value: 0 })
+    expect(t).not.toContain('Chưa tính')
+  })
 })

@@ -84,6 +84,8 @@ export interface DecommissionRecord {
   liquidation_form?: string | null
   liquidation_ground?: string | null
   original_cost?: number | null
+  /** Hao mòn luỹ kế chụp lúc tạo hồ sơ (BR-14-14). */
+  accumulated_wear?: number | null
   net_book_value?: number | null
   repair_cost_ratio?: number | null
   revalued_amount?: number | null
