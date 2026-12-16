@@ -111,6 +111,8 @@ const stubs = {
   // components/common/RelatedRecords.test.ts) — stub như 2 widget trên để khẳng định
   // "trang không kẹt ở Đang tải" vẫn nói về CHÍNH trang này.
   RelatedRecords: true,
+  // P1-E2 #8: khối kiểm định tự gọi API, có trạng thái tải riêng (test ở components/asset).
+  AssetInspectionPanel: true,
   'router-link': { template: '<a><slot /></a>' },
 }
 
