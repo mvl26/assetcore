@@ -416,8 +416,7 @@ export function markExempt(payload: {
 // Tên hàm FE ↔ BE `assetcore.api.imm05.<fn>` (naming contract). 21 endpoint.
 // ═════════════════════════════════════════════════════════════════════════════
 
-import api from './axios'
-import { ApiError, ErrorCode } from './errors'
+import { frappeGetBinary, type BinaryFile } from './helpers'
 import type {
   StocktakePage, StocktakeListItem, StocktakeListFilters, StocktakeDoc, StocktakePayload,
   StocktakeLine, StocktakeLineFilters, ScanResult, SurplusPayload, StocktakeMinutes,
@@ -426,34 +425,10 @@ import type {
 } from '@/types/imm05'
 
 /** Tệp nhị phân tải về (S-12, R-02). */
-export interface BinaryFile { blob: Blob; filename: string }
+export type { BinaryFile }
 
-function filenameFrom(disposition: unknown, fallback: string): string {
-  const m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(String(disposition ?? ''))
-  return m ? decodeURIComponent(m[1]) : fallback
-}
-
-/**
- * GET endpoint trả `response.type = "binary"` — dùng axios trần (KHÔNG frappeGet: nó unwrap
- * JSON envelope, làm hỏng Blob). Nếu server trả JSON thay vì tệp (envelope lỗi) ⇒ ném ApiError.
- */
-async function getBinary(fn: string, params: Record<string, unknown>, fallback: string): Promise<BinaryFile> {
-  const res = await api.get<Blob>(`${BASE}.${fn}`, { params, responseType: 'blob' })
-  const type = String(res.headers['content-type'] ?? '').toLowerCase()
-  if (type.includes('application/json')) {
-    let message = 'Không tải được tệp. Vui lòng thử lại.'
-    try {
-      const parsed = JSON.parse(await res.data.text()) as { message?: { error?: string } & Record<string, unknown> }
-      const env = (parsed.message ?? parsed) as { error?: string; http_status?: number; message_code?: string }
-      if (env.error) message = env.error
-      throw new ApiError(message, { code: ErrorCode.UNKNOWN, httpStatus: env.http_status ?? 0,
-        messageCode: env.message_code })
-    } catch (e: unknown) {
-      if (e instanceof ApiError) throw e
-      throw new ApiError(message, ErrorCode.UNKNOWN, 0)
-    }
-  }
-  return { blob: res.data, filename: filenameFrom(res.headers['content-disposition'], fallback) }
+function getBinary(fn: string, params: Record<string, unknown>, fallback: string): Promise<BinaryFile> {
+  return frappeGetBinary(`${BASE}.${fn}`, params, fallback)
 }
 
 // ─── Phiên kiểm kê (S-01…S-13) ────────────────────────────────────────────────

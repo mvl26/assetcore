@@ -1,0 +1,11 @@
+{#- Báo cáo ngừng sử dụng thiết bị (1 hồ sơ). Mẫu: IMM Report Template. -#}
+{% autoescape true %}
+<div class="tsc-print">
+  {% include "assetcore/templates/reports/disposal_print_header.html" %}
+  {% include "assetcore/templates/reports/disposal_record_lines.html" %}
+  <div class="sign" style="display:flex;justify-content:space-between;margin-top:24px">
+    <div><b>Người lập</b><br><i>(Ký, họ tên)</i></div>
+    <div><b>Phụ trách quản lý thiết bị</b><br><i>(Ký, họ tên)</i></div>
+  </div>
+</div>
+{% endautoescape %}

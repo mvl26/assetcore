@@ -250,15 +250,19 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   (D9 12 cross-cut, D15 27 tag).
 2026-12-16 GỘP (E8+E3+E7+E4: 613/290/323/107) với P1-E5 (+16 / get +10 / post +6 / json_param +3)
   ⇒ 629 / get 300 / post 329 / json_param 110 / guest 7 / typed 629.
+2026-12-16 P1 #18 E4-PRINT-PDF 629→630 / get 300→301 / typed 629→630: +1 GET
+  imm14.download_dossier_pdf (tệp PDF mẫu 01/TSC-XLTS, 02/TSC-BBGN, báo cáo ngừng sử dụng;
+  mẫu đọc từ IMM Report Template). Không guest, không parse_json; cap-gate disposal.read ⇒
+  typed==total GIỮ. Dùng lại tag IMM-14 ⇒ D9-TAGS GIỮ.
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 629
+BASELINE_TOTAL: int = 630
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
-BASELINE_GET: int = 300
+BASELINE_GET: int = 301
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
 BASELINE_POST: int = 329
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.

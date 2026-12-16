@@ -1,0 +1,17 @@
+{#- Mẫu 01/TSC-XLTS — văn bản đề nghị xử lý tài sản công (bộ hồ sơ). Mẫu: IMM Report Template. -#}
+{% autoescape true %}
+<div class="tsc-print">
+  {% include "assetcore/templates/reports/disposal_print_header.html" %}
+  <p>Số hồ sơ: {{ dossier_no }} — Ngày lập: {{ today }}</p>
+  <table border="1" cellspacing="0" cellpadding="4" width="100%">
+    <tr>{% for c in columns %}<th>{{ c.label }}</th>{% endfor %}</tr>
+    {% for r in rows %}{% set row_no = loop.index %}<tr>{% for c in columns %}<td>{{ cell(r, c, row_no) }}</td>{% endfor %}</tr>
+    {% endfor %}
+    <tr>{% for c in columns %}<td>{% if loop.first %}<b>Tổng</b>{% elif c.fmt == "Tiền" %}<b>{{ money(total(c.source)) }}</b>{% endif %}</td>{% endfor %}</tr>
+  </table>
+  <div class="sign" style="display:flex;justify-content:space-between;margin-top:24px">
+    <div><b>Người lập</b><br><i>(Ký, họ tên)</i></div>
+    <div><b>Thủ trưởng đơn vị</b><br><i>(Ký, họ tên, đóng dấu)</i></div>
+  </div>
+</div>
+{% endautoescape %}

@@ -1327,10 +1327,65 @@ _PRINT_FIELDS = ("name", "asset", "asset_name_snapshot", "disposal_type", "liqui
                  "decision_no", "decision_date", "procedure_type", "dossier_no")
 
 
-def get_dossier_print(*, template: str, dossier_no: str = "", name: str = "") -> dict:
-    """HTML mẫu 01/TSC-XLTS (bộ hồ sơ), 02/TSC-BBGN hoặc báo cáo ngừng sử dụng (1 hồ sơ)."""
-    from frappe.utils.jinja import render_template  # noqa: PLC0415
+#: Mã mẫu in (API) → ``IMM Report Template.report_code``. Số hiệu, tên, cột, phiên bản là dữ
+#: liệu trên bản ghi mẫu (kế toán sửa / thêm phiên bản), KHÔNG chép cứng trong mã.
+PRINT_REPORT_CODES: dict[str, str] = {
+    TEMPLATE_PROPOSAL: "DISPOSAL_PROPOSAL",
+    TEMPLATE_HANDOVER: "DISPOSAL_HANDOVER",
+    TEMPLATE_REPORT: "DECOMMISSION_REPORT",
+}
+_PRINT_DEFAULT_PATHS: dict[str, str] = {
+    TEMPLATE_PROPOSAL: "assetcore/templates/reports/disposal_proposal.html",
+    TEMPLATE_HANDOVER: "assetcore/templates/reports/disposal_handover.html",
+    TEMPLATE_REPORT: "assetcore/templates/reports/decommission_report.html",
+}
+_DT_REPORT_TEMPLATE = "IMM Report Template"
+_REGIME_ALL = "Tất cả"
 
+
+def get_dossier_print(*, template: str, dossier_no: str = "", name: str = "") -> dict:
+    """HTML mẫu 01/TSC-XLTS (bộ hồ sơ), 02/TSC-BBGN hoặc báo cáo ngừng sử dụng (1 hồ sơ).
+
+    Mẫu lấy từ ``IMM Report Template`` hiệu lực hôm nay (như BC-15/E3): số hiệu, tên mẫu,
+    phiên bản và cột là dữ liệu cấu hình. Tệp mẫu chỉ được nằm trong
+    ``assetcore/templates/reports/`` và luôn autoescape (chống XSS lưu trữ qua lý do, bên nhận…).
+    """
+    rows = _print_rows(template, dossier_no, name)
+    tpl = _print_template(template)
+    columns = [{"key": c.column_key, "label": c.column_label, "source": c.source_field,
+                "fmt": c.fmt} for c in frappe.get_doc(_DT_REPORT_TEMPLATE, tpl.name).columns]
+    html = frappe.get_jenv().get_template(_print_template_path(template, tpl)).render({
+        "rows": rows, "columns": columns, "template": tpl,
+        "dossier_no": dossier_no or rows[0].get("dossier_no") or "",
+        "today": _fmt(nowdate()), "fmt": _fmt, "money": _money, "cell": _print_cell,
+        "total": lambda f: sum(flt(r.get(f)) for r in rows)})
+    return {"template": template, "html": html, "count": len(rows),
+            "template_info": {"name": tpl.name, "report_name": tpl.report_name,
+                              "form_no": tpl.form_no, "version": tpl.version}}
+
+
+def get_dossier_pdf(*, template: str, dossier_no: str = "", name: str = "") -> tuple[str, bytes]:
+    """Tệp PDF của mẫu in (cùng nội dung ``get_dossier_print``), khổ A4, không chạy script."""
+    import re  # noqa: PLC0415
+
+    import pdfkit  # noqa: PLC0415
+
+    out = get_dossier_print(template=template, dossier_no=dossier_no, name=name)
+    page = ('<!DOCTYPE html><html><head><meta charset="utf-8"><style>'
+            "body{font-family:'Times New Roman',serif;font-size:13px}"
+            "table{border-collapse:collapse}</style></head><body>"
+            f"{out['html']}</body></html>")
+    # pdfkit trực tiếp (như tem nhãn imm00): get_pdf cần bundle CSS in của Desk và tự chèn
+    # header/footer; ở đây chỉ cần A4 + tắt JavaScript + cấm đọc tệp cục bộ.
+    pdf = pdfkit.from_string(page, False, options={
+        "page-size": "A4", "encoding": "UTF-8", "margin-top": "15mm", "margin-bottom": "15mm",
+        "margin-left": "15mm", "margin-right": "15mm", "disable-javascript": "",
+        "disable-local-file-access": "", "quiet": ""})
+    slug = re.sub(r"[^A-Za-z0-9_-]+", "-", f"{template}-{name or dossier_no}").strip("-")
+    return f"{slug}.pdf", pdf
+
+
+def _print_rows(template: str, dossier_no: str, name: str) -> list:
     if template == TEMPLATE_PROPOSAL:
         rows = frappe.get_list(DT, filters={"dossier_no": dossier_no, "docstatus": ["<", 2]},
                                fields=list(_PRINT_FIELDS), order_by="name asc")
@@ -1347,48 +1402,52 @@ def get_dossier_print(*, template: str, dossier_no: str = "", name: str = "") ->
     else:
         nthrow(MSG.IMM14_PRINT_TEMPLATE_INVALID, template=template)
         rows = []
-    # Mọi trường người dùng nhập (lý do, bên nhận, ghi chú…) được escape (chống XSS lưu trữ).
-    html = render_template(
-        "{% autoescape true %}" + _PRINT_TEMPLATES[template] + "{% endautoescape %}", {
-        "rows": rows, "dossier_no": dossier_no or rows[0].get("dossier_no") or "",
-        "today": _fmt(nowdate()), "fmt": _fmt,
-        "money": lambda v: f"{flt(v):,.0f}".replace(",", "."),
-        "total": lambda f: sum(flt(r.get(f)) for r in rows)})
-    return {"template": template, "html": html, "count": len(rows)}
+    for r in rows:   # trường suy ra cho cột mẫu (nguồn cột chỉ đọc khoá của dòng)
+        r.disposal_form = (f"{r.disposal_type} ({r.liquidation_form})" if r.liquidation_form
+                           else (r.disposal_type or ""))
+        r.receiver = r.buyer or r.receiving_org or ""
+        r.decontamination_text = " ".join(filter(None, [
+            "Đã thực hiện" if r.decontaminated else "Chưa", r.decontamination_note]))
+        r.patient_data_text = " ".join(filter(None, [
+            "Đã xoá" if r.patient_data_sanitized else "Chưa", r.sanitization_note]))
+    return rows
 
 
-_PRINT_TEMPLATES: dict[str, str] = {
-    TEMPLATE_PROPOSAL: """
-<div class="tsc-print"><p style="text-align:right">Mẫu số 01/TSC-XLTS</p>
-<h3 style="text-align:center">VĂN BẢN ĐỀ NGHỊ XỬ LÝ TÀI SẢN CÔNG</h3>
-<p>Số hồ sơ: {{ dossier_no }} — Ngày lập: {{ today }}</p>
-<table border="1" cellspacing="0" cellpadding="4" width="100%">
-<tr><th>STT</th><th>Tên tài sản</th><th>Mã</th><th>Nguyên giá</th><th>Hao mòn lũy kế</th>
-<th>Giá trị còn lại</th><th>Hình thức đề nghị</th><th>Lý do</th></tr>
-{% for r in rows %}<tr><td>{{ loop.index }}</td><td>{{ r.asset_name_snapshot }}</td>
-<td>{{ r.asset }}</td><td>{{ money(r.original_cost) }}</td><td>{{ money(r.accumulated_wear) }}</td>
-<td>{{ money(r.net_book_value) }}</td><td>{{ r.disposal_type }}{% if r.liquidation_form %} ({{ r.liquidation_form }}){% endif %}</td>
-<td>{{ r.decommission_reason }}</td></tr>{% endfor %}
-<tr><td colspan="3"><b>Tổng</b></td><td>{{ money(total('original_cost')) }}</td>
-<td>{{ money(total('accumulated_wear')) }}</td><td>{{ money(total('net_book_value')) }}</td>
-<td colspan="2"></td></tr></table></div>""",
-    TEMPLATE_HANDOVER: """
-<div class="tsc-print">{% set r = rows[0] %}<p style="text-align:right">Mẫu số 02/TSC-BBGN</p>
-<h3 style="text-align:center">BIÊN BẢN BÀN GIAO, TIẾP NHẬN TÀI SẢN</h3>
-<p>Hồ sơ: {{ r.name }} — Quyết định số {{ r.decision_no or '…' }} ngày {{ fmt(r.decision_date) }}</p>
-<p>Bên nhận: {{ r.buyer or r.receiving_org or '…' }}</p>
-<p>Tài sản: {{ r.asset_name_snapshot }} ({{ r.asset }}) — Nguyên giá {{ money(r.original_cost) }};
-giá trị còn lại {{ money(r.net_book_value) }}; giá trị đánh giá lại {{ money(r.revalued_amount) }}</p>
-<p>Hình thức: {{ r.disposal_type }} — Ngày bàn giao: {{ fmt(r.execution_done_date) }}</p></div>""",
-    TEMPLATE_REPORT: """
-<div class="tsc-print">{% set r = rows[0] %}
-<h3 style="text-align:center">BÁO CÁO NGỪNG SỬ DỤNG THIẾT BỊ</h3>
-<p>Thiết bị: {{ r.asset_name_snapshot }} ({{ r.asset }}) — Hồ sơ {{ r.name }}</p>
-<p>Lý do: {{ r.decommission_reason }}</p>
-<p>Khử nhiễm: {{ 'Đã thực hiện' if r.decontaminated else 'Chưa' }} {{ r.decontamination_note or '' }}</p>
-<p>Xử lý dữ liệu người bệnh: {{ 'Đã xoá' if r.patient_data_sanitized else 'Chưa' }} {{ r.sanitization_note or '' }}</p>
-<p>Hình thức xử lý: {{ r.disposal_type }} — Bên nhận: {{ r.buyer or r.receiving_org or '—' }}</p></div>""",
-}
+def _print_template(template: str):
+    code = PRINT_REPORT_CODES[template]
+    rec = legal_config.get_effective_record(
+        _DT_REPORT_TEMPLATE, nowdate(),
+        filters={"report_code": code, "applies_to_regime": _REGIME_ALL},
+        fields=["report_name", "form_no", "version", "template_path"])
+    if not rec:
+        nthrow(MSG.IMM05_RPT_TEMPLATE_MISSING, report_code=code, regime=_REGIME_ALL)
+    return frappe._dict(rec)
+
+
+def _print_template_path(template: str, tpl) -> str:
+    """Chỉ tệp trong ``assetcore/templates/reports/`` (chặn SSTI qua cấu hình); sai ⇒ mặc định."""
+    from assetcore.services.imm05_stocktake import safe_template_path  # noqa: PLC0415
+
+    path = (tpl.get("template_path") or "").strip()
+    return path if path and safe_template_path(path) == path else _PRINT_DEFAULT_PATHS[template]
+
+
+def _money(v: Any) -> str:
+    return f"{flt(v):,.0f}".replace(",", ".")
+
+
+def _print_cell(row: dict, col: dict, index: int) -> str:
+    """Giá trị 1 ô theo cột mẫu: ``stt`` = số thứ tự; còn lại đọc ``source`` + định dạng."""
+    if col.get("key") == "stt":
+        return str(index)
+    val = row.get(col.get("source") or "") if col.get("source") else None
+    if val in (None, ""):
+        return "…" if col.get("fmt") in ("Ngày", "Text") else _money(0)
+    if col.get("fmt") == "Tiền":
+        return _money(val)
+    if col.get("fmt") == "Ngày":
+        return _fmt(val)
+    return str(val)
 
 
 def get_disposal_proceeds_register(from_date: Any = None, to_date: Any = None) -> dict:

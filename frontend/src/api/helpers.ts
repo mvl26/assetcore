@@ -93,3 +93,37 @@ export async function frappePost<T>(endpoint: string, body?: Record<string, unkn
   const response = await api.post<{ message: unknown }>(endpoint, body)
   return unwrap<T>(response.data.message)
 }
+
+/** Tệp nhị phân tải về (xuất Excel / PDF). */
+export interface BinaryFile { blob: Blob; filename: string }
+
+function filenameFrom(disposition: unknown, fallback: string): string {
+  const m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(String(disposition ?? ''))
+  return m ? decodeURIComponent(m[1]) : fallback
+}
+
+/**
+ * GET endpoint trả tệp (`response.type = "binary" | "download"`) — dùng axios trần (KHÔNG
+ * frappeGet: nó unwrap JSON envelope, làm hỏng Blob). Server trả JSON thay vì tệp (envelope
+ * lỗi nghiệp vụ) ⇒ ném ApiError với thông điệp của server.
+ */
+export async function frappeGetBinary(
+  endpoint: string, params: Record<string, unknown>, fallback: string,
+): Promise<BinaryFile> {
+  const res = await api.get<Blob>(endpoint, { params, responseType: 'blob' })
+  const type = String(res.headers['content-type'] ?? '').toLowerCase()
+  if (type.includes('application/json')) {
+    let message = 'Không tải được tệp. Vui lòng thử lại.'
+    try {
+      const parsed = JSON.parse(await res.data.text()) as { message?: { error?: string } & Record<string, unknown> }
+      const env = (parsed.message ?? parsed) as { error?: string; http_status?: number; message_code?: string }
+      if (env.error) message = env.error
+      throw new ApiError(message, { code: ErrorCode.UNKNOWN, httpStatus: env.http_status ?? 0,
+        messageCode: env.message_code })
+    } catch (e: unknown) {
+      if (e instanceof ApiError) throw e
+      throw new ApiError(message, ErrorCode.UNKNOWN, 0)
+    }
+  }
+  return { blob: res.data, filename: filenameFrom(res.headers['content-disposition'], fallback) }
+}

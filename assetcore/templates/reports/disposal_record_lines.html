@@ -1,0 +1,6 @@
+{#- Dòng «nhãn: giá trị» cho 1 hồ sơ — nhãn và thứ tự theo cột của IMM Report Template. -#}
+{% autoescape true %}
+<table class="ac-record" style="width:100%" cellpadding="4">
+{% for c in columns %}<tr><td style="width:35%"><b>{{ c.label }}</b></td><td>{{ cell(rows[0], c, 1) }}</td></tr>
+{% endfor %}</table>
+{% endautoescape %}

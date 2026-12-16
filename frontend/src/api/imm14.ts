@@ -6,7 +6,7 @@
 //
 // frappeGet/frappePost ĐÃ unwrap envelope { message: { success, data } } và throw
 // ApiError khi success=false → return type là Promise<T>, KHÔNG Promise<ApiResponse<T>>.
-import { frappeGet, frappePost } from './helpers'
+import { frappeGet, frappeGetBinary, frappePost, type BinaryFile } from './helpers'
 
 const BASE = '/api/method/assetcore.api.imm14'
 
@@ -331,6 +331,25 @@ export interface DossierPrint {
   template: DossierTemplate
   html: string
   count: number
+  template_info?: DossierTemplateInfo
+}
+
+/** GET download_dossier_pdf — tệp PDF cùng nội dung bản in (P1 #18). */
+export function downloadDossierPdf(
+  template: DossierTemplate, opts: { dossier_no?: string; name?: string },
+): Promise<BinaryFile> {
+  const key = opts.name || opts.dossier_no || 'ho-so'
+  return frappeGetBinary(`${BASE}.download_dossier_pdf`, {
+    template, dossier_no: opts.dossier_no ?? '', name: opts.name ?? '',
+  }, `${template.replace(/\//g, '-')}-${key}.pdf`)
+}
+
+/** Bản ghi mẫu (IMM Report Template) đã dùng để in — số hiệu, phiên bản là dữ liệu cấu hình. */
+export interface DossierTemplateInfo {
+  name: string
+  report_name: string
+  form_no: string | null
+  version: string
 }
 
 /** GET get_dossier_print — HTML để in từ trình duyệt. */

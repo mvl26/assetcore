@@ -5,7 +5,7 @@ MVP vòng 2 (giữ tên): create_decommission · approve_decommission · get_dec
 list_decommissions. P1-E4 (docs/imm-14/05 §P1-E4.2): update_decommission ·
 transition_decommission · bulk_transition_decommissions · cancel_decommission ·
 preview_disposal_rules · list_disposal_candidates · get_dossier_print ·
-get_disposal_proceeds_register · get_disposal_deadline_widget.
+get_disposal_proceeds_register · get_disposal_deadline_widget. P1 #18: download_dossier_pdf.
 
 Naming contract BE↔FE: tên function = path FE gọi
 (/api/method/assetcore.api.imm14.<name>).
@@ -198,6 +198,21 @@ def get_dossier_print(template: str, dossier_no: str = "", name: str = ""):
     rbac.require(_CAP_READ)
     return handle(disposal.get_dossier_print, template=str(template or ""),
                   dossier_no=dossier_no or "", name=name or "")
+
+
+@frappe.whitelist()
+def download_dossier_pdf(template: str, dossier_no: str = "", name: str = ""):
+    """Tệp PDF của mẫu in (cùng nội dung ``get_dossier_print``). Lỗi nghiệp vụ ⇒ envelope JSON."""
+    rbac.require(_CAP_READ)
+    try:
+        filename, content = disposal.get_dossier_pdf(
+            template=str(template or ""), dossier_no=dossier_no or "", name=name or "")
+    except ServiceError as e:
+        return _service_error_to_envelope(e)
+    frappe.local.response.filename = filename
+    frappe.local.response.filecontent = content
+    frappe.local.response.type = "download"
+    return None
 
 
 @frappe.whitelist()

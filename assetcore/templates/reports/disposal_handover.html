@@ -1,0 +1,11 @@
+{#- Mẫu 02/TSC-BBGN — biên bản bàn giao, tiếp nhận tài sản (1 hồ sơ). Mẫu: IMM Report Template. -#}
+{% autoescape true %}
+<div class="tsc-print">
+  {% include "assetcore/templates/reports/disposal_print_header.html" %}
+  {% include "assetcore/templates/reports/disposal_record_lines.html" %}
+  <div class="sign" style="display:flex;justify-content:space-between;margin-top:24px">
+    <div><b>Đại diện bên giao</b><br><i>(Ký, họ tên, đóng dấu)</i></div>
+    <div><b>Đại diện bên nhận</b><br><i>(Ký, họ tên, đóng dấu)</i></div>
+  </div>
+</div>
+{% endautoescape %}
