@@ -1065,7 +1065,15 @@ def get_location_rate_trend() -> dict:
 
 def resolve_template(report_code: str, regime: str | None, on_date=None, *,
                      required: bool = True):
-    """Mẫu hiệu lực cho chế độ kế toán; không có thì dùng mẫu «Tất cả»."""
+    """Mẫu hiệu lực cho chế độ kế toán; không có thì dùng mẫu «Tất cả».
+
+    ``regime=None`` ⇒ lấy chế độ kế toán từ hồ sơ bệnh viện (BC-15 / công khai không có
+    phiên riêng để đóng dấu chế độ); ``""`` = cố ý không có chế độ.
+    """
+    if regime is None:
+        from assetcore.services.hospital_profile import get_hospital_profile
+
+        regime = get_hospital_profile().get("accounting_regime") or ""
     for r in ((regime or "").strip(), REGIME_ALL):
         if not r:
             continue
@@ -1075,8 +1083,26 @@ def resolve_template(report_code: str, regime: str | None, on_date=None, *,
         if rec:
             return rec
     if required:
-        nthrow(MSG.IMM05_RPT_TEMPLATE_MISSING, report_code=report_code, regime=regime or "—")
+        # Người dùng đọc TÊN báo cáo, không đọc mã cấu hình (BC15_PUBLIC_ASSET…).
+        nthrow(MSG.IMM05_RPT_TEMPLATE_MISSING, report_code=_report_label(report_code),
+               regime=regime or "chưa khai báo trong hồ sơ bệnh viện")
     return None
+
+
+_REPORT_LABELS = {
+    REPORT_MINUTES: "Biên bản kiểm kê",
+    "BC15_PUBLIC_ASSET": "Báo cáo kê khai tài sản công (BC-15)",
+    "PUBLIC_DISCLOSURE_FORMATION": "Công khai tình hình hình thành tài sản",
+    "PUBLIC_DISCLOSURE_USAGE": "Công khai tình hình sử dụng tài sản",
+    "PUBLIC_DISCLOSURE_DISPOSAL": "Công khai tình hình xử lý tài sản",
+}
+
+
+def _report_label(report_code: str) -> str:
+    """Tên hiển thị của một mã báo cáo: tên đã khai ở biểu mẫu (bất kỳ phiên bản) ⇒ bảng
+    tên dựng sẵn ⇒ «báo cáo này» (không bao giờ trả mã thô)."""
+    return (frappe.db.get_value(DT_TEMPLATE, {"report_code": report_code}, "report_name")
+            or _REPORT_LABELS.get(report_code) or "báo cáo này")
 
 
 def template_columns(name: str) -> list[dict]:

@@ -107,3 +107,31 @@ class TestPublicDisclosure(StocktakeFixture):
         with self.assertRaises(ServiceError) as ctx:
             disc.build_disclosure(*self.period)
         self.assertMsg(ctx, MSG.IMM05_BC15_NOT_PUBLIC)
+
+    def test_template_regime_comes_from_hospital_profile(self) -> None:
+        """BC-15/công khai gọi resolve_template(regime=None) ⇒ dùng chế độ kế toán của hồ sơ
+        bệnh viện; thiếu biểu mẫu ⇒ thông báo nêu đúng chế độ + TÊN báo cáo, không lộ mã."""
+        from unittest.mock import patch
+
+        from assetcore.services import imm05_public_asset as bc15
+        from assetcore.services import imm05_stocktake as stk
+        from assetcore.tests._helpers.e5_norm import set_profile
+
+        set_profile(public=True)
+        regime = "TT 24/2024/TT-BTC (hành chính, sự nghiệp)"
+        seen: list[str] = []
+
+        def _none(_dt, _on, filters=None, fields=None):
+            seen.append(filters["applies_to_regime"])
+
+        with patch.object(stk.legal_config, "get_effective_record", side_effect=_none):
+            with self.assertRaises(ServiceError) as ctx:
+                stk.resolve_template(bc15.REPORT_CODE, None, getdate(nowdate()))
+        self.assertEqual(seen, [regime, stk.REGIME_ALL])
+        self.assertMsg(ctx, MSG.IMM05_RPT_TEMPLATE_MISSING)
+        msg = ctx.exception.message
+        self.assertIn(regime, msg)
+        self.assertNotIn("—", msg)
+        self.assertNotIn(bc15.REPORT_CODE, msg)
+        self.assertIn(stk._report_label(bc15.REPORT_CODE), msg)
+        self.assertEqual(stk._report_label("NO_SUCH_CODE"), "báo cáo này")
