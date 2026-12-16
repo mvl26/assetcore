@@ -48,7 +48,8 @@ class TestAcceptance(StocktakeFixture):
         assets = self.assets(40, icu, accumulated_depreciation=20_000_000,
                              current_book_value=80_000_000)
         frappe.db.set_value("AC Asset", assets[0], "lifecycle_status", "Decommissioned")
-        stk = self.open_stocktake()  # toàn viện
+        with self.ignore_site_open_stocktakes():
+            stk = self.open_stocktake()  # toàn viện
         lines = frappe.get_all(DT_LINE, filters={"stocktake": stk, "book_department": icu},
                                fields=["asset", "book_value", "book_accumulated_wear",
                                        "book_residual_value", "scan_status"])

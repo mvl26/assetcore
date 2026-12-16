@@ -65,6 +65,27 @@ class StocktakeFixture(FrappeTestCase):
         with mock.patch.object(frappe.db, "commit"):
             yield
 
+    @contextmanager
+    def ignore_site_open_stocktakes(self) -> Iterator[None]:
+        """Cô lập phiên TOÀN VIỆN khỏi phiên đang mở có sẵn trên site (UAT/trình duyệt).
+
+        Phạm vi toàn viện quét MỌI tài sản của site ⇒ chỉ cần một phiên mở bất kỳ ngoài
+        test (vd QTV đang kiểm thử trên UI) là BR-05-E3-03 chặn "đang thuộc phiên khác".
+        Bỏ khỏi phép kiểm chồng phiên ĐÚNG các tài sản đã nằm trong phiên mở có từ trước
+        khi vào khối này; phiên do chính test tạo vẫn được kiểm như thật.
+        """
+        foreign = frappe.get_all(DT_STK, filters={"workflow_state": ["in", list(svc.OPEN_STATES)]},
+                                 pluck="name")
+        busy = set(frappe.get_all(DT_LINE, filters={"stocktake": ["in", foreign]},
+                                  pluck="asset")) if foreign else set()
+        real = svc.Repo.overlapping_open_assets
+
+        def _own_only(assets: list[str], exclude: str) -> list[str]:
+            return real([a for a in assets if a not in busy], exclude)
+
+        with mock.patch.object(svc.Repo, "overlapping_open_assets", _own_only):
+            yield
+
     # ── master ──────────────────────────────────────────────────────────────
     def dept(self, label: str = "Hồi sức") -> str:
         return frappe.get_doc({"doctype": "AC Department",
