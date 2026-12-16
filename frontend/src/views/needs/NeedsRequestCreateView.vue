@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Copyright (c) 2026, AssetCore Team
-import { reactive, ref, computed } from 'vue'
+import { reactive, ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useImm01Store } from '@/stores/imm01'
 import { frappeGet } from '@/api/helpers'
@@ -8,7 +8,7 @@ import { getAcUserBrief } from '@/api/user'
 import SmartSelect from '@/components/common/SmartSelect.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import NeedsNormPanel from '@/components/needs/NeedsNormPanel.vue'
-import type { NeedsRequestDoc, RequestType } from '@/types/imm01'
+import type { NeedsRequestDoc, NormEvaluation, RequestType } from '@/types/imm01'
 
 const router = useRouter()
 const store = useImm01Store()
@@ -24,6 +24,7 @@ const form = reactive<Partial<NeedsRequestDoc>>({
   clinical_head: '',
   device_category: '',
   device_model_ref: '',
+  equipment_type: '',
   quantity: 1,
   target_year: currentYear + 1,
   clinical_justification: '',
@@ -38,6 +39,7 @@ const normParams = computed(() => (
     ? {
         device_category: form.device_category,
         device_model: form.device_model_ref || undefined,
+        equipment_type: form.equipment_type || undefined,
         department: form.requesting_department || undefined,
         quantity: Number(form.quantity) || 0,
       }
@@ -54,10 +56,21 @@ const canSubmit = computed(() =>
   && (form.request_type !== 'Replacement' || !!form.replacement_for_asset),
 )
 
-// Cascade: đổi danh mục → reset model đã chọn
+// Cascade: đổi danh mục → reset model + chủng loại đã chọn
 function onCategoryChange() {
   form.device_model_ref = ''
+  form.equipment_type = ''
 }
+
+// P1-E5 — chủng loại định mức: BE tự suy từ model → danh mục (resolve_equipment_type);
+// chỉ khi cả hai chưa gán mới cần người lập chọn (BE chặn IMM01-EQUIPMENT-TYPE-REQUIRED).
+// undefined = chưa đối chiếu; null = đã đối chiếu nhưng model/danh mục chưa gán chủng loại.
+const resolvedType = ref<string | null | undefined>(undefined)
+function onNormEvaluated(r: NormEvaluation | null) {
+  if (!form.equipment_type) resolvedType.value = r?.equipment_type ?? null
+}
+const needsTypePick = computed(() => !!normParams.value && (!!form.equipment_type || resolvedType.value === null))
+watch(needsTypePick, (v) => { if (v) void store.ensureTypeOptions() }, { immediate: true })
 
 async function onDepartmentSelected(item: { id: string }) {
   if (!item?.id) { resetClinicalHead(); return }
@@ -181,6 +194,21 @@ async function onSubmit() {
                 placeholder="Tìm mẫu thiết bị..."
               />
             </div>
+            <div v-if="needsTypePick" class="form-group">
+              <label for="nr-equipment-type" class="form-label">Chủng loại định mức</label>
+              <select
+                id="nr-equipment-type" v-model="form.equipment_type" class="form-select"
+                data-testid="nr-equipment-type"
+              >
+                <option value="">— Chọn chủng loại —</option>
+                <option v-for="t in store.typeOptions" :key="t.name" :value="t.name">
+                  {{ t.type_code }} — {{ t.type_name }}
+                </option>
+              </select>
+              <p class="text-xs text-slate-500 mt-1">
+                Danh mục / mẫu thiết bị chưa gán chủng loại — chọn để đối chiếu định mức.
+              </p>
+            </div>
             <div class="form-group">
               <label class="form-label">Số lượng <span class="text-red-500">*</span></label>
               <input v-model.number="form.quantity" type="number" min="1" required class="form-input" />
@@ -204,7 +232,7 @@ async function onSubmit() {
       </div>
 
       <!-- P1-E5 — xem trước định mức TT 10/2026/TT-BYT (BE chặn thật khi lưu) -->
-      <NeedsNormPanel v-if="normParams" :params="normParams" />
+      <NeedsNormPanel v-if="normParams" :params="normParams" @evaluated="onNormEvaluated" />
 
       <section class="card">
         <div class="section-title">3 · Lý do lâm sàng <span class="text-red-500 normal-case">*</span></div>

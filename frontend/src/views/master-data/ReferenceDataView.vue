@@ -23,7 +23,21 @@ import { toApiError } from '@/api/errors'
 import { getAcUserBrief } from '@/api/user'
 import SmartSelect from '@/components/common/SmartSelect.vue'
 import ApproverSelect from '@/components/commissioning/ApproverSelect.vue'
+import { listEquipmentTypes } from '@/api/imm01'
+import type { EquipmentType } from '@/types/imm01'
 const toast = useToast()
+// P1-E5 (ADR-IMM01-E5-01): chủng loại định mức mặc định của danh mục — nguồn để đề xuất
+// nhu cầu theo nhóm chưa có model xác định được định mức (BE resolve_equipment_type).
+const equipmentTypeOptions = ref<EquipmentType[]>([])
+async function ensureEquipmentTypes(): Promise<void> {
+  if (equipmentTypeOptions.value.length) return
+  try {
+    const res = await listEquipmentTypes({ is_active: '1', page: 1, page_size: 100 })
+    equipmentTypeOptions.value = res?.items ?? []
+  } catch {
+    // Không có quyền / lỗi mạng ⇒ ô chọn trống, không chặn sửa các trường khác.
+  }
+}
 
 type Tab = 'location' | 'department' | 'category'
 type FormData = Record<string, string | number | null | undefined>
@@ -76,7 +90,7 @@ function openCreate() {
     ? { department_name: '', department_code: '', parent_department: '', is_group: 0,
         dept_head: '', phone: '', email: '', is_active: 1 }
     : { category_name: '', category_code: '', description: '',
-        gmdn_code: '', gmdn_term: '',
+        gmdn_code: '', gmdn_term: '', default_equipment_type: '',
         default_pm_required: 1, default_pm_interval_days: 180,
         default_calibration_required: 0, default_calibration_interval_days: 365,
         default_depreciation_method: 'Straight Line',
@@ -85,6 +99,7 @@ function openCreate() {
         default_residual_value_pct: 0,
         has_radiation: 0, is_active: 1 }
   err.value = ''; showForm.value = true
+  if (tab.value === 'category') void ensureEquipmentTypes()
   // Mở khoá auto-fetch sau khi form đã set xong
   setTimeout(() => { skipPhoneFetch = false }, 0)
 }
@@ -148,8 +163,10 @@ async function openEdit(row: Record<string, unknown>) {
       doc = await getDepartment(name) as unknown as Record<string, unknown>
       form.value = normChecks(doc, ['is_group', 'is_active'])
     } else {
+      void ensureEquipmentTypes()
       doc = await getAssetCategory(name) as unknown as Record<string, unknown>
       form.value = normChecks(doc, ['default_pm_required', 'default_calibration_required', 'has_radiation', 'is_active'])
+      form.value.default_equipment_type = (doc.default_equipment_type as string) || ''
     }
   } catch {
     form.value = { ...row } as FormData
@@ -695,6 +712,24 @@ v-for="t in (['location','department','category'] as Tab[])" :key="t"
                 <p class="text-[10px] text-gray-400 mt-1">Tên thuật ngữ GMDN quốc tế</p>
               </div>
             </div>
+          </div>
+
+          <!-- P1-E5 — chủng loại định mức TT 10/2026/TT-BYT -->
+          <div class="pt-3 border-t border-gray-200">
+            <label for="ref-cat-equipment-type" class="block text-sm font-medium text-gray-700 mb-1">Chủng loại định mức</label>
+            <select
+              id="ref-cat-equipment-type" v-model="form.default_equipment_type"
+              data-testid="ref-cat-equipment-type"
+              class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
+            >
+              <option value="">— Chưa gán —</option>
+              <option v-for="t in equipmentTypeOptions" :key="t.name" :value="t.name">
+                {{ t.type_code }} — {{ t.type_name }}
+              </option>
+            </select>
+            <p class="text-[10px] text-gray-500 mt-1">
+              Đề xuất nhu cầu theo danh mục này (chưa chọn model) dùng chủng loại này để đối chiếu định mức.
+            </p>
           </div>
 
           <!-- PM / Hiệu chuẩn -->

@@ -22,7 +22,7 @@ const props = withDefaults(defineProps<{
   adjustmentFile?: string | null
 }>(), { needsRequest: '', params: null, editable: false, exceptionReason: '', adjustmentFile: '' })
 
-const emit = defineEmits<{ saved: [] }>()
+const emit = defineEmits<{ saved: []; evaluated: [result: NormEvaluation | null] }>()
 const store = useImm01Store()
 const notify = useNotify()
 
@@ -51,6 +51,7 @@ async function evaluate(): Promise<void> {
     : props.params
   if (!p || (!props.needsRequest && !(p.device_category || p.device_model || p.equipment_type))) {
     result.value = null
+    emit('evaluated', null)
     return
   }
   loading.value = true
@@ -58,6 +59,7 @@ async function evaluate(): Promise<void> {
   result.value = await store.evaluateNorm(p)
   failed.value = result.value === null
   loading.value = false
+  emit('evaluated', result.value)
 }
 
 async function saveException(): Promise<void> {
@@ -95,7 +97,9 @@ watch(() => [props.exceptionReason, props.adjustmentFile], () => {
     <p v-else-if="!result" class="text-slate-500">Chọn danh mục thiết bị để xem định mức áp dụng.</p>
     <p v-else-if="!result.equipment_type" class="text-slate-600">
       Danh mục thiết bị này chưa được gán chủng loại định mức.
-      <span v-if="result.check_enabled" class="font-medium text-red-700">Cần gán chủng loại trước khi lập đề xuất.</span>
+      <span v-if="result.check_enabled" class="font-medium text-red-700">
+        {{ needsRequest ? 'Cần gán chủng loại trước khi lập đề xuất.' : 'Chọn «Chủng loại định mức» trên phiếu trước khi lưu.' }}
+      </span>
     </p>
     <template v-else>
       <p v-if="result.message" :class="tone === 'block' ? 'font-medium text-red-700' : 'text-amber-800'">{{ result.message }}</p>
