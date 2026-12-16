@@ -398,6 +398,22 @@ def _enrich_responsible_names(rows: list[dict]) -> None:
         r["responsible_name"] = name_map.get(rid) if rid else None
 
 
+#: Trường khối «Thông tin nguồn bức xạ» trên màn chi tiết (đều ``allow_on_submit``).
+RADIATION_INFO_FIELDS: tuple[str, ...] = (
+    "radiation_source_type", "source_serial", "source_activity", "radiation_action",
+    "receiving_org", "receiving_org_license_no", "regulator_notification_date",
+    "regulator_notification_file", "license_amendment_file",
+)
+_RECOVERED_PART_DT = "IMM Disposal Recovered Part"
+
+
+def recovered_part_meta() -> dict[str, list[str]]:
+    """Options Select của bảng phụ tùng thu hồi — FE dựng ô chọn, không chép schema."""
+    meta = frappe.get_meta(_RECOVERED_PART_DT)
+    return {fn: [o for o in (meta.get_field(fn).options or "").split("\n") if o]
+            for fn in ("condition", "handling") if meta.get_field(fn)}
+
+
 def get_decommission(name: str) -> dict:
     """Chi tiết hồ sơ + CTA server-driven (``allowed_actions``) + hạn + khoá của tài sản.
 
@@ -417,7 +433,11 @@ def get_decommission(name: str) -> dict:
 
     actions = disposal.get_transition_actions(doc)
     out["allowed_actions"] = actions
-    out["field_meta"] = disposal.step_field_meta(actions)
+    # Thiết bị bức xạ: meta khối «Thông tin nguồn bức xạ» (nhập qua update_decommission
+    # TRƯỚC khi chuyển bước — BR-14-22 chặn ngay ở bước hội đồng nếu thiếu văn bản thông báo).
+    extra = [{"required_fields": RADIATION_INFO_FIELDS}] if doc.get("is_radiation_device") else []
+    out["field_meta"] = disposal.step_field_meta([*actions, *extra])
+    out["recovered_part_meta"] = recovered_part_meta()
     flags = disposal.overdue_flags(out)
     out["deadlines"] = {
         "decision_due_date": doc.decision_due_date,

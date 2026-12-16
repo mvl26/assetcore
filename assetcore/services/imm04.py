@@ -186,6 +186,13 @@ _ALLOWED_SEARCH_DOCTYPES: dict[str, dict] = {
     # GỠ 2026-07-22: `search_link doctype="User"` xổ TOÀN BỘ user enabled của site
     # (kể cả user ERPNext/CRM). Field chọn người dùng `api.user.list_assignable_users`
     # (FE: <ApproverSelect>) — nguồn duy nhất là base role AssetCore.
+    # Phụ tùng thu hồi khi thanh lý (IMM-14 BR-14-16) — danh mục, không chứa dữ liệu nhạy cảm.
+    "AC Spare Part": {
+        "label_field": "part_name",
+        "search_fields": ["name", "part_name", "part_code", "manufacturer_part_no"],
+        "filters": {"is_active": 1},
+        "extra_fields": ["part_name", "part_code", "manufacturer"],
+    },
     "AC Warehouse": {
         "label_field": "warehouse_name",
         "search_fields": ["name", "warehouse_name", "warehouse_code"],

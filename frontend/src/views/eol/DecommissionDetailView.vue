@@ -25,6 +25,7 @@ import FileUploadField from '@/components/common/FileUploadField.vue'
 import DecommissionActionDialog from '@/components/eol/DecommissionActionDialog.vue'
 import DecommissionContractRefCard from '@/components/eol/DecommissionContractRefCard.vue'
 import DecommissionRecoveredPartsCard from '@/components/eol/DecommissionRecoveredPartsCard.vue'
+import DecommissionRadiationCard from '@/components/eol/DecommissionRadiationCard.vue'
 import { useDetailAccess } from '@/composables/useDetailAccess'
 import {
   disposalMethodLabel,
@@ -492,9 +493,16 @@ onMounted(load)
         @saved="load"
       />
 
+      <DecommissionRadiationCard
+        v-if="record.is_radiation_device"
+        :name="record.name" :record="record" :field-meta="record.field_meta"
+        :can-edit="record.can_edit" @saved="load"
+      />
+
       <DecommissionRecoveredPartsCard
         :name="record.name" :parts="record.recovered_parts" :receipt="record.parts_receipt"
-        @created="load"
+        :can-edit="record.can_edit" :part-meta="record.recovered_part_meta"
+        @created="load" @saved="load"
       />
 
       <div class="card p-4 mb-5 flex flex-wrap gap-2" data-testid="decom-prints">

@@ -302,6 +302,29 @@ class TestRadiation(DisposalTestBase):
                 regulator_notification_file=FILE)
         self.assertEqual(self.state(name), S.COMMITTEE)
 
+    def test_get_exposes_radiation_field_meta_and_edit_unblocks_committee(self):
+        """Khối nhập bức xạ trên màn chi tiết: meta trả về + lưu qua update_decommission
+        TRƯỚC khi gửi hội đồng ⇒ không còn kẹt BR-14-22 (lỗi kiểm thử trình duyệt B3)."""
+        a = self.asset(radiation=True)
+        name = self.record(a)
+        out = imm14.get_decommission(name)
+        meta = out["field_meta"]
+        for fn in imm14.RADIATION_INFO_FIELDS:
+            self.assertIn(fn, meta, f"thiếu meta {fn}")
+        self.assertIn("Nguồn phóng xạ kín", meta["radiation_source_type"]["options"])
+        self.assertEqual(meta["regulator_notification_file"]["fieldtype"], "Attach")
+        self.assertIn("Nhập kho dùng tiếp", out["recovered_part_meta"]["handling"])
+        self.go(name, "send_assessment")
+        d.update_decommission(name, {"radiation_source_type": "Thiết bị phát tia X",
+                                     "regulator_notification_file": FILE})
+        self.go(name, "submit_committee", liquidation_form=d.FORM_DISMANTLE,
+                liquidation_ground=d.GROUND_REPAIR, estimated_repair_cost=100_000_000)
+        self.assertEqual(self.state(name), S.COMMITTEE)
+
+    def test_non_radiation_record_has_no_radiation_meta(self):
+        out = imm14.get_decommission(self.record(self.asset()))
+        self.assertNotIn("radiation_source_type", out["field_meta"])
+
     def test_radiation_branch_requires_officer(self):
         a = self.asset(radiation=True)
         name = self.record(a, disposal_type=d.TYPE_RADIATION_TRANSFER)

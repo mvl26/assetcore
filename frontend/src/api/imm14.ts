@@ -103,6 +103,8 @@ export interface DecommissionRecord {
   can_cancel?: number
   can_edit?: number
   recovered_parts?: RecoveredPart[]
+  /** Options Select của bảng phụ tùng thu hồi (BE `recovered_part_meta`). */
+  recovered_part_meta?: { condition?: string[]; handling?: string[] }
   parts_receipt?: PartsReceiptInfo
   [key: string]: unknown
   decommission_reason: string

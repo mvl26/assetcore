@@ -2494,7 +2494,7 @@ components:
       description: >
         Khối `data` của CommissioningListEnvelope — {items[], pagination}. rows-key data.items[]
         Asset-style (mirror IncidentList/AssetList; KHÁC PM/calib data.data[]). REUSE component
-        Pagination @752 (KHÔNG tạo mới). Verified @source services/imm04.py:1164 return
+        Pagination @752 (KHÔNG tạo mới). Verified @source services/imm04.py:1171 return
         {"items":records, "pagination":pg}.
       properties:
         items:
@@ -2511,7 +2511,7 @@ components:
       description: >
         Success envelope list Asset Commissioning (màn "Tiếp nhận & Nghiệm thu hiện trường") — nhánh
         success BỌC CommissioningListPage dưới key `data` (rows-key data.items[]). Verified @source
-        services/imm04.py:1164 (list_commissioning → {"items":records,"pagination":pg}) → _handle/_ok.
+        services/imm04.py:1171 (list_commissioning → {"items":records,"pagination":pg}) → _handle/_ok.
         200 = oneOf [CommissioningListEnvelope | Error] (Decision-B route-by-VALUE body.success; service
         raise ServiceError(FORBIDDEN) @:890 → _handle Error trên HTTP-200).
       properties:
@@ -2522,7 +2522,7 @@ components:
           $ref: '#/components/schemas/CommissioningListPage'
       required: [success, data]
     # ── CR-25 MỞ-NHÁNH-IMM04-F6-DETAIL — 5 schema getCommissioning (phiếu nghiệm thu hiện trường CHI TIẾT) ──
-    #   Sibling DETAIL của listCommissioning (R35 list-entry). Grounded @source services/imm04.py:773-852
+    #   Sibling DETAIL của listCommissioning (R35 list-entry). Grounded @source services/imm04.py:780-859
     #   _serialize_commissioning = dict CURATED 44 field header @:799-846 (KHÔNG doc.as_dict — chỉ khoá liệt
     #   kê) + 3 child serializer (_serialize_baseline_tests @:737 → Commissioning Checklist; _serialize_comm_
     #   documents @:753 → Commissioning Document Record; _serialize_lifecycle_events @:768) + allowed_transitions
@@ -2535,27 +2535,27 @@ components:
     #   type:integer enum[0,1] (CR-01 family — wire emit raw int 0|1, KHÔNG boolean → né strict Dart/Kotlin
     #   codegen deser CRASH). Select leading-blank (risk_class NĐ98 / test_result / doc_type…) = type:string
     #   KHÔNG hard-enum (ADR-MOBILE-051 §2.c.1 — "" persist hợp-lệ). CONTRACT-ONLY BE LIVE @api/imm04.py:19 +
-    #   services/imm04.py:841 → 0 .py runtime change.
+    #   services/imm04.py:848 → 0 .py runtime change.
     BaselineTestItem:
       type: object
       additionalProperties: true
       description: >
         1 dòng bảng kiểm nghiệm thu (child table Commissioning Checklist — baseline_tests[]). 11 field
-        nghiệp-vụ ground VERBATIM _serialize_baseline_tests @services/imm04.py:732-744; meta child (name/
+        nghiệp-vụ ground VERBATIM _serialize_baseline_tests @services/imm04.py:739-751; meta child (name/
         parent/parentfield/parenttype) đến qua additionalProperties:true (OPEN). ⚠️ is_critical/na_applicable
         Check → integer enum[0,1] (raw int 0|1, KHÔNG boolean). test_result/measurement_type Select leading-
         blank = type:string KHÔNG hard-enum (ADR-MOBILE-051 §2.c.1).
       properties:
         idx:
           type: integer
-          description: Thứ tự dòng trong bảng kiểm (row.idx). services/imm04.py:735.
+          description: Thứ tự dòng trong bảng kiểm (row.idx). services/imm04.py:742.
         parameter:
           type: string
           description: Thông số kiểm tra (Data). commissioning_checklist.json.
         measured_val:
           type: number
           nullable: true
-          description: Giá trị đo được (Float) hoặc null. services/imm04.py:736.
+          description: Giá trị đo được (Float) hoặc null. services/imm04.py:743.
         unit:
           type: string
           nullable: true
@@ -2572,104 +2572,104 @@ components:
         is_critical:
           type: integer
           enum: [0, 1]
-          description: Cờ mục kiểm tra tới hạn (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:738.
+          description: Cờ mục kiểm tra tới hạn (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:745.
         measurement_type:
           type: string
           description: >
             Kiểu đo (Select options ⇒ value ∈ {Numeric, Pass, Fail, Visual, ""}). ⚠️ type:string KHÔNG
-            hard-enum (ADR-MOBILE-051 §2.c.1). services/imm04.py:739.
+            hard-enum (ADR-MOBILE-051 §2.c.1). services/imm04.py:746.
         expected_min:
           type: number
           nullable: true
-          description: Ngưỡng dưới kỳ vọng (Float) hoặc null. services/imm04.py:740.
+          description: Ngưỡng dưới kỳ vọng (Float) hoặc null. services/imm04.py:747.
         expected_max:
           type: number
           nullable: true
-          description: Ngưỡng trên kỳ vọng (Float) hoặc null. services/imm04.py:741.
+          description: Ngưỡng trên kỳ vọng (Float) hoặc null. services/imm04.py:748.
         na_applicable:
           type: integer
           enum: [0, 1]
-          description: Cờ Không áp dụng (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:742.
+          description: Cờ Không áp dụng (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:749.
     CommissioningDocumentItem:
       type: object
       additionalProperties: true
       description: >
         1 dòng hồ sơ nghiệm thu (child table Commissioning Document Record — commissioning_documents[]). 9
-        field nghiệp-vụ ground VERBATIM _serialize_comm_documents @services/imm04.py:746-752; meta child đến
+        field nghiệp-vụ ground VERBATIM _serialize_comm_documents @services/imm04.py:753-759; meta child đến
         qua additionalProperties:true (OPEN). ⚠️ is_mandatory Check → integer enum[0,1] (KHÔNG boolean).
         doc_type/status Select = type:string KHÔNG hard-enum (ADR-MOBILE-051 §2.c.1).
       properties:
         idx:
           type: integer
-          description: Thứ tự dòng (row.idx). services/imm04.py:746.
+          description: Thứ tự dòng (row.idx). services/imm04.py:753.
         doc_type:
           type: string
           description: >
             Loại hồ sơ (Select options ⇒ value ∈ {CO - Chứng nhận Xuất xứ, CQ - Chứng nhận Chất lượng,
             Packing List, Manual / HDSD, Warranty Card, Training Certificate, Other}). ⚠️ type:string
-            KHÔNG hard-enum (ADR-MOBILE-051 §2.c.1). services/imm04.py:746.
+            KHÔNG hard-enum (ADR-MOBILE-051 §2.c.1). services/imm04.py:753.
         status:
           type: string
           description: >
             Trạng thái hồ sơ (Select options ⇒ value ∈ {Pending, Received, Missing, Rejected, Waived}).
-            ⚠️ type:string KHÔNG hard-enum. services/imm04.py:746.
+            ⚠️ type:string KHÔNG hard-enum. services/imm04.py:753.
         received_date:
           type: string
-          description: Ngày nhận (Date, str-coerced ⇒ "" hoặc YYYY-MM-DD). services/imm04.py:746.
+          description: Ngày nhận (Date, str-coerced ⇒ "" hoặc YYYY-MM-DD). services/imm04.py:753.
         remarks:
           type: string
-          description: Ghi chú (Small Text, str-coerced ⇒ "" khi trống). services/imm04.py:746.
+          description: Ghi chú (Small Text, str-coerced ⇒ "" khi trống). services/imm04.py:753.
         is_mandatory:
           type: integer
           enum: [0, 1]
-          description: Cờ hồ sơ bắt buộc (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:747.
+          description: Cờ hồ sơ bắt buộc (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:754.
         file_url:
           type: string
-          description: Đường dẫn tệp đính kèm (Attach, str-coerced ⇒ ""). services/imm04.py:748.
+          description: Đường dẫn tệp đính kèm (Attach, str-coerced ⇒ ""). services/imm04.py:755.
         doc_number:
           type: string
-          description: Số hồ sơ (Data, str-coerced ⇒ ""). services/imm04.py:749.
+          description: Số hồ sơ (Data, str-coerced ⇒ ""). services/imm04.py:756.
         expiry_date:
           type: string
-          description: Ngày hết hạn (Date, str-coerced ⇒ "" hoặc YYYY-MM-DD). services/imm04.py:750.
+          description: Ngày hết hạn (Date, str-coerced ⇒ "" hoặc YYYY-MM-DD). services/imm04.py:757.
     CommissioningLifecycleEventItem:
       type: object
       additionalProperties: true
       description: >
         1 dòng sự kiện vòng đời trong phiếu nghiệm thu (child lifecycle_events[]). 8 field nghiệp-vụ ground
-        VERBATIM _serialize_lifecycle_events @services/imm04.py:756-769 (mọi field .get() str-coerced ⇒ ""
+        VERBATIM _serialize_lifecycle_events @services/imm04.py:763-776 (mọi field .get() str-coerced ⇒ ""
         khi trống); meta child đến qua additionalProperties:true (OPEN).
       properties:
         idx:
           type: integer
-          description: Thứ tự dòng (row.idx). services/imm04.py:759.
+          description: Thứ tự dòng (row.idx). services/imm04.py:766.
         event_type:
           type: string
-          description: Loại sự kiện vòng đời (str-coerced ⇒ ""). services/imm04.py:760.
+          description: Loại sự kiện vòng đời (str-coerced ⇒ ""). services/imm04.py:767.
         from_status:
           type: string
-          description: Trạng thái trước (str-coerced ⇒ ""). services/imm04.py:761.
+          description: Trạng thái trước (str-coerced ⇒ ""). services/imm04.py:768.
         to_status:
           type: string
-          description: Trạng thái sau (str-coerced ⇒ ""). services/imm04.py:762.
+          description: Trạng thái sau (str-coerced ⇒ ""). services/imm04.py:769.
         actor:
           type: string
-          description: Người thực hiện (Link User, str-coerced ⇒ ""). services/imm04.py:763.
+          description: Người thực hiện (Link User, str-coerced ⇒ ""). services/imm04.py:770.
         event_timestamp:
           type: string
-          description: Thời điểm sự kiện (Datetime, str-coerced ⇒ ""). services/imm04.py:764.
+          description: Thời điểm sự kiện (Datetime, str-coerced ⇒ ""). services/imm04.py:771.
         ip_address:
           type: string
-          description: Địa chỉ IP (str-coerced ⇒ ""). services/imm04.py:765.
+          description: Địa chỉ IP (str-coerced ⇒ ""). services/imm04.py:772.
         remarks:
           type: string
-          description: Ghi chú (str-coerced ⇒ ""). services/imm04.py:766.
+          description: Ghi chú (str-coerced ⇒ ""). services/imm04.py:773.
     CommissioningDetail:
       type: object
       additionalProperties: true
       description: >
         Phiếu nghiệm thu hiện trường CHI TIẾT (header 44-field + 3 child + CTA server-driven). Ground @source
-        _serialize_commissioning @services/imm04.py:788-835 (44 field CURATED) + baseline_tests[] $ref
+        _serialize_commissioning @services/imm04.py:795-842 (44 field CURATED) + baseline_tests[] $ref
         BaselineTestItem + commissioning_documents[] $ref CommissioningDocumentItem + lifecycle_events[] $ref
         CommissioningLifecycleEventItem + allowed_transitions[] @:863 (CTA — FE gate nút theo includes, KHÔNG
         hardcode status===). OPEN (additionalProperties:true — parity 8 *Detail hiện có; ADR-MOBILE-053 mở rộng
@@ -2679,181 +2679,181 @@ components:
       properties:
         name:
           type: string
-          description: PK phiếu (naming-series Asset Commissioning). services/imm04.py:1018 get_form_context(name).
+          description: PK phiếu (naming-series Asset Commissioning). services/imm04.py:1025 get_form_context(name).
         workflow_state:
           type: string
-          description: Trạng thái workflow (Link Workflow State — vd Initial Inspection). services/imm04.py:790.
+          description: Trạng thái workflow (Link Workflow State — vd Initial Inspection). services/imm04.py:797.
         docstatus:
           type: integer
-          description: docstatus Frappe (0 Draft/1 Submitted/2 Cancelled). services/imm04.py:791.
+          description: docstatus Frappe (0 Draft/1 Submitted/2 Cancelled). services/imm04.py:798.
         po_reference:
           type: string
           nullable: true
-          description: Đơn mua hàng gốc (Link AC Purchase) hoặc null. services/imm04.py:792.
+          description: Đơn mua hàng gốc (Link AC Purchase) hoặc null. services/imm04.py:799.
         master_item:
           type: string
           nullable: true
-          description: Model thiết bị (Link IMM Device Model) hoặc null. services/imm04.py:793.
+          description: Model thiết bị (Link IMM Device Model) hoặc null. services/imm04.py:800.
         master_item_name:
           type: string
-          description: Tên model thiết bị (enrich IMM Device Model.model_name, fallback master_item). services/imm04.py:794.
+          description: Tên model thiết bị (enrich IMM Device Model.model_name, fallback master_item). services/imm04.py:801.
         vendor:
           type: string
           nullable: true
-          description: Nhà cung cấp (Link AC Supplier) hoặc null. services/imm04.py:795.
+          description: Nhà cung cấp (Link AC Supplier) hoặc null. services/imm04.py:802.
         vendor_name:
           type: string
-          description: Tên nhà cung cấp (enrich AC Supplier.supplier_name, fallback vendor). services/imm04.py:796.
+          description: Tên nhà cung cấp (enrich AC Supplier.supplier_name, fallback vendor). services/imm04.py:803.
         clinical_dept:
           type: string
           nullable: true
-          description: Khoa/phòng lâm sàng (Link AC Department) hoặc null. services/imm04.py:797.
+          description: Khoa/phòng lâm sàng (Link AC Department) hoặc null. services/imm04.py:804.
         clinical_dept_name:
           type: string
-          description: Tên khoa/phòng (enrich AC Department.department_name, fallback clinical_dept). services/imm04.py:798.
+          description: Tên khoa/phòng (enrich AC Department.department_name, fallback clinical_dept). services/imm04.py:805.
         expected_installation_date:
           type: string
-          description: Ngày lắp đặt dự kiến (Date, str-coerced ⇒ "" hoặc YYYY-MM-DD). services/imm04.py:799.
+          description: Ngày lắp đặt dự kiến (Date, str-coerced ⇒ "" hoặc YYYY-MM-DD). services/imm04.py:806.
         installation_date:
           type: string
-          description: Ngày lắp đặt thực tế (Datetime, str-coerced ⇒ ""). services/imm04.py:800.
+          description: Ngày lắp đặt thực tế (Datetime, str-coerced ⇒ ""). services/imm04.py:807.
         reception_date:
           type: string
-          description: Ngày tiếp nhận (Date, str-coerced ⇒ ""). services/imm04.py:801.
+          description: Ngày tiếp nhận (Date, str-coerced ⇒ ""). services/imm04.py:808.
         risk_class:
           type: string
           description: >
             Phân loại rủi ro NĐ98 (Select — vd A/B/C/D). ⚠️ type:string KHÔNG hard-enum (leading-blank ⇒ ""
-            hợp-lệ; ADR-MOBILE-051 §2.c.1). KHÁC risk_classification (Low/Med/High/Critical). services/imm04.py:802.
+            hợp-lệ; ADR-MOBILE-051 §2.c.1). KHÁC risk_classification (Low/Med/High/Critical). services/imm04.py:809.
         board_approver:
           type: string
-          description: Người duyệt hội đồng (Link User, str-coerced ⇒ ""). services/imm04.py:803.
+          description: Người duyệt hội đồng (Link User, str-coerced ⇒ ""). services/imm04.py:810.
         pending_approver:
           type: string
-          description: Người đang chờ duyệt (Link User, str-coerced ⇒ ""). services/imm04.py:804.
+          description: Người đang chờ duyệt (Link User, str-coerced ⇒ ""). services/imm04.py:811.
         approval_stage:
           type: string
-          description: Giai đoạn duyệt (str-coerced ⇒ ""). services/imm04.py:805.
+          description: Giai đoạn duyệt (str-coerced ⇒ ""). services/imm04.py:812.
         approval_submitted_at:
           type: string
-          description: Thời điểm gửi duyệt (Datetime, str-coerced ⇒ ""). services/imm04.py:806.
+          description: Thời điểm gửi duyệt (Datetime, str-coerced ⇒ ""). services/imm04.py:813.
         approval_remarks:
           type: string
-          description: Ghi chú duyệt (str-coerced ⇒ ""). services/imm04.py:807.
+          description: Ghi chú duyệt (str-coerced ⇒ ""). services/imm04.py:814.
         clinical_head:
           type: string
-          description: Trưởng khoa lâm sàng (Link User, str-coerced ⇒ ""). services/imm04.py:808.
+          description: Trưởng khoa lâm sàng (Link User, str-coerced ⇒ ""). services/imm04.py:815.
         qa_officer:
           type: string
-          description: Cán bộ QA (Link User, str-coerced ⇒ ""). services/imm04.py:809.
+          description: Cán bộ QA (Link User, str-coerced ⇒ ""). services/imm04.py:816.
         facility_checklist_pass:
           type: integer
           enum: [0, 1]
-          description: Cờ đạt kiểm tra hạ tầng (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:810.
+          description: Cờ đạt kiểm tra hạ tầng (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:817.
         overall_inspection_result:
           type: string
           description: >
             Kết quả kiểm tra tổng thể (Select). ⚠️ type:string KHÔNG hard-enum (leading-blank; ADR-MOBILE-051 §2.c.1).
-            services/imm04.py:811.
+            services/imm04.py:818.
         handover_doc:
           type: string
-          description: Biên bản bàn giao (Attach, str-coerced ⇒ ""). services/imm04.py:812.
+          description: Biên bản bàn giao (Attach, str-coerced ⇒ ""). services/imm04.py:819.
         commissioned_by:
           type: string
-          description: Người nghiệm thu (Link User, str-coerced ⇒ ""). services/imm04.py:813.
+          description: Người nghiệm thu (Link User, str-coerced ⇒ ""). services/imm04.py:820.
         commissioning_date:
           type: string
-          description: Ngày nghiệm thu (Datetime, str-coerced ⇒ ""). services/imm04.py:814.
+          description: Ngày nghiệm thu (Datetime, str-coerced ⇒ ""). services/imm04.py:821.
         vendor_engineer_name:
           type: string
           nullable: true
-          description: Kỹ sư NCC (Data) hoặc null. services/imm04.py:815.
+          description: Kỹ sư NCC (Data) hoặc null. services/imm04.py:822.
         is_radiation_device:
           type: integer
           enum: [0, 1]
-          description: Cờ thiết bị bức xạ (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:816.
+          description: Cờ thiết bị bức xạ (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:823.
         doa_incident:
           type: integer
           enum: [0, 1]
-          description: Cờ sự cố DOA hư khi nhận (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:817.
+          description: Cờ sự cố DOA hư khi nhận (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:824.
         documents_incomplete:
           type: integer
           enum: [0, 1]
-          description: Cờ hồ sơ chưa đầy đủ (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:818.
+          description: Cờ hồ sơ chưa đầy đủ (Check → raw int 0|1, KHÔNG boolean). services/imm04.py:825.
         documents_incomplete_note:
           type: string
-          description: Ghi chú hồ sơ thiếu (str-coerced ⇒ ""). services/imm04.py:819.
+          description: Ghi chú hồ sơ thiếu (str-coerced ⇒ ""). services/imm04.py:826.
         vendor_serial_no:
           type: string
           nullable: true
-          description: Số serial NCC (Data) hoặc null. services/imm04.py:820.
+          description: Số serial NCC (Data) hoặc null. services/imm04.py:827.
         internal_tag_qr:
           type: string
           nullable: true
-          description: Mã QR/tem nội bộ (Data) hoặc null. services/imm04.py:821.
+          description: Mã QR/tem nội bộ (Data) hoặc null. services/imm04.py:828.
         custom_moh_code:
           type: string
           nullable: true
-          description: Mã BYT tùy biến (Data) hoặc null. services/imm04.py:822.
+          description: Mã BYT tùy biến (Data) hoặc null. services/imm04.py:829.
         site_photo:
           type: string
           nullable: true
-          description: Ảnh hiện trường (Attach) hoặc null. services/imm04.py:823.
+          description: Ảnh hiện trường (Attach) hoặc null. services/imm04.py:830.
         installation_evidence:
           type: string
           nullable: true
-          description: Bằng chứng lắp đặt (Attach) hoặc null. services/imm04.py:824.
+          description: Bằng chứng lắp đặt (Attach) hoặc null. services/imm04.py:831.
         qa_license_doc:
           type: string
           nullable: true
-          description: Giấy phép QA (Attach) hoặc null. services/imm04.py:825.
+          description: Giấy phép QA (Attach) hoặc null. services/imm04.py:832.
         final_asset:
           type: string
           nullable: true
-          description: Thiết bị AC Asset sinh sau nghiệm thu (Link AC Asset) hoặc null. services/imm04.py:826.
+          description: Thiết bị AC Asset sinh sau nghiệm thu (Link AC Asset) hoặc null. services/imm04.py:833.
         amend_reason:
           type: string
           nullable: true
-          description: Lý do sửa đổi (Text) hoặc null. services/imm04.py:827.
+          description: Lý do sửa đổi (Text) hoặc null. services/imm04.py:834.
         amended_from:
           type: string
           nullable: true
-          description: Bản gốc trước sửa đổi (Link Asset Commissioning) hoặc null. services/imm04.py:828.
+          description: Bản gốc trước sửa đổi (Link Asset Commissioning) hoặc null. services/imm04.py:835.
         modified:
           type: string
-          description: Thời điểm sửa gần nhất (Datetime, str-coerced). services/imm04.py:829.
+          description: Thời điểm sửa gần nhất (Datetime, str-coerced). services/imm04.py:836.
         owner:
           type: string
-          description: Người tạo phiếu (Link User). services/imm04.py:830.
+          description: Người tạo phiếu (Link User). services/imm04.py:837.
         is_locked:
           type: boolean
-          description: Cờ đã khóa (Python bool = doc.docstatus==1 — GENUINE boolean, KHÔNG Check int). services/imm04.py:831.
+          description: Cờ đã khóa (Python bool = doc.docstatus==1 — GENUINE boolean, KHÔNG Check int). services/imm04.py:838.
         current_user_roles:
           type: array
           items:
             type: string
-          description: Danh sách role của user hiện tại (frappe.get_roles → list[str]). services/imm04.py:832.
+          description: Danh sách role của user hiện tại (frappe.get_roles → list[str]). services/imm04.py:839.
         baseline_tests:
           type: array
           items:
             $ref: '#/components/schemas/BaselineTestItem'
-          description: Bảng kiểm nghiệm thu (child _serialize_baseline_tests @services/imm04.py:732/:788).
+          description: Bảng kiểm nghiệm thu (child _serialize_baseline_tests @services/imm04.py:739/:788).
         commissioning_documents:
           type: array
           items:
             $ref: '#/components/schemas/CommissioningDocumentItem'
-          description: Hồ sơ nghiệm thu (child _serialize_comm_documents @services/imm04.py:746/:789).
+          description: Hồ sơ nghiệm thu (child _serialize_comm_documents @services/imm04.py:753/:789).
         lifecycle_events:
           type: array
           items:
             $ref: '#/components/schemas/CommissioningLifecycleEventItem'
-          description: Sự kiện vòng đời (child _serialize_lifecycle_events @services/imm04.py:756/:790).
+          description: Sự kiện vòng đời (child _serialize_lifecycle_events @services/imm04.py:763/:790).
         allowed_transitions:
           type: array
           items:
             $ref: '#/components/schemas/CommissioningTransitionItem'
           description: >
-            Danh sách transition workflow hợp lệ ở trạng thái hiện tại (server-driven CTA @services/imm04.py:852
+            Danh sách transition workflow hợp lệ ở trạng thái hiện tại (server-driven CTA @services/imm04.py:859
             → _get_workflow_transitions @:723-734 return list[dict] {action, next_state, allowed_role} từ
             Workflow.transitions). ⚠️ IMM-04 KHÁC 4 sibling *Detail (Incident imm12:778 / PM imm08 / Repair
             imm09 / Calibration imm11 = array[string] mã trạng thái từ _*_VALID_TRANSITIONS map): imm04 emit
@@ -2869,7 +2869,7 @@ components:
         Success envelope getCommissioning — BỌC CommissioningDetail dưới key `data`. Grounded _ok(result)
         @utils/response.py:92 ({success:True, data}) qua _handle @api/imm04.py:19. 200 = oneOf
         [CommissioningDetailEnvelope | Error] Decision-B (service nthrow(MSG.IMM04_NOT_FOUND)
-        @services/imm04.py:846 → _handle→_err LỖI trên HTTP-200 KHÔNG status-line 404 — parity getAllocation R42).
+        @services/imm04.py:853 → _handle→_err LỖI trên HTTP-200 KHÔNG status-line 404 — parity getAllocation R42).
       properties:
         success:
           type: boolean
@@ -2882,7 +2882,7 @@ components:
       additionalProperties: false
       description: >
         1 phần tử của CommissioningDetail.allowed_transitions[] — 1 transition workflow hợp lệ ở trạng thái
-        hiện tại. Grounded 1:1 return của _get_workflow_transitions @services/imm04.py:718-729 (list[dict]
+        hiện tại. Grounded 1:1 return của _get_workflow_transitions @services/imm04.py:725-736 (list[dict]
         {action, next_state, allowed_role} sinh từ Workflow.transitions builder). CLOSED-SCHEMA
         (additionalProperties:false) — builder emit ĐÚNG 3 key, KHÔNG kèm meta Frappe (KHÁC child doc.as_dict
         OPEN). ⚠️ IMM-04 KHÁC 4 sibling *Detail (array[string] mã trạng thái): sibling emit str từ
@@ -2890,13 +2890,13 @@ components:
       properties:
         action:
           type: string
-          description: Nhãn hành động workflow (Workflow Transition.action). services/imm04.py:727.
+          description: Nhãn hành động workflow (Workflow Transition.action). services/imm04.py:734.
         next_state:
           type: string
-          description: Trạng thái đích sau khi thực thi transition (Workflow Transition.next_state). services/imm04.py:727.
+          description: Trạng thái đích sau khi thực thi transition (Workflow Transition.next_state). services/imm04.py:734.
         allowed_role:
           type: string
-          description: Role được phép thực thi transition (Workflow Transition.allowed). services/imm04.py:727.
+          description: Role được phép thực thi transition (Workflow Transition.allowed). services/imm04.py:734.
       required: [action, next_state, allowed_role]
     # ── CR-28a MỞ-NHÁNH-F8 "Nhắc việc" — 3 schema getDueCalibrations (màn "Nhắc việc" hiệu chuẩn sắp/quá hạn) ──
     #   Grounded @source: services/imm11.py:1393-1421 get_due_calibrations. AssetRepo.list fields
@@ -7144,22 +7144,22 @@ components:
 
     # ─── CR-25c MỞ-NHÁNH-IMM04-F6-WRITE — submitBaselineChecklist schemas (nộp bảng-kiểm cơ-sở) ───
     #   4 schema CLOSED (additionalProperties:false). Mirror action-envelope precedent PmSubmitResultEnvelope.
-    #   Grounded @services/imm04.py:1759-1814 submit_baseline_checklist + check_auto_clinical_hold @:616.
+    #   Grounded @services/imm04.py:1766-1821 submit_baseline_checklist + check_auto_clinical_hold @:616.
     BaselineChecklistResultInput:
       type: object
       additionalProperties: false
       description: >
         Phần-tử 1 dòng kết-quả bảng-kiểm cơ-sở (nested trong SubmitBaselineChecklistRequest.results[]).
-        SOURCE-CHARACTERIZED @services/imm04.py:1530-1536: result_map khoá bằng `parameter`; ghi
+        SOURCE-CHARACTERIZED @services/imm04.py:1537-1543: result_map khoá bằng `parameter`; ghi
         measured_val/test_result/fail_note vào baseline_tests[] row khớp parameter. 4 prop string thô.
       properties:
         parameter:
           type: string
-          description: 'Tên thông-số bảng-kiểm (khoá match result_map @services/imm04.py:1530).'
+          description: 'Tên thông-số bảng-kiểm (khoá match result_map @services/imm04.py:1537).'
           example: 'Điện trở tiếp đất'
         measured_val:
           type: string
-          description: 'Giá-trị đo thô (string) — ghi row.measured_val @services/imm04.py:1534.'
+          description: 'Giá-trị đo thô (string) — ghi row.measured_val @services/imm04.py:1541.'
           example: '0.1 Ω'
         test_result:
           type: string
@@ -7170,7 +7170,7 @@ components:
           example: Fail
         fail_note:
           type: string
-          description: 'Ghi-chú khi không đạt — ghi row.fail_note @services/imm04.py:1536.'
+          description: 'Ghi-chú khi không đạt — ghi row.fail_note @services/imm04.py:1543.'
           example: ''
     SubmitBaselineChecklistRequest:
       type: object
@@ -7192,7 +7192,7 @@ components:
           items:
             $ref: '#/components/schemas/BaselineChecklistResultInput'
           description: 'Mảng kết-quả từng dòng bảng-kiểm (default []). BE parse_json string @api/imm04.py:159
-            → list[dict] → result_map @services/imm04.py:1530. Dòng KHÔNG khớp parameter bị bỏ qua.'
+            → list[dict] → result_map @services/imm04.py:1537. Dòng KHÔNG khớp parameter bị bỏ qua.'
       required: [name]
     SubmitBaselineChecklistResponse:
       type: object
@@ -7242,7 +7242,7 @@ components:
       additionalProperties: false
       description: >
         200 success envelope cho POST-action submit_baseline_checklist. `data` =
-        SubmitBaselineChecklistResponse {name, overall_result, clinical_hold_required} (services/imm04.py:1543).
+        SubmitBaselineChecklistResponse {name, overall_result, clinical_hold_required} (services/imm04.py:1550).
         success.enum:[true] + closed-schema phân-biệt MÁY-ĐỌC với nhánh Error (success.enum:[false]) trong
         200-oneOf. Route-by-VALUE body.success (Decision-B) — KHÔNG discriminator. Mirror PmSubmitResultEnvelope.
       properties:
@@ -9087,11 +9087,11 @@ components:
           $ref: '#/components/schemas/AssetVerifyChain'
       required: [success, data]
 
-    # ─── getAssetCommissioningOrigin data — GROUNDED services/imm04.py:2059-2084 (get_commissioning_origin).
+    # ─── getAssetCommissioningOrigin data — GROUNDED services/imm04.py:2066-2091 (get_commissioning_origin).
     #   CR-11d (Mobile Trục B / asset-detail sub-tab #4 "Nguồn gốc thiết bị"). Read-only: bản-ghi tiếp-nhận/
     #   lắp-đặt (Asset Commissioning) + PO gốc của asset — truy-vết provenance NĐ98. Handler
     #   get_commissioning_origin @api/imm04.py:315 (bare @whitelist → GET; guest dispatcher-403) → _handle(
-    #   svc.get_commissioning_origin, asset_name) → _ok(payload) + _err(404) khi asset∄ @services/imm04.py:2062
+    #   svc.get_commissioning_origin, asset_name) → _ok(payload) + _err(404) khi asset∄ @services/imm04.py:2069
     #   (raise ServiceError NOT_FOUND → _handle → Error envelope HTTP-200 Decision-B). Payload =
     #   {asset:string, commissioning: object|null}: key `commissioning` LUÔN present, value null khi asset
     #   chưa có commissioning_ref HOẶC commissioning-doc biến-mất (2 early-return @:2035/1989). Khi có →
@@ -9103,14 +9103,14 @@ components:
       type: object
       additionalProperties: false
       description: >
-        Nguồn-gốc thiết-bị (tab "Nguồn gốc thiết bị" màn hồ-sơ-thiết-bị sau quét QR) — services/imm04.py:2059.
+        Nguồn-gốc thiết-bị (tab "Nguồn gốc thiết bị" màn hồ-sơ-thiết-bị sau quét QR) — services/imm04.py:2066.
         Read-only, truy-vết provenance NĐ98 (bản-ghi tiếp-nhận/lắp-đặt Asset Commissioning + PO gốc). key
         `commissioning` LUÔN emit (value null khi asset chưa gắn commissioning_ref / doc biến-mất — 2
         early-return @:2035/1989); khi có = CommissioningOriginRecord.
       properties:
         asset:
           type: string
-          description: 'Mã thiết bị (Link AC Asset) — echo param asset_name. services/imm04.py:2066/1989/1997.'
+          description: 'Mã thiết bị (Link AC Asset) — echo param asset_name. services/imm04.py:2073/1989/1997.'
           example: AC-ASSET-2026-00001
         commissioning:
           type: object
@@ -9119,15 +9119,15 @@ components:
             - $ref: '#/components/schemas/CommissioningOriginRecord'
           description: >
             Bản-ghi tiếp-nhận/lắp-đặt (Asset Commissioning) của thiết-bị; null khi asset chưa có
-            commissioning_ref (services/imm04.py:2066) HOẶC doc đã biến-mất (:1989). Key LUÔN present
+            commissioning_ref (services/imm04.py:2073) HOẶC doc đã biến-mất (:1989). Key LUÔN present
             (value null). Nullable-ref idiom OpenAPI 3.0.3 = {type:object, nullable:true, allOf:[$ref]} —
             `type:object` BẮT BUỘC làm sibling của `nullable` (redocly lint nullable-type-sibling, mirror
-            AssetDowntimeMetrics.current_open). services/imm04.py:2084.
+            AssetDowntimeMetrics.current_open). services/imm04.py:2091.
       required:
         - asset
         - commissioning
 
-    # ─── CommissioningOriginRecord — 11 field get_value VERBATIM @services/imm04.py:2070-2072 (thứ-tự khớp
+    # ─── CommissioningOriginRecord — 11 field get_value VERBATIM @services/imm04.py:2077-2079 (thứ-tự khớp
     #   list literal) + transferred_doc_count @:2052. GROUNDED doctype asset_commissioning.json fieldtype:
     #   workflow_state=Link(Workflow State)→string; po_reference=Link(AC Purchase)/vendor=Link(AC Supplier)/
     #   master_item=Link(IMM Device Model)/commissioned_by=Link(User)/vendor_serial_no=Data → string nullable;
@@ -9148,67 +9148,67 @@ components:
       properties:
         name:
           type: string
-          description: 'Mã bản-ghi Asset Commissioning (docname, PK — get_value đầu list). services/imm04.py:2070.'
+          description: 'Mã bản-ghi Asset Commissioning (docname, PK — get_value đầu list). services/imm04.py:2077.'
           example: AC-COMM-2026-00001
         workflow_state:
           type: string
           description: >
             Mã canonical trạng-thái workflow tiếp-nhận/lắp-đặt (Link Workflow State; FE dịch nhãn VI qua
-            SSoT). Link default '' (KHÔNG NULL) ⇒ non-null value. services/imm04.py:2070.
+            SSoT). Link default '' (KHÔNG NULL) ⇒ non-null value. services/imm04.py:2077.
         po_reference:
           type: string
           nullable: true
-          description: 'Mã PO gốc (Link AC Purchase) — provenance mua-sắm; null khi không gắn PO. services/imm04.py:2070.'
+          description: 'Mã PO gốc (Link AC Purchase) — provenance mua-sắm; null khi không gắn PO. services/imm04.py:2077.'
         vendor:
           type: string
           nullable: true
-          description: 'Nhà cung-cấp (Link AC Supplier); null khi trống. services/imm04.py:2070.'
+          description: 'Nhà cung-cấp (Link AC Supplier); null khi trống. services/imm04.py:2077.'
         master_item:
           type: string
           nullable: true
-          description: 'Model thiết-bị (Link IMM Device Model); null khi trống. services/imm04.py:2070.'
+          description: 'Model thiết-bị (Link IMM Device Model); null khi trống. services/imm04.py:2077.'
         reception_date:
           type: string
           format: date
           nullable: true
-          description: 'Ngày tiếp-nhận (YYYY-MM-DD) hoặc null (Date có-thể-trống). services/imm04.py:2071.'
+          description: 'Ngày tiếp-nhận (YYYY-MM-DD) hoặc null (Date có-thể-trống). services/imm04.py:2078.'
         commissioning_date:
           type: string
           format: date
           nullable: true
-          description: 'Ngày nghiệm-thu/lắp-đặt (YYYY-MM-DD) hoặc null. services/imm04.py:2071.'
+          description: 'Ngày nghiệm-thu/lắp-đặt (YYYY-MM-DD) hoặc null. services/imm04.py:2078.'
         vendor_serial_no:
           type: string
           nullable: true
-          description: 'Số serial của NCC (Data); null khi trống. services/imm04.py:2071.'
+          description: 'Số serial của NCC (Data); null khi trống. services/imm04.py:2078.'
         purchase_price:
           type: number
           nullable: true
           description: >
             ⚠️ FINANCIAL — giá mua (Currency); null khi trống. Mobile client render theo persona (curate
             VERBATIM theo get_value, UI-render deferred per LL-BE-57 + total_repair_cost precedent CR-11a).
-            services/imm04.py:2072.
+            services/imm04.py:2079.
         warranty_expiry_date:
           type: string
           format: date
           nullable: true
-          description: 'Ngày hết-hạn bảo-hành (YYYY-MM-DD) hoặc null. services/imm04.py:2072.'
+          description: 'Ngày hết-hạn bảo-hành (YYYY-MM-DD) hoặc null. services/imm04.py:2079.'
         commissioned_by:
           type: string
           nullable: true
-          description: 'Người nghiệm-thu (Link User); null khi trống. services/imm04.py:2072.'
+          description: 'Người nghiệm-thu (Link User); null khi trống. services/imm04.py:2079.'
         transferred_doc_count:
           type: integer
           description: >
             Số tài-liệu đã chuyển-giao gắn với thiết-bị (frappe.db.count Asset Document filter asset_ref +
-            source_commissioning). LUÔN set @:2052 (int, non-null) ⇒ ∈ required. services/imm04.py:2079-2083.
+            source_commissioning). LUÔN set @:2052 (int, non-null) ⇒ ∈ required. services/imm04.py:2086-2090.
       required:
         - name
         - transferred_doc_count
     AssetCommissioningOriginEnvelope:
       type: object
       additionalProperties: false
-      description: '200 success envelope getAssetCommissioningOrigin — _ok(AssetCommissioningOrigin). services/imm04.py:2084.'
+      description: '200 success envelope getAssetCommissioningOrigin — _ok(AssetCommissioningOrigin). services/imm04.py:2091.'
       properties:
         success:
           type: boolean
@@ -11935,10 +11935,10 @@ components:
       required: [success, data]
     # ─── getGateStatus data (CR-76 / IMM-04 "Điều kiện bàn giao") — GROUNDED api/imm04.py:246-256
     #   get_gate_status + 5 predicate enforcement mà thẻ PHẢI mirror:
-    #     G01 services/imm04.py:468 validate_gate_g01 · G03 pre-check BR-04-13 trong
-    #     services/imm04.py:1367 transition_state (hằng SSoT _G03_PASSING @services/imm04.py:57) ·
+    #     G01 services/imm04.py:475 validate_gate_g01 · G03 pre-check BR-04-13 trong
+    #     services/imm04.py:1379 transition_state (hằng SSoT _G03_PASSING @services/imm04.py:57) ·
     #     G04 VR-07 assetcore/doctype/asset_commissioning/asset_commissioning.py:80-91 ·
-    #     G05 services/imm04.py:518 _count_open_ncs · G06 services/imm04.py:533 validate_gate_g05_g06.
+    #     G05 services/imm04.py:525 _count_open_ncs · G06 services/imm04.py:540 validate_gate_g05_g06.
     #   Đóng nửa `getGateStatus` của CR-53 (mobile đang wire RAW vì OAS có 0 op).
     #   ⚠️ 3 bẫy hợp đồng PHẢI đọc trước khi codegen:
     #     (1) NGỮ NGHĨA = BLOCKING-parity: true = "cổng KHÔNG chặn phiếu", **KHÔNG** phải "đã hoàn tất/đã
@@ -11970,14 +11970,14 @@ components:
           type: boolean
           description: >
             G01 — hồ sơ bắt buộc KHÔNG chặn: hoặc đã `Received`/`Waived` hết, HOẶC có giải trình hợp lệ
-            (xem `g01_waived`). Mirror services/imm04.py:468 validate_gate_g01. ⚠️ Phiếu KHÔNG có dòng
+            (xem `g01_waived`). Mirror services/imm04.py:475 validate_gate_g01. ⚠️ Phiếu KHÔNG có dòng
             hồ sơ bắt buộc nào ⇒ `true` (validator cho qua) — KHÔNG phải `false`.
         g01_waived:
           type: boolean
           description: >
             Cờ PHỤ TRỢ (CR-76, additive): `true` = `g01_docs` đạt NHỜ GIẢI TRÌNH — vẫn còn hồ sơ bắt buộc
             thiếu nhưng phiếu có `documents_incomplete=1` + `documents_incomplete_note` không rỗng
-            (nhánh waiver services/imm04.py:468 validate_gate_g01). UI PHẢI hiển thị nhãn riêng
+            (nhánh waiver services/imm04.py:475 validate_gate_g01). UI PHẢI hiển thị nhãn riêng
             ("Đạt — có giải trình thiếu hồ sơ") + lý do; KHÔNG hiển thị "đã đủ hồ sơ".
         g02_facility:
           type: boolean
@@ -11990,14 +11990,14 @@ components:
           description: >
             G03 — đo kiểm cơ sở KHÔNG chặn: có ≥1 dòng `baseline_tests` VÀ mọi dòng có `test_result`
             (đã strip) thuộc hằng SSoT `_G03_PASSING` (hằng module-level, services/imm04.py dòng 52). Baseline RỖNG ⇒ `false`
-            (khớp `blocking or not baseline_rows` của pre-check BR-04-13 services/imm04.py:1367 transition_state).
+            (khớp `blocking or not baseline_rows` của pre-check BR-04-13 services/imm04.py:1379 transition_state).
         g04_radiation:
           type: boolean
           description: >
             G04 (VERDICT) — cổng bức xạ KHÔNG chặn: hoặc cổng **không áp dụng** (`g04_applicable`
             = false), HOẶC đã có `qa_license_doc`. Mirror VR-07 validate_radiation_hold
             @assetcore/doctype/asset_commissioning/asset_commissioning.py:80-99 — từ AC-CR-85 VR-07
-            và khoá này đọc CÙNG predicate SSoT services/imm04.py:426-450 gate_g04_applies
+            và khoá này đọc CÙNG predicate SSoT services/imm04.py:433-457 gate_g04_applies
             ⇒ advertise == enforce trên toàn ma trận.
             ⚠️ `true` một mình **KHÔNG** có nghĩa "đã có giấy phép" — PHẢI đọc kèm `g04_applicable`
             (LUẬT ĐỌC 3 TRẠNG THÁI mô tả ở khoá đó). Client **TUYỆT ĐỐI không** N/A-hoá cổng này
@@ -12008,7 +12008,7 @@ components:
             Cờ PHỤ TRỢ (AC-CR-85, additive — cùng khuôn `g01_waived`): cổng G04 **CÓ ÁP DỤNG** cho
             phiếu này hay không. `true` ⟺ thiết bị phát bức xạ (`is_radiation_device`) **HOẶC**
             `risk_class == 'Radiation'`, tính bằng CHÍNH predicate SSoT mà VR-07 dùng để chặn
-            (services/imm04.py:426-450 gate_g04_applies — cite REFRESH khi BE land/di chuyển).
+            (services/imm04.py:433-457 gate_g04_applies — cite REFRESH khi BE land/di chuyển).
             ⚠️ **LUẬT ĐỌC 3 TRẠNG THÁI** (client PHẢI theo, KHÔNG suy từ nguồn thứ hai):
             (1) `g04_applicable=false` ⇒ hiển thị "Không áp dụng", **TUYỆT ĐỐI không hiển thị
             "Đạt"** — thiết bị không phát bức xạ thì Giấy phép Cục An toàn Bức xạ Hạt nhân KHÔNG
@@ -12023,13 +12023,13 @@ components:
           description: >
             G05 — 0 phiếu không phù hợp `resolution_status == 'Open'`. NC `Under Review`/`Resolved`/
             `Transferred`/`Closed` **KHÔNG** chặn phát hành (BR-04-13 / CR-54 §3). SSoT
-            services/imm04.py:518 _count_open_ncs — dùng chung với services/imm04.py:533
+            services/imm04.py:525 _count_open_ncs — dùng chung với services/imm04.py:540
             validate_gate_g05_g06.
         g06_approver:
           type: boolean
           description: >
-            G06 — đã chỉ định `board_approver`. Mirror services/imm04.py:533 validate_gate_g05_g06
-            (+ pre-check BR-04-12b trong services/imm04.py:1367 transition_state).
+            G06 — đã chỉ định `board_approver`. Mirror services/imm04.py:540 validate_gate_g05_g06
+            (+ pre-check BR-04-12b trong services/imm04.py:1379 transition_state).
       required: [g01_docs, g01_waived, g02_facility, g03_baseline, g04_radiation, g04_applicable, g05_nc, g06_approver]
     GateStatusEnvelope:
       type: object
@@ -13231,11 +13231,11 @@ components:
     CommissioningList:
       description: >
         200 — list Asset Commissioning (màn "Tiếp nhận & Nghiệm thu hiện trường" F6) permission-aware.
-        rows dưới `data.items[]` (services/imm04.py:1164 return {"items":records,"pagination":pg} — Asset-style
+        rows dưới `data.items[]` (services/imm04.py:1171 return {"items":records,"pagination":pg} — Asset-style
         mirror IncidentList/AssetList, KHÁC PM/calib `data.data[]`). Pagination chuẩn §6. Element =
         CommissioningListItem (20 field = 13 _LIST_FIELDS + 7 enrich; 0 Check int-0/1 ở list-item).
         200 = oneOf [CommissioningListEnvelope (success:true) | Error (success:false)] CLOSED-SCHEMA
-        route-by-VALUE body.success (Decision-B: service raise ServiceError(FORBIDDEN) @services/imm04.py:879
+        route-by-VALUE body.success (Decision-B: service raise ServiceError(FORBIDDEN) @services/imm04.py:886
         → _handle Error trên HTTP-200). Cap: commissioning.read.
       content:
         application/json:
@@ -14502,7 +14502,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
   # ─── FLOW-2 DEVICE-PROFILE (CR-11d IMM-04) — getAssetCommissioningOrigin — asset-detail sub-tab #4 "Nguồn gốc thiết bị" ─
   #   Sibling getAssetKpi (CR-11a) / getAssetDowntimeMetrics (CR-11b) / getAssetVerifyChain (CR-11c). BE sẵn
-  #   imm04.get_commissioning_origin:315 → services/imm04.py:2059 → bản-ghi tiếp-nhận/lắp-đặt (Asset
+  #   imm04.get_commissioning_origin:315 → services/imm04.py:2066 → bản-ghi tiếp-nhận/lắp-đặt (Asset
   #   Commissioning) + PO gốc của asset (truy-vết provenance NĐ98). bare @whitelist (GET; guest→dispatcher-403)
   #   + _handle raise ServiceError NOT_FOUND asset∄ @:2031 → Error envelope HTTP-200 (Decision-B). ⚠️ param
   #   asset_name REQUIRED (positional no-default @:2028 — KHÁC sibling year OPTIONAL). AssetCommissioningOrigin
@@ -14517,7 +14517,7 @@ paths:
       description: >
         GET ?asset_name=<...>. Trả bản-ghi tiếp-nhận/lắp-đặt (Asset Commissioning) + PO gốc của thiết-bị
         cho tab "Nguồn gốc thiết bị" màn hồ-sơ-thiết-bị (truy-vết provenance NĐ98). Verified @source
-        services/imm04.py:2348 get_commissioning_origin(asset_name) → _handle(...) @api/imm04.py:315-316 →
+        services/imm04.py:2355 get_commissioning_origin(asset_name) → _handle(...) @api/imm04.py:315-316 →
         _ok({asset, commissioning}) @:2053. `commissioning` = null khi asset chưa gắn commissioning_ref
         (:1979) HOẶC commissioning-doc biến-mất (:1989); ngược lại = CommissioningOriginRecord (11 field
         get_value @:2039-2041 + transferred_doc_count @:2052). 404 khi asset∄ (raise ServiceError NOT_FOUND
@@ -14534,7 +14534,7 @@ paths:
             type: string
           description: >
             Mã thiết bị (Link AC Asset) cần xem nguồn-gốc. ⚠️ TÊN param = `asset_name` (KHÔNG `name`) —
-            chữ-ký get_commissioning_origin(asset_name) positional no-default @services/imm04.py:2059 ⇒
+            chữ-ký get_commissioning_origin(asset_name) positional no-default @services/imm04.py:2066 ⇒
             required:true (service raise NOT_FOUND khi asset∄ @:2031, KHÁC sibling year OPTIONAL).
           example: AC-ASSET-2026-00001
       responses:
@@ -14543,7 +14543,7 @@ paths:
             200 nguồn-gốc thiết-bị. oneOf 2 nhánh phân-biệt MÁY-ĐỌC bằng CLOSED-SCHEMA + disjoint
             required-set (KHÔNG discriminator — read-path): (a) AssetCommissioningOriginEnvelope
             {success:true, data:AssetCommissioningOrigin} — {asset, commissioning:CommissioningOriginRecord|
-            null} (services/imm04.py:2084); (b) Error {success:false, code, http_status} — in-handler 404
+            null} (services/imm04.py:2091); (b) Error {success:false, code, http_status} — in-handler 404
             asset∄ (raise NOT_FOUND @:2031 → _handle) / cap-403 / 401 guest arrive HTTP-200. Route theo
             body.success/body.http_status. 2 nhánh additionalProperties:false ⇒ loại-trừ theo required-set
             (Env req[success,data] vs Error req[success,error,code,http_status]).
@@ -18070,7 +18070,7 @@ paths:
 
   # ─── CR-25a MỞ-NHÁNH-IMM04-F6 — listCommissioning (màn "Tiếp nhận & Nghiệm thu hiện trường" F6) ──
   #   BE sẵn imm04.list_commissioning:24 (filters JSON-string/page/page_size; parse_json-in-try/except
-  #   → _err Error-trên-HTTP-200 @imm04.py:27-29). service @services/imm04.py:876 (has_permission read
+  #   → _err Error-trên-HTTP-200 @imm04.py:27-29). service @services/imm04.py:883 (has_permission read
   #   raise ServiceError(FORBIDDEN) @:890 → _handle Error, Decision-B). rows-key data.items[] Asset-style
   #   (mirror IncidentList/AssetList, KHÁC PM/calib data.data[]). Param CommissioningFilters JSON-blob
   #   (mirror WorkOrderFilters, 12 key ∈ _ALLOWED_FILTER_KEYS) + Page + PageSize (KHÔNG mine). Element
@@ -18086,7 +18086,7 @@ paths:
       description: >
         imm04.py:24 list_commissioning(filters, page, page_size) — filters JSON-string, CHỈ 12 key ∈
         _ALLOWED_FILTER_KEYS được honor (services/imm04.py:123). permission-aware (has_permission 'Asset
-        Commissioning' read @services/imm04.py:877; thiếu quyền → raise ServiceError(FORBIDDEN) @:890 →
+        Commissioning' read @services/imm04.py:884; thiếu quyền → raise ServiceError(FORBIDDEN) @:890 →
         _handle Error trên HTTP-200 Decision-B). 200 = CommissioningListEnvelope (rows-key `data.items[]`
         — §6.2; element CommissioningListItem 20 field = 13 _LIST_FIELDS + 7 enrich, 0 Check int-0/1 ở
         list-item — is_radiation_device/doa_incident chỉ filter-key). Cap: commissioning.read.
@@ -18101,12 +18101,12 @@ paths:
 
   # ─── CR-25 MỞ-NHÁNH-IMM04-F6-DETAIL — getCommissioning (màn F6 chi tiết phiếu nghiệm thu hiện trường) ──
   #   Sibling DETAIL của listCommissioning (R35). BE sẵn imm04.get_form_context:19 (bare @whitelist nhận GET;
-  #   1 param name; service @services/imm04.py:1018 get_form_context → _serialize_commissioning @:784 (44 field
+  #   1 param name; service @services/imm04.py:1025 get_form_context → _serialize_commissioning @:784 (44 field
   #   header CURATED + baseline_tests[]/commissioning_documents[]/lifecycle_events[] child) + allowed_transitions
   #   @:863 CTA; nthrow(MSG.IMM04_NOT_FOUND) @:857 → _handle→_err LỖI trên HTTP-200 KHÔNG status-line 404). ∈
   #   _MVP_READ_ENVELOPE (inline oneOf [Env,Error] Decision-B, mirror getAllocation R42/getInternalAudit R44)
   #   — KHÔNG _MVP_LIST_ENVELOPE (detail ≠ list). tag `commissioning` (module-tag IMM-04). Guard riêng =
-  #   TestMobileGetCommissioningDetail. CONTRACT-ONLY BE LIVE @api/imm04.py:19 + services/imm04.py:841 → 0 .py
+  #   TestMobileGetCommissioningDetail. CONTRACT-ONLY BE LIVE @api/imm04.py:19 + services/imm04.py:848 → 0 .py
   #   runtime change.
   /api/method/assetcore.api.imm04.get_form_context:
     get:
@@ -18116,12 +18116,12 @@ paths:
       description: >
         GET ?name=<Asset Commissioning>. Phiếu tiếp nhận & nghiệm thu hiện trường CHI TIẾT (header 44-field +
         baseline_tests[] child + commissioning_documents[] child + lifecycle_events[] child + allowed_transitions
-        CTA server-driven) @source services/imm04.py:1018 get_form_context = _serialize_commissioning @:784
+        CTA server-driven) @source services/imm04.py:1025 get_form_context = _serialize_commissioning @:784
         (44 field CURATED @:799-846 + 3 enrich display-name @:790-797) + 3 child serializer + allowed_transitions
         @:863. permission-aware (frappe.has_permission 'Asset Commissioning' read @:859 → raise
         ServiceError(FORBIDDEN) @:861). 200 = oneOf [CommissioningDetailEnvelope (success:true) | Error
         (success:false)] Decision-B KHÔNG discriminator (route-by-VALUE body.success; mirror getAllocation R42).
-        In-handler business error ARRIVE HTTP-200 body: IMM04_NOT_FOUND (phiếu∄ @services/imm04.py:846) — KHÔNG
+        In-handler business error ARRIVE HTTP-200 body: IMM04_NOT_FOUND (phiếu∄ @services/imm04.py:853) — KHÔNG
         status-line 404. dispatcher-403 = guest/no-token. 401 = bearer hết hạn. ⚠️ CommissioningDetail + 3 child
         OPEN (additionalProperties:true — parity 8 *Detail hiện có; ADR-MOBILE-053); CHỈ envelope CLOSED. ⚠️ 4
         doc-level Check facility_checklist_pass/is_radiation_device/doa_incident/documents_incomplete + child
@@ -18140,7 +18140,7 @@ paths:
             discriminator): (a) CommissioningDetailEnvelope {success:true, data} — phiếu đầy đủ header 44-field +
             baseline_tests[] + commissioning_documents[] + lifecycle_events[] + allowed_transitions
             (imm04.py:743-807); (b) Error {success:false, code, http_status} — in-handler IMM04_NOT_FOUND (phiếu∄
-            @services/imm04.py:846) arrive HTTP-200. Route theo body.success. Envelope CLOSED
+            @services/imm04.py:853) arrive HTTP-200. Route theo body.success. Envelope CLOSED
             (additionalProperties:false); Detail + 3 child OPEN (additionalProperties:true — parity 8 *Detail;
             ADR-MOBILE-053 mở rộng ADR-MOBILE-050).
           content:
@@ -18156,7 +18156,7 @@ paths:
   # ─── CR-25c MỞ-NHÁNH-IMM04-F6-WRITE — submitBaselineChecklist (nộp kết quả bảng-kiểm cơ-sở) ──
   #   WRITE-path ĐẦU TIÊN của màn F6 sau list R35 listCommissioning + detail getCommissioning. BE LIVE
   #   @api/imm04.py:155 (@whitelist(methods=['POST']) + rbac.require('commissioning.write') @:157 TRƯỚC
-  #   _handle) + service @services/imm04.py:1759 submit_baseline_checklist(name, results). Mirror cấu-trúc
+  #   _handle) + service @services/imm04.py:1766 submit_baseline_checklist(name, results). Mirror cấu-trúc
   #   submitPmResult @yaml:~13628 (action-envelope): requestBody json $ref SubmitBaselineChecklistRequest +
   #   200 oneOf [SubmitBaselineChecklistEnvelope, Error] Decision-B. tag commissioning. Guard =
   #   TestMobileSubmitBaselineChecklist. CONTRACT-ONLY BE LIVE → 0 .py runtime change.
@@ -20198,9 +20198,9 @@ paths:
         Verified @source api/imm04.py:246-256 get_gate_status → _handle(svc.evaluate_gate_status, name).
         ⚠️ NGỮ NGHĨA = **BLOCKING-parity**: `true` nghĩa là "cổng KHÔNG chặn phiếu", **KHÔNG** phải "đã
         hoàn tất / đã ký / đã đủ". Mỗi cổng có enforcement được tính bằng CHÍNH predicate mà server dùng
-        để chặn (BR-04-15): G01 services/imm04.py:468 validate_gate_g01 · G03 pre-check BR-04-13 trong
-        services/imm04.py:1367 transition_state · G05 services/imm04.py:518 _count_open_ncs ·
-        G06 services/imm04.py:533 validate_gate_g05_g06 · G04 VR-07 validate_radiation_hold
+        để chặn (BR-04-15): G01 services/imm04.py:475 validate_gate_g01 · G03 pre-check BR-04-13 trong
+        services/imm04.py:1379 transition_state · G05 services/imm04.py:525 _count_open_ncs ·
+        G06 services/imm04.py:540 validate_gate_g05_g06 · G04 VR-07 validate_radiation_hold
         (assetcore/doctype/asset_commissioning/asset_commissioning.py) ⇒ thẻ và cổng KHÔNG BAO GIỜ lệch.
         ⚠️ **g02_facility là cổng THAM KHẢO** — hiện KHÔNG có enforcement nào chặn phiếu theo nó; dùng
         để hiển thị, TUYỆT ĐỐI không dùng để gate CTA (khoá nút bằng cờ server không kiểm = nút chết).

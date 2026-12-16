@@ -19,9 +19,11 @@ vi.mock('@/composables/useApi', () => ({
 
 const listPartsReceiptWarehouses = vi.fn()
 const createPartsReceipt = vi.fn()
+const updateDecommission = vi.fn()
 vi.mock('@/api/imm14', () => ({
   listPartsReceiptWarehouses: (...a: unknown[]) => listPartsReceiptWarehouses(...a),
   createPartsReceipt: (...a: unknown[]) => createPartsReceipt(...a),
+  updateDecommission: (...a: unknown[]) => updateDecommission(...a),
 }))
 
 import DecommissionRecoveredPartsCard from '@/components/eol/DecommissionRecoveredPartsCard.vue'
@@ -88,5 +90,64 @@ describe('DecommissionRecoveredPartsCard', () => {
     expect(createPartsReceipt).toHaveBeenCalledWith('DECOM-1', 'WH-1')
     expect(w.emitted('created')).toBeUndefined()
     expect(w.text()).toContain('Kho nhận không hợp lệ.')
+  })
+})
+
+describe('DecommissionRecoveredPartsCard — nhập phụ tùng thu hồi', () => {
+  const META = { condition: ['Dùng được', 'Cần sửa'], handling: ['Nhập kho dùng tiếp', 'Bán theo Đ13'] }
+  const stubs = { RouterLink: RouterLinkStub, teleport: true, Transition: false, LinkSearch: true, CurrencyInput: true }
+
+  beforeEach(() => { updateDecommission.mockReset().mockResolvedValue({ name: 'DECOM-1' }) })
+
+  it('e) chưa có phụ tùng + can_edit ⇒ thẻ vẫn hiện, có nút «Nhập phụ tùng»', () => {
+    const w = mount(DecommissionRecoveredPartsCard, {
+      props: { name: 'DECOM-1', parts: [], canEdit: 1, partMeta: META }, global: { stubs },
+    })
+    expect(w.find('[data-testid="decom-parts-empty"]').exists()).toBe(true)
+    expect(w.find('[data-testid="decom-parts-edit"]').text()).toBe('Nhập phụ tùng')
+  })
+
+  it('f) không có quyền sửa + chưa có phụ tùng ⇒ không hiện thẻ', () => {
+    const w = mount(DecommissionRecoveredPartsCard, {
+      props: { name: 'DECOM-1', parts: [], canEdit: 0 }, global: { stubs },
+    })
+    expect(w.find('[data-testid="decom-recovered-parts"]').exists()).toBe(false)
+  })
+
+  it('g) nhập dòng mô tả + số lượng ⇒ lưu qua update_decommission, phát saved', async () => {
+    const w = mount(DecommissionRecoveredPartsCard, {
+      props: { name: 'DECOM-1', parts: [], canEdit: 1, partMeta: META }, global: { stubs },
+    })
+    await w.find('[data-testid="decom-parts-edit"]').trigger('click')
+    await w.find('[data-testid="decom-parts-desc"]').setValue('Bo nguồn còn tốt')
+    await w.find('[data-testid="decom-parts-qty"]').setValue('2')
+    await w.find('[data-testid="decom-parts-handling"]').setValue('Bán theo Đ13')
+    await w.find('[data-testid="decom-parts-save"]').trigger('click')
+    await flushPromises()
+    expect(updateDecommission).toHaveBeenCalledWith('DECOM-1', {
+      recovered_parts: [{
+        spare_part: null, part_description: 'Bo nguồn còn tốt', qty: 2, condition: 'Dùng được',
+        estimated_value: null, handling: 'Bán theo Đ13',
+      }],
+    })
+    expect(w.emitted('saved')).toHaveLength(1)
+  })
+
+  it('h) dòng thiếu mã lẫn mô tả ⇒ không gọi BE, báo lỗi', async () => {
+    const w = mount(DecommissionRecoveredPartsCard, {
+      props: { name: 'DECOM-1', parts: [], canEdit: 1, partMeta: META }, global: { stubs },
+    })
+    await w.find('[data-testid="decom-parts-edit"]').trigger('click')
+    await w.find('[data-testid="decom-parts-save"]').trigger('click')
+    await flushPromises()
+    expect(updateDecommission).not.toHaveBeenCalled()
+    expect(w.text()).toContain('Chọn mã phụ tùng hoặc nhập mô tả.')
+  })
+
+  it('i) đã có dòng lập phiếu nhập kho ⇒ khoá sửa (tránh mất liên kết phiếu)', () => {
+    const w = mount(DecommissionRecoveredPartsCard, {
+      props: { name: 'DECOM-1', parts: PARTS, canEdit: 1, partMeta: META }, global: { stubs },
+    })
+    expect(w.find('[data-testid="decom-parts-edit"]').exists()).toBe(false)
   })
 })

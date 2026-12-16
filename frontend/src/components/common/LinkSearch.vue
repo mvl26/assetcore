@@ -19,6 +19,7 @@ const props = defineProps<{
     | 'AC Asset Category'
     | 'IMM Device Model'
     | 'IMM Calibration Schedule'
+    | 'AC Spare Part'
     | 'User'
   placeholder?: string
   disabled?: boolean
