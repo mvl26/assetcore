@@ -120,9 +120,11 @@ def _ensure_pm_template(asset_category: str) -> str | None:
     """Đảm bảo có PM Checklist Template Quarterly cho danh mục.
 
     Đây là master-data setup hợp lệ (KHÔNG phải hack) — service PM yêu cầu
-    template để resolve schedule. Trả về tên template hoặc None nếu category rỗng.
+    template để resolve schedule. Trả về tên template hoặc None nếu category rỗng
+    hoặc KHÔNG còn tồn tại (asset mồ côi — vd fixture test rò rỉ đã bị xoá danh
+    mục): bỏ qua asset đó thay vì để ``LinkValidationError`` làm gãy cả lượt seed.
     """
-    if not asset_category:
+    if not asset_category or not frappe.db.exists("AC Asset Category", asset_category):
         return None
     existing = frappe.db.get_value(
         "PM Checklist Template",

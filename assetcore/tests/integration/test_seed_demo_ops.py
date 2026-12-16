@@ -151,6 +151,18 @@ class TestSeedDemoOps(FrappeTestCase):
             )
             self.assertEqual(ref, demo_ops.SEED_MARKER)
 
+    def test_pm_template_skips_missing_category(self) -> None:
+        """Asset Active mồ côi (danh mục đã bị xoá) KHÔNG làm gãy cả lượt seed.
+
+        Hồi quy: fixture rò rỉ ``_TEST B3 QR Asset`` (Active, trỏ CAT-1401 đã xoá) khiến
+        ``_ensure_pm_template`` insert template ⇒ LinkValidationError cho mọi test seed.
+        """
+        missing = "_TestSeedDemoMissingCategory"
+        self.assertFalse(frappe.db.exists("AC Asset Category", missing))
+        self.assertIsNone(demo_ops._ensure_pm_template(missing))
+        self.assertFalse(frappe.db.exists(
+            "PM Checklist Template", {"asset_category": missing}))
+
     def test_lifecycle_events_generated(self) -> None:
         """Sau seed, calibration sinh lifecycle event 'calibration_passed' (audit trail)."""
         demo_ops.run()
