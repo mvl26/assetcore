@@ -1,0 +1,134 @@
+{
+ "actions": [],
+ "creation": "2026-12-29 18:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "full_name",
+  "user",
+  "department",
+  "job_title",
+  "dosimeter_no",
+  "status",
+  "certificate_no",
+  "certificate_expiry",
+  "last_health_check",
+  "apron_checked_on",
+  "doses"
+ ],
+ "fields": [
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "label": "Họ tên",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "Tài khoản",
+   "options": "User"
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Khoa, phòng",
+   "options": "AC Department",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "job_title",
+   "fieldtype": "Data",
+   "label": "Công việc",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "dosimeter_no",
+   "fieldtype": "Data",
+   "label": "Số liều kế",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Tình trạng",
+   "options": "Đang làm\nĐã nghỉ",
+   "default": "Đang làm",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "certificate_no",
+   "fieldtype": "Data",
+   "label": "Số chứng chỉ an toàn bức xạ"
+  },
+  {
+   "fieldname": "certificate_expiry",
+   "fieldtype": "Date",
+   "label": "Chứng chỉ hết hạn"
+  },
+  {
+   "fieldname": "last_health_check",
+   "fieldtype": "Date",
+   "label": "Khám sức khỏe gần nhất"
+  },
+  {
+   "fieldname": "apron_checked_on",
+   "fieldtype": "Date",
+   "label": "Kiểm tra áo chì gần nhất"
+  },
+  {
+   "fieldname": "doses",
+   "fieldtype": "Table",
+   "label": "Liều theo quý",
+   "options": "IMM Radiation Dose"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-29 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Radiation Worker",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "AssetCore Super Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Radiation Safety Officer",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore Auditor",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "RW-.#####",
+ "track_changes": 1,
+ "title_field": "full_name",
+ "search_fields": "full_name,dosimeter_no"
+}

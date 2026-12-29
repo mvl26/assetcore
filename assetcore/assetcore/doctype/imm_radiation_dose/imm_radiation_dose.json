@@ -1,0 +1,64 @@
+{
+ "actions": [],
+ "creation": "2026-12-29 18:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "dose_year",
+  "quarter",
+  "dose_msv",
+  "reading_date",
+  "recorded_by"
+ ],
+ "fields": [
+  {
+   "fieldname": "dose_year",
+   "fieldtype": "Int",
+   "label": "Năm",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "quarter",
+   "fieldtype": "Select",
+   "label": "Quý",
+   "options": "1\n2\n3\n4",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "dose_msv",
+   "fieldtype": "Float",
+   "label": "Liều (mSv)",
+   "reqd": 1,
+   "in_list_view": 1,
+   "non_negative": 1,
+   "precision": "3"
+  },
+  {
+   "fieldname": "reading_date",
+   "fieldtype": "Date",
+   "label": "Ngày đọc",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "recorded_by",
+   "fieldtype": "Link",
+   "label": "Người nhập",
+   "options": "User",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-29 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Radiation Dose",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1
+}
