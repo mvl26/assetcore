@@ -82,9 +82,9 @@ type ViewWrapper = Awaited<ReturnType<typeof mountView>>
 
 const CTA_TEXT = 'Yêu cầu phân tích nguyên nhân gốc'
 function requestRcaCta(w: ViewWrapper) {
-  // Nút hành động ở header (KHÔNG phải H2 modal cùng chữ) — lọc theo class nút hành động.
+  // Chỉ tìm thẻ <button> ⇒ không nhầm với H2 của hộp thoại cùng chữ.
   return w.findAll('button').find(
-    (b) => b.text().trim() === CTA_TEXT && b.classes().some((c) => c.startsWith('bg-orange')),
+    (b) => b.text().trim() === CTA_TEXT,
   )
 }
 function confirmBtn(w: ViewWrapper) {

@@ -190,7 +190,7 @@ describe('IncidentCreateView — panel ngữ-cảnh-thiết-bị NẠC qua getAs
 
     // Form vẫn submit được dù panel ẩn — fail-safe KHÔNG chặn báo hỏng.
     await fillRequired(w)
-    await w.find('button[class*="bg-blue-600"]').trigger('click')
+    await w.find('button.btn-primary').trigger('click')
     await flushPromises()
     expect(reportIncidentSpy).toHaveBeenCalledTimes(1)
     const payload = reportIncidentSpy.mock.calls[0][0] as Record<string, unknown>

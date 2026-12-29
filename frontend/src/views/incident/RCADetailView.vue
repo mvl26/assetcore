@@ -281,7 +281,7 @@ onMounted(load)
       <div class="flex items-start justify-between flex-wrap gap-3">
         <div>
           <button class="text-sm text-slate-500 hover:text-slate-700 mb-1 focus-visible:ring-2 focus-visible:ring-emerald-500 rounded" @click="router.push(rca?.incident_report ? `/incidents/${rca.incident_report}` : '/incidents/list')">← Quay lại</button>
-          <h1 class="text-xl font-semibold text-slate-800">{{ name }}</h1>
+          <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">{{ name }}</h1>
           <div v-if="rca.name" class="flex items-center gap-2 mt-1">
             <span data-testid="rca-status-badge" :class="['text-xs px-2 py-0.5 rounded', rcaStatusClass(rca.status ?? '')]">{{ rcaStatusLabel(rca.status ?? '') }}</span>
             <span v-if="rca.rca_method" class="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700">{{ rca.rca_method }}</span>
