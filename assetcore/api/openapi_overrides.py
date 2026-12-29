@@ -421,6 +421,7 @@ _IMM_SLUG_RE = re.compile(r"imm[0-9]{2}")
 _CROSSCUT_TAG_MAP: dict[str, str] = {
     "auth": "Xác thực",
     "connections": "Bản ghi liên quan",
+    "daily_check": "Kiểm tra đầu ca",
     "dashboard": "Bảng điều khiển",
     "donation": "Tiếp nhận tài trợ",
     "files": "Tệp đính kèm",
@@ -429,7 +430,10 @@ _CROSSCUT_TAG_MAP: dict[str, str] = {
     "inventory": "Kho",
     "layout": "Bố cục",
     "notifications": "Thông báo",
+    "planning": "Kế hoạch và ngân sách",
     "purchase": "Mua sắm",
+    "radiation": "An toàn bức xạ",
+    "supplier_portal": "Cổng nhà cung cấp",
     "user": "Người dùng",
     "openapi": "Tài liệu API",
 }
@@ -484,6 +488,10 @@ _TAG_LABEL_VI: dict[str, str] = {
     "Tài liệu API": "Tài liệu OpenAPI (tự sinh)",
     "Tệp đính kèm": "Tệp đính kèm & tải lên tài liệu",
     "Tiếp nhận tài trợ": "Tiếp nhận thiết bị tài trợ, viện trợ, tặng cho (IMM-04 P1-E7)",
+    "Kiểm tra đầu ca": "Kiểm tra máy đầu ca và nhật ký dùng máy",
+    "Kế hoạch và ngân sách": "Kế hoạch thay máy và ngân sách thiết bị hằng năm",
+    "An toàn bức xạ": "Nhân viên bức xạ, liều kế, khám sức khỏe",
+    "Cổng nhà cung cấp": "Hỏi giá và trang của nhà cung cấp",
     "Tài chính tài sản": "Chi phí vòng đời, hao mòn TT 141/2025, bút toán ERPNext (P1-E5)",
 }
 _TAG_FALLBACK_VI = "Nhóm chức năng AssetCore"

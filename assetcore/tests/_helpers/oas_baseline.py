@@ -283,21 +283,25 @@ rồi đọc ``x-assetcore-stats``. KHÔNG tin số học — luôn đếm @sour
   Param str ⇒ json_param GIỮ; không guest; tag IMM-05 sẵn có.
 2026-12-16 GỘP follow-ups (E4 + E2/E8: 635/305/330/110) với hồ sơ/tài chính (+6 / get +4 / post +2 /
   json_param +1) ⇒ 641 / get 309 / post 332 / json_param 111.
+2026-12-29 GIAO DIỆN THEO VAI TRÒ 641→676 / get 309→325 / post 332→351 / json_param 111→120:
+  +1 GET dashboard.get_my_day (màn «Hôm nay») · module mới daily_check 3 GET 3 POST · radiation 2/2 ·
+  planning 3/6 · supplier_portal 3/3 · finance +3/3 (hạn mức, duyệt chi) · notifications +1/2 (Zalo).
+  9 POST nhận JSON. Không guest. Spec: docs/architecture/SPEC_nghiep_vu_moi_dot_5.md.
 ─────────────────────────────────────────────────────────────────────────────
 """
 
 from __future__ import annotations
 
 # Số lượng operation (path×verb; mỗi path AssetCore = 1 verb) trong spec.
-BASELINE_TOTAL: int = 641
+BASELINE_TOTAL: int = 676
 # GET operation (bare @whitelist → mọi verb → coi GET; đọc dữ liệu).
-BASELINE_GET: int = 309
+BASELINE_GET: int = 325
 # POST operation (@whitelist(methods=["POST"]) → mutating write-action).
-BASELINE_POST: int = 332
+BASELINE_POST: int = 351
 # guest operation (allow_guest=True → security==[]). Bề mặt guest THẬT bất biến.
 BASELINE_GUEST: int = 7
 # json_param operation-param dùng parse_json (JSON-string query param).
-BASELINE_JSON_PARAM: int = 111
+BASELINE_JSON_PARAM: int = 120
 # error_responses_typed_count == total: mọi op authed có ≥1 status 4xx (401/403)
 # + guest op có 403 → typed == total (bất biến "mọi op có error contract điển hình").
 BASELINE_TYPED: int = BASELINE_TOTAL
