@@ -450,6 +450,11 @@ def _dispatch(users: list[str], subject: str, message: str, doc) -> None:
     # email (bất biến §1.3). Tái dùng `users` (đã dedupe :377) + document_type/name.
     _dispatch_push(users, subject, message, document_type, document_name, doc)
 
+    # Kênh 4 — Zalo (tắt mặc định, chạy ở hàng đợi, không bao giờ ném lỗi).
+    from assetcore.services.zalo import dispatch as _dispatch_zalo
+
+    _dispatch_zalo(users, subject, document_type, document_name)
+
 
 # ─── Kênh 3 — Push FCM (EPIC-D / D6) ─────────────────────────────────────────────
 
