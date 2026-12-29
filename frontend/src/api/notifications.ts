@@ -47,3 +47,21 @@ export interface DeliveryKpi {
 export function getDeliveryKpi(days = 30): Promise<DeliveryKpi> {
   return frappeGet(`${BASE}.get_delivery_kpi`, { days })
 }
+
+// ── Zalo (tắt mặc định; máy chủ không bao giờ trả khóa hay mã) ───────────────
+export type ZaloSecret = 'secret_key' | 'access_token' | 'refresh_token'
+export interface ZaloSettings {
+  enabled: number; app_id: string; template_id: string; has: Record<ZaloSecret, number>
+  events: { document_type: string; label: string; on: number }[]
+  recipients: { user: string; full_name: string; phone: string }[]
+  last_error: string
+}
+export function getZaloSettings(): Promise<ZaloSettings> {
+  return frappeGet(`${BASE}.get_zalo_settings`)
+}
+export function saveZaloSettings(payload: Record<string, unknown>): Promise<ZaloSettings> {
+  return frappePost(`${BASE}.save_zalo_settings`, { payload: JSON.stringify(payload) })
+}
+export function sendZaloTest(): Promise<{ sent: number }> {
+  return frappePost(`${BASE}.send_zalo_test`, {})
+}
