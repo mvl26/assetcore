@@ -320,7 +320,7 @@ onMounted(() => {
           <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
         </svg>
       </button>
-      <h1 class="text-xl font-bold text-slate-900">Tạo Phiếu Sửa Chữa</h1>
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">Tạo Phiếu Sửa Chữa</h1>
     </div>
 
     <div class="bg-white rounded-xl shadow-sm border p-6 space-y-5">
@@ -553,13 +553,10 @@ onMounted(() => {
       <div v-if="error" class="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700">{{ error }}</div>
 
       <div class="flex justify-end gap-3 pt-2">
-        <button class="px-5 py-2.5 border border-slate-300 rounded-lg text-sm hover:bg-slate-50" @click="router.push('/cm/dashboard')">Hủy</button>
+        <button class="btn-secondary" @click="router.push('/cm/dashboard')">Hủy</button>
         <button
           :disabled="!canSubmit || submitting"
-          :class="[
-            'px-5 py-2.5 rounded-lg text-sm font-medium transition-all',
-            canSubmit && !submitting ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-slate-100 text-slate-400 cursor-not-allowed'
-          ]"
+          class="btn-primary"
           @click="handleSubmit"
         >
           {{ submitting ? 'Đang tạo...' : 'Tạo phiếu sửa chữa' }}

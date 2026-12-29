@@ -206,7 +206,7 @@ async function handleComplete() {
       </button>
       <div>
         <p class="text-xs font-semibold text-slate-400 uppercase tracking-widest">Nghiệm thu</p>
-        <h1 class="text-xl font-bold text-slate-900">Nghiệm thu sau sửa chữa — {{ id }}</h1>
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">Nghiệm thu sau sửa chữa — {{ id }}</h1>
       </div>
     </div>
 
@@ -275,7 +275,7 @@ async function handleComplete() {
         </p>
         <button
           type="button"
-          class="mt-4 px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          class="btn-secondary mt-4"
           @click="router.push(`/cm/work-orders/${id}`)"
         >
           Quay lại phiếu sửa chữa
@@ -358,7 +358,7 @@ async function handleComplete() {
             <button
               type="button"
               :disabled="!!item.photo || uploadingIdx === item.idx"
-              class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              class="btn-secondary btn-sm"
               :aria-label="`Đính ảnh bằng chứng mục #${item.idx} (JPG hoặc PNG)`"
               @click="triggerPhotoPicker(item.idx)"
             >
@@ -427,7 +427,7 @@ async function handleComplete() {
       <!-- Actions -->
       <div class="flex justify-between items-center pt-2 pb-6">
         <button
-          class="px-5 py-2.5 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+          class="btn-secondary"
           @click="router.push(`/cm/work-orders/${id}`)"
         >
           Quay lại

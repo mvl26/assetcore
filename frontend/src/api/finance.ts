@@ -98,3 +98,40 @@ export function listAccountingMappings(): Promise<AccountingMappingList> {
 export function saveAccountingMapping(payload: AccountingMapping): Promise<AccountingMapping> {
   return frappePost(`${BASE}.save_accounting_mapping`, { payload: JSON.stringify(payload) })
 }
+
+// ── Hạn mức và duyệt chi sửa chữa (G6-15) ───────────────────────────────────
+export interface ApprovalLimit {
+  name: string; role: string; unlimited: number; max_amount: number; legal_reference: string
+  effective_from: string; effective_to: string | null
+}
+export interface RepairCostRequest {
+  name: string; repair: string; asset: string; asset_name: string; amount: number; reason: string
+  quotation: string | null; status: 'Chờ duyệt' | 'Đã duyệt' | 'Từ chối'; requested_by_name: string
+  decided_by_name: string; decided_at: string | null; decision_note: string | null; creation: string
+  can_decide: number; over_my_limit: number
+}
+export interface RepairCostStatus {
+  enabled: number; cost: number; my_limit: number | null; approved_amount: number
+  needs_approval: number; can_request: number; requests: RepairCostRequest[]
+}
+
+export function listApprovalLimits(): Promise<{ items: ApprovalLimit[]; roles: string[] }> {
+  return frappeGet(`${BASE}.list_approval_limits`)
+}
+export function saveApprovalLimit(payload: Partial<ApprovalLimit>): Promise<{ name: string }> {
+  return frappePost(`${BASE}.save_approval_limit`, { payload: JSON.stringify(payload) })
+}
+export function getRepairCostStatus(repair: string): Promise<RepairCostStatus> {
+  return frappeGet(`${BASE}.get_repair_cost_status`, { repair })
+}
+export function listRepairCostRequests(status = '', page = 1, page_size = 20): Promise<{
+  items: RepairCostRequest[]; pagination: import('@/types/common').PaginationMeta; enabled: number
+}> {
+  return frappeGet(`${BASE}.list_repair_cost_requests`, { status, page, page_size })
+}
+export function requestRepairCost(repair: string, amount: number, reason: string, quotation = ''): Promise<{ name: string }> {
+  return frappePost(`${BASE}.request_repair_cost`, { repair, amount, reason, quotation })
+}
+export function decideRepairCost(name: string, approve: 0 | 1, note = ''): Promise<{ name: string; status: string }> {
+  return frappePost(`${BASE}.decide_repair_cost`, { name, approve, note })
+}
