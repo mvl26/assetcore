@@ -2939,6 +2939,6 @@ Màn `/settings/hospital-profile`. Endpoint đặt trong namespace `api/imm00.py
 
 * `modified` khác bản đang lưu ⇒ `BIZ-CONFLICT` (409). Mỗi bảng gửi lên thay toàn bộ bảng cũ; dòng có `name` trùng dòng cũ giữ các cột không gửi (vd `decision_file`) và cột chỉ đọc (`report_deadlines.last_reminded_for`).
 * `report_deadlines` (bảng con `IMM Report Deadline`): lỗi `IMM00-REPORT-DEADLINE-INVALID` (422 — ngày 1–31, kỳ Năm cần tháng 1–12, nhắc trước ≥ 0), `IMM00-REPORT-DEADLINE-DUPLICATE` (409 — trùng mã + kỳ). Job ngày `report_deadline.remind_report_deadlines` gửi `IMM00-REPORT-DEADLINE-REMINDER`; bảng trống ⇒ không gửi gì. Hạn nộp cụ thể (Q6) **chờ kế toán / cơ quan chủ quản xác nhận** — không có giá trị mặc định trong mã.
-* Cap mới `hospital_profile.read` / `hospital_profile.write` (DocPerm `IMM Hospital Profile`) ⇒ `CAP_SET_VERSION` = `v147.c25d35ff6a7f`.
+* Cap mới `hospital_profile.read` / `hospital_profile.write` (DocPerm `IMM Hospital Profile`) ⇒ `CAP_SET_VERSION` = `v159.0f34d3b3a02c`.
 * `require_complete_profile` bổ sung ở: `finance.create_manual_cost_entry`, `save_wear_rate_rule`, `change_asset_wear_rule`, `save_accounting_mapping`, BC-15 (`imm05.get_public_asset_report` / `export_public_asset_report`).
 

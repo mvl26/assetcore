@@ -69,6 +69,27 @@
 
 ## §2. Token màu ngữ nghĩa — SSoT 2 chiều
 
+### 2.0 Bộ nhận diện hiện hành — giao diện theo vai trò (2026-12-29)
+
+> Mục này **thay giá trị màu** ở §2.1–2.3 (bản 2026-07-31, giữ lại để truy vết) và bất biến “0 đổi màu” của vòng 2.
+> Tên token, số bậc và luật parity hai chiều **không đổi**. SSoT giá trị: `frontend/tailwind.config.js` ⇄ `main.css`.
+
+| Họ | 50 | 500 | 700 |
+|---|---|---|---|
+| `success` | `#e8f5ee` | `#1e7a4c` | `#17613c` |
+| `warning` | `#fff4e0` | `#9a5b00` | `#7a4800` |
+| `danger` | `#fdecea` | `#b42318` | `#8f1c13` |
+| `info` | `#e6faf7` | `#0b7468` | `#095c53` |
+| `neutral` | `#f3f6f7` | `#55626d` | `#333e48` |
+
+- **Màu chính** xanh ngọc `#0b7468` (`brand` ≡ `blue`), **nền tối và chữ** xám đá (`slate` ≡ `gray`). Gán trùng hai họ để
+  màn chưa làm lại vẫn theo bộ nhận diện mới mà không phải sửa mã.
+- **Vỏ**: `--shell-bg`, `--shell-bg-strong`, `--shell-text`, `--shell-accent` cho thanh trên và thanh hành động.
+- **Chữ** Be Vietnam Pro. **Nút** cao tối thiểu 44px, nút trên thanh hành động 48px. **Bo góc** thẻ và nút 8px. Thẻ có viền, không đổ bóng.
+- **`ActionBar.vue`**: thanh dính đáy; bên trái luôn nói “Còn thiếu: …”. Nút không mờ vì thiếu dữ liệu nhập: bấm thì đưa
+  người dùng tới đúng chỗ thiếu. Nút chỉ bị khoá khi **máy chủ** khoá, kèm lý do bằng chữ.
+- **INV-DS-4** nay pin bậc 500 bằng biến `--color-*` mới; **INV-DS-6** nay kiểm `brand` ≡ `blue`, `slate` ≡ `gray`, `ink` giữ nguyên.
+
 ### 2.1 Bảng token (SSoT — 5 họ × 3 bậc = 15 token)
 
 Quy ước: **bậc 500 = màu nền tảng đang chạy** (khoá cứng, bằng đúng biến `--color-*` cũ) ⇒ **0 đổi màu hiển thị**.

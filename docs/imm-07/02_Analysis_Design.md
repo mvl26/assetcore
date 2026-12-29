@@ -294,3 +294,7 @@ UC detail flow chi tiết — *(BA bổ sung trong sprint discovery Wave 3)*.
 - [x] Functional rule list
 - [x] NFR khung
 - [ ] *(Pending Wave 3 discovery: baseline KPI, UC detail, BPMN swimlane, RACI số liệu)*
+
+## Bổ sung 2026-12-29 — Kiểm tra máy đầu ca
+
+Quy tắc, dữ liệu, API và quy trình duyệt: [SPEC nghiệp vụ mới đợt 5 §1](../architecture/SPEC_nghiep_vu_moi_dot_5.md).

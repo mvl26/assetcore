@@ -642,3 +642,7 @@ Map docstatus: Draft=0; PendingDeptConfirm/PendingApproval=0; Approved/Rejected=
 - [x] 8 edge case
 - [x] 7 nhóm NFR
 - [ ] BA Lead + Tech Lead review (Sprint Wave 3 kickoff)
+
+## Bổ sung 2026-12-29 — Kế hoạch thay máy hằng năm
+
+Quy tắc, dữ liệu, API và quy trình duyệt: [SPEC nghiệp vụ mới đợt 5 §4](../architecture/SPEC_nghiep_vu_moi_dot_5.md).

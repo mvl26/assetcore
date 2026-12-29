@@ -472,3 +472,14 @@ drill: {
 > **Quy tắc R5–R8:** CHỈ wire drill khi list view đích THỰC SỰ hỗ trợ filter key (đọc query,
 > count khớp/superset §9.5 #10). Nếu list chưa hỗ trợ → KHÔNG bịa drill; ghi rõ "backlog:
 > cần thêm filter X vào list Y" và giữ section table backing. Verify từng list view trước khi wire.
+
+## 10. Trang "Hôm nay" (2026-12-29)
+
+`dashboard.get_my_day` (`services/today.py`) gom việc đang chờ chính người đăng nhập, xuyên mọi phân hệ. Chỉ đọc.
+
+- "Việc của tôi" suy từ Workflow Transition: phiếu đang ở trạng thái mà có bước kế tiếp cho phép vai trò của tôi. Không viết cứng tên vai trò.
+- Phiếu đã giao đích danh người khác không hiện với người thừa hành; người có quyền quản lý vẫn thấy để đôn đốc.
+- Đọc qua `frappe.get_list` nên DocPerm và User Permission luôn áp; nguồn thiếu quyền bị bỏ qua.
+- Trưởng khoa lâm sàng chỉ thấy việc của khoa mình; chưa gắn khoa thì trả rỗng và `needs_department = 1`.
+- Thêm ba việc ngoài quy trình: phụ tùng dưới mức tối thiểu, phiếu xin duyệt chi trong hạn mức của tôi, máy chưa kiểm tra trong ca.
+- Thứ tự: gấp, trễ, hạn gần, chờ lâu.
