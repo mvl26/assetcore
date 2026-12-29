@@ -365,3 +365,36 @@ CAPABILITY_MAP.update({
     "hospital_profile.write": ("IMM Hospital Profile", "write"),
 })
 CAP_SET_VERSION = _compute_cap_set_version()
+
+
+# ── Giao diện theo vai trò, đợt 5 — nghiệp vụ mới (docs/architecture/SPEC_nghiep_vu_moi_dot_5.md).
+# Mỗi cap bind DocPerm thật. Thêm 12 cap ⇒ CAP_SET_VERSION ĐỔI → FE auto-invalidate persisted-caps.
+for _p5_dom, _p5_dts in {
+    "Corrective": ("IMM Daily Check", "IMM Daily Check Item"),
+    "PM": ("IMM Daily Check Template",),
+    "Training": ("IMM Radiation Worker", "IMM Radiation Dose"),
+    "Needs": ("IMM Replacement Plan", "IMM Replacement Plan Item", "IMM Annual Budget", "IMM Annual Budget Line"),
+    "Repair": ("IMM Repair Cost Approval",),
+    "Finance": ("IMM Approval Limit",),
+    "Procurement": ("IMM Quotation Request", "IMM Quotation Request Item"),
+    "Data": ("IMM Zalo Settings", "IMM Zalo Recipient", "IMM Zalo Event"),
+}.items():
+    for _p5_dt in _p5_dts:
+        if _p5_dt not in _DOMAIN_DOCTYPES[_p5_dom]:
+            _DOMAIN_DOCTYPES[_p5_dom].append(_p5_dt)
+        DOCTYPE_DOMAIN[_p5_dt] = _p5_dom
+CAPABILITY_MAP.update({
+    "daily_check.read":     ("IMM Daily Check", "read"),
+    "daily_check.create":   ("IMM Daily Check", "create"),
+    "daily_check.template": ("IMM Daily Check Template", "write"),
+    "radiation.read":       ("IMM Radiation Worker", "read"),
+    "radiation.write":      ("IMM Radiation Worker", "write"),
+    "budget.read":          ("IMM Annual Budget", "read"),
+    "budget.write":         ("IMM Annual Budget", "create"),
+    "repair_cost.read":     ("IMM Repair Cost Approval", "read"),
+    "approval_limit.write": ("IMM Approval Limit", "write"),
+    "quotation.read":       ("IMM Quotation Request", "read"),
+    "quotation.create":     ("IMM Quotation Request", "create"),
+    "zalo.configure":       ("IMM Zalo Settings", "write"),
+})
+CAP_SET_VERSION = _compute_cap_set_version()
