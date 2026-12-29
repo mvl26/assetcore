@@ -4,13 +4,16 @@ import { useRoute } from 'vue-router'
 import { useMagicKeys } from '@vueuse/core'
 import AppSidebar from '@/components/common/AppSidebar.vue'
 import AppTopBar from '@/components/common/AppTopBar.vue'
+import AppNavTabs from '@/components/common/AppNavTabs.vue'
 import CommandPalette from '@/components/common/CommandPalette.vue'
+import WorkQueue from '@/components/common/WorkQueue.vue'
+import OfflineReportsBar from '@/components/incident/OfflineReportsBar.vue'
 import { useSidebar } from '@/composables/useSidebar'
 import { useCommandRegistry } from '@/composables/useCommandRegistry'
 import { useCommandPaletteStore } from '@/stores/commandPalette'
 
 const route = useRoute()
-const { mainClass, mobileOpen, closeMobile } = useSidebar()
+const { mobileOpen, closeMobile } = useSidebar()
 
 // ── ⌘K / Ctrl+K (ADR-IMM00-CMDK D4) ─────────────────────────────────────────
 // Bind toàn cục qua useMagicKeys (cleanup tự động — KHÔNG addEventListener tay).
@@ -34,9 +37,12 @@ useMagicKeys({
   },
 })
 
-// Fullscreen routes (meta.fullscreen) ẩn sidebar + topbar để chiếm toàn viewport.
+// Fullscreen routes (meta.fullscreen) ẩn thanh trên + ngăn kéo để chiếm toàn viewport.
 // Hiện không route nào dùng (Launcher đã gỡ); giữ làm cơ chế chung cho tương lai.
 const fullscreen = computed(() => Boolean(route.meta.fullscreen))
+
+// Màn có mã phiếu trên đường dẫn mới có hàng việc; phiếu sửa đã có hàng việc riêng.
+const showQueue = computed(() => Object.keys(route.params ?? {}).length > 0 && !route.path?.startsWith('/cm/work-orders/'))
 </script>
 
 <template>
@@ -45,7 +51,7 @@ const fullscreen = computed(() => Boolean(route.meta.fullscreen))
     <slot />
   </template>
 
-  <!-- Standard mode: sidebar + topbar + main -->
+  <!-- Standard mode: thanh trên (điều hướng ngang ≥ lg, ngăn kéo < lg) + main -->
   <div v-else class="flex h-screen overflow-hidden" style="background: var(--color-bg)">
     <!-- Mobile overlay backdrop -->
     <Transition name="fade">
@@ -56,16 +62,24 @@ const fullscreen = computed(() => Boolean(route.meta.fullscreen))
       />
     </Transition>
 
-    <!-- Sidebar: always visible on desktop (lg+), drawer on mobile -->
+    <!-- Ngăn kéo điều hướng: chỉ dùng dưới lg, nơi thanh ngang không đủ chỗ -->
     <AppSidebar />
 
     <!-- Main content — min-w-0 cho phép flex item co lại thay vì đẩy layout
          vượt khỏi viewport khi màn hình hẹp hoặc khi bên trong có bảng/grid rộng. -->
-    <div :class="['flex flex-col flex-1 min-w-0 min-h-0 transition-all duration-200', mainClass]">
-      <AppTopBar />
-      <main class="flex-1 overflow-auto" style="margin-top: var(--topbar-height)">
-        <slot />
-      </main>
+    <div class="flex flex-col flex-1 min-w-0 min-h-0">
+      <AppTopBar>
+        <template #nav>
+          <AppNavTabs />
+        </template>
+      </AppTopBar>
+      <div class="flex flex-1 min-h-0" style="margin-top: var(--topbar-height)">
+        <WorkQueue v-if="showQueue" />
+        <main class="flex-1 min-w-0 overflow-auto">
+          <OfflineReportsBar />
+          <slot />
+        </main>
+      </div>
     </div>
   </div>
 

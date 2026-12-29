@@ -27,6 +27,7 @@ vi.mock('@/composables/usePersona', () => ({
   usePersona: () => ({ primaryPersona: personaRef, personas: ref([]) }),
 }))
 vi.mock('@/composables/useDashboard', () => ({
+  useMyDay: () => ({ data: ref(null), isLoading: ref(true), error: ref(null), refetch: vi.fn() }),
   usePersonaDashboard: () => ({
     data: ref({
       persona: personaRef.value?.code,

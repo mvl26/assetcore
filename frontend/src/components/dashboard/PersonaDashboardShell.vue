@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // Shell dùng chung cho 8 persona dashboard view: PageHeader + KPI grid +
 // loading skeleton (KHÔNG số 0 giả) + error banner + slot sections.
-import PageHeader from '@/components/common/PageHeader.vue'
 import KpiCard from '@/components/dashboard/KpiCard.vue'
 import type { PersonaKpi } from '@/api/dashboard'
 
@@ -16,8 +15,9 @@ const emit = defineEmits<{ (e: 'retry'): void }>()
 </script>
 
 <template>
-  <div class="mx-auto max-w-[1600px] p-6 lg:p-8">
-    <PageHeader :title="title" :subtitle="subtitle ?? ''" />
+  <section class="mt-10" :aria-label="title">
+    <h2 class="text-2xl font-bold text-slate-900">Số liệu</h2>
+    <p class="mb-4 mt-1 text-base text-slate-600">{{ subtitle || title }}</p>
 
     <!-- error -->
     <div
@@ -45,5 +45,5 @@ const emit = defineEmits<{ (e: 'retry'): void }>()
     <div v-if="!loading || kpis.length" class="space-y-5">
       <slot />
     </div>
-  </div>
+  </section>
 </template>

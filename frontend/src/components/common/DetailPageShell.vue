@@ -22,6 +22,7 @@
 // nhãn nút nạp lại (INV-UX4-6). Dumb như tầng 0: không bộ định tuyến, không kho trạng
 // thái, không lớp gọi API; chỉ nhận `import type` bị xoá lúc biên dịch (INV-UX4-13).
 import { computed } from 'vue'
+import ActionBar from './ActionBar.vue'
 import DetailLoadError from './DetailLoadError.vue'
 import DetailTabBar, { type DetailTab } from './DetailTabBar.vue'
 import SkeletonLoader from './SkeletonLoader.vue'
@@ -132,13 +133,6 @@ const state = computed<DetailState>(() => {
       <slot name="header" />
 
       <div
-        v-if="$slots.actions"
-        class="card p-4 flex flex-wrap items-center gap-2"
-        data-testid="detail-actions">
-        <slot name="actions" />
-      </div>
-
-      <div
         v-if="$slots.kpi"
         class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
         data-testid="detail-kpi">
@@ -152,7 +146,46 @@ const state = computed<DetailState>(() => {
           @update:model-value="emit('update:activeTab', $event)" />
       </div>
 
-      <slot />
+      <!-- Có #side: hai cột từ lg — việc chính bên trái, thông tin tra cứu bên phải. -->
+      <div v-if="$slots.side" class="with-side">
+        <div class="min-w-0 space-y-5"><slot /></div>
+        <aside class="min-w-0 space-y-5" aria-label="Thông tin liên quan"><slot name="side" /></aside>
+      </div>
+      <slot v-if="!$slots.side" />
+
+      <!-- Thanh thao tác dính đáy, luôn trong tầm tay dù phiếu dài. Nằm CUỐI nhánh
+           content. Không có nút nào được phép ⇒ CSS tự ẩn, không để thanh rỗng. -->
+      <ActionBar v-if="$slots.actions" label="Thao tác trên phiếu" class="detail-actions" data-testid="detail-actions">
+        <template #message><slot name="actions-message" /></template>
+        <div class="action-items"><slot name="actions" /></div>
+      </ActionBar>
     </div>
   </div>
 </template>
+
+<style scoped>
+.with-side { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) { .with-side { grid-template-columns: minmax(0, 1fr) 330px; } }
+
+.detail-actions:not(:has(.action-items :is(button, a, p, li))) { display: none; }
+.action-items { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; }
+.detail-actions :deep(p), .detail-actions :deep(li), .detail-actions :deep(span), .detail-actions :deep(label) { color: var(--shell-text); }
+.action-items :deep(button), .action-items :deep(a) {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 48px; padding: 0 1.25rem; font-size: 1rem; font-weight: 600;
+  color: #ffffff; background: transparent; border: 1px solid #c3ced4; border-radius: var(--radius-btn);
+}
+.action-items :deep(button:hover), .action-items :deep(a:hover) { background: var(--shell-bg-strong); }
+.action-items :deep(.btn-primary), .action-items :deep(.btn-success) {
+  color: var(--shell-bg-strong); background: var(--shell-accent); border-color: var(--shell-accent);
+}
+.action-items :deep(.btn-primary:hover), .action-items :deep(.btn-success:hover) { background: #67d8c8; }
+.action-items :deep(.btn-danger) { border-color: #f3a9a2; color: #ffd9d5; }
+.action-items :deep(button span), .action-items :deep(a span) { color: inherit; }
+.action-items :deep(button:disabled) { opacity: 0.55; cursor: not-allowed; }
+.action-items :deep(button:focus-visible), .action-items :deep(a:focus-visible) { outline: none; box-shadow: 0 0 0 3px #ffffff; }
+@media (max-width: 639px) {
+  .action-items { width: 100%; }
+  .action-items :deep(button), .action-items :deep(a) { flex: 1 1 auto; padding: 0 0.75rem; }
+}
+</style>

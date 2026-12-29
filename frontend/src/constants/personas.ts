@@ -21,7 +21,7 @@ import { FRAPPE_ADMIN_ROLES } from './roles'
 
 /** moduleId hợp lệ — phải khớp key trong MODULE_NAV (AppSidebar.vue). */
 export type ModuleId =
-  | 'master' | 'system'
+  | 'master' | 'system' | 'vendor'
   | 'imm01' | 'imm02' | 'imm03' | 'imm04' | 'imm05' | 'imm06'
   | 'imm08' | 'imm09' | 'imm10' | 'imm11' | 'imm12' | 'imm13' | 'imm14'
   | 'imm15' | 'imm16'
@@ -29,6 +29,7 @@ export type ModuleId =
 export type PersonaCode =
   | 'admin' | 'opsmgr' | 'workshop' | 'tech'
   | 'clinical' | 'doc' | 'store' | 'qa'
+  | 'inspector' | 'accountant' | 'stocktaker' | 'disposal' | 'radiation' | 'vendor'
 
 export interface Persona {
   /** Mã persona — khớp prototype docs/fe/index.html + localStorage 'ac_persona'. */
@@ -49,6 +50,14 @@ export interface Persona {
    * persona → roleProfile rồi gọi `assign_role_profile`. §7.quinquies.3.
    */
   roleProfile: string
+  /**
+   * Vai trò chuyên trách: role được gán thẳng cho từng người, KHÔNG có Role Profile
+   * (quyết định D3, assetcore/setup/role_profile_catalog.py) nên roleProfile = ''.
+   * - 'extra': cộng thêm vào vai trò chính (kế toán tài sản, an toàn bức xạ).
+   * - 'alone': role này đã nằm sẵn trong Role Profile khác ⇒ chỉ thành vai trò riêng
+   *   khi người dùng không có vai trò chính nào (vd người của tổ kiểm kê).
+   */
+  specialist?: 'extra' | 'alone'
 }
 
 /**
@@ -59,7 +68,7 @@ export interface Persona {
  */
 export const SUPERUSER_ROLES: readonly string[] = FRAPPE_ADMIN_ROLES
 
-// ─── 8 Persona (Core Doc §2) ────────────────────────────────────────────────
+// ─── 8 vai trò chính + 6 vai trò chuyên trách (Core Doc §2) ────────────────────────────────────────────────
 export const PERSONAS: readonly Persona[] = [
   {
     code: 'admin',
@@ -148,6 +157,36 @@ export const PERSONAS: readonly Persona[] = [
     rank: 30,
     roleProfile: 'Trưởng khoa lâm sàng',
   },
+  {
+    code: 'inspector', label: 'Cán bộ kiểm định, hiệu chuẩn', color: '#0F766E',
+    inferenceRoles: ['Inspection Manager', 'Inspection User'],
+    modules: ['imm11', 'master'], rank: 28, roleProfile: '', specialist: 'alone',
+  },
+  {
+    code: 'radiation', label: 'Phụ trách an toàn bức xạ', color: '#A16207',
+    inferenceRoles: ['Radiation Safety Officer'],
+    modules: ['imm11', 'imm14', 'master'], rank: 26, roleProfile: '', specialist: 'extra',
+  },
+  {
+    code: 'accountant', label: 'Kế toán tài sản', color: '#1D4ED8',
+    inferenceRoles: ['Asset Accountant'],
+    modules: ['master', 'imm01', 'imm05', 'imm14'], rank: 24, roleProfile: '', specialist: 'extra',
+  },
+  {
+    code: 'disposal', label: 'Hội đồng kiểm kê, thanh lý', color: '#6D28D9',
+    inferenceRoles: ['Disposal Manager', 'Disposal User'],
+    modules: ['imm14', 'imm05', 'master'], rank: 22, roleProfile: '', specialist: 'alone',
+  },
+  {
+    code: 'stocktaker', label: 'Tổ kiểm kê', color: '#4D7C0F',
+    inferenceRoles: ['Stocktake Manager', 'Stocktake User'],
+    modules: ['imm05', 'master'], rank: 20, roleProfile: '', specialist: 'alone',
+  },
+  {
+    code: 'vendor', label: 'Nhà cung cấp', color: '#9A3412',
+    inferenceRoles: ['Vendor Engineer'],
+    modules: ['vendor'], rank: 10, roleProfile: '', specialist: 'alone',
+  },
 ] as const
 
 const PERSONA_BY_CODE: Record<string, Persona> = Object.fromEntries(
@@ -160,7 +199,7 @@ export function getPersona(code: string | null | undefined): Persona | null {
 }
 
 const PERSONA_BY_ROLE_PROFILE: Record<string, Persona> = Object.fromEntries(
-  PERSONAS.map((p) => [p.roleProfile, p]),
+  PERSONAS.filter((p) => p.roleProfile).map((p) => [p.roleProfile, p]),
 )
 
 /**
@@ -171,7 +210,7 @@ const PERSONA_BY_ROLE_PROFILE: Record<string, Persona> = Object.fromEntries(
  */
 export function roleProfileForPersona(code: string | null | undefined): string | null {
   const persona = getPersona(code)
-  return persona ? persona.roleProfile : null
+  return persona?.roleProfile || null
 }
 
 /**
@@ -187,6 +226,7 @@ export function personaForRoleProfile(profileName: string | null | undefined): P
  * derivePersonas — Core Doc §3.
  * Trả danh sách persona user đủ quyền, sort theo rank giảm dần.
  * - Superuser (Administrator/System Manager/AssetCore Super Admin) → cả 8.
+ * - Vai trò chuyên trách: xem `specialist` trong Persona.
  * - Còn lại: persona khả dụng nếu (roles ∪ imm_roles) ∩ inferenceRoles ≠ ∅.
  * - Không role khớp → [].
  */
@@ -199,9 +239,11 @@ export function derivePersonas(
   const isSuperuser = SUPERUSER_ROLES.some((r) => all.has(r))
   const sorted = [...PERSONAS].sort((a, b) => b.rank - a.rank)
 
-  if (isSuperuser) return sorted
+  if (isSuperuser) return sorted.filter((p) => !p.specialist)
 
-  return sorted.filter((p) => p.inferenceRoles.some((r) => all.has(r)))
+  const matched = sorted.filter((p) => p.inferenceRoles.some((r) => all.has(r)))
+  const hasMain = matched.some((p) => !p.specialist)
+  return matched.filter((p) => p.specialist !== 'alone' || !hasMain)
 }
 
 /**

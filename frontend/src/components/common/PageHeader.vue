@@ -26,7 +26,7 @@ function go(to: RouteLocationRaw) { router.push(to) }
 <template>
   <div class="space-y-2 mb-5">
     <!-- Breadcrumb -->
-    <nav v-if="breadcrumb && breadcrumb.length" class="flex items-center text-xs text-slate-500 gap-1.5 flex-wrap">
+    <nav v-if="breadcrumb && breadcrumb.length" class="flex items-center text-sm text-slate-600 gap-1.5 flex-wrap" aria-label="Đường dẫn">
       <template v-for="(c, i) in breadcrumb" :key="i">
         <button
           v-if="c.to"
@@ -40,15 +40,15 @@ function go(to: RouteLocationRaw) { router.push(to) }
 
     <!-- Title row -->
     <div class="flex items-start justify-between gap-3 flex-wrap">
-      <div class="flex items-start gap-3 min-w-0 flex-1">
+      <div class="flex flex-wrap items-start gap-x-3 gap-y-1 min-w-0 flex-1">
         <button
           v-if="backTo"
-          class="text-slate-500 hover:text-slate-800 text-sm whitespace-nowrap shrink-0 mt-1 transition-colors min-h-[36px] flex items-center"
+          class="btn-ghost btn-sm whitespace-nowrap shrink-0"
           @click="go(backTo)"
         >{{ backLabelComputed }}</button>
         <div class="min-w-0">
-          <h1 class="text-lg sm:text-xl font-semibold text-slate-900 truncate leading-snug">{{ title }}</h1>
-          <p v-if="subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5 line-clamp-2">{{ subtitle }}</p>
+          <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">{{ title }}</h1>
+          <p v-if="subtitle" class="text-base text-slate-600 mt-1 line-clamp-2">{{ subtitle }}</p>
         </div>
       </div>
 

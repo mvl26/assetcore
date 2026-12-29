@@ -44,7 +44,7 @@ function hasBadge(badge?: string | number | null): boolean {
 </script>
 
 <template>
-  <div role="tablist" class="flex gap-1 mb-4 border-b border-slate-200 overflow-x-auto">
+  <div role="tablist" class="flex gap-1 mb-4 border-b border-slate-200 overflow-x-auto overflow-y-hidden">
     <button
       v-for="tab in tabs"
       :key="tab.key"

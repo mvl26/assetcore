@@ -237,7 +237,7 @@ function onBackdrop(): void { store.closePalette() }
   background: var(--color-surface, #ffffff);
   border-radius: 1rem;
   box-shadow: 0 24px 64px -12px rgba(15, 23, 42, 0.4);
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e6ebee;
   display: flex;
   flex-direction: column;
   max-height: 70vh;
@@ -260,22 +260,22 @@ function onBackdrop(): void { store.closePalette() }
   align-items: center;
   gap: 0.625rem;
   padding: 0.875rem 1rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #eef2f4;
 }
-.cmdk-search-icon { width: 1.125rem; height: 1.125rem; color: #94a3b8; flex-shrink: 0; }
+.cmdk-search-icon { width: 1.125rem; height: 1.125rem; color: #7d8a94; flex-shrink: 0; }
 .cmdk-input {
   flex: 1;
   border: none;
   outline: none;
   font-size: 0.95rem;
-  color: #0f172a;
+  color: #1e262d;
   background: transparent;
   min-height: 44px;
 }
 .cmdk-esc {
   font-size: 0.7rem;
-  color: #94a3b8;
-  border: 1px solid #e2e8f0;
+  color: #7d8a94;
+  border: 1px solid #e6ebee;
   border-radius: 0.375rem;
   padding: 0.1rem 0.4rem;
 }
@@ -292,7 +292,7 @@ function onBackdrop(): void { store.closePalette() }
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #94a3b8;
+  color: #7d8a94;
   padding: 0.5rem 1rem 0.25rem;
 }
 .cmdk-option {
@@ -303,13 +303,13 @@ function onBackdrop(): void { store.closePalette() }
   cursor: pointer;
   min-height: 44px;
 }
-.cmdk-option.active { background: #eff6ff; }
-.cmdk-option-title { font-size: 0.9rem; color: #1e293b; font-weight: 500; }
-.cmdk-option-sub { font-size: 0.72rem; color: #94a3b8; margin-left: auto; }
+.cmdk-option.active { background: #e6faf7; }
+.cmdk-option-title { font-size: 0.9rem; color: #232c34; font-weight: 500; }
+.cmdk-option-sub { font-size: 0.72rem; color: #7d8a94; margin-left: auto; }
 .cmdk-pin {
   background: transparent;
   border: none;
-  color: #cbd5e1;
+  color: #c3ced4;
   cursor: pointer;
   padding: 0.25rem;
   border-radius: 0.375rem;
@@ -317,13 +317,13 @@ function onBackdrop(): void { store.closePalette() }
   align-items: center;
 }
 .cmdk-option-sub + .cmdk-pin { margin-left: 0.5rem; }
-.cmdk-pin:hover { color: #64748b; background: #f1f5f9; }
-.cmdk-pin.pinned { color: #2563eb; }
+.cmdk-pin:hover { color: #55626d; background: #eef2f4; }
+.cmdk-pin.pinned { color: #0b7468; }
 
 .cmdk-empty {
   padding: 2rem 1rem;
   text-align: center;
-  color: #94a3b8;
+  color: #7d8a94;
   font-size: 0.85rem;
 }
 
@@ -331,12 +331,12 @@ function onBackdrop(): void { store.closePalette() }
   display: flex;
   gap: 1rem;
   padding: 0.5rem 1rem;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid #eef2f4;
   font-size: 0.72rem;
-  color: #94a3b8;
+  color: #7d8a94;
 }
 .cmdk-footer kbd {
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e6ebee;
   border-radius: 0.25rem;
   padding: 0 0.3rem;
   margin-right: 0.15rem;

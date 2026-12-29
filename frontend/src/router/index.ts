@@ -234,6 +234,63 @@ export const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, title: 'Hồ sơ bệnh viện', requiredCapabilities: ['hospital_profile.read'] },
   },
 
+  // ─── Đợt 5 — nghiệp vụ mới (docs/architecture/SPEC_nghiep_vu_moi_dot_5.md) ────
+  {
+    path: '/daily-checks',
+    name: 'DailyCheck',
+    component: () => import('@/views/asset/DailyCheckView.vue'),
+    meta: { requiresAuth: true, title: 'Kiểm tra đầu ca', moduleId: 'master', requiredCapabilities: ['daily_check.read'] },
+  },
+  {
+    path: '/radiation-safety',
+    name: 'RadiationSafety',
+    component: () => import('@/views/training/RadiationSafetyView.vue'),
+    meta: { requiresAuth: true, title: 'Nhân viên bức xạ, liều kế', moduleId: 'imm11', requiredCapabilities: ['radiation.read'] },
+  },
+  {
+    path: '/replacement-plan',
+    name: 'ReplacementPlan',
+    component: () => import('@/views/needs/ReplacementPlanView.vue'),
+    meta: { requiresAuth: true, title: 'Kế hoạch thay máy', moduleId: 'imm01', requiredCapabilities: ['needs.read'] },
+  },
+  {
+    path: '/annual-budget',
+    name: 'AnnualBudget',
+    component: () => import('@/views/needs/AnnualBudgetView.vue'),
+    meta: { requiresAuth: true, title: 'Ngân sách thiết bị', moduleId: 'imm01', requiredCapabilities: ['budget.read'] },
+  },
+  {
+    path: '/repair-cost-approvals',
+    name: 'RepairCostApproval',
+    component: () => import('@/views/finance/RepairCostApprovalView.vue'),
+    meta: { requiresAuth: true, title: 'Duyệt chi sửa chữa', moduleId: 'master', requiredCapabilities: ['repair_cost.read'] },
+  },
+  {
+    path: '/quotations',
+    name: 'QuotationList',
+    component: () => import('@/views/procurement/QuotationListView.vue'),
+    meta: { requiresAuth: true, title: 'Hỏi giá nhà cung cấp', moduleId: 'imm03', requiredCapabilities: ['quotation.read'] },
+  },
+  {
+    path: '/quotations/:id',
+    name: 'QuotationDetail',
+    component: () => import('@/views/procurement/QuotationDetailView.vue'),
+    props: true,
+    meta: { requiresAuth: true, title: 'Phiếu hỏi giá', moduleId: 'imm03', requiredCapabilities: ['quotation.read'] },
+  },
+  {
+    path: '/supplier-portal',
+    name: 'SupplierPortal',
+    component: () => import('@/views/procurement/SupplierPortalView.vue'),
+    meta: { requiresAuth: true, title: 'Việc của nhà cung cấp', moduleId: 'vendor', requiredCapabilities: ['quotation.read'] },
+  },
+  {
+    path: '/settings/zalo',
+    name: 'ZaloSettings',
+    component: () => import('@/views/settings/ZaloSettingsView.vue'),
+    meta: { requiresAuth: true, title: 'Gửi tin qua Zalo', moduleId: 'system', requiredCapabilities: ['zalo.configure'] },
+  },
+
   // ─── 3. IMM-04 — Commissioning ─────────────────────────────────────────────
   {
     path: '/commissioning',
@@ -1380,6 +1437,8 @@ const MODULE_RULES: Array<[RegExp, string]> = [
   // Khối 1 — Hoạch định & Mua sắm
   [/^\/needs-requests/,        'imm01'],
   [/^\/procurement-plans/,     'imm01'],
+  [/^\/annual-budget/,         'imm01'],
+  [/^\/replacement-plan/,      'imm01'],
   [/^\/equipment-norms/,       'imm01'],
   [/^\/equipment-types/,       'imm01'],
   [/^\/tech-specs/,            'imm02'],
@@ -1387,6 +1446,8 @@ const MODULE_RULES: Array<[RegExp, string]> = [
   [/^\/approved-vendors/,      'imm03'],
   [/^\/procurement-decisions/, 'imm03'],
   [/^\/vendor-profiles/,       'imm03'],
+  [/^\/quotations/,            'imm03'],
+  [/^\/supplier-portal/,       'vendor'],
   [/^\/purchases/,             'imm03'],
   [/^\/purchase-orders/,       'imm03'],
   [/^\/procurement\//,          'imm03'],   // P1-E6b placed-agreements / placed-equipment-report
@@ -1404,6 +1465,7 @@ const MODULE_RULES: Array<[RegExp, string]> = [
   [/^\/cm/,                    'imm09'],
   [/^\/calibration/,           'imm11'],
   [/^\/inspection/,            'imm11'],   // P1-E2 Kiểm định (pháp lý)
+  [/^\/radiation-safety/,      'imm11'],
   [/^\/incidents/,             'imm12'],
   [/^\/rca/,                   'imm12'],
   [/^\/capas/,                 'imm16'],   // CAPA canonically thuộc IMM-16 (Compliance); IMM-12 chỉ trigger qua RCA
@@ -1417,6 +1479,8 @@ const MODULE_RULES: Array<[RegExp, string]> = [
   [/^\/decommissions/,         'imm14'],   // IMM-14 Giải nhiệm thiết bị
   [/^\/asset-transfers/,       'imm13'],   // CR-TRF-AUTHZ: điều chuyển = workspace IMM-13 (Commissioning domain), KHÔNG imm15/inventory
   // Master data
+  [/^\/daily-checks/,          'master'],
+  [/^\/repair-cost-approvals/, 'master'],
   [/^\/depreciation/,          'master'],
   [/^\/finance\//,             'master'],   // P1-E5 tài chính tài sản
   [/^\/assets/,                'master'],

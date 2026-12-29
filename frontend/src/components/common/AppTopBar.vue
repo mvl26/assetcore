@@ -11,11 +11,12 @@ import {
 } from '@/api/layout'
 import { sanitizeHtml } from '@/utils/sanitizeHtml'
 import { useCommandPaletteStore } from '@/stores/commandPalette'
+import { APP_VERSION_FULL_LABEL } from '@/constants/appVersion'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
-const { collapsed, openMobile } = useSidebar()
+const { openMobile } = useSidebar()
 const cmdk = useCommandPaletteStore()
 
 const userMenuOpen = ref(false)
@@ -34,11 +35,6 @@ const visibleNotifications = computed(() =>
 
 const POLL_INTERVAL_MS = 60_000  // 60s
 let pollTimer: ReturnType<typeof setInterval> | null = null
-
-const leftClass = computed<string>(() => {
-  const desktopLeft = collapsed.value ? 'lg:left-16' : 'lg:left-64'
-  return `left-0 ${desktopLeft}`
-})
 
 const pageTitle = computed<string>(() => {
   const raw = (route.meta.title as string | undefined) ?? ''
@@ -171,17 +167,14 @@ onUnmounted(() => {
 
 <template>
   <header
-    :class="[
-      'fixed top-0 right-0 z-30 flex items-center justify-between px-6 transition-all duration-200',
-      leftClass,
-    ]"
-    style="height: var(--topbar-height); background: #ffffff; border-bottom: 1px solid #e2e8f0"
+    class="topbar fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-3 px-3 sm:px-5"
   >
-    <!-- Page title + mobile hamburger -->
-    <div class="flex items-center gap-3 min-w-0">
+    <!-- Tên hệ thống + điều hướng ngang (≥ lg) · nút mở ngăn kéo + tên trang (< lg) -->
+    <div class="flex items-center gap-2 min-w-0 flex-1 h-full">
       <!-- Hamburger: only shown on mobile (< lg) -->
       <button
-        class="lg:hidden p-1.5 rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100"
+        type="button"
+        class="shell-btn lg:hidden"
         aria-label="Mở menu"
         @click="openMobile"
       >
@@ -189,7 +182,14 @@ onUnmounted(() => {
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
         </svg>
       </button>
-      <h1 class="text-[15px] font-semibold text-slate-800 truncate">{{ pageTitle }}</h1>
+      <button type="button" class="brand hidden lg:flex" title="Về bảng điều khiển" @click="router.push('/dashboard')">
+        AssetCore
+      </button>
+      <!-- Màn rộng: tên trang đã có trong nội dung, chỉ giữ cho trình đọc màn hình -->
+      <h1 class="text-base font-semibold text-white truncate lg:sr-only">{{ pageTitle }}</h1>
+      <div class="hidden lg:flex flex-1 min-w-0 h-full">
+        <slot name="nav" />
+      </div>
     </div>
 
     <!-- Actions + user -->
@@ -200,8 +200,7 @@ onUnmounted(() => {
       <!-- Lối vào DUY NHẤT trên mobile no-keyboard. Touch target ≥44px. -->
       <button
         type="button"
-        class="cmdk-hint flex items-center gap-2 rounded-lg px-2.5 transition-colors duration-150
-               text-slate-500 hover:text-slate-800 hover:bg-slate-100"
+        class="cmdk-hint shell-btn gap-2"
         style="min-height: 44px; min-width: 44px"
         aria-label="Tìm nhanh"
         title="Tìm nhanh (⌘K / Ctrl+K)"
@@ -210,15 +209,17 @@ onUnmounted(() => {
         <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" class="w-[18px] h-[18px] shrink-0">
           <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
         </svg>
-        <span class="hidden md:inline text-sm">Tìm nhanh</span>
-        <kbd class="hidden sm:inline text-[11px] font-medium text-slate-400 border border-slate-200 rounded px-1.5 py-0.5 leading-none">⌘K</kbd>
+        <span class="hidden xl:inline text-sm">Tìm nhanh</span>
+        <kbd class="hidden sm:inline text-[11px] font-medium border border-current rounded opacity-80 px-1.5 py-0.5 leading-none">⌘K</kbd>
       </button>
 
       <!-- ─── Notification Bell ────────────────────────────────── -->
       <div class="relative">
         <button
-          class="relative w-9 h-9 rounded-lg flex items-center justify-center transition-colors duration-150
-                 text-slate-500 hover:text-slate-800 hover:bg-slate-100"
+          type="button"
+          class="shell-btn relative"
+          :aria-label="`Thông báo, ${unreadCount} chưa đọc`"
+          :aria-expanded="notifOpen"
           :title="`${unreadCount} thông báo chưa đọc`"
           @click="toggleNotif"
         >
@@ -230,7 +231,7 @@ stroke-linecap="round" stroke-linejoin="round"
           <!-- Unread badge -->
           <span
             v-if="unreadCount > 0"
-            class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white
+            class="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white
                    text-[10px] font-semibold flex items-center justify-center leading-none"
           >
             {{ unreadCount > 99 ? '99+' : unreadCount }}
@@ -354,25 +355,25 @@ v-if="item.document_type"
                 class="text-xs text-slate-500 hover:text-slate-700"
                 @click="closeAll(); router.push('/audit-trail')"
               >
-                Xem audit trail →
+                Xem nhật ký kiểm toán →
               </button>
             </div>
           </div>
         </Transition>
       </div>
 
-      <div class="h-5 w-px bg-slate-200 mx-1" />
-
       <!-- ─── User Menu ────────────────────────────────────────── -->
       <div class="relative">
         <button
-          class="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-slate-100"
+          type="button"
+          class="shell-btn gap-2"
+          aria-label="Tài khoản"
+          :aria-expanded="userMenuOpen"
           @click="toggleUserMenu"
         >
           <div
             v-if="!userCtx?.user_image"
-            class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold text-white select-none"
-            style="background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)"
+            class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold select-none avatar"
           >
 {{ initials || 'U' }}
 </div>
@@ -382,15 +383,15 @@ v-if="item.document_type"
             :alt="displayName"
             class="w-7 h-7 rounded-full object-cover"
           />
-          <div class="hidden sm:flex flex-col items-start leading-tight max-w-[160px]">
-            <span class="text-sm font-medium text-slate-700 truncate w-full">{{ displayName }}</span>
-            <span v-if="departmentLabel" class="text-[10.5px] text-slate-400 truncate w-full">
+          <div class="hidden md:flex flex-col items-start leading-tight max-w-[150px]">
+            <span class="text-sm font-medium text-white truncate w-full text-left">{{ displayName }}</span>
+            <span v-if="departmentLabel" class="text-xs truncate w-full text-left opacity-80">
               {{ departmentLabel }}
             </span>
           </div>
           <svg
 fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
-               class="w-3.5 h-3.5 text-slate-400 transition-transform duration-150"
+               class="w-3.5 h-3.5 transition-transform duration-150"
                :class="userMenuOpen ? 'rotate-180' : ''">
             <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
           </svg>
@@ -489,6 +490,7 @@ stroke-linecap="round" stroke-linejoin="round"
                 </svg>
                 Đăng xuất
               </button>
+              <p class="px-4 pt-2 pb-1 text-xs text-slate-500">{{ APP_VERSION_FULL_LABEL }}</p>
             </div>
           </div>
         </Transition>
@@ -501,6 +503,18 @@ stroke-linecap="round" stroke-linejoin="round"
 </template>
 
 <style scoped>
+.topbar { height: var(--topbar-height); background: var(--shell-bg); color: var(--shell-text); }
+.brand { align-items: center; height: 100%; padding-right: 0.75rem; font-size: 1.125rem; font-weight: 700; color: #ffffff; letter-spacing: -0.01em; }
+.brand:focus-visible, .shell-btn:focus-visible { box-shadow: 0 0 0 2px var(--shell-accent); }
+.shell-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  min-width: 44px; min-height: 44px; padding: 0 0.6rem;
+  border-radius: var(--radius-btn); color: var(--shell-text);
+}
+.shell-btn:hover { background: var(--shell-bg-strong); color: #ffffff; }
+@media (min-width: 1024px) { .shell-btn.lg\:hidden { display: none; } }
+.avatar { background: var(--shell-accent); color: var(--shell-bg-strong); }
+
 /* Mobile: dropdowns become fixed panels below topbar instead of absolute-positioned */
 @media (max-width: 639px) {
   .notif-dropdown {
