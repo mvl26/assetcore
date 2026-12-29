@@ -157,13 +157,13 @@ onMounted(load)
       <button
         v-if="contract && !editing"
         data-testid="cta-edit"
-        class="px-4 py-2 text-sm border border-blue-300 text-blue-700 rounded-lg hover:bg-blue-50 font-medium"
+        class="btn-secondary"
         @click="editing = true"
       >Sửa</button>
       <button
         v-if="contract && !editing"
         data-testid="cta-delete"
-        class="px-4 py-2 text-sm border border-red-300 text-red-700 rounded-lg hover:bg-red-50 font-medium"
+        class="btn-secondary !text-danger-700"
         @click="remove"
       >Xóa</button>
     </template>
@@ -288,7 +288,7 @@ onMounted(load)
             <button
               v-if="editing"
               type="button"
-              class="text-sm px-3 py-1.5 border border-blue-300 text-blue-700 rounded-lg hover:bg-blue-50 font-medium"
+              class="btn-secondary btn-sm"
               @click="addAssetRow"
             >+ Thêm thiết bị</button>
           </div>
@@ -333,7 +333,7 @@ onMounted(load)
               />
               <button
                 type="button"
-                class="px-3 py-2 text-sm border border-red-300 text-red-600 rounded-lg hover:bg-red-50"
+                class="btn-secondary !text-danger-700"
                 @click="removeAssetRow(idx)"
               >Xóa</button>
             </div>
@@ -344,12 +344,12 @@ onMounted(load)
         <div v-if="editing" class="flex gap-3 pt-4 border-t border-gray-100">
           <button
             :disabled="saving"
-            class="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-4 py-2 rounded-lg text-sm font-medium"
+            class="btn-primary"
             @click="save"
           >{{ saving ? 'Đang lưu...' : 'Lưu thay đổi' }}</button>
           <button
             :disabled="saving"
-            class="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50"
+            class="btn-secondary"
             @click="cancelEdit"
           >Hủy</button>
         </div>

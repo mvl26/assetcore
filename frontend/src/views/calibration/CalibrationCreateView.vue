@@ -213,7 +213,7 @@ onMounted(() => {
   <div class="page-container animate-fade-in space-y-5">
     <div class="flex items-center gap-3">
       <button class="btn-ghost" @click="router.push('/calibration')">← Quay lại</button>
-      <h1 class="text-xl font-bold text-slate-900">Tạo Phiếu Hiệu chuẩn</h1>
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">Tạo Phiếu Hiệu chuẩn</h1>
     </div>
 
     <div v-if="err" class="alert-error">{{ err }}</div>

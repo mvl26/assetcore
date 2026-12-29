@@ -247,6 +247,23 @@ onMounted(load)
       </PageHeader>
     </template>
 
+    <template #actions>
+      <div class="flex flex-wrap justify-end gap-2" data-testid="donation-actions">
+        <button v-if="canPrintSheet" class="btn-ghost text-sm" @click="printDoc('assessment_sheet')">In phiếu đánh giá</button>
+        <button v-if="canPrintDecline" class="btn-ghost text-sm" @click="printDoc('decline_letter')">In thư từ chối</button>
+        <span v-for="a in actions" :key="a.action" :title="a.blocked_reason || undefined" class="inline-flex">
+          <button
+            class="text-sm" :class="a.action === 'cancel' || a.action === 'withdraw' || a.action.startsWith('decline') ? 'btn-ghost text-danger-700' : 'btn-secondary'"
+            :disabled="store.saving || !!a.blocked_reason"
+            :aria-describedby="a.blocked_reason ? `don-blocked-${a.action}` : undefined"
+            @click="openAction(a)">
+            {{ a.label }}
+          </button>
+          <span v-if="a.blocked_reason" :id="`don-blocked-${a.action}`" class="sr-only">Chưa thực hiện được: {{ a.blocked_reason }}</span>
+        </span>
+      </div>
+    </template>
+
     <template v-if="doc">
       <!-- ── Thông tin + thiết bị ─────────────────────────────────────────────── -->
       <section v-if="tab === 'info'" data-testid="donation-info-tab">
@@ -397,20 +414,6 @@ class="mt-1 h-2 w-full max-w-md rounded bg-slate-100" role="progressbar" :aria-v
       </section>
 
       <!-- ── Thanh hành động ──────────────────────────────────────────────────── -->
-      <div class="mt-4 flex flex-wrap justify-end gap-2" data-testid="donation-actions">
-        <button v-if="canPrintSheet" class="btn-ghost text-sm" @click="printDoc('assessment_sheet')">In phiếu đánh giá</button>
-        <button v-if="canPrintDecline" class="btn-ghost text-sm" @click="printDoc('decline_letter')">In thư từ chối</button>
-        <span v-for="a in actions" :key="a.action" :title="a.blocked_reason || undefined" class="inline-flex">
-          <button
-            class="text-sm" :class="a.action === 'cancel' || a.action === 'withdraw' || a.action.startsWith('decline') ? 'btn-ghost text-danger-700' : 'btn-secondary'"
-            :disabled="store.saving || !!a.blocked_reason"
-            :aria-describedby="a.blocked_reason ? `don-blocked-${a.action}` : undefined"
-            @click="openAction(a)">
-            {{ a.label }}
-          </button>
-          <span v-if="a.blocked_reason" :id="`don-blocked-${a.action}`" class="sr-only">Chưa thực hiện được: {{ a.blocked_reason }}</span>
-        </span>
-      </div>
       <ul v-if="actions.some(a => a.blocked_reason)" class="mt-2 space-y-1 text-right text-xs text-amber-700" data-testid="donation-blocked-reasons">
         <li v-for="a in actions.filter(x => x.blocked_reason)" :key="a.action">«{{ a.label }}» chưa thực hiện được: {{ a.blocked_reason }}</li>
       </ul>

@@ -106,7 +106,7 @@ function expiryLabel(d?: string): string {
       <button
         v-if="!readonly"
         type="button"
-        class="text-xs px-3 py-1.5 rounded-lg border border-blue-300 text-blue-700 hover:bg-blue-50 font-medium whitespace-nowrap"
+        class="btn-secondary btn-sm whitespace-nowrap"
         @click="emit('add')"
       >+ Thêm hồ sơ</button>
     </div>

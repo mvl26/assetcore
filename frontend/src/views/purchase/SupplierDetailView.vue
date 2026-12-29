@@ -116,11 +116,11 @@ onMounted(load)
 
     <template #actions>
       <button
-        class="px-4 py-2 text-sm border border-blue-300 text-blue-700 rounded-lg hover:bg-blue-50 font-medium"
+        class="btn-secondary"
         @click="router.push(`/suppliers/${supplier!.name}/edit`)"
       >Sửa</button>
       <button
-        class="px-4 py-2 text-sm border border-red-300 text-red-700 rounded-lg hover:bg-red-50 font-medium"
+        class="btn-secondary !text-danger-700"
         @click="remove"
       >Xóa</button>
     </template>

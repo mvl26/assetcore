@@ -492,7 +492,7 @@ onMounted(load)
     >
       <div class="flex flex-col items-center gap-2">
         <span class="text-3xl" aria-hidden="true">⚠️</span>
-        <h1 class="text-lg font-semibold text-slate-800">
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">
           <template v-if="errorKind === 'forbidden'">Không đủ quyền xem thiết bị</template>
           <template v-else-if="errorKind === 'notfound'">Không tìm thấy thiết bị</template>
           <template v-else>Không thể tải thông tin thiết bị</template>
@@ -530,7 +530,7 @@ onMounted(load)
                  rỗng legacy/drift). asset_code vẫn ưu tiên (tên-hiển-thị hợp lệ). Có giá
                  trị → nguyên văn (no-regress). data-test để test bám ổn định. Parity
                  dòng phụ assetCodeText (vòng 27) — no-raw-docname-leak ở CẢ 2 vị trí. -->
-            <h1 class="text-lg font-semibold text-slate-800 break-words" data-test="asset-title-text">
+            <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words" data-test="asset-title-text">
               {{ assetTitleText }}
             </h1>
             <!-- DÒNG PHỤ 'Mã thiết bị' (vòng 27): qua computed assetCodeText — asset_code

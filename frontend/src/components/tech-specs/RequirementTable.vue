@@ -194,24 +194,19 @@ function onFile(ev: Event) {
 
 <style scoped>
 .toolbar { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
-.btn { padding: 0.5rem 1rem; border-radius: 6px; border: 1px solid #d1d5db; background: white; cursor: pointer; }
-.btn-sm { padding: 0.3rem 0.7rem; font-size: 0.85rem; }
-.btn-primary { background: #2563eb; color: white; border-color: #2563eb; }
-.btn-outline { background: white; color: #2563eb; border-color: #2563eb; }
-.btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .data-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-.data-table th, .data-table td { padding: 0.5rem 0.75rem; text-align: left; border-bottom: 1px solid #f1f5f9; }
-.data-table th { background: #f9fafb; font-weight: 600; }
+.data-table th, .data-table td { padding: 0.5rem 0.75rem; text-align: left; border-bottom: 1px solid #eef2f4; }
+.data-table th { background: #f7f9fa; font-weight: 600; }
 .data-table .num { text-align: right; }
 .data-table .center { text-align: center; }
-.data-table input { width: 100%; padding: 0.3rem; border: 1px solid #d1d5db; border-radius: 4px; }
+.data-table input { width: 100%; padding: 0.3rem; border: 1px solid #c3ced4; border-radius: 4px; }
 .new-row { background: #f0f9ff; }
-.muted { color: #6b7280; }
+.muted { color: #55626d; }
 .text-center { text-align: center; }
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 50; }
 .modal { background: white; border-radius: 12px; padding: 1.25rem; min-width: 540px; max-width: 90vw; display: flex; flex-direction: column; gap: 0.75rem; }
-.modal textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 0.85rem; border: 1px solid #d1d5db; border-radius: 6px; padding: 0.5rem; }
+.modal textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 0.85rem; border: 1px solid #c3ced4; border-radius: 6px; padding: 0.5rem; }
 .modal-actions { display: flex; gap: 0.5rem; justify-content: flex-end; }
 .alert-error { background: #fef2f2; border: 1px solid #fca5a5; padding: 0.5rem 0.75rem; border-radius: 6px; color: #b91c1c; font-size: 0.85rem; }
-code { font-family: ui-monospace, monospace; background: #f3f4f6; padding: 0.05rem 0.25rem; border-radius: 3px; }
+code { font-family: ui-monospace, monospace; background: #eef2f4; padding: 0.05rem 0.25rem; border-radius: 3px; }
 </style>

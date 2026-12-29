@@ -70,7 +70,7 @@ async function save() {
 
 <template>
   <div class="p-6 space-y-8">
-    <h1 class="text-xl font-semibold">Phân quyền theo module</h1>
+    <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">Phân quyền theo module</h1>
 
     <!-- ── 1. Catalog 30 role ──────────────────────────────────────── -->
     <section>
@@ -179,7 +179,7 @@ async function save() {
           <div class="flex items-center gap-3">
             <button
               type="button"
-              class="px-4 py-2 bg-blue-600 text-white rounded disabled:opacity-50"
+              class="btn-primary"
               :disabled="saving"
               @click="save"
             >

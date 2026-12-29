@@ -221,8 +221,8 @@ onMounted(loadPlan)
           <div v-if="editingBudget" class="mt-1 flex gap-2 items-center">
             <CurrencyInput v-model="budgetInput" aria-label="Ngân sách"
                    class="w-full border border-gray-300 rounded px-2 py-1 text-sm" />
-            <button class="text-xs bg-blue-600 text-white px-2 py-1 rounded" :disabled="actioning" @click="saveBudget">Lưu</button>
-            <button class="text-xs px-2 py-1 rounded border" @click="editingBudget = false">Hủy</button>
+            <button class="btn-primary btn-sm" :disabled="actioning" @click="saveBudget">Lưu</button>
+            <button class="btn-secondary btn-sm" @click="editingBudget = false">Hủy</button>
           </div>
           <div v-else class="kpi">{{ formatVnd((plan.budget_envelope as number) || 0) }}</div>
         </div>
@@ -336,29 +336,23 @@ onMounted(loadPlan)
 <style scoped>
 .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem; }
 .header-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.meta { color: #6b7280; font-size: 0.85rem; }
-.muted { color: #6b7280; }
+.meta { color: #55626d; font-size: 0.85rem; }
+.muted { color: #55626d; }
 .text-center { text-align: center; }
 .grid-3col { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-bottom: 1rem; }
 @media (min-width: 640px) { .grid-3col { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 768px) { .grid-3col { grid-template-columns: 1fr 1fr 1fr; } }
-.card { background: white; border: 1px solid #e5e7eb; border-radius: 8px; padding: 1rem; }
-.card h3 { margin: 0 0 0.75rem; font-size: 1rem; color: #111827; }
-.kpi { font-size: 1.5rem; font-weight: 700; color: #111827; }
+.card h3 { margin: 0 0 0.75rem; font-size: 1rem; color: #1e262d; }
+.kpi { font-size: 1.5rem; font-weight: 700; color: #1e262d; }
 .data-table { width: 100%; border-collapse: collapse; }
-.data-table th, .data-table td { padding: 0.5rem 0.75rem; text-align: left; border-bottom: 1px solid #f1f5f9; font-size: 0.9rem; }
-.data-table th { background: #f9fafb; font-weight: 600; }
+.data-table th, .data-table td { padding: 0.5rem 0.75rem; text-align: left; border-bottom: 1px solid #eef2f4; font-size: 0.9rem; }
+.data-table th { background: #f7f9fa; font-weight: 600; }
 .data-table .num { text-align: right; }
 .badge { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
-.badge.state-draft { background: #e5e7eb; color: #374151; }
+.badge.state-draft { background: #e6ebee; color: #333e48; }
 .badge.state-approved, .badge.state-active { background: #d1fae5; color: #065f46; }
-.badge.state-closed { background: #dbeafe; color: #1e40af; }
-.btn { padding: 0.5rem 1rem; border-radius: 6px; border: 1px solid #d1d5db; background: white; cursor: pointer; }
-.btn-primary { background: #2563eb; color: white; border-color: #2563eb; }
-.btn-outline { background: white; color: #2563eb; border-color: #2563eb; }
-.btn-danger { color: #dc2626; border-color: #dc2626; }
-.btn:disabled { opacity: 0.6; cursor: not-allowed; }
-.loading { padding: 3rem; text-align: center; color: #6b7280; }
+.badge.state-closed { background: #c9f2ec; color: #084a43; }
+.loading { padding: 3rem; text-align: center; color: #55626d; }
 .alert-error { background: #fef2f2; border: 1px solid #fca5a5; padding: 0.75rem 1rem; border-radius: 6px; }
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 50; }
 .modal { background: white; border-radius: 12px; padding: 1.25rem; width: min(600px, 92vw); max-height: 85vh; display: flex; flex-direction: column; overflow-y: auto; }

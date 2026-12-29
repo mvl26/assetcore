@@ -404,10 +404,10 @@ const canImport = computed(() => {
 <template>
   <div class="page-container animate-fade-in space-y-5">
     <div class="flex items-center justify-between">
-      <h1 class="text-xl font-semibold text-gray-800">Dữ liệu tham chiếu</h1>
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">Dữ liệu tham chiếu</h1>
       <div class="flex items-center gap-2">
         <button
-          class="px-3 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600 flex items-center gap-1.5"
+          class="btn-secondary"
           title="Tải dữ liệu hiện tại về Excel"
           @click="doExport"
         >
@@ -418,7 +418,7 @@ const canImport = computed(() => {
           Xuất Excel
         </button>
         <button
-          class="px-3 py-2 text-sm border border-emerald-300 rounded-lg hover:bg-emerald-50 text-emerald-700 flex items-center gap-1.5"
+          class="btn-secondary"
           @click="openImport"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -427,7 +427,7 @@ const canImport = computed(() => {
           </svg>
           Nhập Excel
         </button>
-        <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium" @click="openCreate">
+        <button class="btn-primary" @click="openCreate">
           + Thêm {{ tabLabel }}
         </button>
       </div>
@@ -824,7 +824,7 @@ v-for="t in (['location','department','category'] as Tab[])" :key="t"
         <div v-if="tab === 'category' && editingName" class="pt-2">
           <button
             data-testid="apply-depr-btn"
-            class="w-full text-xs px-3 py-2 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors disabled:opacity-60"
+            class="btn-secondary btn-sm w-full"
             :disabled="applyRunning"
             @click="openApplyConfirm"
           >
@@ -836,8 +836,8 @@ v-for="t in (['location','department','category'] as Tab[])" :key="t"
         </div>
 
         <div class="flex justify-end gap-2 pt-2">
-          <button class="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50" @click="showForm = false">Hủy</button>
-          <button class="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700" @click="save">Lưu</button>
+          <button class="btn-secondary" @click="showForm = false">Hủy</button>
+          <button class="btn-primary" @click="save">Lưu</button>
         </div>
       </div>
     </div>
@@ -1050,10 +1050,7 @@ v-for="t in (['location','department','category'] as Tab[])" :key="t"
               </div>
               <button
                 :disabled="!canImport"
-                :class="['px-4 py-2 text-sm rounded-lg font-medium transition-colors flex items-center gap-2',
-                  !canImport
-                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                    : 'bg-emerald-600 hover:bg-emerald-700 text-white']"
+                class="btn-primary gap-2"
                 @click="runImport"
               >
                 <div v-if="importLoading" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -1127,7 +1124,7 @@ v-for="t in (['location','department','category'] as Tab[])" :key="t"
               >
                 ← Nhập lô khác
               </button>
-              <button class="ml-auto px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700" @click="closeImport">
+              <button class="btn-primary ml-auto" @click="closeImport">
                 Đóng
               </button>
             </div>
@@ -1152,10 +1149,10 @@ v-for="t in (['location','department','category'] as Tab[])" :key="t"
         bạn đã nhập tay sẽ KHÔNG bị ghi đè.
       </p>
       <template #footer>
-        <button class="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50"
+        <button class="btn-secondary"
                 data-testid="apply-cancel-btn"
                 @click="applyConfirmOpen = false">Huỷ</button>
-        <button class="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
+        <button class="btn-primary"
                 data-testid="apply-confirm-btn"
                 @click="confirmApplyToExistingAssets">Xác nhận áp dụng</button>
       </template>
@@ -1191,7 +1188,7 @@ v-for="t in (['location','department','category'] as Tab[])" :key="t"
         </div>
       </div>
       <template #footer>
-        <button class="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
+        <button class="btn-primary"
                 data-testid="apply-result-close-btn"
                 @click="closeApplyResult">Đóng</button>
       </template>

@@ -273,10 +273,10 @@ async function onSubmit() {
 <style scoped>
 .readonly-field {
   display: block; padding: 0.55rem 0.75rem;
-  border: 1px dashed #cbd5e1; border-radius: 8px;
-  background: #f8fafc; font-size: 0.9375rem; color: #0f172a; min-height: 2.5rem;
+  border: 1px dashed #c3ced4; border-radius: 8px;
+  background: #f7f9fa; font-size: 0.9375rem; color: #1e262d; min-height: 2.5rem;
 }
-.readonly-field.empty { color: #64748b; }
+.readonly-field.empty { color: #55626d; }
 </style>
 
 <style>

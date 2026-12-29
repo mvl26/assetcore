@@ -433,36 +433,30 @@ onMounted(load)
 /* `.decision-detail { padding }` đã bỏ — khuôn `DetailPageShell` mang lớp bao (padding
    + bề rộng tối đa); giữ lại sẽ lồng padding hai lần. */
 .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
-.meta { color: #6b7280; font-size: 0.85rem; }
-.muted { color: #6b7280; }
+.meta { color: #55626d; font-size: 0.85rem; }
+.muted { color: #55626d; }
 .stepper { display: flex; gap: 0.5rem; margin: 1rem 0 1.5rem; flex-wrap: wrap; }
-.step { padding: 0.4rem 0.9rem; border-radius: 999px; background: #f3f4f6; color: #6b7280; font-size: 0.8rem; }
+.step { padding: 0.4rem 0.9rem; border-radius: 999px; background: #eef2f4; color: #55626d; font-size: 0.8rem; }
 .step.done { background: #d1fae5; color: #065f46; }
-.step.active { background: #2563eb; color: white; font-weight: 600; }
+.step.active { background: #0b7468; color: white; font-weight: 600; }
 .grid-2col { display: grid; grid-template-columns: 1fr; gap: 1rem; }
 @media (min-width: 640px) { .grid-2col { grid-template-columns: 1fr 1fr; } }
-.card { background: white; border: 1px solid #e5e7eb; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
 .card h3 { margin: 0 0 0.75rem; }
 .award-card { border-left: 4px solid #f59e0b; background: #fffbeb; }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1rem; margin: 0; }
-dl dt { color: #6b7280; }
+dl dt { color: #55626d; }
 dl dd { margin: 0; font-weight: 500; }
 .legal { font-style: italic; }
 .form label { display: block; margin-bottom: 0.75rem; font-weight: 500; }
 .form input, .form select {
-  display: block; width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 6px; margin-top: 0.25rem;
+  display: block; width: 100%; padding: 0.5rem; border: 1px solid #c3ced4; border-radius: 6px; margin-top: 0.25rem;
 }
 .form-actions { padding-top: 0.5rem; display: flex; justify-content: flex-end; }
-.action-bar { position: sticky; bottom: 0; background: white; padding: 0.75rem 1rem; margin-top: 1rem; border-top: 1px solid #e5e7eb; display: flex; gap: 0.5rem; justify-content: flex-end; }
+.action-bar { position: sticky; bottom: 0; background: white; padding: 0.75rem 1rem; margin-top: 1rem; border-top: 1px solid #e6ebee; display: flex; gap: 0.5rem; justify-content: flex-end; }
 .alert { background: #fef2f2; border: 1px solid #fca5a5; padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1rem; display: flex; justify-content: space-between; }
 .alert-close { background: none; border: none; cursor: pointer; }
-.btn { padding: 0.5rem 1rem; border-radius: 6px; border: 1px solid #d1d5db; background: white; cursor: pointer; }
-.btn-primary { background: #2563eb; color: white; border-color: #2563eb; }
-.btn-success { background: #10b981; color: white; border-color: #10b981; }
-.btn-outline { background: white; color: #2563eb; border-color: #2563eb; }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .badge { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
-.badge.method { background: #dbeafe; color: #1e40af; }
+.badge.method { background: #c9f2ec; color: #084a43; }
 .over { color: #b91c1c; font-weight: 700; }
 .warn { color: #c2410c; font-weight: 600; }
 .ok { color: #065f46; }
@@ -473,6 +467,6 @@ dl dd { margin: 0; font-weight: 500; }
 .tie-hint p { margin: 0 0 0.5rem; font-size: 0.85rem; }
 .tie-list { margin: 0; padding-left: 1.2rem; font-size: 0.85rem; }
 .tie-list li { font-weight: 600; }
-.loading { padding: 3rem; text-align: center; color: #6b7280; }
-code { font-family: ui-monospace, monospace; background: #f3f4f6; padding: 0.1rem 0.3rem; border-radius: 4px; font-size: 0.85rem; }
+.loading { padding: 3rem; text-align: center; color: #55626d; }
+code { font-family: ui-monospace, monospace; background: #eef2f4; padding: 0.1rem 0.3rem; border-radius: 4px; font-size: 0.85rem; }
 </style>

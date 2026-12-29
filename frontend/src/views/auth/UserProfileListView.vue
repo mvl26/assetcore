@@ -166,7 +166,7 @@ const IMPORT_NOTICE = [
           <FilterToggleButton v-model="showFilters" :count="activeFilterCount" />
           <button
             v-if="auth.isSystemAdmin"
-            class="px-3 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600 flex items-center gap-1.5"
+            class="btn-secondary"
             title="Xuất danh sách người dùng về Excel"
             @click="doExport"
           >
@@ -178,7 +178,7 @@ const IMPORT_NOTICE = [
           </button>
           <button
             v-if="auth.isSystemAdmin"
-            class="px-3 py-2 text-sm border border-emerald-300 rounded-lg hover:bg-emerald-50 text-emerald-700 flex items-center gap-1.5"
+            class="btn-secondary"
             title="Nhập danh sách người dùng từ tệp Excel"
             @click="openImport"
           >

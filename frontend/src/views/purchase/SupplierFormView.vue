@@ -209,8 +209,8 @@ onMounted(load)
       </label>
 
       <div class="flex justify-end gap-2 pt-4 border-t border-gray-100">
-        <button class="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50" @click="router.push('/suppliers')">Hủy</button>
-        <button :disabled="saving" class="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50" @click="save">
+        <button class="btn-secondary" @click="router.push('/suppliers')">Hủy</button>
+        <button :disabled="saving" class="btn-primary" @click="save">
           {{ saving ? 'Đang lưu...' : (isEdit ? 'Cập nhật' : 'Tạo mới') }}
         </button>
       </div>

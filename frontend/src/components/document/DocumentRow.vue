@@ -178,7 +178,7 @@ const showExemptBadge = computed(() =>
 </script>
 
 <style scoped>
-.doc-link { color: #4f8ef7; text-decoration: none; }
+.doc-link { color: #12998a; text-decoration: none; }
 .doc-link:hover { text-decoration: underline; }
 
 .exempt-tag {
@@ -189,7 +189,7 @@ const showExemptBadge = computed(() =>
 }
 
 .badge { padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 500; }
-.badge-legal { background: #dbeafe; color: #1e40af; }
+.badge-legal { background: #c9f2ec; color: #084a43; }
 .badge-technical { background: #d1fae5; color: #065f46; }
 .badge-certification { background: #ede9fe; color: #5b21b6; }
 .badge-training { background: #fce7f3; color: #9d174d; }
@@ -197,10 +197,10 @@ const showExemptBadge = computed(() =>
 
 .state-badge { padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 500; }
 .state-active { background: #d1fae5; color: #065f46; }
-.state-draft { background: #e5e7eb; color: #374151; }
+.state-draft { background: #e6ebee; color: #333e48; }
 .state-pending_review { background: #fef3c7; color: #92400e; }
 .state-expired { background: #fee2e2; color: #991b1b; }
-.state-archived { background: #e5e7eb; color: #374151; }
+.state-archived { background: #e6ebee; color: #333e48; }
 .state-rejected { background: #fce7f3; color: #831843; }
 
 .expiry-days { color: inherit; opacity: 0.75; }
@@ -220,14 +220,6 @@ const showExemptBadge = computed(() =>
 }
 
 .actions { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
-.btn { padding: 0.45rem 1rem; border-radius: 4px; border: none; cursor: pointer; font-size: 0.875rem; }
-.btn-xs { padding: 0.2rem 0.5rem; font-size: 0.75rem; }
-.btn-success { background: #166534; color: #ffffff; }
-.btn-danger { background: #dc2626; color: #ffffff; }
-.btn-outline { background: transparent; border: 1px solid #d1d5db; color: #374151; }
-.btn-warning { background: #78350f; color: #ffffff; }
-.btn-ghost { background: transparent; color: #6b7280; border: 1px solid #e5e7eb; }
-.btn-ghost:hover { background: #f9fafb; }
 
 .text-danger { color: #ef4444; }
 .text-warning { color: #f59e0b; }

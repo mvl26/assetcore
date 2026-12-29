@@ -201,7 +201,7 @@ function statusBadgeClass(status: string) {
   <div class="p-6">
     <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
       <div class="flex items-center gap-4">
-        <h1 class="text-xl font-bold text-slate-900">Lịch Bảo trì</h1>
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">Lịch Bảo trì</h1>
         <div class="flex items-center gap-2">
           <button class="p-1.5 rounded-lg border hover:bg-slate-50" aria-label="Tháng trước" @click="prevMonth">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -393,13 +393,13 @@ v-if="formatAssetDisplay(selectedEvent.asset_name, selectedEvent.asset_ref).hasB
         <!-- Drawer Actions -->
         <div class="px-5 py-4 border-t space-y-2">
           <button
-            class="w-full px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+            class="btn-primary w-full"
             @click="router.push(`/pm/work-orders/${selectedEvent!.name}`); closeDrawer()"
           >
             Xem chi tiết
           </button>
           <button
-            class="w-full px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors"
+            class="btn-secondary w-full"
             @click="openReschedule"
           >
             Hoãn lịch
@@ -435,10 +435,10 @@ v-if="formatAssetDisplay(selectedEvent.asset_name, selectedEvent.asset_ref).hasB
             </div>
           </div>
           <div class="flex justify-end gap-3 mt-5">
-            <button class="px-4 py-2 border border-slate-300 rounded-lg text-sm" @click="showReschedule = false">Hủy</button>
+            <button class="btn-secondary" @click="showReschedule = false">Hủy</button>
             <button
               :disabled="!rescheduleDate || !rescheduleReason || rescheduling"
-              class="px-4 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium hover:bg-orange-600 disabled:opacity-50 transition-colors"
+              class="btn-secondary"
               @click="submitReschedule"
             >
 {{ rescheduling ? 'Đang xử lý...' : 'Xác nhận hoãn' }}

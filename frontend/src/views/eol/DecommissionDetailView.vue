@@ -19,6 +19,7 @@ import {
   type DecommissionAction, type DecommissionRecord, type DossierTemplate, type DossierTemplateInfo,
 } from '@/api/imm14'
 import PageHeader from '@/components/common/PageHeader.vue'
+import AssetContextCard from '@/components/asset/AssetContextCard.vue'
 import DetailPageShell from '@/components/common/DetailPageShell.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
 import FileUploadField from '@/components/common/FileUploadField.vue'
@@ -294,6 +295,10 @@ onMounted(load)
           { label: record?.name || id },
         ]"
       />
+    </template>
+
+    <template #side>
+      <AssetContextCard :asset="record?.asset" />
     </template>
 
     <template #actions>

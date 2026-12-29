@@ -12,6 +12,7 @@ import { uploadDocumentFile } from '@/api/imm05'
 import { useDetailAccess } from '@/composables/useDetailAccess'
 import RelatedRecords from '@/components/common/RelatedRecords.vue'
 import SourceCostPanel from '@/components/finance/SourceCostPanel.vue'
+import AssetContextCard from '@/components/asset/AssetContextCard.vue'
 import DetailPageShell from '@/components/common/DetailPageShell.vue'
 import { useToast } from '@/composables/useToast'
 import { useNotify } from '@/composables/useNotify'
@@ -460,12 +461,72 @@ onMounted(load)
           <button class="btn-ghost text-sm" @click="router.push('/calibration')">← Quay lại</button>
           <div>
             <p class="text-xs text-slate-400">Phiếu hiệu chuẩn</p>
-            <h1 class="text-xl font-bold text-slate-900">{{ form.name || props.id }}</h1>
+            <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">{{ form.name || props.id }}</h1>
           </div>
         </div>
         <div class="flex items-center gap-2">
           <StatusBadge v-if="form.status" :state="form.status" size="md" />
           <StatusBadge v-if="isSubmitted && form.overall_result" :state="form.overall_result" size="md" />
+        </div>
+      </div>
+    </template>
+
+    <template #side>
+      <AssetContextCard :asset="form.asset" />
+      <SourceCostPanel doctype="IMM Asset Calibration" :name="props.id" />
+    </template>
+
+    <template #actions>
+      <div class="flex gap-2 justify-end flex-wrap">
+        <button
+v-if="canCancel" class="btn-secondary"
+          @click="showCancelModal = true">
+Hủy phiếu
+</button>
+        <!-- Dời lịch: KHÔNG đổi trạng thái phiếu (khác các nút transition bên cạnh) →
+             gate bằng hằng SSoT RESCHEDULE_CAL_STATES, không qua allowed_transitions. -->
+        <button
+v-if="canRescheduleCal" data-testid="cta-reschedule-calibration"
+          class="btn-secondary"
+          @click="openRescheduleModal">
+Dời lịch hiệu chuẩn
+</button>
+        <button
+v-if="canStartCal" class="btn-primary"
+          :disabled="startingCal"
+          @click="doStartCal">
+{{ startingCal ? 'Đang bắt đầu...' : 'Bắt đầu hiệu chuẩn' }}
+</button>
+        <button
+v-if="canSendToLab" class="btn-primary"
+          @click="showSendModal = true">
+Gửi phòng hiệu chuẩn
+</button>
+        <button
+v-if="canReceiveCert" class="btn-primary"
+          @click="showReceiveModal = true">
+Nhận chứng chỉ
+</button>
+        <button
+v-if="!isSubmitted && canExecuteCal" class="btn-ghost text-sm" :disabled="saving" @click="save">
+          {{ saving ? 'Đang lưu...' : 'Lưu' }}
+        </button>
+        <!-- "Gửi duyệt" CHỈ ở giai đoạn nhập kết quả (In Progress / Đã nhận chứng chỉ),
+             KHÔNG lộ disabled-kèm-tooltip ở Scheduled/Sent to Lab như trước. -->
+        <div v-if="canEnterResults" class="relative group">
+          <button
+            class="btn-primary text-sm"
+            :disabled="submitting || !canSubmitCal"
+            @click="openSubmitModal"
+          >
+            {{ submitting ? 'Đang gửi duyệt...' : 'Gửi duyệt' }}
+          </button>
+          <div
+            v-if="!canSubmitCal"
+            class="absolute bottom-full right-0 mb-2 w-64 bg-slate-800 text-white text-xs rounded-md px-2.5 py-1.5 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-10"
+          >
+            {{ submitBlockReason }}
+          </div>
         </div>
       </div>
     </template>
@@ -655,61 +716,6 @@ v-else-if="m.measured_value !== null && m.measured_value !== undefined" class="t
       </div>
 
       <!-- Actions -->
-      <div class="flex gap-2 justify-end pt-2 flex-wrap">
-        <button class="btn-ghost text-sm" @click="router.push('/calibration')">Quay lại</button>
-        <button
-v-if="canCancel" class="bg-slate-500 hover:bg-slate-600 text-white px-4 py-2 rounded-lg text-sm"
-          @click="showCancelModal = true">
-Hủy phiếu
-</button>
-        <!-- Dời lịch: KHÔNG đổi trạng thái phiếu (khác các nút transition bên cạnh) →
-             gate bằng hằng SSoT RESCHEDULE_CAL_STATES, không qua allowed_transitions. -->
-        <button
-v-if="canRescheduleCal" data-testid="cta-reschedule-calibration"
-          class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm focus-visible:ring-2 focus-visible:ring-amber-500"
-          @click="openRescheduleModal">
-Dời lịch hiệu chuẩn
-</button>
-        <button
-v-if="canStartCal" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm disabled:opacity-50"
-          :disabled="startingCal"
-          @click="doStartCal">
-{{ startingCal ? 'Đang bắt đầu...' : 'Bắt đầu hiệu chuẩn' }}
-</button>
-        <button
-v-if="canSendToLab" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm"
-          @click="showSendModal = true">
-Gửi phòng hiệu chuẩn
-</button>
-        <button
-v-if="canReceiveCert" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm"
-          @click="showReceiveModal = true">
-Nhận chứng chỉ
-</button>
-        <button
-v-if="!isSubmitted && canExecuteCal" class="btn-ghost text-sm" :disabled="saving" @click="save">
-          {{ saving ? 'Đang lưu...' : 'Lưu' }}
-        </button>
-        <!-- "Gửi duyệt" CHỈ ở giai đoạn nhập kết quả (In Progress / Đã nhận chứng chỉ),
-             KHÔNG lộ disabled-kèm-tooltip ở Scheduled/Sent to Lab như trước. -->
-        <div v-if="canEnterResults" class="relative group">
-          <button
-            class="btn-primary text-sm"
-            :disabled="submitting || !canSubmitCal"
-            @click="openSubmitModal"
-          >
-            {{ submitting ? 'Đang gửi duyệt...' : 'Gửi duyệt' }}
-          </button>
-          <div
-            v-if="!canSubmitCal"
-            class="absolute bottom-full right-0 mb-2 w-64 bg-slate-800 text-white text-xs rounded-md px-2.5 py-1.5 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-10"
-          >
-            {{ submitBlockReason }}
-          </div>
-        </div>
-      </div>
-      <!-- P1-E5 (BR-00-68/69): chi phí phiếu → sổ chi phí vòng đời khi hoàn thành -->
-      <SourceCostPanel doctype="IMM Asset Calibration" :name="props.id" class="mt-4" />
       </div>
 
       <!-- Bản ghi liên quan: TAB RIÊNG, mount LƯỜI (v-if) — nội dung do đồ thị liên kết
@@ -736,8 +742,8 @@ v-if="!isSubmitted && canExecuteCal" class="btn-ghost text-sm" :disabled="saving
           <input id="send-contract" v-model="sendData.lab_contract_ref" type="text" class="form-input w-full text-sm" />
         </div>
         <div class="flex justify-end gap-2">
-          <button class="px-4 py-2 text-sm border rounded-lg" @click="showSendModal = false">Hủy</button>
-          <button :disabled="actionLoading" class="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50" @click="doSendToLab">
+          <button class="btn-secondary" @click="showSendModal = false">Hủy</button>
+          <button :disabled="actionLoading" class="btn-primary" @click="doSendToLab">
             {{ actionLoading ? 'Đang gửi...' : 'Xác nhận gửi' }}
           </button>
         </div>
@@ -785,8 +791,8 @@ v-if="!isSubmitted && canExecuteCal" class="btn-ghost text-sm" :disabled="saving
           <input id="recv-std" v-model="recvData.reference_standard_serial" type="text" class="form-input w-full text-sm" />
         </div>
         <div class="flex justify-end gap-2">
-          <button class="px-4 py-2 text-sm border rounded-lg" @click="showReceiveModal = false">Hủy</button>
-          <button :disabled="actionLoading" class="px-4 py-2 text-sm bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50" @click="doReceiveCert">
+          <button class="btn-secondary" @click="showReceiveModal = false">Hủy</button>
+          <button :disabled="actionLoading" class="btn-primary" @click="doReceiveCert">
             {{ actionLoading ? 'Đang xử lý...' : 'Xác nhận' }}
           </button>
         </div>
@@ -802,8 +808,8 @@ v-if="!isSubmitted && canExecuteCal" class="btn-ghost text-sm" :disabled="saving
           <textarea id="cal-cancel-reason" v-model="cancelReason" rows="3" class="form-input w-full text-sm" placeholder="Lý do hủy phiếu..."></textarea>
         </div>
         <div class="flex justify-end gap-2">
-          <button class="px-4 py-2 text-sm border rounded-lg" @click="showCancelModal = false">Quay lại</button>
-          <button :disabled="actionLoading || !cancelReason.trim()" class="px-4 py-2 text-sm bg-slate-600 text-white rounded-lg hover:bg-slate-700 disabled:opacity-50" @click="doCancel">
+          <button class="btn-secondary" @click="showCancelModal = false">Quay lại</button>
+          <button :disabled="actionLoading || !cancelReason.trim()" class="btn-primary" @click="doCancel">
             {{ actionLoading ? 'Đang hủy...' : 'Xác nhận hủy' }}
           </button>
         </div>
@@ -882,11 +888,11 @@ v-if="!isSubmitted && canExecuteCal" class="btn-ghost text-sm" :disabled="saving
         </div>
 
         <div class="flex justify-end gap-2">
-          <button class="px-4 py-2 text-sm border rounded-lg" @click="showRescheduleModal = false">Quay lại</button>
+          <button class="btn-secondary" @click="showRescheduleModal = false">Quay lại</button>
           <button
             data-testid="reschedule-confirm"
             :disabled="rescheduling || !rescheduleReadyToSend"
-            class="px-4 py-2 text-sm bg-amber-600 text-white rounded-lg hover:bg-amber-700 disabled:opacity-50"
+            class="btn-secondary"
             @click="doRescheduleCal"
           >
             {{ rescheduling ? 'Đang dời lịch...' : 'Xác nhận dời lịch' }}
@@ -912,7 +918,7 @@ v-if="!isSubmitted && canExecuteCal" class="btn-ghost text-sm" :disabled="saving
           </p>
         </div>
         <div class="flex justify-end gap-2">
-          <button class="px-4 py-2 text-sm border rounded-lg" @click="showSubmitModal = false">Hủy</button>
+          <button class="btn-secondary" @click="showSubmitModal = false">Hủy</button>
           <button :disabled="submitting" class="btn-primary text-sm disabled:opacity-50" @click="submit">
             {{ submitting ? 'Đang gửi duyệt...' : 'Xác nhận gửi duyệt' }}
           </button>

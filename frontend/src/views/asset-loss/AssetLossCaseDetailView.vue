@@ -10,6 +10,7 @@ import { useNotify } from '@/composables/useNotify'
 import { useDetailAccess } from '@/composables/useDetailAccess'
 import { MSG } from '@/locales/messages'
 import PageHeader from '@/components/common/PageHeader.vue'
+import AssetContextCard from '@/components/asset/AssetContextCard.vue'
 import DetailPageShell from '@/components/common/DetailPageShell.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
 import DateInput from '@/components/common/DateInput.vue'
@@ -146,6 +147,23 @@ onMounted(load)
       </PageHeader>
     </template>
 
+    <template #side>
+      <AssetContextCard :asset="doc?.asset" />
+    </template>
+
+    <template #actions>
+      <div class="flex flex-wrap justify-end gap-2">
+      <button v-if="canEdit" class="btn-primary text-sm" :disabled="store.saving" @click="save">
+        {{ store.saving ? 'Đang lưu…' : 'Lưu' }}
+      </button>
+      <button
+        v-for="t in doc?.allowed_transitions || []" :key="t.action" class="btn-secondary text-sm"
+        :disabled="store.saving" @click="openConfirm(t.action)">
+        {{ t.action }}
+      </button>
+    </div>
+    </template>
+
     <div v-if="doc && overdue" class="mb-3 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="status" data-testid="alc-overdue">
       Quá hạn điều tra {{ -(doc.days_to_deadline ?? 0) }} ngày (hạn {{ formatDate(doc.investigation_deadline) }}).
     </div>
@@ -233,16 +251,6 @@ onMounted(load)
       </section>
     </template>
 
-    <div class="mt-4 flex flex-wrap justify-end gap-2">
-      <button v-if="canEdit" class="btn-primary text-sm" :disabled="store.saving" @click="save">
-        {{ store.saving ? 'Đang lưu…' : 'Lưu' }}
-      </button>
-      <button
-        v-for="t in doc?.allowed_transitions || []" :key="t.action" class="btn-secondary text-sm"
-        :disabled="store.saving" @click="openConfirm(t.action)">
-        {{ t.action }}
-      </button>
-    </div>
 
     <BaseModal v-if="confirmAction" :title="`Xác nhận: ${confirmAction}`" size="sm" :error="actionError" @close="confirmAction = null">
       <p class="text-sm">Thực hiện «{{ confirmAction }}» cho hồ sơ {{ doc?.asset_name || doc?.asset }}?</p>

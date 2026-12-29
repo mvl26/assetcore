@@ -185,6 +185,19 @@ onMounted(load)
     </PageHeader>
     </template>
 
+    <template #actions>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button v-if="editable && (isNew ? can('norm.create') : can('norm.write'))" class="btn-primary text-sm"
+          :disabled="saving" @click="save">
+          {{ saving ? 'Đang lưu…' : 'Lưu' }}
+        </button>
+        <button v-for="t in doc?.allowed_transitions || []" :key="t.action" class="btn-secondary text-sm"
+          :disabled="!!acting" @click="openConfirm(t.action)">
+          {{ acting === t.action ? 'Đang xử lý…' : t.action }}
+        </button>
+      </div>
+    </template>
+
       <div v-if="doc?.overlaps?.length" class="mb-3 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" role="status">
         Khi ban hành, các quyết định sau có dòng trùng chủng loại và khoa sẽ chuyển sang «Đã bị thay thế»:
         <ul class="mt-1 list-disc pl-5">
@@ -290,16 +303,6 @@ onMounted(load)
         </p>
       </section>
 
-      <div class="flex flex-wrap justify-end gap-2">
-        <button v-if="editable && (isNew ? can('norm.create') : can('norm.write'))" class="btn-primary text-sm"
-          :disabled="saving" @click="save">
-          {{ saving ? 'Đang lưu…' : 'Lưu' }}
-        </button>
-        <button v-for="t in doc?.allowed_transitions || []" :key="t.action" class="btn-secondary text-sm"
-          :disabled="!!acting" @click="openConfirm(t.action)">
-          {{ acting === t.action ? 'Đang xử lý…' : t.action }}
-        </button>
-      </div>
       <p v-if="doc && !isNew && !(doc.allowed_transitions || []).length && ['Draft', 'Pending Approval', 'Issued'].includes(doc.workflow_state)"
         class="mt-2 text-right text-xs text-slate-500">
         Bạn không có quyền chuyển trạng thái quyết định này — liên hệ Trưởng phòng quản lý định mức.

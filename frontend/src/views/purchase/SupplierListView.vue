@@ -168,7 +168,7 @@ const IMPORT_NOTICE = [
         <template #actions>
         <FilterToggleButton v-model="showFilters" :count="activeFilterCount" />
         <button
-          class="px-3 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600 flex items-center gap-1.5 shrink-0"
+          class="btn-secondary shrink-0"
           title="Tải dữ liệu hiện tại về Excel"
           @click="doExport"
         >
@@ -179,7 +179,7 @@ const IMPORT_NOTICE = [
           Xuất Excel
         </button>
         <button
-          class="px-3 py-2 text-sm border border-emerald-300 rounded-lg hover:bg-emerald-50 text-emerald-700 flex items-center gap-1.5 shrink-0"
+          class="btn-secondary shrink-0"
           @click="openImport"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -446,10 +446,10 @@ id="new-phone" v-model="newUser.phone" type="text" placeholder="0901234567"
       <div class="flex gap-3">
         <button
 type="submit" :disabled="saving"
-          class="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-6 py-2.5 rounded-lg text-sm font-medium">
+          class="btn-primary">
           {{ saving ? 'Đang tạo...' : 'Tạo tài khoản' }}
         </button>
-        <button type="button" class="px-4 py-2.5 rounded-lg border border-gray-300 text-sm text-gray-600 hover:bg-gray-50" @click="router.push('/user-profiles')">Hủy</button>
+        <button type="button" class="btn-secondary" @click="router.push('/user-profiles')">Hủy</button>
       </div>
     </form>
 
@@ -477,8 +477,8 @@ class="ml-1 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-mediu
         </div>
         <!-- Approval actions -->
         <div v-if="auth.isSystemAdmin && detail.imm_approval_status === 'Pending'" class="flex gap-2 pt-2">
-          <button :disabled="saving" class="bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white px-4 py-1.5 rounded-lg text-xs font-medium" @click="doApprove">Duyệt tài khoản</button>
-          <button :disabled="saving" class="bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white px-4 py-1.5 rounded-lg text-xs font-medium" @click="openRejectModal">Từ chối</button>
+          <button :disabled="saving" class="btn-primary btn-sm" @click="doApprove">Duyệt tài khoản</button>
+          <button :disabled="saving" class="btn-danger btn-sm" @click="openRejectModal">Từ chối</button>
         </div>
         <div v-if="detail.imm_rejection_reason" class="text-xs text-red-600 bg-red-50 px-3 py-2 rounded">
           Lý do từ chối: {{ detail.imm_rejection_reason }}
@@ -537,7 +537,7 @@ id="edit-phone" v-model="editFields.phone" type="text" placeholder="0901234567"
             <button
               type="button"
               :disabled="applyingProfile || selectedRoleProfile === (detail?.role_profile_name ?? '')"
-              class="bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm font-medium"
+              class="btn-primary"
               @click="applyRoleProfile"
             >
               {{ applyingProfile ? 'Đang áp dụng...' : 'Áp dụng' }}
@@ -616,7 +616,7 @@ id="edit-phone" v-model="editFields.phone" type="text" placeholder="0901234567"
             <button
               type="button"
               :disabled="resettingPwd || resetPwd.length < 10"
-              class="bg-orange-500 hover:bg-orange-600 disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap"
+              class="btn-secondary whitespace-nowrap"
               @click="doResetPassword"
             >
               {{ resettingPwd ? 'Đang lưu...' : 'Đặt lại' }}
@@ -629,10 +629,10 @@ id="edit-phone" v-model="editFields.phone" type="text" placeholder="0901234567"
         <div class="flex gap-3">
           <button
 type="submit" :disabled="saving"
-            class="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-6 py-2.5 rounded-lg text-sm font-medium">
+            class="btn-primary">
             {{ saving ? 'Đang lưu...' : 'Lưu hồ sơ' }}
           </button>
-          <button type="button" class="px-4 py-2.5 rounded-lg border border-gray-300 text-sm text-gray-600 hover:bg-gray-50" @click="router.push('/user-profiles')">Hủy</button>
+          <button type="button" class="btn-secondary" @click="router.push('/user-profiles')">Hủy</button>
         </div>
       </form>
     </template>
@@ -669,7 +669,7 @@ type="submit" :disabled="saving"
       <template #footer>
         <button
           type="button"
-          class="px-4 py-2 rounded-lg border border-gray-300 text-sm text-gray-600 hover:bg-gray-50"
+          class="btn-secondary"
           @click="closeRejectModal"
         >
           Hủy
@@ -677,7 +677,7 @@ type="submit" :disabled="saving"
         <button
           type="button"
           :disabled="saving"
-          class="bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white px-4 py-2 rounded-lg text-sm font-medium"
+          class="btn-danger"
           @click="confirmReject"
         >
           {{ saving ? 'Đang xử lý...' : 'Xác nhận từ chối' }}

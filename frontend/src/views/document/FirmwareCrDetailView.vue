@@ -8,6 +8,7 @@ import StatusBadge from '@/components/common/StatusBadge.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
 import { useApi } from '@/composables/useApi'
 import { useNotify } from '@/composables/useNotify'
+import AssetContextCard from '@/components/asset/AssetContextCard.vue'
 import DetailPageShell from '@/components/common/DetailPageShell.vue'
 import { loadErrorKind, toApiError, type DetailLoadKind } from '@/api/errors'
 
@@ -156,12 +157,16 @@ onMounted(load)
       </PageHeader>
     </template>
 
+    <template #side>
+      <AssetContextCard :asset="fcr?.asset_ref" />
+    </template>
+
     <!-- Actions — gate 100% theo allowed_transitions + can_approve (server-driven,
          GATE-8/LL-FE-51). KHÔNG hardcode fcr.status==='X' trên nút.
          Nằm trong #actions ⇒ shell tắt cả cụm ngoài trạng thái có-dữ-liệu. -->
     <template #actions>
       <button
-        class="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+        class="btn-secondary"
         @click="router.push('/cm/firmware')"
       >
         Quay lại
@@ -170,7 +175,7 @@ onMounted(load)
         v-if="canRollback"
         data-testid="cta-rollback"
         :disabled="acting"
-        class="px-4 py-2 border border-red-300 text-red-700 rounded-lg text-sm hover:bg-red-50 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+        class="btn-secondary !text-danger-700"
         @click="openRollback"
       >
         Khôi phục firmware
@@ -320,7 +325,7 @@ v-if="idx < workflowSteps.length - 1"
       </div>
       <template #footer>
         <button
-          class="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          class="btn-secondary"
           @click="showRollback = false"
         >
           Hủy
@@ -328,7 +333,7 @@ v-if="idx < workflowSteps.length - 1"
         <button
           data-testid="rollback-submit"
           :disabled="acting"
-          class="px-4 py-2 rounded-lg text-sm text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+          class="btn-danger"
           @click="submitRollback"
         >
           {{ acting ? 'Đang xử lý…' : 'Xác nhận khôi phục' }}

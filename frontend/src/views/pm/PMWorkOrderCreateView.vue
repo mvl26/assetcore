@@ -225,7 +225,7 @@ onMounted(() => {
       <button class="text-slate-500 hover:text-slate-700 text-sm" @click="router.push('/pm/work-orders')">
         ← Danh sách phiếu bảo trì
       </button>
-      <h1 class="text-xl font-semibold text-slate-800">Tạo phiếu bảo trì đột xuất</h1>
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">Tạo phiếu bảo trì đột xuất</h1>
     </div>
 
     <div class="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800">
@@ -329,7 +329,7 @@ onMounted(() => {
             v-if="canCreateSchedule"
             data-test="pm-schedule-create-cta"
             type="button"
-            class="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-white hover:bg-blue-700 transition-colors min-h-[40px]"
+            class="btn-primary btn-sm mt-2.5"
             @click="goCreateSchedule"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
@@ -409,7 +409,7 @@ onMounted(() => {
 
       <button
         :disabled="!canSubmit || saving"
-        class="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white py-2.5 rounded-lg text-sm font-medium transition-colors"
+        class="btn-primary w-full"
         @click="submit"
       >
         {{ saving ? 'Đang tạo...' : 'Tạo phiếu bảo trì' }}
