@@ -735,3 +735,10 @@ after_migrate = [after_migrate, f"{_E5_ACC}.ensure_erpnext_setup"]
 # ── P1 §11.1 / Q6 — nhắc hạn nộp báo cáo định kỳ theo Hồ sơ bệnh viện ──────────────
 # Bảng `report_deadlines` trống ⇒ job trả 0 (không có hạn mặc định trong code).
 scheduler_events["daily"].append("assetcore.services.report_deadline.remind_report_deadlines")
+
+
+# ── Nghiệp vụ mới đợt 5: nhà cung cấp chỉ thấy phiếu hỏi giá của công ty mình ──
+# Quy trình duyệt của ngân sách năm, kế hoạch thay máy, duyệt chi sửa chữa, hỏi giá nằm trong
+# fixture riêng fixtures/imm_ops_approval_workflow.json (sync_fixtures nạp *.json).
+permission_query_conditions["IMM Quotation Request"] = "assetcore.services.supplier_portal.quotation_query"
+has_permission["IMM Quotation Request"] = "assetcore.services.supplier_portal.quotation_has_permission"

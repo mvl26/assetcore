@@ -1,0 +1,151 @@
+{
+ "actions": [],
+ "creation": "2026-12-29 18:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "supplier",
+  "title",
+  "reply_by",
+  "status",
+  "repair",
+  "items",
+  "total_amount",
+  "supplier_note",
+  "quoted_by",
+  "quoted_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "supplier",
+   "fieldtype": "Link",
+   "label": "Nhà cung cấp",
+   "options": "AC Supplier",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Nội dung hỏi giá",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "reply_by",
+   "fieldtype": "Date",
+   "label": "Hạn trả lời",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Trạng thái",
+   "options": "Chờ báo giá\nĐã báo giá\nĐã đóng",
+   "default": "Chờ báo giá",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "repair",
+   "fieldtype": "Link",
+   "label": "Phiếu sửa chữa",
+   "options": "Asset Repair"
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Hàng cần mua",
+   "options": "IMM Quotation Request Item",
+   "reqd": 1
+  },
+  {
+   "fieldname": "total_amount",
+   "fieldtype": "Currency",
+   "label": "Tổng báo giá",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "supplier_note",
+   "fieldtype": "Small Text",
+   "label": "Ghi chú của nhà cung cấp",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "quoted_by",
+   "fieldtype": "Link",
+   "label": "Người báo giá",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "quoted_at",
+   "fieldtype": "Datetime",
+   "label": "Lúc báo giá",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-29 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "AssetCore",
+ "name": "IMM Quotation Request",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "AssetCore Super Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Procurement Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Procurement User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "AssetCore Auditor",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Vendor Engineer",
+   "read": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "BG-.YYYY.-.#####",
+ "track_changes": 1,
+ "title_field": "title"
+}
