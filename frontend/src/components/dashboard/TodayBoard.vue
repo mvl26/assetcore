@@ -8,7 +8,7 @@ import type { DayTask } from '@/api/dashboard'
 
 const PAGE = 12
 
-const { data, isLoading, error, refetch } = useMyDay()
+const { data, isLoading, isFetching, dataUpdatedAt, error, refetch } = useMyDay()
 
 const group = ref('')
 const expanded = ref(false)
@@ -25,6 +25,10 @@ const today = computed(() => {
   const d = data.value ? new Date(`${data.value.date}T00:00:00`) : new Date()
   const s = d.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })
   return s.charAt(0).toUpperCase() + s.slice(1)
+})
+const freshness = computed(() => {
+  if (isFetching.value) return 'Đang cập nhật…'
+  return dataUpdatedAt.value ? `Cập nhật lúc ${new Date(dataUpdatedAt.value).toLocaleTimeString('vi-VN')}` : ''
 })
 const filtered = computed(() => (data.value?.items ?? []).filter((i) => !group.value || i.group === group.value))
 const shown = computed(() => (expanded.value ? filtered.value : filtered.value.slice(0, PAGE)))
@@ -52,7 +56,9 @@ function dueText(t: DayTask): string {
   <section aria-labelledby="today-title">
     <header class="mb-4">
       <h1 id="today-title" class="text-3xl font-bold text-slate-900">{{ headline }}</h1>
-      <p class="mt-1 text-base text-slate-600">{{ today }}</p>
+      <p class="mt-1 text-base text-slate-600">
+        {{ today }}<span v-if="freshness" role="status"> · {{ freshness }}</span>
+      </p>
     </header>
 
     <div v-if="isLoading" class="space-y-2" aria-busy="true" aria-label="Đang tải việc hôm nay">

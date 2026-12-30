@@ -3,6 +3,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useSidebar } from '@/composables/useSidebar'
+import { useGoHome } from '@/composables/useGoHome'
 import {
   getUnreadNotifications, listNotifications,
   markNotificationAsRead, markAllAsRead,
@@ -17,6 +18,7 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const { openMobile } = useSidebar()
+const { goHome, isHome } = useGoHome()
 const cmdk = useCommandPaletteStore()
 
 const userMenuOpen = ref(false)
@@ -182,7 +184,7 @@ onUnmounted(() => {
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
         </svg>
       </button>
-      <button type="button" class="brand hidden lg:flex" title="Về bảng điều khiển" @click="router.push('/dashboard')">
+      <button type="button" class="brand hidden lg:flex" :class="{ 'is-home': isHome }" :aria-current="isHome ? 'page' : undefined" title="Về trang chủ" @click="goHome">
         AssetCore
       </button>
       <!-- Màn rộng: tên trang đã có trong nội dung, chỉ giữ cho trình đọc màn hình -->
@@ -504,7 +506,9 @@ stroke-linecap="round" stroke-linejoin="round"
 
 <style scoped>
 .topbar { height: var(--topbar-height); background: var(--shell-bg); color: var(--shell-text); }
-.brand { align-items: center; height: 100%; padding-right: 0.75rem; font-size: 1.125rem; font-weight: 700; color: #ffffff; letter-spacing: -0.01em; }
+.brand { align-items: center; height: 100%; padding: 0 0.75rem; margin-left: -0.75rem; border-block: 3px solid transparent; font-size: 1.125rem; font-weight: 700; color: #ffffff; letter-spacing: -0.01em; }
+.brand:hover { background: var(--shell-bg-strong); }
+.brand.is-home { border-bottom-color: var(--shell-accent); }
 .brand:focus-visible, .shell-btn:focus-visible { box-shadow: 0 0 0 2px var(--shell-accent); }
 .shell-btn {
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;

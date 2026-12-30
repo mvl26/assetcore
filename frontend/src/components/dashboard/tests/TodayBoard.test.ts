@@ -6,8 +6,10 @@ import type { DayTask, MyDay } from '@/api/dashboard'
 const day = ref<MyDay | null>(null)
 const error = ref<Error | null>(null)
 const refetch = vi.fn()
+const isFetching = ref(false)
+const dataUpdatedAt = ref(0)
 vi.mock('@/composables/useDashboard', () => ({
-  useMyDay: () => ({ data: day, isLoading: ref(false), error, refetch }),
+  useMyDay: () => ({ data: day, isLoading: ref(false), isFetching, dataUpdatedAt, error, refetch }),
 }))
 
 import TodayBoard from '../TodayBoard.vue'
@@ -34,6 +36,16 @@ describe('TodayBoard', () => {
     expect(w.text()).toContain('Trễ 3 ngày')
     expect(w.text()).toContain('Hạn hôm nay')
     expect(w.get('li a').attributes('href')).toBe('/pm/work-orders/PM-1')
+  })
+  it('tải lại thì báo đang cập nhật, xong thì ghi giờ cập nhật', async () => {
+    day.value = make([task({})])
+    isFetching.value = true
+    const w = render()
+    expect(w.get('[role=status]').text()).toContain('Đang cập nhật')
+    isFetching.value = false
+    dataUpdatedAt.value = new Date(2026, 11, 30, 15, 4, 5).getTime()
+    await w.vm.$nextTick()
+    expect(w.get('[role=status]').text()).toContain('Cập nhật lúc 15:04:05')
   })
   it('lọc theo loại việc, bấm lần nữa để bỏ lọc', async () => {
     day.value = make([task({}), task({ doctype: 'Incident Report', name: 'IR-1', group: 'incident', action: 'Tiếp nhận báo hỏng' })])

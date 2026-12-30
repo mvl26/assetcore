@@ -6,6 +6,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { onKeyStroke } from '@vueuse/core'
 import { useSidebar } from '@/composables/useSidebar'
+import { useGoHome } from '@/composables/useGoHome'
 import { useAppNav } from '@/composables/useAppNav'
 import { APP_VERSION_FULL_LABEL } from '@/constants/appVersion'
 import type { SidebarGroup } from '@/constants/sidebarNav'
@@ -20,6 +21,7 @@ import {
 const router = useRouter()
 const route  = useRoute()
 const { mobileOpen, closeMobile } = useSidebar()
+const { goHome } = useGoHome()
 const {
   primaryPersona, baseGroups, navGroups, activeItemPath, activeGroupTitle,
   pinnedTitles, isPinned, togglePin,
@@ -94,7 +96,7 @@ onKeyStroke('Escape', () => { if (mobileOpen.value) closeMobile() })
   <Transition name="drawer">
     <aside v-if="mobileOpen" class="drawer lg:hidden" aria-label="Chức năng">
       <div class="drawer-head">
-        <button type="button" class="drawer-brand" title="Về bảng điều khiển" @click="go('/dashboard')">
+        <button type="button" class="drawer-brand" title="Về trang chủ" @click="closeMobile(); goHome()">
           <span class="drawer-logo" :style="{ background: personaColor }" v-html="ICONS.home" />
           <span>{{ BRAND_TITLE }}</span>
         </button>

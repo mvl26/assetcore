@@ -7,6 +7,7 @@ import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import NotificationModal from '@/components/common/NotificationModal.vue'
 import RouteErrorBoundary from '@/components/common/RouteErrorBoundary.vue'
 import ToastContainer from '@/components/common/ToastContainer.vue'
+import { homeRefresh } from '@/composables/useGoHome'
 import { useNotify } from '@/composables/useNotify'
 
 const notify = useNotify()
@@ -62,7 +63,7 @@ window.addEventListener('unhandledrejection', (ev) => {
       <AppLayout v-if="auth.isAuthenticated">
         <RouteErrorBoundary>
           <RouterView v-slot="{ Component, route }">
-            <component :is="Component" :key="route.fullPath" />
+            <component :is="Component" :key="`${route.fullPath}#${homeRefresh}`" />
           </RouterView>
         </RouteErrorBoundary>
       </AppLayout>

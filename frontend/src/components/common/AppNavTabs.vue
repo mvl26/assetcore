@@ -7,13 +7,17 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { onClickOutside, onKeyStroke, useResizeObserver } from '@vueuse/core'
 import { useAppNav } from '@/composables/useAppNav'
+import { useGoHome } from '@/composables/useGoHome'
 import type { SidebarGroup } from '@/constants/sidebarNav'
 
 const ALL = '__all__'
 
 const router = useRouter()
 const route = useRoute()
-const { navGroups, activeItemPath, activeGroupTitle, isPinned, togglePin } = useAppNav()
+const { navGroups, activeItemPath, activeGroupTitle: navActiveGroup, isPinned, togglePin } = useAppNav()
+// Ở trang chủ, dấu «đang ở đây» nằm trên tên hệ thống nên không tô thẻ nào.
+const { isHome } = useGoHome()
+const activeGroupTitle = computed(() => (isHome.value ? null : navActiveGroup.value))
 
 const root = ref<HTMLElement | null>(null)
 const row = ref<HTMLElement | null>(null)
@@ -29,7 +33,7 @@ const openGroup = computed<SidebarGroup | null>(
   () => navGroups.value.find((g) => g.title === openKey.value) ?? null,
 )
 const activeHidden = computed(() =>
-  navGroups.value.findIndex((g) => g.title === activeGroupTitle.value) >= fitCount.value,
+  !isHome.value && navGroups.value.findIndex((g) => g.title === activeGroupTitle.value) >= fitCount.value,
 )
 
 function measure(): void {

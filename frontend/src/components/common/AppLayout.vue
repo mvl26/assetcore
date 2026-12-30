@@ -9,11 +9,15 @@ import CommandPalette from '@/components/common/CommandPalette.vue'
 import WorkQueue from '@/components/common/WorkQueue.vue'
 import OfflineReportsBar from '@/components/incident/OfflineReportsBar.vue'
 import { useSidebar } from '@/composables/useSidebar'
+import { MAIN_ID, scrollMainToTop } from '@/composables/useGoHome'
 import { useCommandRegistry } from '@/composables/useCommandRegistry'
 import { useCommandPaletteStore } from '@/stores/commandPalette'
 
 const route = useRoute()
 const { mobileOpen, closeMobile } = useSidebar()
+
+// <main> dùng chung cho mọi trang nên giữ vị trí cuộn cũ nếu không đưa về đầu.
+watch(() => route.path, scrollMainToTop, { flush: 'post' })
 
 // ── ⌘K / Ctrl+K (ADR-IMM00-CMDK D4) ─────────────────────────────────────────
 // Bind toàn cục qua useMagicKeys (cleanup tự động — KHÔNG addEventListener tay).
@@ -75,7 +79,7 @@ const showQueue = computed(() => Object.keys(route.params ?? {}).length > 0 && !
       </AppTopBar>
       <div class="flex flex-1 min-h-0" style="margin-top: var(--topbar-height)">
         <WorkQueue v-if="showQueue" />
-        <main class="flex-1 min-w-0 overflow-auto">
+        <main :id="MAIN_ID" class="flex-1 min-w-0 overflow-auto">
           <OfflineReportsBar />
           <slot />
         </main>
