@@ -2,7 +2,7 @@
 // TC-RWD-01 : grep 'min-[|max-[' trong src/views = 0 (không ad-hoc breakpoint px).
 // F6 (static): ListCard.vue <table> có ancestor .overflow-x-auto.
 // F7 (static): PersonaDashboardShell KPI grid container chứa md:grid-cols-*.
-// TC-RWD-10 (doc grep): lessons-learned.md chứa 'LL-FE-34'; component-patterns.md chứa '## Responsive'.
+// TC-RWD-10 (doc grep): rules.md (chỉ mục LL-FE) chứa 'LL-FE-34'; component-patterns.md chứa '## Responsive'.
 import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -72,10 +72,10 @@ describe('F7 — PersonaDashboardShell KPI grid có bước tablet md (P2)', () 
 
 describe('TC-RWD-10 — DoD ghi vào skill FE (D5)', () => {
   const SKILL = resolve(FRONTEND_ROOT, '..', '.claude', 'skills', 'assetcore-fe', 'references')
-  it('lessons-learned.md chứa LL-FE-34 Responsive DoD', () => {
-    const ll = readFileSync(resolve(SKILL, 'lessons-learned.md'), 'utf8')
-    expect(ll.includes('LL-FE-34')).toBe(true)
-    expect(/Responsive DoD/i.test(ll)).toBe(true)
+  it('rules.md chứa LL-FE-34 Responsive DoD', () => {
+    const rules = readFileSync(resolve(SKILL, 'rules.md'), 'utf8')
+    // Cùng MỘT dòng: LL-FE-39 cũng nhắc tới số 34, nên khớp rời sẽ xanh giả.
+    expect(rules).toMatch(/\*\*LL-FE-34\*\*.*Responsive DoD/i)
   })
   it('component-patterns.md chứa ## Responsive', () => {
     const cp = readFileSync(resolve(SKILL, 'component-patterns.md'), 'utf8')

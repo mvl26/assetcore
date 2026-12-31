@@ -14,8 +14,11 @@
 
 import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
-import { SRC, listFiles } from '@/test/paths'
+import { join } from 'node:path'
+import { SRC, listFiles, rel as relToSrc } from '@/test/paths'
+
+/** Đọc ~900 file từ đĩa: trên Windows có thể vượt 5 giây mặc định của vitest. */
+const SCAN_TIMEOUT_MS = 30_000
 
 // vitest chạy với cwd = frontend/ (jsdom không có URL scheme file).
 
@@ -40,9 +43,9 @@ describe('nguồn user thống nhất — không truy cập doctype User trực 
   it('không file nào trong src/ gọi thẳng doctype User', () => {
     const offenders: string[] = []
     for (const file of walk(SRC)) {
-      const rel = relative(SRC, file)
+      const rel = relToSrc(file)
       if (rel.endsWith('userSource.guard.test.ts')) continue
-      const lines = readFileSync(file, 'utf8').split('\n')
+      const lines = readFileSync(file, 'utf8').split(/\r?\n/)
       lines.forEach((line, i) => {
         if (line.trimStart().startsWith('//') || line.trimStart().startsWith('*')) return
         for (const { re, why } of FORBIDDEN) {
@@ -51,7 +54,7 @@ describe('nguồn user thống nhất — không truy cập doctype User trực 
       })
     }
     expect(offenders).toEqual([])
-  })
+  }, SCAN_TIMEOUT_MS)
 })
 
 // AC-CR-80: shape của endpoint đổi (mảng trần → `{items,total,truncated,limit}`)
@@ -69,9 +72,9 @@ describe('AC-CR-80 — ApproverSelect + list_assignable_users là đường DUY 
   it('chuỗi endpoint chỉ khai Ở MỘT NƠI trong mã sản phẩm (api/user.ts)', () => {
     const declaring: string[] = []
     for (const file of walk(SRC)) {
-      const rel = relative(SRC, file)
+      const rel = relToSrc(file)
       if (/\.test\.ts$/.test(rel)) continue
-      const hit = readFileSync(file, 'utf8').split('\n').some(line => {
+      const hit = readFileSync(file, 'utf8').split(/\r?\n/).some(line => {
         const t = line.trimStart()
         // Nhắc tới endpoint trong chú thích (vd masterData.ts ghi lý do đã gỡ
         // `fetchUsers`) KHÔNG phải là đường lấy user thứ hai.
@@ -81,7 +84,7 @@ describe('AC-CR-80 — ApproverSelect + list_assignable_users là đường DUY 
       if (hit) declaring.push(rel)
     }
     expect(declaring).toEqual(['api/user.ts'])
-  })
+  }, SCAN_TIMEOUT_MS)
 
   it('ApproverSelect đọc shape page (.items) — không quay lại mảng trần', () => {
     const src = readFileSync(join(SRC, 'components/commissioning/ApproverSelect.vue'), 'utf8')

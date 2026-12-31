@@ -118,7 +118,7 @@ type LedgerRow = { index: number; path: string; file: string; status: string; tc
 function parseLedger(): LedgerRow[] {
   const body = section(specDoc, '### 12.2 Sổ lô 1', '### 12.3')
   const rows: LedgerRow[] = []
-  for (const line of body.split('\n')) {
+  for (const line of body.split(/\r?\n/)) {
     if (!line.startsWith('|')) continue
     const c = cellsOf(line)
     if (c.length !== 8) continue
@@ -132,7 +132,7 @@ function parseLedger(): LedgerRow[] {
 function parseTestPlan(): Map<string, string> {
   const body = section(specDoc, '### 12.6 Bộ test', '**Sub-case bắt buộc')
   const out = new Map<string, string>()
-  for (const line of body.split('\n')) {
+  for (const line of body.split(/\r?\n/)) {
     if (!line.startsWith('|')) continue
     const c = cellsOf(line)
     if (c.length !== 2) continue
@@ -149,7 +149,7 @@ type AuditRow = { path: string; file: string; errorCell: string }
 function parseAuditRows(): AuditRow[] {
   const body = section(auditDoc, '### 3.1 Bảng đầy đủ', '### 3.2')
   const rows: AuditRow[] = []
-  for (const line of body.split('\n')) {
+  for (const line of body.split(/\r?\n/)) {
     if (!line.startsWith('|')) continue
     const c = cellsOf(line)
     if (c.length !== 11) continue
@@ -279,7 +279,7 @@ describe('INV-UX4L1-4 — parity 2 CHIỀU: import khuôn ⟺ «Trạng thái» 
 describe('INV-UX4L1-5 — token nợ [NO-DET=N] của AC-UX-048 khớp tiến độ VÀ khớp đĩa', () => {
   // Token phải DUY NHẤT trong tài liệu — 2 nơi ghi số nợ là 2 nguồn sự thật (đúng nguyên nhân AC-UX-031).
   // Dòng chứa token bắt buộc là dòng sổ của AC-UX-048 ⇒ không thể "ghi nhờ" ở chỗ khác cho dễ.
-  const tokenLines = auditDoc.split('\n').filter((l) => l.includes('[NO-DET='))
+  const tokenLines = auditDoc.split(/\r?\n/).filter((l) => l.includes('[NO-DET='))
   const m = tokenLines[0]?.match(/\[NO-DET=(\d+)\]/) ?? null
 
   it('đọc được ĐÚNG MỘT token [NO-DET=N], nằm trong dòng sổ AC-UX-048 của 00 §6', () => {
@@ -295,7 +295,7 @@ describe('INV-UX4L1-5 — token nợ [NO-DET=N] của AC-UX-048 khớp tiến đ
     const lot2Section = section(specDoc, '### 13.2', '### 13.3')
     const closedLot2 = LOT2_NO_RECOVERY.filter((suffix) =>
       lot2Section
-        .split('\n')
+        .split(/\r?\n/)
         .some((l) => l.includes(suffix) && l.includes(STATUS_DONE)),
     ).length
     const expected = DETAIL_DEBT_BEFORE_LOT1 - closedLot1 - closedLot2
@@ -326,7 +326,7 @@ describe('INV-UX4L1-6 — view ĐÃ ĐÓNG phải sạch ngõ cụt tự chế',
 
   /** Dòng nội dung đầu tiên sau `<template>` cột 0 — bỏ qua dòng trống và chú thích. */
   function firstTemplateTag(src: string): string {
-    const lines = src.split('\n')
+    const lines = src.split(/\r?\n/)
     const at = lines.findIndex((l) => l === '<template>')
     if (at < 0) return '(không tìm thấy khối <template> cột 0)'
     for (let i = at + 1; i < lines.length; i++) {
@@ -355,7 +355,7 @@ describe('INV-UX4L1-6 — view ĐÃ ĐÓNG phải sạch ngõ cụt tự chế',
     for (const r of ledger) {
       if (r.status !== STATUS_DONE) continue
       const offenders = readIf(resolve(REPO_ROOT, r.file))
-        .split('\n')
+        .split(/\r?\n/)
         .filter((l) => DIY_LOADING.test(l))
         .map((l) => l.trim().slice(0, 80))
       if (offenders.length) bad.push(`${r.file}: ${offenders.join(' ⏎ ')}`)

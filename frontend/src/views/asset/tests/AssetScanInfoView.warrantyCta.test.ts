@@ -274,7 +274,7 @@ describe('AssetScanInfoView — WARRANTY-CTA affordance "Ngoài bảo hành" (v�
   const stripComments = (src: string) =>
     src
       .replace(/<!--[\s\S]*?-->/g, '')
-      .split('\n')
+      .split(/\r?\n/)
       .map((l) => l.replace(/\/\/.*$/, ''))
       .join('\n')
 

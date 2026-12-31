@@ -150,7 +150,7 @@ describe('AssetScanInfoView — card định danh dòng "Số serial NSX" (D5 / 
   const stripComments = (src: string) =>
     src
       .replace(/<!--[\s\S]*?-->/g, '')        // Vue/HTML block comment
-      .split('\n')
+      .split(/\r?\n/)
       .map((l) => l.replace(/\/\/.*$/, ''))   // JS line comment
       .join('\n')
   // Trích RIÊNG biểu thức dòng dán nhãn 'Số serial NSX' (KHÔNG lẫn dòng khác).
