@@ -1710,8 +1710,8 @@ Nút global **"Áp dụng khấu hao cho TẤT CẢ tài sản"** (Asset Finance
 
 | Nhánh | Shape | @source |
 |---|---|---|
-| **PASS** (chuỗi toàn vẹn) | `{"valid": True, "count": len(rows)}` — 2 key | `:114` |
-| **FAIL** (phát hiện gãy) | `{"valid": False, "broken_at": r.name, "index": idx, "count": len(rows)}` — 4 key | `:112` |
+| **PASS** (chuỗi toàn vẹn) | `{"valid": True, "count": len(rows), "versions": {"v1", "v2"}}` — 3 key | `:257` |
+| **FAIL** (phát hiện gãy) | `{"valid": False, "broken_at": r.name, "index": idx, "reason": "hash_mismatch"/"prev_hash_mismatch", "count": len(rows), "versions": {"v1", "v2"}}` — 6 key | `:254` |
 
 - `valid` = **boolean GENUINE** (Python `True`/`False` literal — KHÔNG Frappe Check 0/1). `count` = số record audit đã duyệt (LUÔN present cả 2 nhánh). `broken_at` = mã record `IMM Audit Trail` tại điểm gãy · `index` = vị-trí 0-based trong chuỗi đã sắp `timestamp ASC` — **cả 2 CHỈ present khi `valid=false`**.
 - Read-only — **KHÔNG audit** (verify KHÔNG mutate → 0 lifecycle event; nghịch-lý: kiểm chuỗi audit KHÔNG tự thêm mắt-xích).

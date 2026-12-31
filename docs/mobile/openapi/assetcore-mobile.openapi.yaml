@@ -7983,7 +7983,7 @@ components:
         append vào amendment_reason dạng `[Dời lịch <cũ> → <mới>]: <lý do>` và đi vào change_summary
         của bản ghi IMM Audit Trail. additionalProperties:false ⇒ body ĐÓNG (đúng 3 field, cả 3
         required) — khoá lạ bị BE bỏ qua IM LẶNG, client tưởng đã ghi.
-        Nguồn: `@services/imm11.py:1298 _UPDATE_ALLOWED` (tập KHÔNG chứa scheduled_date — chính là
+        Nguồn: `@services/imm11.py:1315 _UPDATE_ALLOWED` (tập KHÔNG chứa scheduled_date — chính là
         lỗ nuốt-im-lặng CR này đóng) + spec docs/imm-11/04_Backend_Design.md §4.1.12
         (`services/imm11.py::reschedule_calibration`, BE Bước-4).
       properties:
@@ -8026,7 +8026,7 @@ components:
         cạnh không tồn tại trong _CAL_VALID_TRANSITIONS lẫn imm_11_calibration_workflow.json ⇒
         desync dual-track status ⇄ workflow_state. Dời lịch là SỰ KIỆN HÀNH CHÍNH (ghi ở audit trail
         + amendment_reason), KHÔNG phải bước của máy trạng thái.
-        Nguồn: spec docs/imm-11/05_API_Specification.md §2 #13 + `@services/imm11.py:1298 _UPDATE_ALLOWED`
+        Nguồn: spec docs/imm-11/05_API_Specification.md §2 #13 + `@services/imm11.py:1315 _UPDATE_ALLOWED`
         (tập mà op này thay thế cho khoá scheduled_date).
       properties:
         name:
@@ -9031,13 +9031,13 @@ components:
           $ref: '#/components/schemas/AssetDowntimeMetrics'
       required: [success, data]
 
-    # ─── getAssetVerifyChain data — GROUNDED utils/lifecycle.py:97-114 (verify_audit_chain, 2 return-shape).
+    # ─── getAssetVerifyChain data — GROUNDED utils/lifecycle.py:222-257 (verify_audit_chain, 2 return-shape).
     #   CR-11c (Mobile Trục B / asset-detail sub-tab #3 "Chuỗi kiểm toán bất biến"). Read-only: xác-minh
     #   TÍNH TOÀN VẸN hash-chain SHA-256 của IMM Audit Trail 1 asset (truy-vết NĐ98). Handler verify_chain
     #   @api/imm00.py:1769 → verify_audit_chain(asset) → _ok(result). 2 return-shape VERBATIM @source:
-    #     pass @lifecycle.py:114 {valid:True, count}  (2 key — chuỗi toàn vẹn);
-    #     fail @lifecycle.py:112 {valid:False, broken_at, index, count}  (4 key — chuỗi đứt gãy).
-    #   ⇒ required = {valid,count} EXACT (LUÔN emit cả 2 nhánh); broken_at(string)/index(integer) OPTIONAL
+    #     pass @lifecycle.py:257 {valid:True, count, versions}  (3 key — chuỗi toàn vẹn);
+    #     fail @lifecycle.py:254 {valid:False, broken_at, index, reason, count, versions}  (6 key — đứt gãy).
+    #   ⇒ required = {valid,count,versions} EXACT (LUÔN emit cả 2 nhánh); broken_at/index/reason OPTIONAL
     #   nullable — CHỈ có khi valid=false. ⚠️ valid = Python bool THẬT (True/False literal) ⇒ type:boolean
     #   (KHÁC Check→int enum[0,1] — KHÔNG int-vs-bool trap LL-BE-52; đối-xứng envelope.success:boolean).
     #   count = len(rows) ⇒ integer.
@@ -9046,35 +9046,57 @@ components:
       additionalProperties: false
       description: >
         Kết-quả xác-minh tính toàn-vẹn chuỗi kiểm-toán bất-biến (hash-chain SHA-256) của thiết-bị —
-        utils/lifecycle.py:97-114 (verify_audit_chain). Read-only, truy-vết NĐ98 (tab "Chuỗi kiểm toán
-        bất biến" màn hồ-sơ-thiết-bị). required = {valid,count} LUÔN emit; broken_at/index OPTIONAL
-        nullable — CHỈ xuất-hiện khi valid=false (điểm đứt gãy). valid = bool THẬT (KHÔNG Check-int).
+        utils/lifecycle.py:222-257 (verify_audit_chain). Read-only, truy-vết NĐ98 (tab "Chuỗi kiểm toán
+        bất biến" màn hồ-sơ-thiết-bị). required = {valid,count,versions} LUÔN emit; broken_at/index/reason
+        OPTIONAL nullable — CHỈ xuất-hiện khi valid=false (điểm đứt gãy). valid = bool THẬT (KHÔNG Check-int).
       properties:
         valid:
           type: boolean
           description: >
             Chuỗi hash toàn-vẹn hay KHÔNG. true = mọi entry khớp hash tính-lại + prev_hash liên-tục;
-            false = phát-hiện đứt gãy tại broken_at/index. bool THẬT @lifecycle.py:112/114 (KHÔNG Check-int).
+            false = phát-hiện đứt gãy tại broken_at/index. bool THẬT @lifecycle.py:254/257 (KHÔNG Check-int).
         count:
           type: integer
           description: >
-            Tổng số entry IMM Audit Trail của asset đã duyệt (len(rows) @lifecycle.py:112/114). LUÔN emit
+            Tổng số entry IMM Audit Trail của asset đã duyệt (len(rows) @lifecycle.py:254/257). LUÔN emit
             cả 2 nhánh (pass/fail) ⇒ ∈ required.
         broken_at:
           type: string
           nullable: true
           description: >
-            Tên bản-ghi IMM Audit Trail nơi hash-chain ĐỨT GÃY (r.name @lifecycle.py:112). OPTIONAL —
-            CHỈ có khi valid=false; vắng-mặt khi valid=true (pass-shape @lifecycle.py:114 KHÔNG emit key này).
+            Tên bản-ghi IMM Audit Trail nơi hash-chain ĐỨT GÃY (r.name @lifecycle.py:254). OPTIONAL —
+            CHỈ có khi valid=false; vắng-mặt khi valid=true (pass-shape @lifecycle.py:257 KHÔNG emit key này).
         index:
           type: integer
           nullable: true
           description: >
-            Chỉ-số 0-based của entry đứt gãy trong chuỗi (idx enumerate @lifecycle.py:112). OPTIONAL —
+            Chỉ-số 0-based của entry đứt gãy trong chuỗi (idx enumerate @lifecycle.py:254). OPTIONAL —
             CHỈ có khi valid=false; vắng-mặt khi valid=true.
+        reason:
+          type: string
+          nullable: true
+          description: >
+            Vì sao chuỗi bị coi là ĐỨT GÃY: `hash_mismatch` (nội dung bản ghi không khớp hash đã lưu) hoặc
+            `prev_hash_mismatch` (không nối đúng bản ghi liền trước). OPTIONAL — CHỈ có khi valid=false;
+            vắng-mặt khi valid=true.
+        versions:
+          type: object
+          additionalProperties: false
+          description: >
+            Số entry ĐÃ DUYỆT theo từng phiên-bản công-thức hash. LUÔN emit cả 2 nhánh ⇒ ∈ required. Khi
+            valid=false việc duyệt DỪNG tại điểm đứt gãy ⇒ v1 + v2 có thể NHỎ HƠN count.
+          properties:
+            v1:
+              type: integer
+              description: Số entry dùng công-thức hash v1 (bản ghi cũ).
+            v2:
+              type: integer
+              description: Số entry dùng công-thức hash v2.
+          required: [v1, v2]
       required:
         - valid
         - count
+        - versions
     AssetVerifyChainEnvelope:
       type: object
       additionalProperties: false
@@ -14450,10 +14472,10 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
   # ─── FLOW-2 DEVICE-PROFILE (CR-11c IMM-00) — getAssetVerifyChain — asset-detail sub-tab #3 "Chuỗi kiểm toán" ─
   #   Sibling getAssetKpi (CR-11a) / getAssetDowntimeMetrics (CR-11b). BE sẵn imm00.verify_chain:1769 →
-  #   verify_audit_chain(asset) @utils/lifecycle.py:97 xác-minh toàn-vẹn hash-chain SHA-256 IMM Audit Trail
+  #   verify_audit_chain(asset) @utils/lifecycle.py:222 xác-minh toàn-vẹn hash-chain SHA-256 IMM Audit Trail
   #   của asset (truy-vết NĐ98). bare @whitelist (GET; guest→dispatcher-403) + _ok(single-flat) + _err(404)
   #   asset∄ @imm00.py:1772 → HTTP-200 nhánh Error (Decision-B). AssetVerifyChain = OBJECT PHẲNG single;
-  #   required {valid,count}, broken_at/index OPTIONAL nullable (CHỈ khi valid=false). CONTRACT-ONLY:
+  #   required {valid,count,versions}, broken_at/index/reason OPTIONAL nullable (CHỈ khi valid=false). CONTRACT-ONLY:
   #   handler+builder LIVE @source, 0 .py/reload/migrate.
   /api/method/assetcore.api.imm00.verify_chain:
     get:
@@ -14463,9 +14485,10 @@ paths:
       description: >
         GET ?asset=<...>. Xác-minh TÍNH TOÀN VẸN chuỗi kiểm-toán bất-biến (hash-chain SHA-256) của
         IMM Audit Trail 1 thiết-bị cho tab "Chuỗi kiểm toán bất biến" màn hồ-sơ-thiết-bị (truy-vết NĐ98).
-        Verified @source imm00.py:1769 verify_chain(asset) → verify_audit_chain(asset) @utils/lifecycle.py:97
-        → _ok({valid,count[,broken_at,index]}) @imm00.py:1774. 2 return-shape: pass {valid:true,count}
-        (lifecycle.py:114) / fail {valid:false,broken_at,index,count} (lifecycle.py:112). 404 in-handler khi
+        Verified @source imm00.py:1769 verify_chain(asset) → verify_audit_chain(asset) @utils/lifecycle.py:222
+        → _ok({valid,count,versions[,broken_at,index,reason]}) @imm00.py:1774. 2 return-shape: pass
+        {valid:true,count,versions} (lifecycle.py:257) / fail {valid:false,broken_at,index,reason,count,versions}
+        (lifecycle.py:254). 404 in-handler khi
         asset∄ (imm00.py:1772 _err NOT_FOUND → http_status 404 trên HTTP-200). 200 = oneOf
         [AssetVerifyChainEnvelope (success:true) | Error (success:false)] — CLOSED-SCHEMA Decision-B KHÔNG
         discriminator (read-path closure, mirror getAssetKpi/getAssetDowntimeMetrics). AssetVerifyChain =
@@ -14483,7 +14506,7 @@ paths:
           description: >
             200 kết-quả xác-minh chuỗi kiểm-toán. oneOf 2 nhánh phân-biệt MÁY-ĐỌC bằng CLOSED-SCHEMA +
             disjoint required-set (KHÔNG discriminator — read-path): (a) AssetVerifyChainEnvelope
-            {success:true, data:AssetVerifyChain} — {valid,count[,broken_at,index]} (imm00.py:1774); (b)
+            {success:true, data:AssetVerifyChain} — {valid,count,versions[,broken_at,index,reason]} (imm00.py:1774); (b)
             Error {success:false, code, http_status} — in-handler 404 asset∄ (imm00.py:1772) / cap-403 /
             401 guest arrive HTTP-200. Route theo body.success/body.http_status. 2 nhánh
             additionalProperties:false ⇒ loại-trừ theo required-set (Env req[success,data] vs Error
@@ -15086,7 +15109,7 @@ paths:
       operationId: getCalibration
       summary: '[MVP-5] Chi tiết hiệu chuẩn (màn detail + push deep-link)'
       description: >
-        GET ?name=<Calibration>. Hồ sơ hiệu chuẩn đầy đủ (services/imm11.py:1082-1120 get_calibration =
+        GET ?name=<Calibration>. Hồ sơ hiệu chuẩn đầy đủ (services/imm11.py:1099-1137 get_calibration =
         doc.as_dict() + asset_name + technician_name) permission-aware (vendor IDOR-guard
         assert_vendor_can_access imm11.py:83 → _err). Cap: calibration.read. 200 = oneOf
         [CalibrationDetailEnvelope (success:true) | Error (success:false)] CLOSED-SCHEMA Decision-B
@@ -16424,7 +16447,7 @@ paths:
   #   {name,old_date,new_date,status} ⇒ RescheduleCalibration*Envelope/Response RIÊNG (KHÔNG reuse
   #   ReschedulePm* — status thuộc enum CalibrationResult, KHÔNG PMStatus).
   #   ✅ BE Bước-4 ĐÃ LAND (2026-07-28): handler `assetcore.api.imm11.reschedule_calibration` CÓ THẬT
-  #   @source (api/imm11.py:131 POST-only → services/imm11.py:1217) ⇒ path đã RỜI _PENDING_BE_PATHS và
+  #   @source (api/imm11.py:131 POST-only → services/imm11.py:1234) ⇒ path đã RỜI _PENDING_BE_PATHS và
   #   vào _MVP_BUSINESS_PATHS + _MVP_ACTION_ENVELOPE của guard test_mobile_oas (c5 98→99,
   #   _PARITY_BUSINESS_PATHS 98→99, 25g sweep POST-only chạy THẬT, cr86_a bật
   #   _assert_post_only_at_source, cr86_h lật thành parity 6/6 message_code + http_status).
@@ -16439,8 +16462,8 @@ paths:
       description: >
         POST-only. Action-on-existing: đổi `scheduled_date` của phiếu hiệu chuẩn DRAFT, GIỮ NGUYÊN
         trạng thái, ghi ĐÚNG 1 vết audit. BE LIVE: handler `@api/imm11.py:131-154 reschedule_calibration`
-        (`@frappe.whitelist(methods=['POST'])`) → service `@services/imm11.py:1217-1295 reschedule_calibration`.
-        Lý do tồn tại: tập `@services/imm11.py:1298 _UPDATE_ALLOWED`
+        (`@frappe.whitelist(methods=['POST'])`) → service `@services/imm11.py:1234-1312 reschedule_calibration`.
+        Lý do tồn tại: tập `@services/imm11.py:1315 _UPDATE_ALLOWED`
         KHÔNG chứa `scheduled_date` nên `update_calibration` NUỐT IM LẶNG khoá này (trả success trong
         khi 0 thay đổi), buộc người dùng hủy + tạo lại phiếu → đẻ phiếu `Cancelled` rác vào hồ sơ tuân
         thủ NĐ98 và mất lịch sử. Sau CR, `update_calibration` từ chối TƯỜNG MINH khoá `scheduled_date`
@@ -16453,10 +16476,10 @@ paths:
         đổi. **KHÔNG đụng 2 nguồn tuân thủ**: `AC Asset.next_calibration_date` (chỉ set khi HOÀN TẤT
         hiệu chuẩn) và `IMM Calibration Schedule.next_due_date` (SoT đến-hạn/quá-hạn) GIỮ NGUYÊN ⇒ dời
         lịch 1 phiếu KHÔNG che được trạng thái quá hạn của THIẾT BỊ trên getDueCalibrations.
-        Guard trạng thái đọc hằng SSoT `@services/imm11.py:1171-1174 RESCHEDULE_CAL_STATES` =
+        Guard trạng thái đọc hằng SSoT `@services/imm11.py:1188-1191 RESCHEDULE_CAL_STATES` =
         {Scheduled, In Progress} (∧ docstatus==0) — CÙNG predicate mà cờ đọc `can_reschedule`
-        (CalibrationDetail, `@services/imm11.py:1204-1214 _can_reschedule_cal`) dùng để advertise
-        ⇒ display == enforcement, 0 nút chết. Cap-gate `@services/imm11.py:1190-1201
+        (CalibrationDetail, `@services/imm11.py:1221-1231 _can_reschedule_cal`) dùng để advertise
+        ⇒ display == enforcement, 0 nút chết. Cap-gate `@services/imm11.py:1207-1218
         _require_cal_reschedule_cap` (SERVICE, KHÔNG API).
         Responses (route-by-VALUE body.success — KHÔNG HTTP status-line, KHÔNG discriminator): 200 =
         oneOf [RescheduleCalibrationEnvelope (success:true, data {name,old_date,new_date,status} —

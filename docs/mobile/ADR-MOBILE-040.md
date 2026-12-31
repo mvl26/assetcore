@@ -59,6 +59,8 @@ Bồi ĐÚNG 1 GET-read path + 2 schema vào OAS mirror:
 - **200 = oneOf `[AssetVerifyChainEnvelope, Error]`** closed-schema, KHÔNG discriminator (route-by-VALUE `body.success`); `Error.http_status ⊇ {404}` (asset∄ in-handler @`:1771-1772`).
 - **Response slot** `{200, 401, 403}` — 401 `Unauthorized401` SINGLE-SHAPE (bearer hết hạn), **403 `Forbidden` SINGLE-SHAPE** (bare `@whitelist` no-`allow_guest` → guest dispatcher-403; KHÔNG in-handler cap-403 — handler KHÔNG `rbac.require` @api-level).
 
+> 🔄 **Cập nhật 2026-12-30 (IMM-16 hash v2):** `verify_audit_chain` (`utils/lifecycle.py:222-257`) nay trả thêm `versions` (object `{v1, v2}`, LUÔN có ⇒ **required**) và `reason` (`hash_mismatch` \| `prev_hash_mismatch`, chỉ có khi `valid=false` ⇒ optional + nullable). `AssetVerifyChain` = **6 property**, `required` = `{valid, count, versions}`. Số 4 property / 2 required và số dòng `:97-114` ở mục này là của bản trước. Vì schema đóng (`additionalProperties:false`), app mobile PHẢI sinh lại client từ OAS mới.
+
 ### Schema `AssetVerifyChain` (VERBATIM 2 return-shape @`lifecycle.py:112/114`) — closed
 | Property | Type | required / nullable | Grounding @source |
 |---|---|---|---|
