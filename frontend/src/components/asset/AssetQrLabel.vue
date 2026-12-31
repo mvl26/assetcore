@@ -190,7 +190,7 @@ onMounted(renderQr)
   gap: 0.75rem;
   align-items: center;
   padding: 0.75rem;
-  border: 1px solid #cbd5e1; /* slate-300 */
+  border: 1px solid #c3ced4; /* slate-300 */
   border-radius: 0.5rem;
   background: #ffffff;
   break-inside: avoid;
@@ -210,7 +210,7 @@ onMounted(renderQr)
 }
 .qr-label__error-body { min-width: 0; }
 .qr-label__error-msg { margin: 0; font-size: 0.78rem; font-weight: 600; color: #b91c1c; }
-.qr-label__error-id { margin: 0.15rem 0 0; font-size: 0.7rem; color: #64748b; }
+.qr-label__error-id { margin: 0.15rem 0 0; font-size: 0.7rem; color: #55626d; }
 .qr-label__qr {
   flex-shrink: 0;
   display: flex;
@@ -226,9 +226,9 @@ onMounted(renderQr)
 }
 .qr-label__fields { flex: 1; min-width: 0; font-size: 0.72rem; line-height: 1.25; }
 .qr-label__row { display: flex; gap: 0.5rem; padding: 0.1rem 0; }
-.qr-label__row dt { width: 5.5rem; flex-shrink: 0; color: #64748b; /* slate-500 */ }
+.qr-label__row dt { width: 5.5rem; flex-shrink: 0; color: #55626d; /* slate-500 */ }
 .qr-label__row dd {
-  flex: 1; min-width: 0; margin: 0; color: #0f172a; /* slate-900 */
+  flex: 1; min-width: 0; margin: 0; color: #1e262d; /* slate-900 */
   word-break: break-word;
 }
 .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }

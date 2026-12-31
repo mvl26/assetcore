@@ -68,6 +68,10 @@ export interface AssetRepair {
   is_repeat_failure: boolean
   incident_report: string | null
   source_pm_wo: string | null
+  /** Lời khoa báo hỏng và ảnh kèm (BE trả qua as_dict). */
+  failure_description?: string | null
+  fault_image?: string | null
+  requested_by_name?: string | null
   diagnosis_notes: string
   /** #6 (BR-11-27): sửa chữa lớn ⇒ server tự lập phiếu kiểm định Sau sửa chữa nếu thiết bị phải kiểm định. */
   major_repair?: 0 | 1

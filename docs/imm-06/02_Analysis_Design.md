@@ -603,3 +603,7 @@ Scenario: Thiếu quyền → 403 KHÔNG đổi state
 | NFR-06-10 | Notification SLA | Email expiry | Gửi trong 1 giờ sau scheduler tick |
 | NFR-06-11 | Self-service portal | Mobile responsive | < 768px hoạt động đầy đủ (operator xem hồ sơ trên điện thoại) |
 | NFR-06-12 | Bulk operations | Add 100 participants vào session | < 5s |
+
+## Bổ sung 2026-12-29 — Liều kế và nhân viên bức xạ
+
+Quy tắc, dữ liệu, API và quy trình duyệt: [SPEC nghiệp vụ mới đợt 5 §3](../architecture/SPEC_nghiep_vu_moi_dot_5.md).

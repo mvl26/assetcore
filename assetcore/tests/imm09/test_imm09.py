@@ -41,6 +41,23 @@ from frappe.tests.utils import FrappeTestCase
 
 # ─── Shared fixture helpers ───────────────────────────────────────────────────
 
+def _list_all_work_orders(filters: dict | None = None) -> dict:
+    """Gom MỌI trang của `list_work_orders` — cùng shape `{data, pagination}`.
+
+    `paginate` cố ý chặn 100 dòng/trang, nên `page_size=100000` chỉ trả 100 dòng đầu:
+    site có hơn 100 phiếu là fixture rơi khỏi trang 1 và test đỏ oan.
+    """
+    from assetcore.services.imm09 import list_work_orders
+    rows: list[dict] = []
+    page = 1
+    while True:
+        res = list_work_orders(dict(filters or {}), page=page, page_size=100)
+        rows.extend(res["data"])
+        if page >= res["pagination"]["total_pages"]:
+            return {"data": rows, "pagination": res["pagination"]}
+        page += 1
+
+
 def _make_asset(suffix: str = "") -> object:
     import time
     prev = frappe.flags.in_install
@@ -836,14 +853,14 @@ class TestCmSlaBreachLiveSoT(FrappeTestCase):
 
     # ── TC-CM-SLA-05 (INV-CM-SLA-5): list enrich is_sla_breached live == card ─
     def test_tc05_list_enrich_live_equals_card(self):
-        from assetcore.services.imm09 import cm_sla_breach_count, list_work_orders
+        from assetcore.services.imm09 import cm_sla_breach_count
         # 1 open live-overdue cờ=0 (live-truth=True, cờ thô=0) + 1 Completed cờ=1.
         self._mk_wo(tag="05a", status=RepairStatus.IN_REPAIR, elapsed_hours=100.0,
                     target=72.0, sla_breached=0)
         self._mk_wo(tag="05b", status=RepairStatus.COMPLETED, elapsed_hours=90.0,
                     target=72.0, sla_breached=1, docstatus=1, completion=True)
         # Per-row live-truth: open live-overdue có cờ thô=0 NHƯNG is_sla_breached=True.
-        res_full = list_work_orders({}, page=1, page_size=100000)
+        res_full = _list_all_work_orders()
         rows = [r for r in res_full["data"]
                 if (r.get("asset_name") or "").startswith(self.PREFIX)]
         open_live = next(
@@ -996,13 +1013,8 @@ class TestListSlaBreachedLiveFilter(FrappeTestCase):
         frappe.db.commit()
         return doc.name
 
-    def _list_live(self, extra: dict | None = None, page: int = 1,
-                   page_size: int = 100000) -> dict:
-        from assetcore.services.imm09 import list_work_orders
-        f = {"sla_breached_live": 1}
-        if extra:
-            f.update(extra)
-        return list_work_orders(f, page=page, page_size=page_size)
+    def _list_live(self, extra: dict | None = None) -> dict:
+        return _list_all_work_orders({"sla_breached_live": 1, **(extra or {})})
 
     def _mine_names(self, res: dict) -> list[str]:
         return [(r.get("asset_name") or "") for r in res["data"]
@@ -1047,7 +1059,6 @@ class TestListSlaBreachedLiveFilter(FrappeTestCase):
 
     # ── BE-TC-SLA3 (clock-stop faithful): Pending Parts trừ hold ──────────────
     def test_sla3_clock_stop_pending_parts_not_listed(self):
-        from assetcore.services.imm09 import list_work_orders
         # Pending Parts: wall-clock 100h > target 72, NHƯNG open-leg hold 50h ⇒
         # elapsed = 100−50 = 50 < 72 ⇒ KHÔNG breach (clock-stop, BR-09-10).
         self._mk_wo(tag="SLA3", status=RepairStatus.PENDING_PARTS,
@@ -1058,7 +1069,7 @@ class TestListSlaBreachedLiveFilter(FrappeTestCase):
                          "WO Pending Parts wall>target nhưng elapsed-trừ-hold<target "
                          "KHÔNG được vào filter (clock-stop faithful, BR-09-10)")
         # Cùng WO trên baseline: derived is_sla_breached=False + sla_paused=True.
-        full = list_work_orders({}, page=1, page_size=100000)
+        full = _list_all_work_orders()
         row = next((r for r in full["data"]
                     if (r.get("asset_name") or "").endswith("SLA3")), None)
         self.assertIsNotNone(row, "fixture SLA3 phải trong list baseline")
@@ -1130,31 +1141,29 @@ class TestListSlaBreachedLiveFilter(FrappeTestCase):
         # non-breached). In-Repair in-hạn PHẢI ở baseline status, NHƯNG vắng ở LIVE.
         self._mk_wo(tag="SLA6-inrange", status=RepairStatus.IN_REPAIR,
                     elapsed_hours=1.0, target=72.0, sla_breached=0)
-        base_status = list_work_orders({"status": RepairStatus.IN_REPAIR},
-                                       page=1, page_size=100000)
+        base_status = _list_all_work_orders({"status": RepairStatus.IN_REPAIR})
         self.assertTrue(
             all(r.get("status") == RepairStatus.IN_REPAIR for r in base_status["data"]),
             "baseline status filter chỉ trả In Repair")
         b_names = [(r.get("asset_name") or "") for r in base_status["data"]]
         self.assertTrue(any(n.endswith("SLA6-inrange") for n in b_names),
                         "In-Repair in-hạn PHẢI có ở baseline status filter (không SLA-filter)")
-        live_status = list_work_orders(
-            {"sla_breached_live": 1, "status": RepairStatus.IN_REPAIR},
-            page=1, page_size=100000)
+        live_status = _list_all_work_orders(
+            {"sla_breached_live": 1, "status": RepairStatus.IN_REPAIR})
         l_names = [(r.get("asset_name") or "") for r in live_status["data"]]
         self.assertFalse(any(n.endswith("SLA6-inrange") for n in l_names),
                          "In-Repair in-hạn (không breach) PHẢI vắng ở filter LIVE cùng status")
 
     # ── BE-TC-SLA7 (invariant): filter total == Σ badge == cm_sla_breach_count ─
     def test_sla7_invariant_filter_total_equals_card(self):
-        from assetcore.services.imm09 import cm_sla_breach_count, list_work_orders
+        from assetcore.services.imm09 import cm_sla_breach_count
         self._mk_wo(tag="SLA7-live", status=RepairStatus.IN_REPAIR,
                     elapsed_hours=100.0, target=72.0, sla_breached=0)
         self._mk_wo(tag="SLA7-flag", status=RepairStatus.COMPLETED,
                     elapsed_hours=90.0, target=72.0, sla_breached=1,
                     docstatus=1, completion=True)
-        res_filter = list_work_orders({"sla_breached_live": 1}, page=1, page_size=100000)
-        res_full = list_work_orders({}, page=1, page_size=100000)
+        res_filter = _list_all_work_orders({"sla_breached_live": 1})
+        res_full = _list_all_work_orders()
         full_breached = sum(1 for r in res_full["data"] if r.get("is_sla_breached"))
         card = cm_sla_breach_count()
         self.assertEqual(res_filter["pagination"]["total"], full_breached,
@@ -1162,7 +1171,7 @@ class TestListSlaBreachedLiveFilter(FrappeTestCase):
         self.assertEqual(res_filter["pagination"]["total"], card,
                          "filter total == card cm_sla_breach_count (cùng SoT LIVE)")
         self.assertEqual(len(res_filter["data"]), full_breached,
-                         "page_size lớn ⇒ mọi breached trên 1 trang == full_breached")
+                         "gom mọi trang của filter LIVE == full_breached")
 
 
 # ─── CR-37: cờ LIVE `is_sla_breached` trên WO DETAIL (parity list↔detail) ─────
@@ -1277,12 +1286,12 @@ class TestRepairDetailSlaLiveFlag(FrappeTestCase):
     def test_parity_detail_matches_list_item(self):
         """[CR-37 INV parity] cờ LIVE detail == cờ LIVE list-item CÙNG record —
         ≥1 vi-phạm (True cả 2) + ≥1 trong-hạn (False cả 2)."""
-        from assetcore.services.imm09 import get_work_order, list_work_orders
+        from assetcore.services.imm09 import get_work_order
         breached = self._mk_wo(tag="PAR-brk", status=RepairStatus.IN_REPAIR,
                                elapsed_hours=100.0, target=72.0, sla_breached=0)
         in_window = self._mk_wo(tag="PAR-ok", status=RepairStatus.IN_REPAIR,
                                 elapsed_hours=1.0, target=72.0, sla_breached=0)
-        listing = list_work_orders({}, page=1, page_size=100000)
+        listing = _list_all_work_orders()
         by_name = {r["name"]: r for r in listing["data"]}
         for name, expected in ((breached, True), (in_window, False)):
             self.assertIn(name, by_name, f"WO {name} PHẢI có trong list")
@@ -4591,6 +4600,7 @@ class TestAttachRepairChecklistPhoto(FrappeTestCase):
         class _Req:
             files = {"file": fs}
             host = None  # File.get_url() đọc request.host — None → fallback site conf
+            headers: dict = {}  # Frappe đọc header Host khi request.host rỗng
 
         return _Req()
 

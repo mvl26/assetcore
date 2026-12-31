@@ -145,7 +145,7 @@ async function handleStartRepair() {
       </button>
       <div>
         <p class="text-xs font-semibold text-slate-400 uppercase tracking-widest">Vật tư</p>
-        <h1 class="text-xl font-bold text-slate-900">Vật tư sửa chữa — {{ id }}</h1>
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">Vật tư sửa chữa — {{ id }}</h1>
       </div>
     </div>
 
@@ -310,7 +310,7 @@ async function handleStartRepair() {
       <!-- Actions -->
       <div class="flex justify-between items-center pt-2 pb-6">
         <button
-          class="px-5 py-2.5 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+          class="btn-secondary"
           @click="router.push(`/cm/work-orders/${id}`)"
         >
           Quay lại

@@ -372,7 +372,7 @@ v-for="(d, idx) in doc.devices" :key="d.name || idx"
             <div class="shrink-0">
               <div v-if="d.commissioning_ref" class="space-y-1">
                 <button
-                  class="text-xs px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition-colors font-medium flex items-center gap-1.5"
+                  class="btn-secondary btn-sm"
                   @click="router.push(`/commissioning/${d.commissioning_ref}`)"
                 >
                   🔗 {{ d.commissioning_ref }}
@@ -386,7 +386,7 @@ v-for="(d, idx) in doc.devices" :key="d.name || idx"
               </div>
               <button
                 v-else
-                class="text-xs px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                class="btn-primary btn-sm"
                 :disabled="doc.docstatus !== 1 || acting"
                 @click="createCommissioning(d.idx || (idx + 1))"
               >
@@ -407,7 +407,7 @@ v-for="(d, idx) in doc.devices" :key="d.name || idx"
           <button
             v-if="canCreateReceipt"
             data-testid="cta-create-receipt"
-            class="text-xs px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            class="btn-primary btn-sm"
             :disabled="acting"
             @click="showReceiptModal = true"
           >

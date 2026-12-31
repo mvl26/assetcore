@@ -7,6 +7,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { getTransferFull, updateTransfer, approveTransfer } from '@/api/imm00'
 import { frappePost } from '@/api/helpers'
 import { transferTypeLabel } from '@/constants/labels'
+import AssetContextCard from '@/components/asset/AssetContextCard.vue'
 import DetailPageShell from '@/components/common/DetailPageShell.vue'
 import { loadErrorKind, toApiError, type DetailLoadKind } from '@/api/errors'
 // AC-UX-065 (ADR-UX-16, docs/ui-ux/06 §5): hộp thoại xác nhận SSoT thay `confirm()`
@@ -213,8 +214,12 @@ onMounted(load)
     <template #title>
       <div>
         <p class="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-1">Phiếu Luân chuyển</p>
-        <h1 class="text-xl font-semibold text-gray-800">{{ name }}</h1>
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">{{ name }}</h1>
       </div>
+    </template>
+
+    <template #side>
+      <AssetContextCard :asset="String(form.asset ?? '')" />
     </template>
 
     <template #header>
@@ -236,7 +241,7 @@ onMounted(load)
          Nằm trong slot #actions ⇒ shell TẮT cả cụm ở error/loading/notfound. -->
     <template #actions>
       <template v-if="isPending && canApprove">
-        <button data-testid="cta-approve" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500" @click="approve">
+        <button data-testid="cta-approve" class="btn-primary" @click="approve">
           Phê duyệt
         </button>
         <button data-testid="cta-reject" class="bg-red-50 hover:bg-red-100 text-red-600 px-4 py-2 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500" @click="showRejectModal = true">
@@ -245,7 +250,7 @@ onMounted(load)
       </template>
       <button v-if="canCancel" data-testid="cta-cancel" class="text-gray-400 hover:text-gray-600 text-sm rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400" @click="cancel">Hủy phiếu</button>
       <template v-if="isApproved && canReceive">
-        <button data-testid="cta-receive" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" @click="confirmReceipt">
+        <button data-testid="cta-receive" class="btn-primary" @click="confirmReceipt">
           Xác nhận tiếp nhận
         </button>
       </template>
@@ -346,8 +351,8 @@ onMounted(load)
         </div>
 
         <div v-if="isEditable" class="flex justify-end gap-2 pt-2 border-t border-gray-100">
-          <button class="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400" @click="router.push('/asset-transfers')">Quay lại</button>
-          <button data-testid="transfer-save" :disabled="saving" class="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg disabled:opacity-50 hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" @click="save">
+          <button class="btn-secondary" @click="router.push('/asset-transfers')">Quay lại</button>
+          <button data-testid="transfer-save" :disabled="saving" class="btn-primary" @click="save">
             {{ saving ? 'Đang lưu...' : 'Lưu thay đổi' }}
           </button>
         </div>
@@ -391,8 +396,8 @@ onMounted(load)
           <label for="rejection_reason" class="block text-sm font-medium text-gray-700 mb-1">Lý do từ chối <span class="text-danger-500">*</span></label>
           <textarea id="rejection_reason" v-model="rejectionReason" rows="3" placeholder="Nêu rõ lý do (tối thiểu 5 ký tự)..." class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm mb-4" />
           <div class="flex justify-end gap-2">
-            <button class="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50" @click="showRejectModal = false; rejectionReason = ''">Hủy</button>
-            <button class="px-4 py-2 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700" @click="reject">Xác nhận từ chối</button>
+            <button class="btn-secondary" @click="showRejectModal = false; rejectionReason = ''">Hủy</button>
+            <button class="btn-danger" @click="reject">Xác nhận từ chối</button>
           </div>
         </div>
       </div>

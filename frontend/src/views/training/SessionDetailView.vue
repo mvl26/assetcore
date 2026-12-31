@@ -498,7 +498,7 @@ onMounted(load)
           <button
             v-if="canManage"
             type="button"
-            class="text-xs px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium"
+            class="btn-primary btn-sm"
             @click="showEnroll = !showEnroll"
           >
             {{ showEnroll ? 'Đóng' : '+ Thêm học viên' }}
@@ -519,7 +519,7 @@ onMounted(load)
               <button
                 type="button"
                 :disabled="!enrollUser || enrolling"
-                class="w-full text-sm px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium"
+                class="btn-primary w-full"
                 @click="doEnroll"
               >
                 {{ enrolling ? 'Đang thêm...' : 'Thêm vào buổi đào tạo' }}
@@ -602,10 +602,10 @@ onMounted(load)
           ></textarea>
         </div>
         <div class="flex justify-end gap-2">
-          <button class="px-4 py-2 text-sm border rounded-lg hover:bg-slate-50" @click="showCancelModal = false; cancelReason = ''">Quay lại</button>
+          <button class="btn-secondary" @click="showCancelModal = false; cancelReason = ''">Quay lại</button>
           <button
             :disabled="api.loading.value || !cancelReason.trim()"
-            class="px-4 py-2 text-sm bg-neutral-600 text-white rounded-lg hover:bg-neutral-700 disabled:opacity-50 transition-colors"
+            class="btn-secondary"
             @click="doCancel"
           >
             {{ api.loading.value ? 'Đang hủy…' : 'Xác nhận hủy' }}

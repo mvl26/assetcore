@@ -308,7 +308,7 @@ defineExpose({ clearChip, activeChips, toggleSelect, selectedNames, clearSelecti
           Chỉ in tối đa {{ MAX_LABEL_BATCH }} nhãn mỗi lần. Vui lòng chọn ít hơn.
         </span>
         <button
-          class="px-3 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600 flex items-center gap-1.5"
+          class="btn-secondary"
           title="Tải toàn bộ danh sách thiết bị về Excel"
           @click="doExport"
         >
@@ -319,7 +319,7 @@ defineExpose({ clearChip, activeChips, toggleSelect, selectedNames, clearSelecti
           Xuất Excel
         </button>
         <button
-          class="px-3 py-2 text-sm border border-emerald-300 rounded-lg hover:bg-emerald-50 text-emerald-700 flex items-center gap-1.5"
+          class="btn-secondary"
           @click="openImport"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

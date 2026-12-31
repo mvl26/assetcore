@@ -80,7 +80,7 @@ function toggleEmail() {
 <template>
   <div class="p-6 max-w-2xl">
     <header class="mb-6">
-      <h1 class="text-xl font-semibold text-neutral-800">Thông báo</h1>
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">Thông báo</h1>
       <p class="text-sm text-neutral-500">Quản lý cách bạn nhận thông báo từ AssetCore.</p>
     </header>
 

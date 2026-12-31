@@ -816,7 +816,7 @@ watch(currentDoc, (doc) => {
 
         <!-- Roll into Plan -->
         <button v-if="canRollIntoPlan"
-                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-violet-600 text-white text-sm font-medium hover:bg-violet-700 transition-colors"
+                class="btn-primary"
                 @click="openRollModal">
           📋 Đưa vào kế hoạch mua sắm
         </button>
@@ -827,12 +827,7 @@ watch(currentDoc, (doc) => {
 
         <!-- Generic workflow transitions -->
         <button v-for="action in genericActions" :key="action"
-                :class="[
-                  'px-4 py-2 rounded-lg text-sm font-medium transition-colors',
-                  actionVariant(action) === 'danger'  ? 'bg-rose-100 text-rose-700 hover:bg-rose-200' :
-                  actionVariant(action) === 'success'  ? 'bg-emerald-600 text-white hover:bg-emerald-700' :
-                                                        'btn-primary',
-                ]"
+                :class="actionVariant(action) === 'danger' ? 'btn-danger' : 'btn-primary'"
                 @click="doTransition(action)">
           {{ action }}
         </button>
@@ -942,14 +937,7 @@ watch(currentDoc, (doc) => {
 </template>
 
 <style scoped>
-.card         { @apply bg-white rounded-xl border border-neutral-200 p-4; }
 .card-title   { @apply text-sm font-semibold text-neutral-700 mb-3; }
 .th           { @apply px-3 py-2 text-xs font-semibold text-neutral-500 uppercase tracking-wide; }
 .td           { @apply px-3 py-2.5; }
-.form-label   { @apply text-sm font-medium text-neutral-700; }
-.form-input   { @apply w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500; }
-.btn-primary  { @apply inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
-.btn-secondary { @apply inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-neutral-300 bg-white text-sm font-medium text-neutral-700 hover:bg-neutral-50 transition-colors; }
-.btn-success  { @apply inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
-.btn-danger   { @apply inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-rose-600 text-white text-sm font-medium hover:bg-rose-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
 </style>

@@ -9,9 +9,9 @@
 //   INV-DS-1  5 họ ngữ nghĩa có mặt, mỗi họ ĐÚNG tập bậc {50,500,700}.
 //   INV-DS-2  (xuôi)  ∀ token trong config ⇒ có `--ac-color-<họ>-<bậc>` cùng hex.
 //   INV-DS-3  (ngược) ∀ `--ac-color-*` trong main.css ⇒ có token trong config (0 var mồ côi).
-//   INV-DS-4  Pin "0 đổi màu hiển thị": bậc 500 ≡ biến `--color-*` đang chạy.
+//   INV-DS-4  Bậc 500 ≡ biến `--color-*` đang chạy (hai nguồn không trôi khỏi nhau).
 //   INV-DS-5  Hex lowercase 6 ký tự; 5 hex bậc 500 đôi một khác nhau (chống copy-paste nhầm họ).
-//   INV-DS-6  Regression: `brand`/`ink` (2 họ cũ) KHÔNG bị đụng.
+//   INV-DS-6  Bộ nhận diện: `brand`≡`blue` (xanh ngọc), `slate`≡`gray` (xám đá), `ink` giữ nguyên.
 //
 // Guard đọc OBJECT THẬT của `tailwind.config.js` (import ESM) chứ không regex file nguồn.
 import { describe, it, expect, beforeAll } from 'vitest'
@@ -27,7 +27,7 @@ const FAMILIES = ['success', 'warning', 'danger', 'info', 'neutral'] as const
 /** Tập bậc đã chốt — thêm bậc mới phải hỏi BA (§0 "Ask first"). */
 const SHADES = ['50', '500', '700'] as const
 
-/** Bậc 500 phải trùng byte-per-byte với biến `--color-*` đang chạy ⇒ 0 đổi màu. */
+/** Bậc 500 phải trùng byte-per-byte với biến `--color-*` đang chạy ⇒ hai nguồn không lệch. */
 const PIN_500: Record<string, string> = {
   success: '--color-success',
   warning: '--color-warning',
@@ -110,15 +110,14 @@ describe('Design tokens — parity Tailwind ⇄ CSS var (AC-UX-032)', () => {
     expect(configTokens.size).toBe(FAMILIES.length * SHADES.length)
   })
 
-  it('INV-DS-4: bậc 500 ≡ biến --color-* đang chạy ⇒ 0 đổi màu hiển thị', () => {
+  it('INV-DS-4: bậc 500 ≡ biến --color-* đang chạy', () => {
     for (const family of FAMILIES) {
       const varName = PIN_500[family]
       const legacy = legacyVars.get(varName)
       expect(legacy, `main.css :root thiếu ${varName}`).toBeTruthy()
       expect(configTokens.get(`${family}.500`), `${family}.500 phải bằng ${varName}`).toBe(legacy)
     }
-    // `--color-info` là biến MỚI của vòng này (trước đây :root thiếu dù .alert-info đã dùng họ blue).
-    expect(legacyVars.get('--color-info')).toBe('#2563eb')
+    expect(legacyVars.get('--color-info')).toBe('#0b7468')
   })
 
   it('INV-DS-5: hex lowercase 6 ký tự; 5 hex bậc 500 đôi một khác nhau', () => {
@@ -132,10 +131,13 @@ describe('Design tokens — parity Tailwind ⇄ CSS var (AC-UX-032)', () => {
     expect(new Set(five).size, `5 màu nền tảng bị trùng: ${five.join(', ')}`).toBe(5)
   })
 
-  it('INV-DS-6: regression — họ brand/ink cũ không bị đụng', () => {
+  it('INV-DS-6: blue≡brand và slate≡gray ⇒ màn cũ theo bộ nhận diện mới; ink giữ nguyên', () => {
     const brand = colors.brand as ColorScale
     const ink = colors.ink as ColorScale
-    expect(brand?.['600']).toBe('#2563eb')
+    expect(brand?.['600']).toBe('#0b7468')
+    expect(colors.blue).toEqual(colors.brand)
+    expect((colors.slate as ColorScale)?.['700']).toBe('#333e48')
+    expect(colors.gray).toEqual(colors.slate)
     expect(ink?.['900']).toBe('#0d1117')
   })
 })

@@ -69,7 +69,7 @@ async function submit() {
   <div class="page-container animate-fade-in space-y-6">
     <div class="flex items-center gap-3">
       <button class="text-gray-500 hover:text-gray-700 text-sm" @click="router.push('/asset-transfers')">← Quay lại</button>
-      <h1 class="text-xl font-semibold text-gray-800">Tạo phiếu điều chuyển thiết bị</h1>
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">Tạo phiếu điều chuyển thiết bị</h1>
     </div>
 
     <div class="bg-white rounded-xl border border-gray-200 p-6 space-y-5">
@@ -126,7 +126,7 @@ async function submit() {
 
       <button
         :disabled="saving"
-        class="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white py-2.5 rounded-lg text-sm font-medium"
+        class="btn-primary w-full"
         @click="submit"
       >
 {{ saving ? 'Đang tạo...' : 'Tạo phiếu điều chuyển thiết bị' }}

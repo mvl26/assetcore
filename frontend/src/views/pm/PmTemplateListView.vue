@@ -242,7 +242,7 @@ onMounted(load)
         <template #actions>
           <FilterToggleButton v-model="showFilters" :count="activeFilterCount" />
           <button
-            class="px-3 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600 flex items-center gap-1.5"
+            class="btn-secondary"
             title="Tải mẫu bảng kiểm hiện có về Excel"
             data-testid="pm-template-export"
             @click="importWizard.doExport"
@@ -254,7 +254,7 @@ onMounted(load)
             Xuất Excel
           </button>
           <button
-            class="px-3 py-2 text-sm border border-emerald-300 rounded-lg hover:bg-emerald-50 text-emerald-700 flex items-center gap-1.5"
+            class="btn-secondary"
             data-testid="pm-template-import"
             @click="importWizard.open"
           >
@@ -463,7 +463,7 @@ onMounted(load)
         <div v-if="editingName" class="pt-2 border-t">
           <button
             :disabled="applying || !form.asset_category"
-            class="w-full text-xs px-3 py-2 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 transition-colors"
+            class="btn-secondary btn-sm w-full"
             @click="applyToCategoryAssets"
           >
             {{ applying ? 'Đang áp dụng...' : '🔄 Tạo lịch bảo trì định kỳ cho mọi thiết bị thuộc danh mục này' }}
@@ -474,8 +474,8 @@ onMounted(load)
         </div>
 
         <div class="flex justify-end gap-2 pt-2">
-          <button class="px-4 py-2 text-sm border border-slate-300 rounded-lg" @click="showForm = false">Hủy</button>
-          <button class="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg" @click="save">Lưu</button>
+          <button class="btn-secondary" @click="showForm = false">Hủy</button>
+          <button class="btn-primary" @click="save">Lưu</button>
         </div>
       </div>
   </div>

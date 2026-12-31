@@ -28,13 +28,14 @@ from frappe.tests.utils import FrappeTestCase
 # `bench --site miyano execute assetcore.services.shared.rbac._compute_cap_set_version`
 # → "v105.b50a24e5f62f"; KHÔNG gõ tay hash).
 # Re-freeze P1-E2: +6 cap inspection.* → 105→111 ("v117.72fcf83313d3", bench-verified).
-# Re-freeze P1-E8 + P1-E3 (gộp): +6 recall.* +6 stocktake.* → 117→129 ("v147.c25d35ff6a7f", bench-verified).
-_EXPECTED_CAP_COUNT = 147
-_EXPECTED_CAP_VERSION_PREFIX = "v147."
-# Re-freeze gộp P1-E7: +6 cap donation.* → 129→135 ("v147.c25d35ff6a7f", bench-verified).
-# Re-freeze gộp P1-E4: +6 cap disposal.* → 135→141 ("v147.c25d35ff6a7f", bench-verified).
+# Re-freeze P1-E8 + P1-E3 (gộp): +6 recall.* +6 stocktake.* → 117→129 ("v159.0f34d3b3a02c", bench-verified).
+_EXPECTED_CAP_COUNT = 159
+_EXPECTED_CAP_VERSION_PREFIX = "v159."
+# Re-freeze gộp P1-E7: +6 cap donation.* → 129→135 ("v159.0f34d3b3a02c", bench-verified).
+# Re-freeze gộp P1-E4: +6 cap disposal.* → 135→141 ("v159.0f34d3b3a02c", bench-verified).
 # Re-freeze gộp P1-E5: +4 cap cost.*/accounting.* → 141→145 ("v145.b481decfae01", bench-verified).
-# P1 §11.1 màn Hồ sơ bệnh viện: +2 cap hospital_profile.{read,write} → 145→147 ("v147.c25d35ff6a7f").
+# P1 §11.1 màn Hồ sơ bệnh viện: +2 cap hospital_profile.{read,write} → 145→147 ("v159.0f34d3b3a02c").
+# Đợt 5 nghiệp vụ mới: +12 cap → 147→159.
 
 
 def _make_user(roles: list[str]) -> str:

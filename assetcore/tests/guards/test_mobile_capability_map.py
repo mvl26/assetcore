@@ -15,8 +15,8 @@ Mức guard (chủ ý — KHÔNG re-implement gate):
   - Khẳng định **mỗi cap TỒN TẠI trong CAPABILITY_MAP** (import rbac.py SSoT) + binding
     `(DocType, ptype)` KHỚP ĐÚNG matrix. Cap thiếu / đổi-binding = hard-fail (= drift
     hợp đồng quyền).
-  - Anti-cap-creep: 0 cap MỚI vì mobile — `len(CAPABILITY_MAP)==147` + cap-set version
-    == 'v147.c25d35ff6a7f' (bench-verified) ⇒ mọi cap mobile dùng ⊆ tập hiện hữu (chống
+  - Anti-cap-creep: 0 cap MỚI vì mobile — `len(CAPABILITY_MAP)==159` + cap-set version
+    == 'v159.0f34d3b3a02c' (bench-verified) ⇒ mọi cap mobile dùng ⊆ tập hiện hữu (chống
     'hệ quyền thứ 2' — ADR-MOBILE-001 (b)).
   - Drift-guard 2 chiều doc↔source: version đóng băng trong test = version doc 11
     §1/§3/§4/§Tham-chiếu. Nếu cap-set đổi (thêm/bớt/đổi cap) → test ĐỎ → buộc [BA]
@@ -43,7 +43,7 @@ from assetcore.services.shared.rbac import (
 # Giá trị NÀY PHẢI khớp doc `docs/mobile/11-phase-a-exit.md` (§1 legend · A-5 · §4
 # row 'Capability khớp SSoT' · §Tham chiếu chéo) VÀ `03-auth-oauth2.md §3 / §3.2`.
 # @source bench-verified: `bench --site miyano execute
-#   assetcore.services.shared.rbac._compute_cap_set_version` → "v147.c25d35ff6a7f"
+#   assetcore.services.shared.rbac._compute_cap_set_version` → "v159.0f34d3b3a02c"
 # (= rbac.py:144-153 _compute_cap_set_version → f"v{len(MAP)}.{sha256(sorted keys)[:12]}").
 # Đổi cap-set (thêm/bớt/đổi cap) ⇒ version đổi ⇒ test ĐỎ ⇒ buộc [BA] cập nhật
 # matrix 11 §1 + version trong các doc trên + dòng dưới TRƯỚC khi qua.
@@ -58,14 +58,16 @@ from assetcore.services.shared.rbac import (
 # Re-freeze P1-E2 (IMM-11 Kiểm định, docs/imm-11 §P1-E2): miền Inspection chuyển PLANNED →
 # _DOMAIN_PRIMARY ⇒ +6 cap inspection.{read,write,create,delete,submit,cancel} bind
 # IMM Asset Inspection → 105→111 (bench-verified: after_migrate in "cap-set v117.72fcf83313d3").
-_EXPECTED_CAP_SET_VERSION = "v147.c25d35ff6a7f"
+_EXPECTED_CAP_SET_VERSION = "v159.0f34d3b3a02c"
 # Re-freeze P1-E8 (Thu hồi) + P1-E3 (Kiểm kê) sau khi gộp: +6 recall.* +6 stocktake.*
-# → 117→129 (bench-verified "cap-set v147.c25d35ff6a7f").
+# → 117→129 (bench-verified "cap-set v159.0f34d3b3a02c").
 # Gộp P1-E7: +6 cap donation.* → 129→135.
 # Gộp P1-E4: +6 cap disposal.* → 135→141.
 # Gộp P1-E5: +4 cap cost.{read,create_manual}, accounting.{read,configure} → 141→145.
 # P1 §11.1 màn Hồ sơ bệnh viện: +2 cap hospital_profile.{read,write} → 145→147.
-_EXPECTED_CAP_COUNT = 147
+# Giao diện theo vai trò đợt 5: +12 cap (daily_check · radiation · budget · repair_cost ·
+# approval_limit · quotation · zalo) → 147→159.
+_EXPECTED_CAP_COUNT = 159
 
 # ── Ma trận endpoint MVP → capability (11 §1, 6 flow) ───────────────────────────
 # Mỗi dòng: dotted-path endpoint → (capability, (DocType, ptype) kỳ vọng).

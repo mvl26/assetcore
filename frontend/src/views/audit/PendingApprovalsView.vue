@@ -181,7 +181,7 @@ function formatDt(s: string): string {
         <p class="mb-3 text-sm text-red-600">{{ error }}</p>
         <button
           type="button"
-          class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:border-emerald-300 hover:text-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-500"
+          class="btn-secondary"
           @click="load"
         >
           Thử lại

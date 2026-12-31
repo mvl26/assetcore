@@ -9,6 +9,7 @@ import { ApiError } from '@/api/errors'
 import ApproverSelect from '@/components/commissioning/ApproverSelect.vue'
 import WorkflowStepper from '@/components/common/WorkflowStepper.vue'
 import RelatedRecords from '@/components/common/RelatedRecords.vue'
+import AssetContextCard from '@/components/asset/AssetContextCard.vue'
 import DetailPageShell from '@/components/common/DetailPageShell.vue'
 import SlaBreachBadge from '@/components/incident/SlaBreachBadge.vue'
 import { useToast } from '@/composables/useToast'
@@ -423,7 +424,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
       <div class="flex items-start justify-between flex-wrap gap-3">
       <div>
         <button class="text-sm text-slate-500 hover:text-slate-700 mb-1" @click="router.push('/incidents/list')">← Danh sách Sự cố</button>
-        <h1 class="text-xl font-semibold text-slate-800">{{ name }}</h1>
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">{{ name }}</h1>
         <!-- CR-74: phiếu bị từ chối đọc ⇒ KHÔNG render badge rỗng (mức độ/trạng thái
              trống trơn trông như "phiếu mất dữ liệu" thay vì "không có quyền"). -->
         <div v-if="form.name" class="flex items-center gap-2 mt-1 flex-wrap">
@@ -443,6 +444,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
       </div>
     </template>
 
+    <template #side>
+      <AssetContextCard :asset="form.asset" />
+    </template>
+
     <!-- CTA vòng đời — nằm trong slot `#actions` nên CHỈ tồn tại ở trạng thái content.
          `v-if="!loadBlocked"` cũ biến mất: điều kiện đó nay là CẤU TRÚC của shell, không
          còn là thứ mỗi màn phải nhớ (AC-UX-053). -->
@@ -450,21 +455,21 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         <button
 v-if="canAcknowledge"
           data-testid="cta-acknowledge"
-          class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium"
+          class="btn-primary"
           @click="showAckModal = true">
           Tiếp nhận
         </button>
         <button
 v-if="canStartWork"
           data-testid="cta-start"
-          class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium"
+          class="btn-primary"
           @click="showStartModal = true">
           Bắt đầu xử lý
         </button>
         <button
 v-if="canResolve"
           data-testid="cta-resolve"
-          class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-medium"
+          class="btn-primary"
           @click="showResolveModal = true">
           Đánh dấu đã giải quyết
         </button>
@@ -477,7 +482,7 @@ v-if="canResolve"
             :disabled="rcaGateBlocked"
             :aria-describedby="rcaGateBlocked ? 'close-rca-hint' : undefined"
             :title="rcaGateBlocked ? RCA_CLOSE_HINT : undefined"
-            class="bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2 rounded-lg text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+            class="btn-primary"
             @click="showCloseModal = true">
             Đóng sự cố
           </button>
@@ -491,21 +496,21 @@ v-if="canResolve"
         <button
 v-if="canRequestRca"
           data-testid="cta-request-rca"
-          class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+          class="btn-secondary"
           @click="showRequestRcaModal = true">
           Yêu cầu phân tích nguyên nhân gốc
         </button>
         <button
 v-if="canReopen"
           data-testid="cta-reopen"
-          class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm font-medium"
+          class="btn-secondary"
           @click="showReopenModal = true">
           Mở lại điều tra
         </button>
         <button
 v-if="canCancel"
           data-testid="cta-cancel"
-          class="bg-slate-500 hover:bg-slate-600 text-white px-4 py-2 rounded-lg text-sm font-medium"
+          class="btn-secondary"
           @click="showCancelModal = true">
           Hủy (báo nhầm)
         </button>
@@ -618,7 +623,7 @@ Xóa
             <button
               type="button"
               :disabled="uploadingPhoto || photosFull"
-              class="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded-lg text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              class="btn-primary btn-sm"
               aria-label="Đính ảnh hiện trường (JPG hoặc PNG)"
               @click="triggerPhotoPicker">
               {{ uploadingPhoto ? 'Đang tải lên...' : '+ Đính ảnh' }}
@@ -687,7 +692,7 @@ Xóa
           <div class="text-sm font-semibold text-slate-700">Phân tích nguyên nhân gốc</div>
           <button
 v-if="needsRca" :disabled="rcaCreating"
-            class="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-3 py-1.5 rounded-lg text-xs font-medium"
+            class="btn-primary btn-sm"
             @click="doCreateRca">
             {{ rcaCreating ? 'Đang tạo...' : 'Tạo phân tích nguyên nhân gốc' }}
           </button>
@@ -756,8 +761,8 @@ v-if="needsRca" :disabled="rcaCreating"
           <p class="text-[11px] text-slate-400 mt-1">Tùy chọn — nếu chọn, hệ thống sẽ gửi email thông báo cho user này.</p>
         </div>
         <div class="flex justify-end gap-2">
-          <button class="px-4 py-2 text-sm border border-slate-300 rounded-lg" @click="showAckModal = false">Hủy</button>
-          <button :disabled="actionLoading" class="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50" @click="doAcknowledge">
+          <button class="btn-secondary" @click="showAckModal = false">Hủy</button>
+          <button :disabled="actionLoading" class="btn-primary" @click="doAcknowledge">
             {{ actionLoading ? 'Đang xử lý...' : 'Xác nhận tiếp nhận' }}
           </button>
         </div>
@@ -773,8 +778,8 @@ v-if="needsRca" :disabled="rcaCreating"
           <textarea id="start-notes" v-model="startNotes" rows="3" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" placeholder="Bắt đầu can thiệp thiết bị, hành động đầu tiên..."></textarea>
         </div>
         <div class="flex justify-end gap-2">
-          <button class="px-4 py-2 text-sm border border-slate-300 rounded-lg" @click="showStartModal = false">Hủy</button>
-          <button :disabled="actionLoading" class="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50" @click="doStartWork">
+          <button class="btn-secondary" @click="showStartModal = false">Hủy</button>
+          <button :disabled="actionLoading" class="btn-primary" @click="doStartWork">
             {{ actionLoading ? 'Đang xử lý...' : 'Bắt đầu xử lý' }}
           </button>
         </div>
@@ -797,8 +802,8 @@ v-if="needsRca" :disabled="rcaCreating"
           Mức độ {{ incidentSeverityLabel(form.severity ?? '') }} — Hành động khắc phục/phòng ngừa sẽ tự động tạo sau khi đóng giải quyết.
         </p>
         <div class="flex justify-end gap-2">
-          <button class="px-4 py-2 text-sm border border-slate-300 rounded-lg" @click="showResolveModal = false">Hủy</button>
-          <button :disabled="actionLoading || !resolveNotes.trim()" class="px-4 py-2 text-sm bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50" @click="doResolve">
+          <button class="btn-secondary" @click="showResolveModal = false">Hủy</button>
+          <button :disabled="actionLoading || !resolveNotes.trim()" class="btn-primary" @click="doResolve">
             {{ actionLoading ? 'Đang xử lý...' : 'Xác nhận giải quyết' }}
           </button>
         </div>
@@ -814,8 +819,8 @@ v-if="needsRca" :disabled="rcaCreating"
           <textarea id="cancel-reason" v-model="cancelReason" rows="3" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400" placeholder="Lý do (vd: báo cáo nhầm, không phải sự cố...)"></textarea>
         </div>
         <div class="flex justify-end gap-2">
-          <button class="px-4 py-2 text-sm border border-slate-300 rounded-lg" @click="showCancelModal = false">Quay lại</button>
-          <button :disabled="actionLoading || !cancelReason.trim()" class="px-4 py-2 text-sm bg-slate-600 text-white rounded-lg hover:bg-slate-700 disabled:opacity-50" @click="doCancel">
+          <button class="btn-secondary" @click="showCancelModal = false">Quay lại</button>
+          <button :disabled="actionLoading || !cancelReason.trim()" class="btn-primary" @click="doCancel">
             {{ actionLoading ? 'Đang hủy...' : 'Xác nhận hủy' }}
           </button>
         </div>
@@ -831,8 +836,8 @@ v-if="needsRca" :disabled="rcaCreating"
           <textarea id="verify-notes" v-model="verifyNotes" rows="3" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-400" placeholder="Đã xác minh kết quả xử lý, không tái phát..."></textarea>
         </div>
         <div class="flex justify-end gap-2">
-          <button class="px-4 py-2 text-sm border border-slate-300 rounded-lg" @click="showCloseModal = false">Hủy</button>
-          <button :disabled="actionLoading" class="px-4 py-2 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50" @click="doClose">
+          <button class="btn-secondary" @click="showCloseModal = false">Hủy</button>
+          <button :disabled="actionLoading" class="btn-primary" @click="doClose">
             {{ actionLoading ? 'Đang đóng...' : 'Đóng sự cố' }}
           </button>
         </div>
@@ -849,8 +854,8 @@ v-if="needsRca" :disabled="rcaCreating"
           <textarea id="reopen-reason" v-model="reopenReason" rows="3" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="Vì sao cần mở lại điều tra (vd: sự cố tái phát, phát hiện nguyên nhân mới...)"></textarea>
         </div>
         <div class="flex justify-end gap-2">
-          <button class="px-4 py-2 text-sm border border-slate-300 rounded-lg" @click="showReopenModal = false">Quay lại</button>
-          <button :disabled="actionLoading || !reopenReason.trim()" class="px-4 py-2 text-sm bg-amber-600 text-white rounded-lg hover:bg-amber-700 disabled:opacity-50" @click="doReopen">
+          <button class="btn-secondary" @click="showReopenModal = false">Quay lại</button>
+          <button :disabled="actionLoading || !reopenReason.trim()" class="btn-secondary" @click="doReopen">
             {{ actionLoading ? 'Đang xử lý...' : 'Xác nhận mở lại' }}
           </button>
         </div>
@@ -867,8 +872,8 @@ v-if="needsRca" :disabled="rcaCreating"
           <textarea id="rca-reason" v-model="rcaReason" rows="3" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" placeholder="Vì sao cần phân tích nguyên nhân gốc (vd: sự cố nghiêm trọng, có nguy cơ tái diễn...)"></textarea>
         </div>
         <div class="flex justify-end gap-2">
-          <button class="px-4 py-2 text-sm border border-slate-300 rounded-lg" @click="showRequestRcaModal = false">Quay lại</button>
-          <button :disabled="actionLoading" class="px-4 py-2 text-sm bg-orange-600 text-white rounded-lg hover:bg-orange-700 disabled:opacity-50" @click="doRequestRca">
+          <button class="btn-secondary" @click="showRequestRcaModal = false">Quay lại</button>
+          <button :disabled="actionLoading" class="btn-secondary" @click="doRequestRca">
             {{ actionLoading ? 'Đang xử lý...' : 'Xác nhận yêu cầu' }}
           </button>
         </div>
@@ -897,5 +902,5 @@ v-if="needsRca" :disabled="rcaCreating"
 .rich-text :deep(li) { margin: 0.125rem 0; }
 .rich-text :deep(b),
 .rich-text :deep(strong) { font-weight: 600; }
-.rich-text :deep(a) { color: #2563eb; text-decoration: underline; }
+.rich-text :deep(a) { color: #0b7468; text-decoration: underline; }
 </style>

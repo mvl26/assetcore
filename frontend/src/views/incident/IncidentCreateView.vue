@@ -2,16 +2,25 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { reportIncident } from '@/api/imm12'
+import { linkCheckIncident } from '@/api/dailyCheck'
+import { toApiError } from '@/api/errors'
 import { getAssetActionMeta } from '@/api/imm00'
 import SmartSelect from '@/components/common/SmartSelect.vue'
 import DateTimeInput from '@/components/common/DateTimeInput.vue'
 import FormError from '@/components/common/FormError.vue'
+import QuickReport from '@/components/incident/QuickReport.vue'
+import { useToast } from '@/composables/useToast'
 import { useFormDraft } from '@/composables/useFormDraft'
 import { notFutureError } from '@/utils/formValidation'
 import { incidentSeverityLabel, INCIDENT_TYPE_LABEL, lifecycleStatusLabel } from '@/constants/labels'
 
 const router = useRouter()
 const route = useRoute()
+const toast = useToast()
+
+// Điện thoại mở luồng báo hỏng ngắn, máy tính mở biểu mẫu đầy đủ. Chọn MỘT lần lúc mở
+// màn: xoay ngang điện thoại không được đổi biểu mẫu và làm mất nội dung đang nhập.
+const quick = ref(window.matchMedia?.('(max-width: 760px)')?.matches ?? false)
 
 // Panel ngữ-cảnh-thiết-bị (chỉ đường QR scan-action) — derive từ meta NẠC qua
 // getAssetActionMeta (api/imm00, perm-aware, 6 field, KHÔNG full-doc tài chính).
@@ -133,6 +142,10 @@ async function submit() {
     })
     if (res?.name) {
       clearDraft()
+      if (route.query.daily_check) {
+        try { await linkCheckIncident(String(route.query.daily_check), res.name) }
+        catch (e: unknown) { toast.warning(`Chưa gắn được vào phiếu kiểm tra đầu ca: ${toApiError(e).message}`) }
+      }
       router.push('/incidents/dashboard')
     }
     else error.value = 'Lỗi khi tạo phiếu sự cố'
@@ -152,10 +165,11 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="page-container animate-fade-in space-y-6">
+  <QuickReport v-if="quick" @full="quick = false" />
+  <div v-else class="page-container animate-fade-in space-y-6">
     <div class="flex items-center gap-3">
       <button class="text-slate-500 hover:text-slate-700 text-sm" @click="router.push('/incidents/list')">← Quay lại</button>
-      <h1 class="text-xl font-semibold text-slate-800">Tạo phiếu sự cố</h1>
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">Tạo phiếu sự cố</h1>
     </div>
 
     <div class="bg-white rounded-xl border border-slate-200 p-6 space-y-5">
@@ -281,7 +295,7 @@ onMounted(() => {
 
       <button
         :disabled="saving"
-        class="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white py-2.5 rounded-lg text-sm font-medium"
+        class="btn-primary w-full"
         @click="submit"
       >
 {{ saving ? 'Đang tạo...' : 'Tạo phiếu sự cố' }}

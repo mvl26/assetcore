@@ -568,8 +568,8 @@ v-model="form.specifications" rows="4"
 
       </fieldset>
       <div class="flex justify-end gap-2 pt-4 border-t border-gray-100">
-        <button class="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50" @click="router.push('/device-models')">{{ readonly ? 'Quay lại' : 'Hủy' }}</button>
-        <button v-if="!readonly" class="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50" :disabled="saving" @click="save">
+        <button class="btn-secondary" @click="router.push('/device-models')">{{ readonly ? 'Quay lại' : 'Hủy' }}</button>
+        <button v-if="!readonly" class="btn-primary" :disabled="saving" @click="save">
           {{ saving ? 'Đang lưu...' : (isEdit ? 'Cập nhật' : 'Tạo mới') }}
         </button>
       </div>

@@ -206,7 +206,7 @@ onMounted(loadBatch)
     <!-- Chrome / nav — ẩn khi in (@media print). -->
     <header class="label-print-chrome flex items-center justify-between mb-4">
       <div>
-        <h1 class="text-xl font-semibold text-slate-900">In nhãn QR hàng loạt</h1>
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">In nhãn QR hàng loạt</h1>
         <p class="text-sm text-slate-500">
           {{ names.length }} thiết bị đã chọn · {{ validNames.length }} nhãn hợp lệ
         </p>

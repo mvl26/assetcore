@@ -1,3 +1,34 @@
+// Giao diện theo vai trò (docs/ui-ux/01_DESIGN_SYSTEM.md §2.0): xanh ngọc làm màu
+// hành động, xám đá làm nền chữ. `blue`/`brand` cùng trỏ MỘT thang, `slate`/`gray`
+// cùng trỏ MỘT thang ⇒ màn cũ đang viết `bg-blue-600` hay `text-gray-500` tự đổi
+// tông theo bộ nhận diện mới mà không phải sửa từng màn.
+const TEAL = {
+  50:  '#e6faf7',
+  100: '#c9f2ec',
+  200: '#9be5da',
+  300: '#67d8c8',
+  400: '#34d9c3',
+  500: '#12998a',
+  600: '#0b7468',
+  700: '#095c53',
+  800: '#084a43',
+  900: '#073c37',
+  950: '#042724',
+}
+const STONE = {
+  50:  '#f7f9fa',
+  100: '#eef2f4',
+  200: '#e6ebee',
+  300: '#c3ced4',
+  400: '#7d8a94',
+  500: '#55626d',
+  600: '#4a5661',
+  700: '#333e48',
+  800: '#232c34',
+  900: '#1e262d',
+  950: '#12171b',
+}
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
@@ -7,8 +38,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
-        display: ['Manrope', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['"Be Vietnam Pro"', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+        display: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       fontSize: {
@@ -21,19 +52,10 @@ export default {
         '3xl':['1.875rem',   { lineHeight: '2.25rem' }],
       },
       colors: {
-        brand: {
-          50:  '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          300: '#93c5fd',
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
-          800: '#1e40af',
-          900: '#1e3a8a',
-          950: '#172554',
-        },
+        brand: TEAL,
+        blue: TEAL,
+        slate: STONE,
+        gray: STONE,
         ink: {
           900: '#0d1117',
           800: '#161b22',
@@ -48,25 +70,26 @@ export default {
         },
 
         // ── Token màu NGỮ NGHĨA (AC-UX-032 · docs/ui-ux/01_DESIGN_SYSTEM.md §2.1) ──
-        // Bậc 500 = màu nền tảng ĐANG CHẠY (khoá cứng, bằng đúng --color-* trong
-        // main.css) ⇒ 0 đổi màu hiển thị. Bậc 50 = nền nhạt (badge/alert),
+        // Bậc 500 = màu nền tảng, khoá bằng đúng --color-* trong main.css. Bậc 50 = nền nhạt (badge/alert),
         // bậc 700 = chữ đậm trên nền nhạt.
         // Mỗi token PHẢI có --ac-color-<họ>-<bậc> đối ứng trong main.css :root —
-        // guard 2 chiều: src/design/tokens.parity.test.ts.
+        // guard 2 chiều: src/guards/designTokens.guard.test.ts.
         // ⚠️ Bẫy deep-merge: khai `neutral` KHÔNG thay bảng neutral mặc định của
         // Tailwind (xám ấm) mà TRỘN vào ⇒ trong components/ui/*.vue chỉ được dùng
         // đúng 3 bậc khai ở đây (khoá bởi INV-UI-4).
-        success: { 50: '#ecfdf5', 500: '#059669', 700: '#047857' },
-        warning: { 50: '#fffbeb', 500: '#d97706', 700: '#b45309' },
-        danger:  { 50: '#fef2f2', 500: '#dc2626', 700: '#b91c1c' },
-        info:    { 50: '#eff6ff', 500: '#2563eb', 700: '#1d4ed8' },
-        neutral: { 50: '#f8fafc', 500: '#64748b', 700: '#334155' },
+        success: { 50: '#e8f5ee', 500: '#1e7a4c', 700: '#17613c' },
+        warning: { 50: '#fff4e0', 500: '#9a5b00', 700: '#7a4800' },
+        danger:  { 50: '#fdecea', 500: '#b42318', 700: '#8f1c13' },
+        info:    { 50: '#e6faf7', 500: '#0b7468', 700: '#095c53' },
+        neutral: { 50: '#f3f6f7', 500: '#55626d', 700: '#333e48' },
       },
 
-      // Bán kính đặt tên theo biến sẵn có trong main.css :root — KHÔNG đổi giá trị.
+      // Một bán kính cho thẻ, nút và ô nhập; `2xl` chỉ còn cho hộp thoại lớn.
       borderRadius: {
-        card: '10px',   // --radius-card
-        btn:  '7px',    // --radius-btn
+        card: '8px',    // --radius-card
+        btn:  '8px',    // --radius-btn
+        xl:   '8px',
+        '2xl': '12px',
       },
       animation: {
         'fade-in':      'fadeIn 0.25s ease-out both',
@@ -105,12 +128,14 @@ export default {
           to:   { transform: 'scaleX(1)', transformOrigin: 'left' },
         },
       },
+      // Bề mặt phân tách bằng viền 1px, không bằng bóng. Chỉ lớp nổi (dropdown) còn bóng.
       boxShadow: {
-        'card':       '0 1px 3px 0 rgba(0,0,0,.06), 0 0 0 1px rgba(0,0,0,.04)',
-        'card-hover': '0 6px 16px 0 rgba(0,0,0,.10), 0 0 0 1px rgba(0,0,0,.04)',
+        'sm':         '0 0 #0000',
+        'card':       '0 0 #0000',
+        'card-hover': '0 0 0 1px #7d8a94',
         'sidebar':    '1px 0 0 0 rgba(255,255,255,.05)',
-        'topbar':     '0 1px 0 0 #e2e8f0',
-        'focus':      '0 0 0 3px rgba(37,99,235,.20)',
+        'topbar':     '0 1px 0 0 #e6ebee',
+        'focus':      '0 0 0 3px rgba(11,116,104,.35)',
         'dropdown':   '0 8px 24px -4px rgba(0,0,0,.14), 0 0 0 1px rgba(0,0,0,.06)',
       },
     },

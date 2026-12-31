@@ -61,8 +61,27 @@ describe('derivePersonas — RBAC inference (Core Doc §3)', () => {
     expect(ranks).toEqual([...ranks].sort((a, b) => b - a))
   })
 
-  it('Vendor Engineer has NO persona (kept isolated)', () => {
-    expect(derivePersonas(['Vendor Engineer'])).toEqual([])
+  it('Vendor Engineer chỉ có trang của nhà cung cấp, không thấy phân hệ nội bộ', () => {
+    expect(derivePersonas(['Vendor Engineer']).map((p) => [p.code, p.modules])).toEqual([['vendor', ['vendor']]])
+  })
+})
+
+describe('vai trò chuyên trách (gán thẳng role, không có Role Profile)', () => {
+  it('chỉ có role chuyên trách → có vai trò riêng, không còn rỗng', () => {
+    expect(codes(derivePersonas(['Inspection User']))).toEqual(['inspector'])
+    expect(codes(derivePersonas(['Stocktake User']))).toEqual(['stocktaker'])
+    expect(codes(derivePersonas(['Disposal Manager']))).toEqual(['disposal'])
+  })
+  it("'alone': role đã nằm trong vai trò chính → không sinh thêm vai trò", () => {
+    expect(codes(derivePersonas(['PM User', 'Inspection User', 'Stocktake User']))).toEqual(['tech'])
+  })
+  it("'extra': kế toán, an toàn bức xạ cộng thêm vào vai trò chính", () => {
+    expect(codes(derivePersonas(['PM User', 'Radiation Safety Officer']))).toEqual(['tech', 'radiation'])
+    expect(codes(derivePersonas(['Asset Accountant']))).toEqual(['accountant'])
+  })
+  it('không ánh xạ sang Role Profile nào', () => {
+    expect(roleProfileForPersona('accountant')).toBeNull()
+    expect(personaForRoleProfile('')).toBeNull()
   })
 })
 
@@ -136,9 +155,10 @@ describe('derivePrimaryPersona — Phase 1.2 (Core Doc §7.ter)', () => {
 })
 
 describe('catalog integrity', () => {
-  it('exactly 8 personas with unique codes', () => {
-    expect(PERSONAS).toHaveLength(8)
-    expect(new Set(PERSONAS.map((p) => p.code)).size).toBe(8)
+  it('8 vai trò chính + 6 vai trò chuyên trách, mã không trùng', () => {
+    expect(PERSONAS.filter((p) => !p.specialist)).toHaveLength(8)
+    expect(PERSONAS.filter((p) => p.specialist)).toHaveLength(6)
+    expect(new Set(PERSONAS.map((p) => p.code)).size).toBe(14)
   })
 
   it('every persona has Vietnamese label, hex color, ≥1 inferenceRole, ≥1 module', () => {
@@ -171,10 +191,11 @@ describe('persona ↔ Role Profile mapping — Phase 1.4 (Core Doc §7.quinquies
   }
 
   it('TRP15: every persona has a non-empty, unique roleProfile matching BE catalog', () => {
-    const profiles = PERSONAS.map((p) => p.roleProfile)
+    const main = PERSONAS.filter((p) => !p.specialist)
+    const profiles = main.map((p) => p.roleProfile)
     for (const p of profiles) expect(p.length).toBeGreaterThan(0)
-    expect(new Set(profiles).size).toBe(PERSONAS.length) // unique
-    for (const p of PERSONAS) expect(p.roleProfile).toBe(EXPECTED[p.code])
+    expect(new Set(profiles).size).toBe(main.length) // unique
+    for (const p of main) expect(p.roleProfile).toBe(EXPECTED[p.code])
   })
 
   it('TRP16: roleProfileForPersona resolves code → profile name; unknown → null', () => {
@@ -190,7 +211,7 @@ describe('persona ↔ Role Profile mapping — Phase 1.4 (Core Doc §7.quinquies
     expect(personaForRoleProfile('Không tồn tại')).toBeNull()
     expect(personaForRoleProfile(null)).toBeNull()
     // round-trip cả 8
-    for (const p of PERSONAS) {
+    for (const p of PERSONAS.filter((x) => !x.specialist)) {
       expect(personaForRoleProfile(roleProfileForPersona(p.code))?.code).toBe(p.code)
     }
   })

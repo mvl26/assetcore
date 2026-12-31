@@ -1,18 +1,28 @@
 <script setup lang="ts">
-import { onMounted, computed, ref, onUnmounted } from 'vue'
+import { onMounted, computed, nextTick, reactive, ref, onUnmounted } from 'vue'
 import { useImm09Store } from '@/stores/imm09'
-import type { SparePartRow, AvailableAction } from '@/api/imm09'
+import { attachRepairChecklistPhoto, type SparePartRow, type AvailableAction } from '@/api/imm09'
+import { ApiError, toApiError } from '@/api/errors'
 import { useRouter } from 'vue-router'
 import { useNotify } from '@/composables/useNotify'
 import { MSG } from '@/locales/messages'
-import { cmStatusLabel, cmStatusClass, priorityLabel, priorityClass, rootCauseLabel, repairTypeLabel, resultLabel, lifecycleStatusLabel, lifecycleStatusClass, riskClassificationLabel, repairTestCategoryLabel } from '@/constants/labels'
+import { cmStatusLabel, priorityLabel, priorityClass, rootCauseLabel, repairTypeLabel, lifecycleStatusLabel, lifecycleStatusClass, riskClassificationLabel } from '@/constants/labels'
 import ApproverSelect from '@/components/commissioning/ApproverSelect.vue'
 import { useCapabilities } from '@/composables/useCapabilities'
 import { useDetailAccess } from '@/composables/useDetailAccess'
+import { useRepairForm, type MissingItem } from '@/composables/useRepairForm'
+import { formatCurrency, formatDateTime } from '@/utils/formatters'
 
 import RelatedRecords from '@/components/common/RelatedRecords.vue'
 import SourceCostPanel from '@/components/finance/SourceCostPanel.vue'
 import DetailPageShell from '@/components/common/DetailPageShell.vue'
+import ActionBar from '@/components/common/ActionBar.vue'
+import { newRequestId } from '@/utils/requestId'
+import RepairStepper from '@/components/cm/RepairStepper.vue'
+import RepairQueue from '@/components/cm/RepairQueue.vue'
+import RepairDiagnosisForm from '@/components/cm/RepairDiagnosisForm.vue'
+import RepairChecklist from '@/components/cm/RepairChecklist.vue'
+import RepairCostPanel from '@/components/cm/RepairCostPanel.vue'
 
 const props = defineProps<{ id: string }>()
 const store = useImm09Store()
@@ -35,7 +45,8 @@ const DETAIL_TABS = [
   { key: 'related', label: 'Bản ghi liên quan' },
 ]
 
-// Only Assign and Cannot Repair remain as modals; others navigate to sub-routes
+// Chẩn đoán và kiểm tra sau sửa làm ngay trên phiếu; chỉ phân công và «không thể
+// sửa» mở hộp thoại, xin phụ tùng mở màn vật tư.
 const showAssignModal = ref(false)
 const showCannotRepairModal = ref(false)
 
@@ -81,6 +92,9 @@ function startTimer() {
 }
 
 const wo = computed(() => store.currentWO)
+const form = useRepairForm(props.id, wo)
+const { rootCause, diagnosis, needsParts, majorRepair, summary, deptHead, rows, setRow } = form
+const queue = ref<{ reload: () => Promise<void> } | null>(null)
 
 // ─── CR-74 · quyền ĐỌC phiếu (403 in-envelope, HTTP-200) ────────────────────────
 // get_repair_work_order nay gate bằng CÙNG predicate với list_work_orders và
@@ -283,6 +297,7 @@ const evidenceTotalRequired = computed(() => {
 const evidenceDoneCount = computed(() =>
   Math.max(0, evidenceTotalRequired.value - evidenceMissingIdxs.value.length),
 )
+const checklistPassed = computed(() => rows.value.filter((r) => r.result === 'Pass').length)
 const evidenceComplete = computed(
   () => evidenceGateApplies.value && evidenceMissingIdxs.value.length === 0,
 )
@@ -298,10 +313,8 @@ const evidenceMissingItems = computed<{ idx: number; label: string }[]>(() =>
     return { idx, label: desc || 'Mục nghiệm thu chưa có mô tả' }
   }),
 )
-/** Dòng checklist này có nằm trong tập server báo thiếu ảnh không (chip U2). */
-function isEvidenceMissing(idx: number): boolean {
-  return evidenceGateApplies.value && evidenceMissingIdxs.value.includes(Number(idx))
-}
+/** Mục thiếu ảnh hiện trên danh mục — chỉ khi máy chủ nói cổng ảnh áp dụng. */
+const checklistMissingPhotos = computed(() => (evidenceGateApplies.value ? evidenceMissingIdxs.value : []))
 
 // ─── Trạng thái vòng đời THỰC của thiết bị (BR-09-09 / INV-09-RESTORE-1) ───────
 // Bind theo `asset_info.lifecycle_status` THẬT từ response — KHÔNG hardcode 'Active'.
@@ -333,16 +346,9 @@ const slaPercent = computed(() => {
 })
 
 const slaBarColor = computed(() => {
-  if (slaPercent.value >= 100) return 'bg-red-500'
-  if (slaPercent.value >= 75) return 'bg-orange-400'
-  if (slaPercent.value >= 50) return 'bg-yellow-400'
-  return 'bg-green-400'
-})
-
-const slaTextColor = computed(() => {
-  if (slaPercent.value >= 100) return 'text-red-600'
-  if (slaPercent.value >= 75) return 'text-orange-500'
-  return 'text-slate-600'
+  if (slaPercent.value >= 100) return 'bg-danger-500'
+  if (slaPercent.value >= 75) return 'bg-warning-500'
+  return 'bg-brand-600'
 })
 
 // ─── BR-09-10 / INV-CM-HOLD: đồng hồ SLA TẠM DỪNG khi WO chờ phụ tùng ──────────
@@ -373,7 +379,7 @@ async function doCannotRepair() {
   submitting.value = true
   // CR-24 idempotency: khoá 1 lần cho mỗi lần bấm "Không thể sửa" (cùng endpoint
   // close_work_order). Ổn định qua auto-retry, đổi khi user chủ động thử lại.
-  const clientRequestId = globalThis.crypto.randomUUID()
+  const clientRequestId = newRequestId()
   const ok = await store.doCloseWorkOrder({
     name: wo.value!.name,
     repair_summary: '',
@@ -387,10 +393,6 @@ async function doCannotRepair() {
   submitting.value = false
   notifyResult(ok, MSG.UI_SAVE_SUCCESS, { entity: 'trạng thái “Không thể sửa”' })
   if (ok) showCannotRepairModal.value = false
-}
-
-function navigateDiagnose() {
-  router.push(`/cm/work-orders/${props.id}/diagnose`)
 }
 
 function navigateParts() {
@@ -419,75 +421,138 @@ async function doStartRepairAction() {
   notifyResult(ok, MSG.UI_SAVE_SUCCESS, { entity: 'bắt đầu sửa chữa' })
 }
 
-// ─── AC-CR-82 · lớp RENDER cho 6 CTA server-driven (7 nút ↔ 6 khoá) ─────────────
-// Bảng này chỉ quyết ĐỊNH DẠNG + đường thực thi FE (testid / lớp CSS / handler / cờ
-// bận) — KHÔNG quyết `enabled` (đó là việc của SERVER). Mỗi `key` ánh xạ 1-1 tới ĐÚNG
-// 1 endpoint whitelisted của assetcore/api/imm09.py. `close_work_order` xuất hiện 2
-// lần (hoàn thành / không thể sửa) vì CÙNG endpoint, khác cờ `cannot_repair` ⇒ 2 nút
-// bật-tắt THEO CÙNG một action object (không thể lệch nhau).
-// Thứ tự hiển thị giữ nguyên luồng UI hiện có, chèn «Bắt đầu sửa chữa» sau «Quản lý
-// vật tư» — thứ tự MẢNG do server phát vẫn là hợp đồng dữ liệu, không phải thứ tự vẽ.
-interface CmCtaSpec {
+// ─── Làm việc ngay trên phiếu ────────────────────────────────────────────────
+// Biểu mẫu mở theo ĐÚNG quyền thao tác máy chủ trả (hoặc nhánh dự phòng khi máy chủ
+// cũ chưa trả `available_actions`), không suy từ `status`.
+const diagnosing = computed(() => (isServerDriven.value ? srvEnabled('submit_diagnosis') : canDiagnose.value))
+const closing = computed(() => (isServerDriven.value ? srvEnabled('close_work_order') : canCompleteRepair.value))
+/** Phiếu cũ chưa có danh mục kiểm tra ⇒ giữ đường đi qua màn nghiệm thu riêng. */
+const closingInline = computed(() => closing.value && rows.value.length > 0)
+const missing = computed<MissingItem[]>(() => {
+  if (diagnosing.value) return form.diagnosisMissing.value
+  if (closingInline.value) return form.closeMissing.value
+  return []
+})
+const showMissing = ref(false)
+
+/** Đưa người dùng tới đúng chỗ còn thiếu thay vì để nút mờ không giải thích. */
+async function goToMissing(): Promise<void> {
+  showMissing.value = true
+  await nextTick()
+  const el = document.getElementById(missing.value[0]?.target ?? '')
+  el?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+  el?.focus({ preventScroll: true })
+}
+
+async function doDiagnose(): Promise<void> {
+  if (form.diagnosisMissing.value.length) return goToMissing()
+  submitting.value = true
+  const ok = await store.doSubmitDiagnosis(
+    diagnosis.value.trim(), needsParts.value, majorRepair.value, rootCause.value || undefined,
+  )
+  submitting.value = false
+  notifyResult(ok, MSG.UI_SAVE_SUCCESS, { entity: 'chẩn đoán sửa chữa' })
+  if (ok) finishStep()
+}
+
+async function doComplete(): Promise<void> {
+  if (!closingInline.value) return navigateChecklist()
+  if (form.closeMissing.value.length) return goToMissing()
+  submitting.value = true
+  checklistError.value = ''
+  const ok = await store.doCloseWorkOrder({
+    name: props.id,
+    repair_summary: summary.value.trim(),
+    root_cause_category: wo.value?.root_cause_category ?? '',
+    dept_head_name: deptHead.value.trim(),
+    checklist_results: rows.value,
+    // Mỗi lần bấm một khoá: gửi lại do mạng không tạo hai lần chuyển trạng thái.
+    client_request_id: newRequestId(),
+  })
+  submitting.value = false
+  notifyResult(ok, MSG.UI_SAVE_SUCCESS, { entity: 'hoàn thành sửa chữa' })
+  if (ok) finishStep()
+  else checklistError.value = store.lastApiError?.fields?.repair_checklist ?? ''
+}
+
+function finishStep(): void {
+  form.reset()
+  showMissing.value = false
+  void queue.value?.reload()
+}
+
+const checklistError = ref('')
+const uploadingIdx = ref<number | null>(null)
+const photoErrors = reactive<Record<number, string>>({})
+async function onChecklistPhoto(idx: number, file: File): Promise<void> {
+  photoErrors[idx] = ''
+  uploadingIdx.value = idx
+  try {
+    await attachRepairChecklistPhoto(props.id, idx, file)
+    await store.fetchWorkOrder(props.id)
+    notify.show({ code: MSG.UI_SAVE_SUCCESS, ctx: { entity: 'ảnh bằng chứng' } })
+  } catch (e: unknown) {
+    const err = toApiError(e)
+    photoErrors[idx] = (e instanceof ApiError && e.fields?.file) || err.message
+  } finally {
+    uploadingIdx.value = null
+  }
+}
+
+/** Mốc thời gian có thật trên phiếu, mới nhất ở trên. */
+const timeline = computed(() => {
+  const w = wo.value
+  if (!w) return []
+  return [
+    { at: w.completion_datetime, text: 'Hoàn thành sửa chữa' },
+    { at: w.parts_hold_started, text: 'Bắt đầu chờ phụ tùng' },
+    { at: w.assigned_datetime, text: `Giao cho ${w.assigned_to_name || w.assigned_to || 'kỹ thuật viên'}` },
+    { at: w.open_datetime, text: w.requested_by_name ? `${w.requested_by_name} mở phiếu` : 'Mở phiếu' },
+  ].filter((t) => !!t.at)
+})
+
+// ─── Thanh hành động ─────────────────────────────────────────────────────────
+// Bảy nút ứng với sáu khoá máy chủ. `close_work_order` có hai lối vào khác nghĩa
+// (hoàn thành / không thể sửa, khác cờ `cannot_repair`) nên mỗi lối giữ nhãn riêng;
+// bật tắt vẫn theo cùng một khoá. Thứ tự: nút sau cùng là việc chính của bước.
+interface Cta {
   testid: string
   key: string
-  cls: string
-  run: () => void
+  label: string
+  enabled: boolean
+  reason: string
   busy: boolean
-  /**
-   * Nhãn RIÊNG cho nút khi 2 nút DÙNG CHUNG một khoá server (`close_work_order`):
-   * server chỉ phát ĐƯỢC 1 nhãn cho 1 khoá, nhưng «Hoàn thành sửa chữa» và «Không thể
-   * sửa chữa» là 2 lối vào KHÁC NGHĨA của cùng endpoint (khác cờ `cannot_repair`).
-   * Không có override ⇒ 2 nút hiện y hệt chữ (bug lộ ra khi RENDER THẬT). Đây là
-   * biến thể HIỂN THỊ — KHÔNG đụng `enabled`/`reason` (vẫn 100% do server quyết).
-   */
-  labelOverride?: string
+  run: () => void
 }
-const serverCtaSpecs = computed<CmCtaSpec[]>(() => [
-  {
-    testid: 'cta-assign', key: 'assign_technician',
-    cls: 'bg-blue-600 hover:bg-blue-700 focus-visible:ring-blue-500 text-white',
-    run: () => { showAssignModal.value = true }, busy: false,
-  },
-  {
-    testid: 'cta-diagnose', key: 'submit_diagnosis',
-    cls: 'bg-purple-600 hover:bg-purple-700 focus-visible:ring-purple-500 text-white',
-    run: navigateDiagnose, busy: false,
-  },
-  {
-    testid: 'cta-parts', key: 'request_spare_parts',
-    cls: 'bg-orange-600 hover:bg-orange-700 focus-visible:ring-orange-500 text-white',
-    run: navigateParts, busy: false,
-  },
-  {
-    testid: 'cta-start-repair', key: 'start_repair',
-    cls: 'bg-emerald-600 hover:bg-emerald-700 focus-visible:ring-emerald-500 text-white',
-    run: () => { void doStartRepairAction() }, busy: starting.value,
-  },
-  {
-    testid: 'cta-complete', key: 'close_work_order',
-    cls: 'bg-green-600 hover:bg-green-700 focus-visible:ring-green-500 text-white',
-    run: navigateChecklist, busy: false, labelOverride: 'Hoàn thành sửa chữa',
-  },
-  {
-    testid: 'cta-confirm-inspection', key: 'confirm_inspection',
-    cls: 'bg-cyan-600 hover:bg-cyan-700 focus-visible:ring-cyan-500 text-white',
-    run: () => { void doConfirmInspection() }, busy: submitting.value,
-  },
-  {
-    testid: 'cta-cannot-repair', key: CTA_CANNOT_REPAIR_KEY,
-    cls: 'border border-red-300 text-red-600 hover:bg-red-50 focus-visible:ring-red-400',
-    run: () => { showCannotRepairModal.value = true }, busy: false,
-    labelOverride: 'Không thể sửa chữa',
-  },
-])
-/** Nhãn hiển thị: override HIỂN THỊ (nếu có) > nhãn SERVER > hằng dự phòng FE. */
-function ctaLabel(spec: CmCtaSpec): string {
-  return spec.labelOverride || srvLabel(spec.key)
-}
-/** Bấm = no-op khi server khoá hoặc đang bận (phòng thủ kép với `:disabled`). */
-function runServerCta(spec: CmCtaSpec): void {
-  if (!srvEnabled(spec.key) || spec.busy) return
-  spec.run()
+const ctas = computed<Cta[]>(() => {
+  const defs: { testid: string; key: string; fallback: boolean; label?: string; fallbackLabel?: string; busy?: boolean; run: () => void }[] = [
+    { testid: 'cta-cannot-repair', key: CTA_CANNOT_REPAIR_KEY, fallback: canCannotRepair.value, label: 'Không thể sửa chữa', run: () => { showCannotRepairModal.value = true } },
+    { testid: 'cta-parts', key: 'request_spare_parts', fallback: canManageParts.value, run: navigateParts },
+    { testid: 'cta-assign', key: 'assign_technician', fallback: canAssign.value, run: () => { showAssignModal.value = true } },
+    { testid: 'cta-start-repair', key: 'start_repair', fallback: false, busy: starting.value, run: () => { void doStartRepairAction() } },
+    { testid: 'cta-diagnose', key: 'submit_diagnosis', fallback: canDiagnose.value, fallbackLabel: diagnoseLabel.value, busy: submitting.value, run: () => { void doDiagnose() } },
+    { testid: 'cta-complete', key: 'close_work_order', fallback: canCompleteRepair.value, label: 'Hoàn thành sửa chữa', busy: submitting.value, run: () => { void doComplete() } },
+    { testid: 'cta-confirm-inspection', key: 'confirm_inspection', fallback: canConfirmInspection.value, busy: submitting.value, run: () => { void doConfirmInspection() } },
+  ]
+  if (isServerDriven.value) {
+    if (!showServerCtaBar.value) return []
+    return defs.map((d) => ({
+      testid: d.testid, key: d.key, run: d.run, busy: !!d.busy,
+      label: d.label ?? srvLabel(d.key), enabled: srvEnabled(d.key), reason: srvReason(d.key),
+    }))
+  }
+  return defs.filter((d) => d.fallback).map((d) => ({
+    testid: d.testid, key: d.key, run: d.run, busy: !!d.busy,
+    label: d.label ?? d.fallbackLabel ?? CTA_LABEL_FALLBACK[d.key], enabled: true, reason: '',
+  }))
+})
+const enabledCtas = computed(() => ctas.value.filter((c) => c.enabled))
+const blockedCtas = computed(() => ctas.value.filter((c) => !c.enabled))
+
+/** Bấm = không làm gì khi máy chủ khoá hoặc đang bận (phòng thủ kép với `:disabled`). */
+function runCta(c: Cta): void {
+  if (!c.enabled || c.busy) return
+  c.run()
 }
 </script>
 
@@ -505,568 +570,275 @@ function runServerCta(spec: CmCtaSpec): void {
     @retry="store.fetchWorkOrder(props.id)"
     @back="router.push('/cm/work-orders')">
     <template #title>
-    <!-- Header -->
-    <div class="flex items-center gap-3 mb-5">
-      <button class="text-slate-400 hover:text-slate-600" @click="router.push('/cm/work-orders')">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-        </svg>
-      </button>
-      <div class="flex-1">
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="font-mono text-lg font-bold text-slate-900">{{ wo?.name }}</span>
-          <span v-if="wo" :class="['px-2.5 py-1 rounded-full text-xs font-semibold', cmStatusClass(wo.status)]">{{ cmStatusLabel(wo.status) }}</span>
-          <span v-if="wo?.is_repeat_failure" class="px-2 py-0.5 rounded-full text-xs bg-amber-100 text-amber-700 font-medium">Tái hỏng</span>
-          <span v-if="isSlaBreached" data-testid="cm-sla-breach-badge" class="px-2 py-0.5 rounded-full text-xs bg-red-100 text-red-700 font-semibold">Cam kết dịch vụ vi phạm</span>
-          <!-- Trạng thái vòng đời THỰC của thiết bị (BR-09-09) — bind giá trị thật, không hardcode -->
-          <span
-            v-if="assetLifecycleStatus"
-            :class="['px-2 py-0.5 rounded-full text-xs font-medium', lifecycleStatusClass(assetLifecycleStatus)]"
-            :title="`Trạng thái thiết bị: ${assetLifecycleStatus}`"
-            data-testid="asset-lifecycle-badge"
-          >
-            Thiết bị: {{ lifecycleStatusLabel(assetLifecycleStatus) }}
-          </span>
+      <div>
+        <button type="button" class="back-link" @click="router.push('/cm/work-orders')">← Danh sách phiếu sửa</button>
+        <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+          <div class="min-w-0">
+            <h1 class="text-3xl font-bold text-slate-900">{{ wo?.asset_name || wo?.asset_ref || 'Phiếu sửa' }}</h1>
+            <p class="mt-1 text-base text-slate-600">
+              {{ [wo?.name ?? props.id, wo?.department_name, wo?.location_name].filter(Boolean).join(' · ') }}
+            </p>
+          </div>
+          <div v-if="wo" class="flex flex-wrap items-center gap-2 text-sm font-semibold">
+            <span :class="['rounded px-2.5 py-1', priorityClass(wo.priority)]">{{ priorityLabel(wo.priority) }}</span>
+            <span v-if="wo.is_repeat_failure" class="rounded bg-warning-50 px-2.5 py-1 text-warning-700">Tái hỏng</span>
+            <span v-if="isSlaBreached" data-testid="cm-sla-breach-badge" class="rounded bg-danger-50 px-2.5 py-1 text-danger-700">Cam kết dịch vụ vi phạm</span>
+            <!-- Trạng thái vòng đời THẬT của thiết bị (BR-09-09), không suy từ phiếu -->
+            <span
+              v-if="assetLifecycleStatus"
+              :class="['rounded px-2.5 py-1', lifecycleStatusClass(assetLifecycleStatus)]"
+              data-testid="asset-lifecycle-badge"
+            >
+              Thiết bị: {{ lifecycleStatusLabel(assetLifecycleStatus) }}
+            </span>
+          </div>
         </div>
-        <div class="text-sm text-slate-500 mt-0.5">{{ wo?.asset_name || wo?.asset_ref }}</div>
       </div>
-    </div>
     </template>
 
-    <!-- Thanh tab HOISTING lên prop shell (ADR-UX-25). Modal nằm NGOÀI 2 panel (nếu nằm
-         trong panel `v-show` sẽ bị `display:none` nuốt mất). -->
     <template v-if="wo">
-      <div v-show="activeTab === 'detail'" data-testid="tab-panel-detail" class="grid grid-cols-1 md:grid-cols-5 gap-6">
-      <!-- LEFT PANEL (60%) -->
-      <div class="md:col-span-3 space-y-5">
-        <!-- Asset Info -->
-        <div class="bg-white rounded-xl shadow-sm border p-5">
-          <h2 class="font-semibold text-slate-700 mb-3 text-sm uppercase tracking-wide">Thông tin thiết bị</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-            <div class="col-span-2">
-              <span class="text-slate-500">Thiết bị:</span>
-              <span class="font-semibold ml-1">{{ wo.asset_name || wo.asset_ref }}</span>
-              <span v-if="wo.asset_name" class="ml-2 text-xs text-slate-400 font-mono">{{ wo.asset_ref }}</span>
-            </div>
-            <div v-if="wo.department_name"><span class="text-slate-500">Khoa:</span> <span class="font-medium">{{ wo.department_name }}</span></div>
-            <div v-if="wo.location_name"><span class="text-slate-500">Vị trí:</span> <span class="font-medium">{{ wo.location_name }}</span></div>
-            <div><span class="text-slate-500">Số serial:</span> <span class="font-mono text-xs">{{ wo.serial_no || '—' }}</span></div>
-            <div><span class="text-slate-500">Phân loại rủi ro:</span> <span class="font-medium" data-testid="wo-risk-classification">{{ riskText }}</span></div>
-            <div><span class="text-slate-500">Loại sửa chữa:</span> <span class="font-medium">{{ repairTypeLabel(wo.repair_type) }}</span></div>
-            <div>
-              <span class="text-slate-500">Ưu tiên:</span>
-              <span :class="['ml-1 px-1.5 py-0.5 rounded text-xs font-medium', priorityClass(wo.priority)]">{{ priorityLabel(wo.priority) }}</span>
-            </div>
-          </div>
+      <div v-show="activeTab === 'detail'" data-testid="tab-panel-detail">
+        <RepairStepper :status="wo.status" :parts-hold-hours="wo.parts_hold_hours" />
 
-          <!-- Source badge — clickable cross-module nav -->
-          <div class="mt-3 flex gap-2 flex-wrap">
-            <router-link
-              v-if="wo.incident_report"
-              :to="`/incidents/${wo.incident_report}`"
-              class="text-xs bg-purple-100 text-purple-700 hover:bg-purple-200 px-2 py-1 rounded-full transition-colors"
-              title="Mở báo cáo sự cố nguồn"
+        <div class="layout">
+          <RepairQueue ref="queue" class="area-queue" :current-id="wo.name" @open="router.push(`/cm/work-orders/${$event}`)" />
+
+          <div class="area-main space-y-5">
+            <section v-if="wo.failure_description || wo.incident_report || wo.source_pm_wo" class="card">
+              <h2 class="panel-title">Khoa báo hỏng</h2>
+              <p v-if="wo.failure_description" class="whitespace-pre-wrap text-base text-slate-800">{{ wo.failure_description }}</p>
+              <a v-if="wo.fault_image" :href="wo.fault_image" target="_blank" rel="noopener" class="mt-3 inline-block overflow-hidden rounded-card border border-slate-200" aria-label="Xem ảnh khoa gửi">
+                <img :src="wo.fault_image" alt="Ảnh khoa gửi khi báo hỏng" class="h-28 w-auto object-cover">
+              </a>
+              <p class="mt-2 flex flex-wrap gap-x-5 text-base">
+                <router-link v-if="wo.incident_report" :to="`/incidents/${wo.incident_report}`" class="text-brand-600 underline">Mở báo cáo sự cố {{ wo.incident_report }}</router-link>
+                <router-link v-if="wo.source_pm_wo" :to="`/pm/work-orders/${wo.source_pm_wo}`" class="text-brand-600 underline">Mở phiếu bảo trì {{ wo.source_pm_wo }}</router-link>
+              </p>
+            </section>
+
+            <section v-if="diagnosing" class="card">
+              <h2 class="panel-title">Chẩn đoán</h2>
+              <RepairDiagnosisForm
+                v-model:root-cause="rootCause"
+                v-model:diagnosis="diagnosis"
+                v-model:needs-parts="needsParts"
+                v-model:major-repair="majorRepair"
+              />
+            </section>
+            <section v-else-if="wo.diagnosis_notes" class="card">
+              <h2 class="panel-title">Đã tìm ra gì</h2>
+              <p v-if="wo.root_cause_category" class="text-base font-semibold text-slate-900">Nguyên nhân: {{ rootCauseLabel(wo.root_cause_category) }}</p>
+              <p class="mt-1 whitespace-pre-wrap text-base text-slate-800">{{ wo.diagnosis_notes }}</p>
+              <p v-if="wo.major_repair" class="note-warn mt-3" data-testid="cm-major-repair-badge">
+                Sửa chữa lớn: thiết bị phải kiểm định đạt sau sửa chữa mới được dùng lại (nếu thuộc danh mục phải kiểm định).
+              </p>
+            </section>
+
+            <!-- Ảnh bằng chứng NĐ98: chỉ hiện khi máy chủ nói cổng áp dụng; số liệu lấy
+                 nguyên từ máy chủ, không đếm lại từ danh mục. -->
+            <section
+              v-if="evidenceGateApplies"
+              data-testid="cm-evidence-card"
+              aria-labelledby="cm-evidence-title"
+              :class="['rounded-card border p-5', evidenceComplete ? 'border-success-500 bg-success-50 text-success-700' : 'border-warning-500 bg-warning-50 text-warning-700']"
             >
-Sự cố {{ wo.incident_report }} →
-</router-link>
-            <router-link
-              v-if="wo.source_pm_wo"
-              :to="`/pm/work-orders/${wo.source_pm_wo}`"
-              class="text-xs bg-blue-100 text-blue-700 hover:bg-blue-200 px-2 py-1 rounded-full transition-colors"
-              title="Mở phiếu bảo trì gốc"
-            >
-Phiếu bảo trì {{ wo.source_pm_wo }} →
-</router-link>
-          </div>
-        </div>
+              <h2 id="cm-evidence-title" class="text-lg font-semibold">Ảnh bằng chứng (NĐ98)</h2>
+              <p data-testid="cm-evidence-headline" class="mt-1 text-base font-medium">
+                <template v-if="evidenceComplete">Bằng chứng NĐ98: đã có ảnh {{ evidenceDoneCount }}/{{ evidenceTotalRequired }} mục</template>
+                <template v-else>Bằng chứng NĐ98: còn {{ evidenceMissingIdxs.length }}/{{ evidenceTotalRequired }} mục chưa có ảnh, cần đính đủ trước khi hoàn thành sửa chữa</template>
+              </p>
+              <p v-if="!evidenceComplete" data-testid="cm-evidence-progress" class="mt-1 text-base">Đã có {{ evidenceDoneCount }}/{{ evidenceTotalRequired }} mục có ảnh.</p>
+              <ul v-if="evidenceMissingItems.length" data-testid="cm-evidence-missing-list" class="mt-2 list-disc space-y-1 pl-5 text-base">
+                <li v-for="m in evidenceMissingItems" :key="m.idx">{{ m.label }}</li>
+              </ul>
+              <button v-if="!evidenceComplete" type="button" data-testid="cm-evidence-attach-cta" class="btn-secondary mt-3" @click="navigateChecklist">
+                Đính ảnh bằng chứng
+              </button>
+            </section>
 
-        <!-- Diagnosis -->
-        <div v-if="wo.diagnosis_notes" class="bg-white rounded-xl shadow-sm border p-5">
-          <h2 class="font-semibold text-slate-700 mb-2 text-sm uppercase tracking-wide">Chẩn đoán</h2>
-          <div class="text-sm text-slate-600 whitespace-pre-wrap">{{ wo.diagnosis_notes }}</div>
-          <div v-if="wo.root_cause_category" class="mt-2">
-            <span class="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded">{{ rootCauseLabel(wo.root_cause_category) }}</span>
-          </div>
-          <p v-if="wo.major_repair" class="mt-2 text-xs text-amber-800" data-testid="cm-major-repair-badge">
-            Sửa chữa lớn — thiết bị phải kiểm định đạt sau sửa chữa mới được dùng lại (nếu thuộc danh mục phải kiểm định).
-          </p>
-        </div>
+            <section v-if="rows.length" class="card">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 class="panel-title">Checklist nghiệm thu</h2>
+                <span class="text-sm text-slate-600">{{ checklistPassed }}/{{ rows.length }} đạt</span>
+              </div>
+              <RepairChecklist
+                :rows="rows"
+                :editable="closingInline"
+                :missing-photo-idxs="checklistMissingPhotos"
+                :uploading-idx="uploadingIdx"
+                :photo-errors="photoErrors"
+                @update="setRow"
+                @photo="onChecklistPhoto"
+              />
+              <p v-if="checklistError" role="alert" class="mt-3 text-base text-danger-500">{{ checklistError }}</p>
+            </section>
 
-        <!-- Spare Parts -->
-        <div v-if="wo.spare_parts_used?.length" class="bg-white rounded-xl shadow-sm border p-5">
-          <h2 class="font-semibold text-slate-700 mb-3 text-sm uppercase tracking-wide">
-            Vật tư sử dụng ({{ wo.spare_parts_used.length }} mục)
-          </h2>
-
-          <!-- AC-CR-78: cảnh báo TRƯỚC khi submit (BE aggregate = số dòng stock_entry_ok 0).
-               > 0 ⟺ validator BR-09-02 sẽ chặn hoàn tất phiếu. Ẩn hoàn toàn khi = 0/vắng mặt. -->
-          <div
-            v-if="partsPendingStockEntry > 0"
-            role="alert"
-            data-testid="parts-pending-banner"
-            class="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-          >
-            Còn {{ partsPendingStockEntry }} dòng vật tư chưa có phiếu xuất kho hợp lệ — chưa thể hoàn tất phiếu sửa chữa.
-          </div>
-
-          <div class="overflow-x-auto">
-<table class="w-full text-sm">
-            <thead class="bg-slate-50">
-              <tr>
-                <th class="text-left px-3 py-2 text-xs font-medium text-slate-500">Vật tư</th>
-                <th class="text-right px-3 py-2 text-xs font-medium text-slate-500">Số lượng</th>
-                <th class="text-right px-3 py-2 text-xs font-medium text-slate-500">Thành tiền</th>
-                <th class="text-center px-3 py-2 text-xs font-medium text-slate-500">Phiếu xuất kho</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y">
-              <tr v-for="p in wo.spare_parts_used" :key="p.idx">
-                <td class="px-3 py-2">
-                  <div class="font-medium">{{ p.item_name }}</div>
-                  <div class="text-xs text-slate-400 font-mono">{{ p.item_code }}</div>
-                </td>
-                <td class="px-3 py-2 text-right text-slate-600">{{ p.qty }} {{ p.uom }}</td>
-                <td class="px-3 py-2 text-right text-slate-600">{{ p.total_cost?.toLocaleString('vi-VN') }}đ</td>
-                <!-- AC-CR-78: 3 trạng thái THẬT theo SSoT BE, không suy diễn từ sự có mặt của mã.
-                     Nhãn chữ đầy đủ (KHÔNG chỉ phân biệt bằng màu — WCAG 2.1 AA 1.4.1). -->
-                <td class="px-3 py-2 text-center" data-testid="part-stock-cell">
-                  <template v-if="partStockStatus(p) === 'OK'">
-                    <span class="text-emerald-700 text-xs font-mono">{{ p.stock_entry_ref }}</span>
-                  </template>
-                  <template v-else-if="partStockStatus(p) === 'MISSING'">
-                    <span class="text-red-600 text-xs">Chưa có phiếu xuất kho</span>
-                  </template>
-                  <template v-else-if="partStockStatus(p) === 'NOT_FOUND'">
-                    <span class="text-red-700 text-xs font-semibold">Phiếu xuất kho không tồn tại</span>
-                    <span class="block text-danger-500 text-xs font-mono line-through">{{ p.stock_entry_ref }}</span>
-                  </template>
-                  <!-- Worker BE chưa reload (thiếu khoá derived) → giữ ĐÚNG hành vi trước vòng. -->
-                  <template v-else>
-                    <span v-if="p.stock_entry_ref" class="text-emerald-700 text-xs font-mono">{{ p.stock_entry_ref }}</span>
-                    <span v-else class="text-red-600 text-xs">Chưa có</span>
-                  </template>
-                </td>
-              </tr>
-            </tbody>
-            <tfoot class="bg-slate-50">
-              <tr>
-                <td colspan="2" class="px-3 py-2 text-sm text-slate-500 text-right font-medium">Tổng:</td>
-                <td class="px-3 py-2 text-right font-semibold text-slate-900">{{ wo.total_parts_cost?.toLocaleString('vi-VN') }}đ</td>
-                <td></td>
-              </tr>
-            </tfoot>
-          </table>
-      </div>
-        </div>
-
-        <!-- AC-CR-84 · ẢNH BẰNG CHỨNG NĐ98 (U1) — CHỈ render khi SERVER nói cổng áp dụng
-             (`evidence_photo_required === 1`, tức thiết bị nhóm nguy cơ cao). Thiết bị
-             Thấp/Trung bình/chưa phân loại ⇒ 0 nhiễu. Vắng khoá (worker BE chưa reload)
-             ⇒ cũng KHÔNG render (không khẳng định gì). Số liệu lấy NGUYÊN VĂN từ server —
-             FE không đếm lại từ `repair_checklist[].photo`. -->
-        <div
-          v-if="evidenceGateApplies"
-          data-testid="cm-evidence-card"
-          role="region"
-          aria-labelledby="cm-evidence-title"
-          :class="[
-            'rounded-xl shadow-sm border p-5',
-            evidenceComplete ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200',
-          ]"
-        >
-          <h2 id="cm-evidence-title" class="font-semibold text-slate-700 text-sm uppercase tracking-wide">
-            Ảnh bằng chứng (NĐ98)
-          </h2>
-          <!-- Nhãn CHỮ đầy đủ, không chỉ phân biệt bằng màu nền (WCAG 2.1 AA 1.4.1). -->
-          <p
-            data-testid="cm-evidence-headline"
-            :class="['mt-2 text-sm font-medium', evidenceComplete ? 'text-emerald-800' : 'text-amber-900']"
-          >
-            <template v-if="evidenceComplete">
-              Bằng chứng NĐ98: đã có ảnh {{ evidenceDoneCount }}/{{ evidenceTotalRequired }} mục
-            </template>
-            <template v-else>
-              Bằng chứng NĐ98: còn {{ evidenceMissingIdxs.length }}/{{ evidenceTotalRequired }} mục chưa có ảnh — cần đính đủ trước khi hoàn thành sửa chữa
-            </template>
-          </p>
-          <p v-if="!evidenceComplete" data-testid="cm-evidence-progress" class="mt-1 text-sm text-amber-900">
-            Đã có {{ evidenceDoneCount }}/{{ evidenceTotalRequired }} mục có ảnh.
-          </p>
-
-          <!-- Mục còn thiếu — nêu ĐÍCH DANH bằng mô tả mục nghiệm thu (không in số thứ tự
-               kỹ thuật), để người dùng biết phải chụp cái gì. -->
-          <div v-if="evidenceMissingItems.length" class="mt-3">
-            <p class="text-xs font-semibold text-amber-900">Các mục nghiệm thu còn thiếu ảnh:</p>
-            <ul data-testid="cm-evidence-missing-list" class="mt-1 space-y-1">
-              <li
-                v-for="m in evidenceMissingItems"
-                :key="`cm-evidence-missing-${m.idx}`"
-                class="flex items-start gap-1.5 text-sm text-amber-900"
-              >
-                <span aria-hidden="true">•</span>
-                <span>{{ m.label }}</span>
-              </li>
-            </ul>
-          </div>
-
-          <!-- ĐƯỜNG KHẮC PHỤC (chống dead-end): mở luồng đính ảnh SẴN CÓ ở màn nghiệm thu
-               (mỗi mục có nút tải ảnh lên — GATE-9). Lý do chặn luôn đi kèm lối ra. -->
-          <button
-            v-if="!evidenceComplete"
-            type="button"
-            data-testid="cm-evidence-attach-cta"
-            class="mt-3 inline-flex items-center rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
-            @click="navigateChecklist"
-          >
-            Đính ảnh bằng chứng
-          </button>
-        </div>
-
-        <!-- Repair Checklist -->
-        <div v-if="wo.repair_checklist?.length" class="bg-white rounded-xl shadow-sm border p-5">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="font-semibold text-slate-700 text-sm uppercase tracking-wide">Checklist nghiệm thu</h2>
-            <span class="text-xs text-slate-500">
-              {{ wo.repair_checklist.filter(r => r.result === 'Pass').length }}/{{ wo.repair_checklist.length }} Đạt
-            </span>
-          </div>
-          <!-- Progress -->
-          <div class="h-1.5 bg-slate-100 rounded-full mb-4 overflow-hidden">
-            <div
-              class="h-1.5 bg-green-500 rounded-full"
-              :style="{ width: `${Math.round(wo.repair_checklist.filter(r => r.result === 'Pass').length / wo.repair_checklist.length * 100)}%` }"
-            />
-          </div>
-          <div class="space-y-2">
-            <div
-              v-for="item in wo.repair_checklist"
-              :key="item.idx"
-              :class="[
-                'flex items-start gap-3 p-3 rounded-lg border',
-                item.result === 'Pass' ? 'bg-green-50 border-green-200' :
-                item.result === 'Fail' ? 'bg-red-50 border-red-200' :
-                item.result === 'N/A' ? 'bg-slate-50 border-slate-200' : 'border-slate-200'
-              ]"
-            >
-              <span
-:class="[
-                'shrink-0 px-1.5 py-0.5 rounded text-xs font-bold',
-                item.result === 'Pass' ? 'bg-green-500 text-white' :
-                item.result === 'Fail' ? 'bg-red-500 text-white' :
-                item.result === 'N/A' ? 'bg-slate-400 text-white' : 'bg-slate-200 text-slate-500'
-              ]">{{ item.result ? resultLabel(item.result) : '?' }}</span>
+            <section v-if="closingInline" class="card space-y-4">
+              <h2 class="panel-title">Kết quả sửa</h2>
               <div>
-                <div class="text-sm text-slate-800">{{ item.test_description }}</div>
-                <div class="text-xs text-slate-400">{{ repairTestCategoryLabel(item.test_category) }}</div>
-                <div v-if="item.notes" class="text-xs text-slate-600 mt-1 italic">{{ item.notes }}</div>
-                <!-- AC-CR-84 (U2) — dòng nằm trong tập SERVER báo thiếu ảnh. Nhãn CHỮ
-                     (không chỉ màu); nguồn là `evidence_photo_missing_idxs`, KHÔNG suy từ
-                     `item.photo` (một predicate, nhiều nơi đọc). -->
-                <span
-                  v-if="isEvidenceMissing(item.idx)"
-                  data-testid="cm-evidence-missing-chip"
-                  class="mt-1.5 inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
-                >
-                  Chưa có ảnh bằng chứng
+                <label for="repair-summary" class="form-label">Đã làm gì</label>
+                <textarea id="repair-summary" v-model="summary" rows="3" class="form-textarea" placeholder="Thay, chỉnh hay làm sạch bộ phận nào" />
+              </div>
+              <div>
+                <label for="repair-dept-head" class="form-label">Trưởng khoa xác nhận</label>
+                <input id="repair-dept-head" v-model="deptHead" type="text" class="form-input" placeholder="Họ tên, chức danh">
+              </div>
+            </section>
+            <section v-else-if="wo.repair_summary || wo.dept_head_name" class="card">
+              <h2 class="panel-title">Kết quả sửa</h2>
+              <p v-if="wo.repair_summary" class="whitespace-pre-wrap text-base text-slate-800">{{ wo.repair_summary }}</p>
+              <p v-if="wo.dept_head_name" class="mt-1 text-base text-slate-600">Trưởng khoa xác nhận: {{ wo.dept_head_name }}</p>
+            </section>
+          </div>
+
+          <aside class="area-side space-y-5" aria-label="Phụ tùng, thời hạn, diễn biến">
+            <section class="card">
+              <div class="flex items-baseline justify-between gap-2">
+                <h2 class="panel-title">Phụ tùng</h2>
+                <span class="text-sm text-slate-600" data-testid="parts-summary">
+                  {{ wo.spare_parts_used?.length || 0 }} mục<span v-if="partsPendingStockEntry > 0" class="font-semibold text-danger-500"> ({{ partsPendingStockEntry }} chưa xuất kho)</span>
                 </span>
-                <!-- Ảnh bằng chứng mục (NĐ98 Class C/D) — read-only cho QL/Kiểm toán xem.
-                     photo null/'' → không render (không crash). -->
-                <a
-                  v-if="item.photo"
-                  :href="item.photo"
-                  target="_blank"
-                  rel="noopener"
-                  class="inline-block mt-2 rounded-lg overflow-hidden border border-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                  :aria-label="`Xem ảnh bằng chứng mục #${item.idx}`"
-                >
-                  <img
-                    :src="item.photo"
-                    :alt="`Ảnh bằng chứng mục #${item.idx} — ${item.test_description}`"
-                    class="h-20 w-20 object-cover"
-                    loading="lazy"
-                  >
-                </a>
               </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- RIGHT PANEL (40%) -->
-      <div class="md:col-span-2 space-y-4">
-        <!-- SLA Indicator -->
-        <div class="bg-white rounded-xl shadow-sm border p-5">
-          <h2 class="font-semibold text-slate-700 mb-3 text-sm">Chỉ số cam kết dịch vụ</h2>
-
-          <!-- WO đã đóng: kết quả cuối, không có timer/progress -->
-          <template v-if="['Completed', 'Cannot Repair', 'Cancelled'].includes(wo.status)">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs text-slate-500">Thời gian sửa chữa</span>
-              <span class="text-xs text-slate-500">Mục tiêu cam kết mức dịch vụ</span>
-            </div>
-            <div class="flex items-center justify-between mb-3">
-              <span :class="['text-xl font-bold font-mono', isSlaBreached ? 'text-red-600' : 'text-emerald-600']">
-                {{ wo.mttr_hours != null ? `${wo.mttr_hours}h` : '—' }}
-              </span>
-              <span class="text-slate-400 text-sm">/</span>
-              <span class="text-xl font-bold font-mono text-slate-700">{{ wo.sla_target_hours ?? '—' }}h</span>
-            </div>
-            <div class="flex items-center justify-center gap-2 py-2 rounded-lg"
-                 :class="isSlaBreached ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'">
-              <span class="text-base font-semibold">
-                {{ isSlaBreached ? '✗ Vi phạm cam kết dịch vụ' : '✓ Đạt cam kết dịch vụ' }}
-              </span>
-            </div>
-            <div v-if="wo.status !== 'Completed'" class="text-xs text-center text-slate-400 mt-2">
-              ({{ wo.status === 'Cancelled' ? 'Phiếu đã huỷ' : 'Không thể sửa chữa' }})
-            </div>
-          </template>
-
-          <!-- WO chờ phụ tùng (BR-09-10): đồng hồ SLA TẠM DỪNG — không hiện progress chạy -->
-          <template v-else-if="isOnPartsHold">
-            <div
-              role="alert"
-              aria-live="polite"
-              data-testid="parts-hold-banner"
-              class="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800"
-            >
-              <svg class="w-4 h-4 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <div>
-                <p class="text-sm font-semibold">Chờ phụ tùng — cam kết dịch vụ tạm dừng</p>
-                <p class="text-xs mt-0.5 text-amber-700">
-                  Đồng hồ cam kết dịch vụ/thời gian sửa chữa trung bình đang dừng trong thời gian chờ phụ tùng hết kho;
-                  khoảng này không tính vào thời gian sửa chữa.
-                </p>
-              </div>
-            </div>
-            <div class="flex items-center justify-between mt-3 text-xs text-slate-500">
-              <span>Mục tiêu cam kết mức dịch vụ</span>
-              <span class="font-mono font-semibold text-slate-700">{{ wo.sla_target_hours ?? '—' }}h</span>
-            </div>
-          </template>
-
-          <!-- WO active: timer + progress bar -->
-          <template v-else>
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-xs text-slate-500">Đã trôi: {{ (elapsed / 3600).toFixed(1) }}h / {{ wo.sla_target_hours || '—' }}h cam kết dịch vụ</span>
-              <span :class="['text-xs font-semibold', slaTextColor]">{{ slaPercent }}%</span>
-            </div>
-            <div class="h-3 bg-slate-100 rounded-full overflow-hidden mb-2">
-              <div :class="['h-3 rounded-full transition-all', slaBarColor]" :style="{ width: `${slaPercent}%` }" />
-            </div>
-            <div class="text-center font-mono text-xl font-bold text-slate-700 mt-2">{{ elapsedDisplay }}</div>
-          </template>
-        </div>
-
-        <!-- Kỹ thuật viên & Timeline -->
-        <div class="bg-white rounded-xl shadow-sm border p-5">
-          <h2 class="font-semibold text-slate-700 mb-3 text-sm">Trạng thái</h2>
-          <div class="space-y-2 text-sm">
-            <div class="flex justify-between">
-              <span class="text-slate-500">Kỹ thuật viên:</span>
-              <span class="font-medium" :title="wo.assigned_to || ''">{{ wo.assigned_to_name || wo.assigned_to || '—' }}</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-500">Mở lúc:</span>
-              <span class="text-slate-700">{{ wo.open_datetime?.slice(0,16) }}</span>
-            </div>
-            <div v-if="wo.assigned_datetime" class="flex justify-between">
-              <span class="text-slate-500">Phân công:</span>
-              <span class="text-slate-700">{{ wo.assigned_datetime?.slice(0,16) }}</span>
-            </div>
-            <div v-if="wo.completion_datetime" class="flex justify-between">
-              <span class="text-slate-500">Hoàn thành:</span>
-              <span class="text-slate-700">{{ wo.completion_datetime?.slice(0,16) }}</span>
-            </div>
-            <div v-if="wo.mttr_hours" class="flex justify-between">
-              <span class="text-slate-500">Thời gian sửa chữa:</span>
-              <span :class="['font-semibold', isSlaBreached ? 'text-red-600' : 'text-green-600']">{{ wo.mttr_hours }}h</span>
-            </div>
-          </div>
-
-          <!-- BR-09-09: WO đã đóng nhưng thiết bị vẫn giữ hold hạng mục khác (không về Active) -->
-          <div
-            v-if="showHoldNote"
-            class="mt-3 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800"
-            data-testid="asset-hold-note"
-          >
-            Thiết bị giữ trạng thái
-            <b>{{ lifecycleStatusLabel(assetLifecycleStatus!) }}</b>
-            do hạng mục khác — cần xử lý riêng (phiếu sửa chữa đã hoàn thành nhưng chưa giải toả hold).
-          </div>
-        </div>
-
-        <!-- Action Bar -->
-        <div class="bg-white rounded-xl shadow-sm border p-5">
-          <h2 class="font-semibold text-slate-700 mb-3 text-sm">Thao tác</h2>
-          <div class="space-y-2">
-            <!-- AC-CR-82 — CỤM CTA SERVER-DRIVEN (GATE-8 / LL-FE-51 · hợp đồng
-                 ADR-IMM09-CTA-01/02/03 @ docs/imm-09/05_API_Specification.md §15).
-                 MỘT TRỤC DUY NHẤT: `enabled`/`reason`/`label` đều của SERVER
-                 (`available_actions`) — FE KHÔNG cộng thêm điều kiện client, KHÔNG
-                 gate bằng `wo.status === 'X'`, KHÔNG suy từ tên vai trò.
-                 Nút thiếu quyền/sai pha vẫn HIỆN (disabled + lý do tiếng Việt) thay vì
-                 biến mất hoặc bấm-rồi-ăn-403; 'Cancelled' không có endpoint ⇒ server
-                 không phát ⇒ không thể vẽ nút huỷ phiếu.
-                 Payload thiếu `available_actions` ⇒ khối này KHÔNG render, cụm FALLBACK
-                 bên dưới giữ NGUYÊN hành vi cũ (worker BE chưa reload / client cũ). -->
-            <template v-if="showServerCtaBar">
-              <div data-testid="cm-cta-bar" class="space-y-2">
-                <template v-for="spec in serverCtaSpecs" :key="spec.testid">
-                  <button
-                    type="button"
-                    :data-testid="spec.testid"
-                    :data-action-key="spec.key"
-                    :class="['w-full px-4 py-2.5 rounded-lg text-sm font-medium transition-colors focus-visible:ring-2 disabled:opacity-50 disabled:cursor-not-allowed', spec.cls]"
-                    :disabled="!srvEnabled(spec.key) || spec.busy"
-                    :aria-disabled="srvEnabled(spec.key) ? undefined : 'true'"
-                    :title="srvReason(spec.key) || undefined"
-                    :aria-label="srvReason(spec.key)
-                      ? `${ctaLabel(spec)} — không khả dụng: ${srvReason(spec.key)}`
-                      : ctaLabel(spec)"
-                    :aria-describedby="srvReason(spec.key) ? `cm-cta-reason-${spec.key}` : undefined"
-                    @click="runServerCta(spec)"
-                  >
-                    {{ spec.busy ? 'Đang xử lý…' : ctaLabel(spec) }}
-                  </button>
-                  <p v-if="spec.testid === 'cta-confirm-inspection'" class="text-[11px] text-center text-slate-400">
-                    Yêu cầu quyền phê duyệt cấp khoa/đảm bảo chất lượng. Sau bước này thời gian sửa chữa trung bình và cam kết dịch vụ được chốt.
+              <!-- Số dòng do máy chủ đếm; > 0 thì máy chủ sẽ chặn hoàn tất phiếu (BR-09-02) -->
+              <p v-if="partsPendingStockEntry > 0" role="alert" data-testid="parts-pending-banner" class="mb-3 rounded-card bg-danger-50 p-3 text-sm text-danger-700">
+                Còn {{ partsPendingStockEntry }} dòng vật tư chưa có phiếu xuất kho hợp lệ — chưa thể hoàn tất phiếu sửa chữa.
+              </p>
+              <p v-if="!wo.spare_parts_used?.length" class="text-base text-slate-600">Chưa lấy phụ tùng nào.</p>
+              <ul v-else class="divide-y divide-slate-200">
+                <li v-for="p in wo.spare_parts_used" :key="p.idx" class="py-2.5 first:pt-0">
+                  <div class="flex justify-between gap-3 text-base">
+                    <span class="min-w-0 font-medium text-slate-900">{{ p.item_name }}</span>
+                    <span class="shrink-0">{{ formatCurrency(p.total_cost) }}</span>
+                  </div>
+                  <p class="text-sm text-slate-600">{{ p.qty }} {{ p.uom }} · {{ p.item_code }}</p>
+                  <!-- Ba trạng thái theo máy chủ; mã treo KHÔNG được hiện như hợp lệ (AC-CR-78) -->
+                  <p class="text-sm" data-testid="part-stock-cell">
+                    <template v-if="partStockStatus(p) === 'MISSING'"><span class="text-danger-500">Chưa có phiếu xuất kho</span></template>
+                    <template v-else-if="partStockStatus(p) === 'NOT_FOUND'">
+                      <span class="font-semibold text-danger-500">Phiếu xuất kho không tồn tại</span>
+                      <span class="line-through"> {{ p.stock_entry_ref }}</span>
+                    </template>
+                    <template v-else-if="p.stock_entry_ref"><span class="text-success-500">Phiếu xuất kho {{ p.stock_entry_ref }}</span></template>
+                    <template v-else><span class="text-danger-500">Chưa có</span></template>
                   </p>
-                </template>
-              </div>
-              <!-- Lý do khoá dạng CHỮ (KHÔNG chỉ tooltip/màu) — nút disabled không nhận
-                   focus nên screen-reader không đọc được `title` (WCAG 2.1 AA). -->
-              <ul v-if="blockedActions.length" data-testid="cm-cta-reasons" aria-live="polite" class="mt-3 space-y-1">
-                <li
-                  v-for="a in blockedActions"
-                  :id="`cm-cta-reason-${a.key}`"
-                  :key="`cm-cta-reason-${a.key}`"
-                  class="flex items-start gap-1.5 text-xs text-slate-500"
-                >
-                  <span aria-hidden="true">🔒</span>
-                  <span><span class="font-medium">{{ srvLabel(a.key) }}:</span> {{ a.reason }}</span>
                 </li>
               </ul>
-            </template>
-
-            <!-- FALLBACK (payload THIẾU `available_actions`) — gate theo
-                 (capability ∩ allowed_transitions BE), KHÔNG hardcode wo.status === 'X'
-                 (GATE-8 / LL-FE-51). Giữ NGUYÊN hợp đồng cũ để BE stale không làm mất nút. -->
-
-            <!-- → Assigned: phân công KTV (modal) -->
-            <button
-              v-if="canAssign"
-              data-testid="cta-assign"
-              class="w-full px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 focus-visible:ring-2 focus-visible:ring-blue-500 transition-colors"
-              @click="showAssignModal = true">
-              Phân công kỹ thuật viên
-            </button>
-
-            <!-- → Diagnosing / In Repair / Pending Parts: trang chẩn đoán -->
-            <button
-              v-if="canDiagnose"
-              data-testid="cta-diagnose"
-              class="w-full px-4 py-2.5 bg-purple-600 text-white rounded-lg text-sm font-medium hover:bg-purple-700 focus-visible:ring-2 focus-visible:ring-purple-500 transition-colors"
-              @click="navigateDiagnose">
-              {{ diagnoseLabel }}
-            </button>
-
-            <!-- → In Repair: quản lý vật tư -->
-            <button
-              v-if="canManageParts"
-              data-testid="cta-parts"
-              class="w-full px-4 py-2.5 bg-orange-600 text-white rounded-lg text-sm font-medium hover:bg-orange-700 focus-visible:ring-2 focus-visible:ring-orange-500 transition-colors"
-              @click="navigateParts">
-              Quản lý vật tư
-            </button>
-
-            <!-- → Pending Inspection: hoàn thành sửa chữa (trang checklist) -->
-            <button
-              v-if="canCompleteRepair"
-              data-testid="cta-complete"
-              class="w-full px-4 py-2.5 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 focus-visible:ring-2 focus-visible:ring-green-500 transition-colors"
-              @click="navigateChecklist">
-              Hoàn thành sửa chữa
-            </button>
-
-            <!-- → Completed: xác nhận nghiệm thu (QA / trưởng khoa = repair.submit) -->
-            <template v-if="canConfirmInspection">
-              <button
-                data-testid="cta-confirm-inspection"
-                class="w-full px-4 py-2.5 bg-cyan-600 text-white rounded-lg text-sm font-medium hover:bg-cyan-700 focus-visible:ring-2 focus-visible:ring-cyan-500 disabled:opacity-50 transition-colors"
-                :disabled="submitting"
-                @click="doConfirmInspection">
-                {{ submitting ? 'Đang xử lý...' : 'Xác nhận nghiệm thu — Hoàn thành' }}
-              </button>
-              <p class="text-[11px] text-center text-slate-400 mt-1">
-                Yêu cầu quyền phê duyệt cấp khoa/đảm bảo chất lượng. Sau bước này thời gian sửa chữa trung bình & cam kết dịch vụ được chốt.
+              <p v-if="wo.total_parts_cost" class="mt-2 flex justify-between border-t border-slate-300 pt-3 text-base font-semibold">
+                <span>Tổng tiền phụ tùng</span><span>{{ formatCurrency(wo.total_parts_cost) }}</span>
               </p>
+            </section>
+
+            <RepairCostPanel :repair="wo.name" :version="`${wo.status}|${wo.total_parts_cost}`" />
+
+            <section class="card">
+              <h2 class="panel-title">Thời hạn cam kết</h2>
+              <template v-if="isTerminal">
+                <p class="text-base text-slate-700">Thời gian sửa chữa <b>{{ wo.mttr_hours != null ? `${wo.mttr_hours}h` : '—' }}</b>, mục tiêu {{ wo.sla_target_hours ?? '—' }}h</p>
+                <p v-if="wo.status === 'Completed'" class="mt-1 text-base font-semibold" :class="isSlaBreached ? 'text-danger-500' : 'text-success-500'">
+                  {{ isSlaBreached ? '✗ Vi phạm cam kết dịch vụ' : '✓ Đạt cam kết dịch vụ' }}
+                </p>
+                <p v-else-if="isSlaBreached" class="mt-1 text-base font-semibold text-danger-500">✗ Vi phạm cam kết dịch vụ</p>
+              </template>
+              <div v-else-if="isOnPartsHold" role="alert" aria-live="polite" data-testid="parts-hold-banner" class="note-warn">
+                <p class="font-semibold">Chờ phụ tùng — cam kết dịch vụ tạm dừng</p>
+                <p class="mt-1 text-sm">Thời gian chờ không tính vào thời gian sửa chữa. Mục tiêu {{ wo.sla_target_hours ?? '—' }}h.</p>
+              </div>
+              <template v-else>
+                <p class="flex justify-between text-base text-slate-700">
+                  <span>Đã trôi: {{ elapsedDisplay }}</span><span>Mục tiêu {{ wo.sla_target_hours || '—' }}h</span>
+                </p>
+                <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-200" aria-hidden="true">
+                  <div class="h-2 rounded-full" :class="slaBarColor" :style="{ width: `${slaPercent}%` }" />
+                </div>
+              </template>
+            </section>
+
+            <section class="card">
+              <h2 class="panel-title">Diễn biến</h2>
+              <ol class="space-y-3">
+                <li v-for="t in timeline" :key="t.text" class="border-l-2 border-brand-600 pl-3">
+                  <p class="text-base text-slate-900">{{ t.text }}</p>
+                  <p class="text-sm text-slate-600">{{ formatDateTime(t.at) }}</p>
+                </li>
+              </ol>
+              <div v-if="showHoldNote" class="note-warn mt-3" data-testid="asset-hold-note">
+                Thiết bị giữ trạng thái <b>{{ lifecycleStatusLabel(assetLifecycleStatus!) }}</b>
+                do hạng mục khác, cần xử lý riêng dù phiếu sửa đã hoàn thành.
+              </div>
+            </section>
+
+            <section class="card">
+              <h2 class="panel-title">Thiết bị</h2>
+              <dl class="facts">
+                <dt>Mã thiết bị</dt><dd>{{ wo.asset_ref }}</dd>
+                <dt>Số máy</dt><dd>{{ wo.serial_no || '—' }}</dd>
+                <dt>Phân loại rủi ro</dt><dd data-testid="wo-risk-classification">{{ riskText }}</dd>
+                <dt>Loại sửa chữa</dt><dd>{{ repairTypeLabel(wo.repair_type) }}</dd>
+              </dl>
+            </section>
+
+            <details v-if="blockedCtas.length" class="card" :open="!enabledCtas.length">
+              <summary class="cursor-pointer text-base font-semibold text-slate-700">Thao tác chưa dùng được ở bước này</summary>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button
+                  v-for="c in blockedCtas"
+                  :key="c.testid"
+                  type="button"
+                  :data-testid="c.testid"
+                  :data-action-key="c.key"
+                  class="btn-secondary"
+                  disabled
+                  aria-disabled="true"
+                  :title="c.reason || undefined"
+                  :aria-describedby="c.reason ? `cm-cta-reason-${c.key}` : undefined"
+                  @click="runCta(c)"
+                >
+                  {{ c.label }}
+                </button>
+              </div>
+              <!-- Lý do bằng CHỮ: nút khoá không nhận tiêu điểm nên chú thích nổi không đủ -->
+              <ul data-testid="cm-cta-reasons" class="mt-3 space-y-1 text-sm text-slate-600">
+                <li v-for="a in blockedActions" :id="`cm-cta-reason-${a.key}`" :key="a.key"><b>{{ srvLabel(a.key) }}:</b> {{ a.reason }}</li>
+              </ul>
+            </details>
+
+            <!-- P1-E5 (BR-00-68/69): chi phí phiếu → sổ chi phí vòng đời khi hoàn thành -->
+            <SourceCostPanel doctype="Asset Repair" :name="wo.name" />
+          </aside>
+        </div>
+
+        <ActionBar label="Thao tác trên phiếu">
+          <template #message>
+            <template v-if="isTerminal && !enabledCtas.length">
+              <b v-if="wo.status === 'Completed'">Đã hoàn thành</b>
+              <b v-else-if="wo.status === 'Cannot Repair'">Không thể sửa chữa</b>
+              <b v-else>Đã huỷ</b>
             </template>
-
-            <!-- → Cannot Repair: chỉ render khi BE cho phép chuyển 'Cannot Repair'
-                 (theo _REPAIR_VALID_TRANSITIONS: chỉ In Repair). KHÔNG render ở
-                 Open/Assigned/Diagnosing/Pending Parts (BE cấm) — đây là fix divergence RED. -->
+            <template v-else-if="showNoCtaHint">Không có hành động khả dụng cho vai trò hiện tại. Liên hệ quản trị để cấp quyền sửa chữa phù hợp.</template>
+            <template v-else-if="!enabledCtas.length">Bạn chưa thể thao tác ở bước này. Lý do ghi ở mục «Thao tác chưa dùng được».</template>
+            <template v-else-if="missing.length">
+              <b :class="{ 'text-warning-50': showMissing }">Còn thiếu:</b> {{ missing.map((m) => m.label).join(', ') }}
+            </template>
+            <template v-else>Bước hiện tại: <b>{{ cmStatusLabel(wo.status) }}</b></template>
+          </template>
+          <div v-if="enabledCtas.length || showServerCtaBar" class="bar-buttons" :data-testid="showServerCtaBar ? 'cm-cta-bar' : undefined">
             <button
-              v-if="canCannotRepair"
-              data-testid="cta-cannot-repair"
-              class="w-full px-4 py-2.5 border border-red-300 text-red-600 rounded-lg text-sm font-medium hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-400 transition-colors"
-              @click="showCannotRepairModal = true">
-              Không thể sửa chữa
-            </button>
-
-            <!-- Nhãn trạng thái terminal (hiển thị TĨNH — KHÔNG phải CTA) -->
-            <div v-if="wo.status === 'Completed'" class="text-center py-2 text-emerald-600 font-semibold text-sm">
-              Đã hoàn thành
-            </div>
-            <div v-if="wo.status === 'Cannot Repair'" class="text-center py-2 text-red-600 font-semibold text-sm">
-              Không thể sửa chữa
-            </div>
-            <div v-if="wo.status === 'Cancelled'" class="text-center py-2 text-slate-500 font-semibold text-sm">
-              Đã huỷ
-            </div>
-
-            <!-- Non-terminal nhưng không có CTA khả dụng (thiếu quyền) — LL-FE-23/26.
-                 Ở chế độ server-driven, `blockedActions` đã nêu lý do từng nút ⇒ chỉ
-                 hiện gợi ý này khi màn KHÔNG nói gì khác. -->
-            <div
-              v-if="showNoCtaHint"
-              class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2"
+              v-for="(c, i) in enabledCtas"
+              :key="c.testid"
+              type="button"
+              :data-testid="c.testid"
+              :data-action-key="c.key"
+              :class="i === enabledCtas.length - 1 ? 'bar-main' : undefined"
+              :disabled="c.busy"
+              @click="runCta(c)"
             >
-              Không có hành động khả dụng cho vai trò hiện tại. Liên hệ quản trị để cấp quyền sửa chữa phù hợp.
-            </div>
+              {{ c.busy ? 'Đang xử lý…' : c.label }}
+            </button>
           </div>
-        </div>
-
-        <!-- Vật tư summary (right panel) -->
-        <div class="bg-white rounded-xl shadow-sm border p-4 text-sm">
-          <div class="flex justify-between text-slate-500">
-            <span>Vật tư:</span>
-            <!-- AC-CR-78: nêu luôn số dòng chưa xuất kho ở panel tóm tắt (chỉ khi > 0). -->
-            <span class="font-medium text-slate-900" data-testid="parts-summary">
-              {{ wo.spare_parts_used?.length || 0 }} mục<span
-                v-if="partsPendingStockEntry > 0"
-                class="text-red-600"
-              > ({{ partsPendingStockEntry }} chưa xuất kho)</span>
-            </span>
-          </div>
-          <div v-if="wo.total_parts_cost" class="flex justify-between text-slate-500 mt-1">
-            <span>Chi phí:</span>
-            <span class="font-medium text-slate-900">{{ wo.total_parts_cost.toLocaleString('vi-VN') }}đ</span>
-          </div>
-          <div class="flex justify-between text-slate-500 mt-1">
-            <span>Checklist:</span>
-            <span class="font-medium text-slate-900">{{ wo.repair_checklist?.filter(r => r.result === 'Pass').length || 0 }}/{{ wo.repair_checklist?.length || 0 }} Đạt</span>
-          </div>
-        </div>
-      </div>
-      <!-- P1-E5 (BR-00-68/69): chi phí phiếu → sổ chi phí vòng đời khi hoàn thành -->
-      <SourceCostPanel doctype="Asset Repair" :name="wo.name" class="mt-4 md:col-span-5" />
+        </ActionBar>
       </div>
 
-      <!-- Bản ghi liên quan: TAB RIÊNG, mount LƯỜI (v-if) — nội dung do đồ thị liên kết
-           ở backend quyết định. -->
+      <!-- Bản ghi liên quan: mount lười, 0 yêu cầu mạng trước khi mở tab -->
       <div v-if="activeTab === 'related'" data-testid="tab-panel-related">
         <RelatedRecords doctype="Asset Repair" :name="wo.name" />
       </div>
@@ -1100,8 +872,8 @@ Phiếu bảo trì {{ wo.source_pm_wo }} →
           </div>
         </div>
         <div class="flex justify-end gap-3">
-          <button class="px-4 py-2 border border-slate-300 rounded-lg text-sm" @click="showAssignModal = false">Hủy</button>
-          <button :disabled="!assignEmail || submitting" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium disabled:opacity-50" @click="doAssign">
+          <button class="btn-secondary" @click="showAssignModal = false">Hủy</button>
+          <button :disabled="!assignEmail || submitting" class="btn-primary" @click="doAssign">
             {{ submitting ? 'Đang xử lý...' : 'Phân công' }}
           </button>
         </div>
@@ -1117,8 +889,8 @@ Phiếu bảo trì {{ wo.source_pm_wo }} →
         <p class="text-sm text-slate-600 mb-4">Thiết bị sẽ được đặt trạng thái "Ngừng hoạt động".</p>
         <textarea v-model="cannotReason" rows="3" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-4" placeholder="Lý do không thể sửa chữa..." />
         <div class="flex justify-end gap-3">
-          <button class="px-4 py-2 border border-slate-300 rounded-lg text-sm" @click="showCannotRepairModal = false">Hủy</button>
-          <button :disabled="!cannotReason || submitting" class="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-medium disabled:opacity-50" @click="doCannotRepair">
+          <button class="btn-secondary" @click="showCannotRepairModal = false">Hủy</button>
+          <button :disabled="!cannotReason || submitting" class="btn-danger" @click="doCannotRepair">
             {{ submitting ? 'Đang xử lý...' : 'Xác nhận' }}
           </button>
         </div>
@@ -1134,4 +906,26 @@ Phiếu bảo trì {{ wo.source_pm_wo }} →
 
 .slide-up-enter-active { transition: all 0.3s ease-out; }
 .slide-up-enter-from { transform: translateY(8px); opacity: 0; }
+</style>
+
+<style scoped>
+.back-link { min-height: 36px; font-size: 0.9375rem; color: var(--color-primary); }
+.back-link:hover { text-decoration: underline; }
+.panel-title { margin-bottom: 0.75rem; font-size: 1.1875rem; font-weight: 600; line-height: 1.35; color: var(--color-text-primary); }
+.note-warn { padding: 0.75rem; font-size: 0.9375rem; color: var(--ac-color-warning-700); background: var(--ac-color-warning-50); border-radius: var(--radius-card); }
+.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.4rem 1rem; font-size: 0.9375rem; }
+.facts dt { color: var(--color-text-secondary); }
+.facts dd { text-align: right; overflow-wrap: anywhere; }
+
+/* Màn hẹp: việc đang làm lên đầu, hàng việc xuống cuối */
+.layout { display: grid; gap: 1.25rem; margin-top: 1.25rem; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'main' 'side' 'queue'; }
+.area-main { grid-area: main; min-width: 0; }
+.area-side { grid-area: side; min-width: 0; }
+.area-queue { grid-area: queue; min-width: 0; }
+@media (min-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: 'main side' 'queue side'; grid-template-rows: auto 1fr; }
+}
+@media (min-width: 1240px) {
+  .layout { grid-template-columns: 240px minmax(0, 1fr) 330px; grid-template-areas: 'queue main side'; grid-template-rows: auto; }
+}
 </style>

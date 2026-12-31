@@ -191,7 +191,7 @@ onBeforeUnmount(() => scanner.stop())
       <router-link :to="{ name: 'StocktakeDetail', params: { id: props.id } }" class="text-sm text-emerald-700 underline">
         ← Về phiên kiểm kê
       </router-link>
-      <h1 class="mt-1 text-lg font-semibold text-slate-800">{{ doc?.title || 'Quét kiểm kê' }}</h1>
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">{{ doc?.title || 'Quét kiểm kê' }}</h1>
       <p v-if="deptProgress" class="text-sm text-slate-600" data-testid="stk-scan-progress">
         Đã quét {{ deptProgress.checked }} / {{ deptProgress.total }} tại khoa đang chọn
       </p>

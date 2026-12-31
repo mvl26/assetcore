@@ -189,3 +189,32 @@ def is_ac_user(user: str) -> bool:
     return bool(frappe.db.exists(
         "Has Role", {"parenttype": "User", "parent": user, "role": BASE_ROLE}
     ))
+
+
+def user_department(user: str | None = None) -> str | None:
+    """Khoa/phòng của ``user`` (mặc định: người đăng nhập); None nếu chưa gắn khoa.
+
+    Đọc Employee trước, rồi custom field ``User.ac_department``. Site không cài HR
+    hoặc chưa có custom field ⇒ bỏ qua nguồn đó, không lỗi.
+    """
+    user = user or frappe.session.user
+    if frappe.db.exists("DocType", "Employee"):
+        dept = frappe.db.get_value("Employee", {"user_id": user}, "department")
+        if dept:
+            return dept
+    if frappe.db.has_column("User", "ac_department"):
+        return frappe.db.get_value("User", user, "ac_department") or None
+    return None
+
+
+#: Hồ sơ vai trò chỉ được xem, ghi dữ liệu của khoa mình.
+CLINICAL_PROFILE = "Trưởng khoa lâm sàng"
+
+
+def department_scope(user: str | None = None) -> tuple[bool, str | None]:
+    """``(bị giới hạn theo khoa?, khoa)``. Bị giới hạn mà chưa gắn khoa ⇒ ``(True, None)``
+    và nơi gọi phải trả rỗng, không được mở rộng ra toàn viện."""
+    user = user or frappe.session.user
+    if frappe.db.get_value("User", user, "role_profile_name") != CLINICAL_PROFILE:
+        return False, None
+    return True, user_department(user)

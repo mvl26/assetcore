@@ -395,9 +395,9 @@ onMounted(load)
         </div>
 
         <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
-          <button class="px-4 py-2 text-sm border border-red-300 text-red-700 rounded-lg hover:bg-red-50 font-medium" @click="remove(detail.name)">Xóa</button>
-          <button class="px-4 py-2 text-sm border border-blue-300 text-blue-700 rounded-lg hover:bg-blue-50 font-medium" @click="openEdit(detail.name)">Sửa</button>
-          <button class="px-4 py-2 text-sm border border-slate-300 rounded-lg hover:bg-slate-50" @click="showDetail = false">Đóng</button>
+          <button class="btn-secondary !text-danger-700" @click="remove(detail.name)">Xóa</button>
+          <button class="btn-secondary" @click="openEdit(detail.name)">Sửa</button>
+          <button class="btn-secondary" @click="showDetail = false">Đóng</button>
         </div>
       </div>
     </div>
@@ -486,8 +486,8 @@ onMounted(load)
         </div>
 
         <div class="flex justify-end gap-2 pt-2">
-          <button class="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50" @click="showForm = false">Hủy</button>
-          <button class="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700" @click="save">Lưu</button>
+          <button class="btn-secondary" @click="showForm = false">Hủy</button>
+          <button class="btn-primary" @click="save">Lưu</button>
         </div>
       </div>
   </div>

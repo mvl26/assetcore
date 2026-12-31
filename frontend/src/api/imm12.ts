@@ -281,6 +281,8 @@ export interface ReportIncidentPayload {
   /** Nguồn gốc báo sự cố — provenance audit (mirror BE contract):
    *  'qr-scan' khi điều hướng từ màn quét QR, 'manual' (mặc định) khi tạo thủ công. */
   source?: 'manual' | 'qr-scan'
+  /** Khoá chống tạo trùng khi gửi lại sau lỗi mạng (BE dedupe theo khoá này). */
+  client_request_id?: string
 }
 
 export function reportIncident(data: ReportIncidentPayload) {

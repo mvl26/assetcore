@@ -45,7 +45,8 @@ const NON_ADOPTER_BUDGET: readonly string[] = []
 // 36 → 37 (P1-E8, gộp 2026-12-15): `compliance/RecallNoticeDetailView` áp khuôn + `.states.test.ts`.
 // 37 → 39 (P1-E3, gộp 2026-12-16): `stocktake/StocktakeDetailView` + `asset-loss/AssetLossCaseDetailView`.
 // 39 → 40 (P1-E7, gộp 2026-12-16): `commissioning/DonationOfferDetailView`.
-const TOTAL_DETAIL_VIEWS = 40
+// 40 → 41 (đợt 5 nghiệp vụ mới): `procurement/QuotationDetailView`.
+const TOTAL_DETAIL_VIEWS = 41
 
 function detailViewFiles(dir = VIEWS, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {

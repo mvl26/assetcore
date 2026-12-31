@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import frappe
 
-from assetcore.services import cost_ledger, depreciation_tt141, wear_rate_import
+from assetcore.services import cost_ledger, depreciation_tt141, repair_cost, wear_rate_import
 from assetcore.services.accounting import erpnext_adapter
 from assetcore.services.shared import rbac
 from assetcore.utils.api_handler import handle, parse_json
@@ -162,3 +162,47 @@ def save_accounting_mapping(payload: str = "") -> dict:
     """F-11 — tạo/sửa ánh xạ tài khoản (kèm ``account_errors`` khi TK không tồn tại)."""
     rbac.require("accounting.configure")
     return handle(erpnext_adapter.save_mapping, parse_json(payload, default={}))
+
+
+# ── Hạn mức và duyệt chi sửa chữa (G6-15) ────────────────────────────────────
+
+@frappe.whitelist()
+def list_approval_limits() -> dict:
+    """Hạn mức duyệt chi theo vai trò."""
+    rbac.require("repair_cost.read")
+    return handle(repair_cost.list_limits)
+
+
+@frappe.whitelist(methods=["POST"])
+def save_approval_limit(payload: str = "") -> dict:
+    """Thêm hoặc sửa một hạn mức."""
+    rbac.require("approval_limit.write")
+    return handle(repair_cost.save_limit, parse_json(payload, default={}))
+
+
+@frappe.whitelist()
+def get_repair_cost_status(repair: str) -> dict:
+    """Tình hình duyệt chi của một phiếu sửa."""
+    rbac.require("repair.read")
+    return handle(repair_cost.get_repair_cost_status, repair)
+
+
+@frappe.whitelist()
+def list_repair_cost_requests(status: str = "", page: int = 1, page_size: int = 20) -> dict:
+    """Danh sách phiếu xin duyệt chi."""
+    rbac.require("repair_cost.read")
+    return handle(repair_cost.list_requests, status, page, page_size)
+
+
+@frappe.whitelist(methods=["POST"])
+def request_repair_cost(repair: str, amount: float, reason: str = "", quotation: str = "") -> dict:
+    """Xin duyệt chi cho phiếu sửa."""
+    rbac.require("repair.write")
+    return handle(repair_cost.request_approval, repair, amount, reason, quotation)
+
+
+@frappe.whitelist(methods=["POST"])
+def decide_repair_cost(name: str, approve: int, note: str = "") -> dict:
+    """Duyệt hoặc từ chối chi."""
+    rbac.require("repair_cost.read")
+    return handle(repair_cost.decide, name, approve, note)

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/vue-query'
 import { computed, unref, type MaybeRefOrGetter } from 'vue'
 import { frappeGet } from '@/api/helpers'
-import { getPersonaDashboard } from '@/api/dashboard'
+import { getMyDay, getPersonaDashboard } from '@/api/dashboard'
 import type { PersonaCode } from '@/constants/personas'
 
 const BASE_DASHBOARD = '/api/method/assetcore.api.dashboard'
@@ -22,6 +22,16 @@ export function usePersonaDashboard(persona: MaybeRefOrGetter<PersonaCode | stri
     queryFn: () => getPersonaDashboard(code.value),
     enabled: computed(() => !!code.value),
     staleTime: 2 * 60 * 1000,
+  })
+}
+
+/** Việc hôm nay của người đăng nhập; tự làm mới khi quay lại màn. */
+export function useMyDay() {
+  return useQuery({
+    queryKey: ['my-day'],
+    queryFn: getMyDay,
+    staleTime: 30 * 1000,
+    refetchOnMount: 'always',
   })
 }
 

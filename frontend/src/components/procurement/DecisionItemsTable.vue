@@ -9,7 +9,7 @@
         </p>
       </div>
       <button v-if="editable" type="button" data-testid="item-add"
-              class="rounded-md border border-emerald-600 px-3 py-1.5 text-sm font-medium text-emerald-700 hover:bg-emerald-50 focus-visible:ring-2 focus-visible:ring-emerald-500"
+              class="btn-secondary btn-sm"
               @click="addRow">
         + Thêm dòng hàng hoá
       </button>
@@ -115,7 +115,7 @@
       </fieldset>
       <div class="flex justify-end">
         <button type="submit" :disabled="saving" data-testid="items-save"
-                class="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-emerald-500">
+                class="btn-primary">
           {{ saving ? 'Đang lưu...' : 'Lưu hàng hoá' }}
         </button>
       </div>

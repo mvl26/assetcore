@@ -505,3 +505,7 @@ And có thể "Generate IMM-02 Spec Drafts" tạo loạt phiếu Tech Spec rỗn
 | NFR-01-08 | Availability | Backup hồ sơ đính kèm | Daily, 30-day retention | Frappe backup config |
 | NFR-01-09 | Scalability | 10k Needs Request với index query | < 2s | DB index `idx_nr_state_dept` |
 | NFR-01-10 | Usability | Desktop-first; form chạy trên Chrome/Edge mới nhất | ≥ 1024px width | Manual test |
+
+## Bổ sung 2026-12-29 — Ngân sách thiết bị hằng năm
+
+Quy tắc, dữ liệu, API và quy trình duyệt: [SPEC nghiệp vụ mới đợt 5 §5](../architecture/SPEC_nghiep_vu_moi_dot_5.md).

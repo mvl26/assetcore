@@ -877,15 +877,16 @@ _ASSET_VERIFY_CHAIN_SCHEMA_REF = "#/components/schemas/AssetVerifyChain"
 _ASSET_VERIFY_CHAIN_ENVELOPE_SCHEMA = "AssetVerifyChainEnvelope"
 _ASSET_VERIFY_CHAIN_ENVELOPE_SCHEMA_REF = "#/components/schemas/AssetVerifyChainEnvelope"
 # props = UNION of 2 return-shape keys @utils/lifecycle.py:112/114; required = INTERSECTION (always-emit).
-_ASSET_VERIFY_CHAIN_PROPS = {"valid", "count", "broken_at", "index"}
-_ASSET_VERIFY_CHAIN_REQUIRED = ["count", "valid"]  # sorted {valid,count} — LUÔN emit cả pass/fail.
-_ASSET_VERIFY_CHAIN_OPTIONAL = {"broken_at", "index"}  # CHỈ có khi valid=false ⇒ ∉ required.
+_ASSET_VERIFY_CHAIN_PROPS = {"valid", "count", "versions", "broken_at", "index", "reason"}
+_ASSET_VERIFY_CHAIN_REQUIRED = ["count", "valid", "versions"]  # sorted — LUÔN emit cả pass/fail.
+_ASSET_VERIFY_CHAIN_OPTIONAL = {"broken_at", "index", "reason"}  # CHỈ có khi valid=false ⇒ ∉ required.
 # type map GROUNDED return-dict: valid=boolean (bool THẬT True/False), count=integer (len), broken_at=string
 #   (r.name), index=integer (idx enumerate). broken_at/index nullable OPTIONAL.
 _ASSET_VERIFY_CHAIN_TYPES = {
     "valid": "boolean", "count": "integer", "broken_at": "string", "index": "integer",
+    "reason": "string", "versions": "object",
 }
-_ASSET_VERIFY_CHAIN_NULLABLE = {"broken_at", "index"}
+_ASSET_VERIFY_CHAIN_NULLABLE = {"broken_at", "index", "reason"}
 
 # CR-11d (Mobile Trục B / asset-detail sub-tab #4 "Nguồn gốc thiết bị") — getAssetCommissioningOrigin:
 #   bản-ghi tiếp-nhận/lắp-đặt (Asset Commissioning) + PO gốc của asset (truy-vết provenance NĐ98). Sibling
@@ -11915,12 +11916,13 @@ class TestMobileWriteActionMethodEnforced(unittest.TestCase):
 
     def test_mob_oas_25g_sweep_helper_distinguishes_bare_vs_post_only(self):
         """(anti-false-green) CHỨNG MINH `_allowed_http_methods_for` đọc REGISTRY THẬT, KHÔNG trả {'POST'}
-        suông: handler bare Frappe-core (oauth2.get_token) PHẢI nhận GET (≠ POST-only); handler clean
+        suông: handler bare AssetCore (imm00.verify_chain) PHẢI nhận GET (≠ POST-only); handler clean
         AssetCore (imm09.start_repair) PHẢI POST-only. Nếu helper luôn-{'POST'} → 2 assert này RED."""
-        bare = _allowed_http_methods_for("frappe.integrations.oauth2.get_token")
+        # KHÔNG dùng oauth2.get_token làm đối chứng: Frappe v15 mới đã khoá nó về POST-only.
+        bare = _allowed_http_methods_for("assetcore.api.imm00.verify_chain")
         self.assertIn(
             "GET", bare,
-            "Control bare handler (oauth2.get_token) PHẢI nhận GET — helper đọc registry THẬT, KHÔNG suông.",
+            "Control bare handler (imm00.verify_chain) PHẢI nhận GET — helper đọc registry THẬT, KHÔNG suông.",
         )
         self.assertNotEqual(
             bare, {"POST"},
@@ -15496,17 +15498,17 @@ class TestMobileVerifyChainCurate(unittest.TestCase):
         self.assertEqual((resps.get("403") or {}).get("$ref"), _FORBIDDEN_RESP_REF, "403 PHẢI $ref Forbidden.")
 
     def test_mob_oas_verifychain_d_closed_props_union_required_intersection(self):
-        """(d) AssetVerifyChain closed; props == UNION 4 {valid,count,broken_at,index}; required ==
-        INTERSECTION {valid,count} EXACT (always-emit); broken_at/index OPTIONAL ∉ required."""
+        """(d) AssetVerifyChain closed; props == UNION 6 {valid,count,versions,broken_at,index,reason}; required ==
+        INTERSECTION {valid,count,versions} EXACT (always-emit); broken_at/index/reason OPTIONAL ∉ required."""
         item = self._schemas().get(_ASSET_VERIFY_CHAIN_SCHEMA) or {}
         self.assertTrue(item, f"Thiếu schema {_ASSET_VERIFY_CHAIN_SCHEMA}.")
         self.assertEqual(item.get("additionalProperties"), False, "AssetVerifyChain PHẢI closed.")
         props = item.get("properties") or {}
         self.assertEqual(
             set(props.keys()), _ASSET_VERIFY_CHAIN_PROPS,
-            f"props PHẢI EXACT 4 {_ASSET_VERIFY_CHAIN_PROPS}: {sorted(props.keys())}.",
+            f"props PHẢI EXACT 6 {_ASSET_VERIFY_CHAIN_PROPS}: {sorted(props.keys())}.",
         )
-        self.assertEqual(len(props), 4, "PHẢI đúng 4 prop (0 thừa/thiếu).")
+        self.assertEqual(len(props), 6, "PHẢI đúng 6 prop (0 thừa/thiếu).")
         self.assertEqual(
             sorted(item.get("required") or []), _ASSET_VERIFY_CHAIN_REQUIRED,
             f"required PHẢI EXACT {_ASSET_VERIFY_CHAIN_REQUIRED} (INTERSECTION 2 return-shape).",
@@ -15548,7 +15550,7 @@ class TestMobileVerifyChainCurate(unittest.TestCase):
         intersection = set(dicts[0]).intersection(*dicts[1:])
         self.assertEqual(
             union, _ASSET_VERIFY_CHAIN_PROPS,
-            f"GROUNDING: UNION(return-dict keys @lifecycle.py)={sorted(union)} PHẢI == 4 prop schema (anti-bịa).",
+            f"GROUNDING: UNION(return-dict keys @lifecycle.py)={sorted(union)} PHẢI == 6 prop schema (anti-bịa).",
         )
         self.assertEqual(
             intersection, set(_ASSET_VERIFY_CHAIN_REQUIRED),

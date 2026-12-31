@@ -264,28 +264,23 @@ onMounted(load)
 
 <style scoped>
 .page-header { display: flex; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem; }
-.muted { color: #6b7280; }
+.muted { color: #55626d; }
 .text-center { text-align: center; }
 .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .grid-2col { display: grid; grid-template-columns: 1fr; gap: 1rem; }
 @media (min-width: 640px) { .grid-2col { grid-template-columns: 1fr 1fr; } }
-.card { background: white; border: 1px solid #e5e7eb; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
 .card h3 { margin: 0 0 0.75rem; }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1rem; margin: 0; }
-dl dt { color: #6b7280; }
+dl dt { color: #55626d; }
 dl dd { margin: 0; }
 .data-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
-.data-table th, .data-table td { padding: 0.5rem 0.75rem; text-align: left; border-bottom: 1px solid #f1f5f9; }
-.data-table th { background: #f9fafb; font-weight: 600; }
+.data-table th, .data-table td { padding: 0.5rem 0.75rem; text-align: left; border-bottom: 1px solid #eef2f4; }
+.data-table th { background: #f7f9fa; font-weight: 600; }
 .data-table .num { text-align: right; }
-.btn { padding: 0.5rem 1rem; border-radius: 6px; border: 1px solid #d1d5db; background: white; cursor: pointer; }
-.btn-primary { background: #2563eb; color: white; border-color: #2563eb; }
-.btn-outline { background: white; color: #2563eb; border-color: #2563eb; }
-.btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 50; }
 .modal { background: white; border-radius: 12px; padding: 1.25rem; width: min(460px, 92vw); max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; }
 .modal label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; }
-.modal input { padding: 0.4rem 0.6rem; border: 1px solid #d1d5db; border-radius: 6px; }
+.modal input { padding: 0.4rem 0.6rem; border: 1px solid #c3ced4; border-radius: 6px; }
 .modal-actions { display: flex; gap: 0.5rem; justify-content: flex-end; padding-top: 0.5rem; }
 .alert-error { background: #fef2f2; border: 1px solid #fca5a5; padding: 0.5rem 0.75rem; border-radius: 6px; color: #b91c1c; }
 code { font-family: ui-monospace, monospace; }

@@ -90,7 +90,7 @@ function onCancel() {
         v-if="current.kind === 'confirm'"
         data-testid="modal-cancel"
         type="button"
-        class="px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-emerald-500"
+        class="btn-secondary btn-sm"
         @click="onCancel"
       >
         {{ current.cancelText }}

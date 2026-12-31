@@ -92,17 +92,13 @@ async function handleSubmit() {
 }
 .modal { background: white; border-radius: 10px; padding: 1.5rem; width: 460px; max-width: 95vw; }
 .modal h3 { margin: 0 0 1rem; font-size: 1.1rem; }
-.info-box { background: #f9fafb; border-radius: 6px; padding: 0.75rem; margin-bottom: 0.75rem; font-size: 0.85rem; line-height: 1.6; }
+.info-box { background: #f7f9fa; border-radius: 6px; padding: 0.75rem; margin-bottom: 0.75rem; font-size: 0.85rem; line-height: 1.6; }
 .notice { font-size: 0.8rem; color: #92400e; background: #fef3c7; padding: 0.6rem 0.75rem; border-radius: 6px; margin-bottom: 1rem; }
 .field-group { margin-bottom: 0.875rem; display: flex; flex-direction: column; gap: 4px; }
-label { font-size: 0.8rem; font-weight: 500; color: #374151; }
+label { font-size: 0.8rem; font-weight: 500; color: #333e48; }
 .req { color: #ef4444; }
-.hint { font-size: 0.75rem; color: #9ca3af; }
-.input { padding: 0.4rem 0.6rem; border: 1px solid #d1d5db; border-radius: 4px; font-size: 0.875rem; width: 100%; box-sizing: border-box; }
+.hint { font-size: 0.75rem; color: #7d8a94; }
+.input { padding: 0.4rem 0.6rem; border: 1px solid #c3ced4; border-radius: 4px; font-size: 0.875rem; width: 100%; box-sizing: border-box; }
 .alert-danger { padding: 0.5rem 0.75rem; background: #fee2e2; color: #991b1b; border-radius: 4px; font-size: 0.8rem; margin-bottom: 0.75rem; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem; }
-.btn { padding: 0.45rem 1rem; border-radius: 4px; border: none; cursor: pointer; font-size: 0.875rem; }
-.btn-warning { background: #f59e0b; color: white; }
-.btn-warning:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn-outline { background: transparent; border: 1px solid #d1d5db; }
 </style>

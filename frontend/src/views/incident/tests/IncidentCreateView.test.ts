@@ -98,7 +98,7 @@ describe('IncidentCreateView — source propagation vào payload [AC3 / FE-2]', 
     routeQuery = { asset: 'AC-ASSET-2026-00042', source: 'qr-scan' }
     const w = mountView()
     await fillRequired(w)
-    await w.find('button[class*="bg-blue-600"]').trigger('click')
+    await w.find('button.btn-primary').trigger('click')
     await flushPromises()
     expect(reportIncidentSpy).toHaveBeenCalledTimes(1)
     const payload = reportIncidentSpy.mock.calls[0][0] as Record<string, unknown>
@@ -110,7 +110,7 @@ describe('IncidentCreateView — source propagation vào payload [AC3 / FE-2]', 
     routeQuery = { asset: 'AC-ASSET-2026-00042' }
     const w = mountView()
     await fillRequired(w)
-    await w.find('button[class*="bg-blue-600"]').trigger('click')
+    await w.find('button.btn-primary').trigger('click')
     await flushPromises()
     expect(reportIncidentSpy).toHaveBeenCalledTimes(1)
     const payload = reportIncidentSpy.mock.calls[0][0] as Record<string, unknown>
@@ -121,7 +121,7 @@ describe('IncidentCreateView — source propagation vào payload [AC3 / FE-2]', 
     routeQuery = { asset: 'AC-ASSET-2026-00042', source: 'hack' }
     const w = mountView()
     await fillRequired(w)
-    await w.find('button[class*="bg-blue-600"]').trigger('click')
+    await w.find('button.btn-primary').trigger('click')
     await flushPromises()
     const payload = reportIncidentSpy.mock.calls[0][0] as Record<string, unknown>
     expect(payload.source).toBe('manual')
@@ -144,7 +144,7 @@ describe('IncidentCreateView — occurred_datetime [L-19]', () => {
     await fillRequired(w)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ;(w.vm as any).form.occurred_datetime = '2026-06-01 08:30:00'
-    await w.find('button[class*="bg-blue-600"]').trigger('click')
+    await w.find('button.btn-primary').trigger('click')
     await flushPromises()
     const payload = reportIncidentSpy.mock.calls[0][0] as Record<string, unknown>
     expect(payload.occurred_datetime).toBe('2026-06-01 08:30:00')
@@ -154,7 +154,7 @@ describe('IncidentCreateView — occurred_datetime [L-19]', () => {
     routeQuery = { asset: 'AC-ASSET-2026-00042' }
     const w = mountView()
     await fillRequired(w)
-    await w.find('button[class*="bg-blue-600"]').trigger('click')
+    await w.find('button.btn-primary').trigger('click')
     await flushPromises()
     const payload = reportIncidentSpy.mock.calls[0][0] as Record<string, unknown>
     expect((payload.occurred_datetime as string) ?? '').toBe('')
@@ -166,7 +166,7 @@ describe('IncidentCreateView — occurred_datetime [L-19]', () => {
     await fillRequired(w)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ;(w.vm as any).form.occurred_datetime = '2099-01-01 00:00:00'
-    await w.find('button[class*="bg-blue-600"]').trigger('click')
+    await w.find('button.btn-primary').trigger('click')
     await flushPromises()
     expect(reportIncidentSpy).not.toHaveBeenCalled()
     expect(w.text()).toContain('tương lai')

@@ -539,6 +539,37 @@ class MSG:
     COST_SOURCE_UNSUPPORTED = "COST-SOURCE-UNSUPPORTED"
     COST_SOURCE_LOCKED = "COST-SOURCE-LOCKED"
     COST_SOURCE_NOT_FOUND = "COST-SOURCE-NOT-FOUND"
+    # Nghiệp vụ mới đợt 5 — docs/architecture/SPEC_nghiep_vu_moi_dot_5.md
+    OPS_FORBIDDEN = "OPS-FORBIDDEN"
+    OPS_NOT_FOUND = "OPS-NOT-FOUND"
+    OPS_BAD_STATE = "OPS-BAD-STATE"
+    OPS_SELF_APPROVE = "OPS-SELF-APPROVE"
+    OPS_REASON_REQUIRED = "OPS-REASON-REQUIRED"
+    IMM07_CHECK_ITEMS_REQUIRED = "IMM07-CHECK-ITEMS-REQUIRED"
+    IMM07_CHECK_NOTE_REQUIRED = "IMM07-CHECK-NOTE-REQUIRED"
+    IMM07_CHECK_FUTURE = "IMM07-CHECK-FUTURE"
+    IMM07_CHECK_DUPLICATE = "IMM07-CHECK-DUPLICATE"
+    IMM07_RUN_HOURS_INVALID = "IMM07-RUN-HOURS-INVALID"
+    IMM07_TEMPLATE_DUPLICATE = "IMM07-TEMPLATE-DUPLICATE"
+    IMM06_DOSE_INVALID = "IMM06-DOSE-INVALID"
+    IMM13_PLAN_YEAR_INVALID = "IMM13-PLAN-YEAR-INVALID"
+    IMM13_PLAN_DUPLICATE_ASSET = "IMM13-PLAN-DUPLICATE-ASSET"
+    IMM13_PLAN_COST_REQUIRED = "IMM13-PLAN-COST-REQUIRED"
+    IMM01_BUDGET_DUPLICATE_LINE = "IMM01-BUDGET-DUPLICATE-LINE"
+    IMM01_BUDGET_LINE_INVALID = "IMM01-BUDGET-LINE-INVALID"
+    IMM09_LIMIT_AMOUNT_REQUIRED = "IMM09-LIMIT-AMOUNT-REQUIRED"
+    IMM09_LIMIT_NOT_CONFIGURED = "IMM09-LIMIT-NOT-CONFIGURED"
+    IMM09_COST_APPROVAL_REQUIRED = "IMM09-COST-APPROVAL-REQUIRED"
+    IMM09_COST_REQUEST_PENDING = "IMM09-COST-REQUEST-PENDING"
+    IMM09_OVER_MY_LIMIT = "IMM09-OVER-MY-LIMIT"
+    IMM03_QUOTE_ITEMS_REQUIRED = "IMM03-QUOTE-ITEMS-REQUIRED"
+    IMM03_QUOTE_REPLY_BY_INVALID = "IMM03-QUOTE-REPLY-BY-INVALID"
+    IMM03_QUOTE_EXPIRED = "IMM03-QUOTE-EXPIRED"
+    IMM03_QUOTE_PRICE_REQUIRED = "IMM03-QUOTE-PRICE-REQUIRED"
+    ZALO_RECIPIENT_INVALID = "ZALO-RECIPIENT-INVALID"
+    ZALO_CONFIG_INCOMPLETE = "ZALO-CONFIG-INCOMPLETE"
+    ZALO_TEST_NO_PHONE = "ZALO-TEST-NO-PHONE"
+    ZALO_SEND_FAILED = "ZALO-SEND-FAILED"
     COST_ASSET_NOT_FOUND = "COST-ASSET-NOT-FOUND"
     COST_REPORT_GROUP_INVALID = "COST-REPORT-GROUP-INVALID"
     DEP_WEAR_RULE_MISSING = "DEP-WEAR-RULE-MISSING"
@@ -3375,6 +3406,216 @@ MESSAGES: dict[str, MessageEntry] = {
         "action_hint": "Chi phí phải nhập trước khi hoàn thành phiếu.",
         "severity": "warning",
         "http_status": 409,
+    },
+    MSG.OPS_FORBIDDEN: {
+        "title": "Không có quyền",
+        "template": "Tài khoản của bạn không làm được việc này.",
+        "action_hint": "Nhờ quản trị hệ thống cấp quyền nếu cần.",
+        "severity": "warning",
+        "http_status": 403,
+    },
+    MSG.OPS_NOT_FOUND: {
+        "title": "Không tìm thấy",
+        "template": "Không tìm thấy {label} {name}.",
+        "action_hint": "Tải lại trang rồi thử lại.",
+        "severity": "warning",
+        "http_status": 404,
+    },
+    MSG.OPS_BAD_STATE: {
+        "title": "Chưa làm được bước này",
+        "template": "Không làm được bước này vì {label} đang ở trạng thái {state}.",
+        "action_hint": "Tải lại trang để xem trạng thái mới nhất.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.OPS_SELF_APPROVE: {
+        "title": "Không tự duyệt",
+        "template": "Người gửi không được tự duyệt.",
+        "action_hint": "Nhờ người khác có quyền duyệt.",
+        "severity": "warning",
+        "http_status": 403,
+    },
+    MSG.OPS_REASON_REQUIRED: {
+        "title": "Thiếu lý do",
+        "template": "Bạn chưa ghi lý do.",
+        "action_hint": "Ghi lý do rồi gửi lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM07_CHECK_ITEMS_REQUIRED: {
+        "title": "Thiếu nội dung kiểm tra",
+        "template": "Phải có ít nhất một nội dung kiểm tra.",
+        "action_hint": "Thêm nội dung kiểm tra rồi lưu lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM07_CHECK_NOTE_REQUIRED: {
+        "title": "Thiếu ghi chú",
+        "template": "Mục không đạt phải ghi rõ máy bị gì.",
+        "action_hint": "Ghi chú vào từng mục không đạt.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM07_CHECK_FUTURE: {
+        "title": "Ngày chưa tới",
+        "template": "Không ghi được phiếu kiểm tra cho ngày chưa tới.",
+        "action_hint": "Chọn hôm nay hoặc ngày trước đó.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM07_CHECK_DUPLICATE: {
+        "title": "Đã kiểm tra",
+        "template": "Máy này đã có phiếu kiểm tra trong ca.",
+        "action_hint": "Tải lại danh sách để xem kết quả đã ghi.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM07_RUN_HOURS_INVALID: {
+        "title": "Giờ chạy không đúng",
+        "template": "Giờ chạy trong ca phải từ 0 đến 24.",
+        "action_hint": "Sửa lại số giờ.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM07_TEMPLATE_DUPLICATE: {
+        "title": "Nhóm đã có bảng kiểm",
+        "template": "Nhóm thiết bị này đã có một bảng kiểm đang dùng.",
+        "action_hint": "Sửa bảng đang dùng, hoặc ngừng dùng bảng đó trước.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM06_DOSE_INVALID: {
+        "title": "Liều không hợp lệ",
+        "template": "Kiểm tra lại liều quý {quarter} năm {year}.",
+        "action_hint": "Mỗi quý chỉ một số liều, không âm, không nhập quý chưa tới.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM13_PLAN_YEAR_INVALID: {
+        "title": "Năm không đúng",
+        "template": "Năm phải từ 2000 đến 2100.",
+        "action_hint": "Chọn lại năm.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM13_PLAN_DUPLICATE_ASSET: {
+        "title": "Trùng máy",
+        "template": "Một máy chỉ có một dòng trong kế hoạch.",
+        "action_hint": "Bỏ dòng trùng rồi lưu lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM13_PLAN_COST_REQUIRED: {
+        "title": "Thiếu dự kiến chi",
+        "template": "Còn máy chưa có số tiền dự kiến.",
+        "action_hint": "Nhập dự kiến chi cho từng máy rồi duyệt.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM01_BUDGET_DUPLICATE_LINE: {
+        "title": "Trùng khoản",
+        "template": "Mỗi khoản chỉ có một dòng.",
+        "action_hint": "Gộp các dòng trùng rồi lưu lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM01_BUDGET_LINE_INVALID: {
+        "title": "Khoản không hợp lệ",
+        "template": "Kiểm tra lại khoản {category}.",
+        "action_hint": "Chọn khoản có trong danh sách và số tiền không âm.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM09_LIMIT_AMOUNT_REQUIRED: {
+        "title": "Thiếu số tiền",
+        "template": "Số tiền phải lớn hơn 0.",
+        "action_hint": "Nhập lại số tiền.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM09_LIMIT_NOT_CONFIGURED: {
+        "title": "Chưa có hạn mức",
+        "template": "Bệnh viện chưa khai hạn mức duyệt chi.",
+        "action_hint": "Nhờ kế toán khai hạn mức trước.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM09_COST_APPROVAL_REQUIRED: {
+        "title": "Chưa được duyệt chi",
+        "template": "Phiếu này chi {amount} đồng, vượt mức bạn tự quyết và chưa được duyệt đủ.",
+        "action_hint": "Gửi xin duyệt chi trên phiếu sửa, được duyệt rồi làm tiếp.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM09_COST_REQUEST_PENDING: {
+        "title": "Đang chờ duyệt",
+        "template": "Phiếu sửa này đã có một yêu cầu đang chờ duyệt chi.",
+        "action_hint": "Chờ kết quả của yêu cầu trước.",
+        "severity": "warning",
+        "http_status": 409,
+    },
+    MSG.IMM09_OVER_MY_LIMIT: {
+        "title": "Vượt hạn mức",
+        "template": "Số tiền này vượt hạn mức duyệt của bạn.",
+        "action_hint": "Chuyển người có hạn mức cao hơn duyệt.",
+        "severity": "warning",
+        "http_status": 403,
+    },
+    MSG.IMM03_QUOTE_ITEMS_REQUIRED: {
+        "title": "Thiếu hàng cần mua",
+        "template": "Phải có ít nhất một món hàng với số lượng lớn hơn 0.",
+        "action_hint": "Bổ sung món hàng rồi gửi lại.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM03_QUOTE_REPLY_BY_INVALID: {
+        "title": "Hạn trả lời không đúng",
+        "template": "Hạn trả lời phải từ hôm nay trở đi.",
+        "action_hint": "Chọn lại ngày.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM03_QUOTE_EXPIRED: {
+        "title": "Đã hết hạn báo giá",
+        "template": "Phiếu hỏi giá đã quá hạn trả lời.",
+        "action_hint": "Liên hệ bệnh viện nếu vẫn muốn báo giá.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.IMM03_QUOTE_PRICE_REQUIRED: {
+        "title": "Thiếu đơn giá",
+        "template": "Chưa có đơn giá hợp lệ cho {item}.",
+        "action_hint": "Nhập đơn giá và số ngày giao cho mọi món hàng.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.ZALO_RECIPIENT_INVALID: {
+        "title": "Người nhận chưa đúng",
+        "template": "Mỗi người nhận cần một tài khoản và một số di động Việt Nam, không trùng nhau.",
+        "action_hint": "Sửa lại danh sách người nhận.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.ZALO_CONFIG_INCOMPLETE: {
+        "title": "Chưa đủ thông tin Zalo",
+        "template": "Phải nhập đủ mã ứng dụng, mẫu tin, khóa và các mã trước khi bật.",
+        "action_hint": "Nhập đủ rồi lưu lại, hoặc tắt gửi Zalo.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.ZALO_TEST_NO_PHONE: {
+        "title": "Chưa có số của bạn",
+        "template": "Bạn chưa có trong danh sách người nhận tin.",
+        "action_hint": "Thêm mình vào danh sách, lưu, rồi gửi thử.",
+        "severity": "warning",
+        "http_status": 422,
+    },
+    MSG.ZALO_SEND_FAILED: {
+        "title": "Không gửi được",
+        "template": "{reason}",
+        "action_hint": "Kiểm tra lại mã truy cập và mẫu tin.",
+        "severity": "warning",
+        "http_status": 422,
     },
     MSG.COST_SOURCE_NOT_FOUND: {
         "title": "Không tìm thấy phiếu",

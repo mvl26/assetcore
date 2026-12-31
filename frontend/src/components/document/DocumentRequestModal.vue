@@ -130,17 +130,13 @@ async function handleSubmit() {
 .field-group { margin-bottom: 0.875rem; display: flex; flex-direction: column; gap: 4px; }
 .field-row { display: flex; gap: 0.75rem; }
 .field-row .field-group { flex: 1; }
-label { font-size: 0.8rem; font-weight: 500; color: #374151; }
+label { font-size: 0.8rem; font-weight: 500; color: #333e48; }
 .req { color: #ef4444; }
 .input {
-  padding: 0.4rem 0.6rem; border: 1px solid #d1d5db;
+  padding: 0.4rem 0.6rem; border: 1px solid #c3ced4;
   border-radius: 4px; font-size: 0.875rem; width: 100%; box-sizing: border-box;
 }
-.input:disabled { background: #f9fafb; color: #9ca3af; }
+.input:disabled { background: #f7f9fa; color: #7d8a94; }
 .alert-danger { padding: 0.5rem 0.75rem; background: #fee2e2; color: #991b1b; border-radius: 4px; font-size: 0.8rem; margin-bottom: 0.75rem; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem; }
-.btn { padding: 0.45rem 1rem; border-radius: 4px; border: none; cursor: pointer; font-size: 0.875rem; }
-.btn-primary { background: #4f8ef7; color: white; }
-.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn-outline { background: transparent; border: 1px solid #d1d5db; }
 </style>

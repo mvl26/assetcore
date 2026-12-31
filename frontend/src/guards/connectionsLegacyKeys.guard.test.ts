@@ -19,8 +19,8 @@
 
 import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
-import { SRC, listFiles } from '@/test/paths'
+import { join } from 'node:path'
+import { SRC, listFiles, rel as relToSrc } from '@/test/paths'
 
 // vitest chạy với cwd = frontend/ (jsdom không có URL scheme file).
 
@@ -52,9 +52,9 @@ describe('AC-CR-92 — khoá/hàm LEGACY của «Bản ghi liên quan» không �
   it('0 hit trên MỌI file src/**/*.{ts,vue} — kể cả *.test.ts và chú thích', () => {
     const offenders: string[] = []
     for (const file of walk(SRC)) {
-      const rel = relative(SRC, file)
+      const rel = relToSrc(file)
       if (rel === SELF || ALLOWLIST.has(rel)) continue
-      readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
+      readFileSync(file, 'utf8').split(/\r?\n/).forEach((line, i) => {
         for (const { re, why } of FORBIDDEN) {
           if (re.test(line)) offenders.push(`${rel}:${i + 1} — ${why}`)
         }

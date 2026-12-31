@@ -829,6 +829,11 @@ export const ROOT_CAUSE_LABEL: Record<string, string> = {
   'Other':       'Khác',
 }
 
+/** Lựa chọn nguyên nhân khi chẩn đoán, khớp options của Asset Repair.root_cause_category. */
+export const ROOT_CAUSE_OPTIONS: ReadonlyArray<{ value: string; label: string }> =
+  ['Electrical', 'Mechanical', 'Software', 'User Error', 'Wear and Tear', 'Unknown']
+    .map((value) => ({ value, label: ROOT_CAUSE_LABEL[value] }))
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 export function cmStatusLabel(v: string)  { return CM_STATUS_LABEL[v]  ?? v }
 export function cmStatusClass(v: string)  { return CM_STATUS_CLASS[v]  ?? 'bg-gray-100 text-gray-600' }
@@ -1493,4 +1498,15 @@ export const COST_SOURCE_LABEL: Readonly<Record<string, string>> = {
 }
 export function costSourceLabel(v?: string | null): string {
   return v ? (COST_SOURCE_LABEL[v] ?? v) : '—'
+}
+
+// ─── Người được khai hạn mức duyệt chi (đợt 5) — mã vai trò giữ nguyên, chỉ dịch nhãn ───
+const APPROVER_ROLE_LABEL: Record<string, string> = {
+  'Repair Manager': 'Trưởng xưởng kỹ thuật',
+  'Needs Manager': 'Trưởng phòng VT-TTBYT',
+  'Asset Accountant': 'Kế toán tài sản',
+  'AssetCore Super Admin': 'Quản trị viên',
+}
+export function approverRoleLabel(role: string): string {
+  return APPROVER_ROLE_LABEL[role] ?? role
 }

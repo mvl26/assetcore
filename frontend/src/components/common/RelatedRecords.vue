@@ -189,7 +189,7 @@ defineExpose({ reload: load, total })
       <p class="text-sm text-rose-600 dark:text-rose-400">{{ errorMessage }}</p>
       <button
         type="button"
-        class="mt-2 rounded border border-slate-300 px-3 py-1 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700"
+        class="btn-secondary btn-sm mt-2"
         @click="load"
       >
         Thử lại

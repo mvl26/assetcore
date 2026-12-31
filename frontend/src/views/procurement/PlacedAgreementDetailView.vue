@@ -221,6 +221,29 @@ v-if="doc && doc.days_to_end !== null && doc.days_to_end !== undefined && doc.do
       </PageHeader>
     </template>
 
+    <template #actions>
+      <div class="flex flex-wrap justify-end gap-2">
+      <button
+v-if="editable && (isNew ? can('procurement.create') : can('procurement.write'))" class="btn-primary text-sm"
+        :disabled="store.saving" @click="save">
+        {{ store.saving ? 'Đang lưu…' : 'Lưu' }}
+      </button>
+      <button
+v-for="t in doc?.allowed_transitions || []" :key="t.action" class="btn-secondary text-sm"
+        :disabled="store.saving" @click="openConfirm(t.action)">
+        {{ t.action }}
+      </button>
+      <button
+v-if="doc?.can_confirm_handover" class="btn-secondary text-sm" :disabled="store.saving"
+        data-testid="pea-confirm-handover" @click="transferError = ''; showAccountant = true">
+        Kế toán xác nhận chuyển giao
+      </button>
+      <button v-if="doc?.can_transfer_to_hospital" class="btn-secondary text-sm" @click="transferError = ''; showTransfer = true">
+        Chuyển giao cho bệnh viện
+      </button>
+    </div>
+    </template>
+
     <div v-if="doc?.warnings?.length" class="mb-3 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" role="status">
       <p v-for="w in doc.warnings" :key="w.code">{{ w.message }}</p>
     </div>
@@ -323,26 +346,6 @@ v-if="tab === 'assets'" :lines="form.assets" :draft="editable"
 v-if="tab === 'volume' && doc" :log="doc.volume_log" :summary="doc.volume_summary"
       :uom="doc.volume_uom" :can-record="!!doc.can_record_volume" :busy="store.saving" @record="recordVolume" />
 
-    <div class="mt-4 flex flex-wrap justify-end gap-2">
-      <button
-v-if="editable && (isNew ? can('procurement.create') : can('procurement.write'))" class="btn-primary text-sm"
-        :disabled="store.saving" @click="save">
-        {{ store.saving ? 'Đang lưu…' : 'Lưu' }}
-      </button>
-      <button
-v-for="t in doc?.allowed_transitions || []" :key="t.action" class="btn-secondary text-sm"
-        :disabled="store.saving" @click="openConfirm(t.action)">
-        {{ t.action }}
-      </button>
-      <button
-v-if="doc?.can_confirm_handover" class="btn-secondary text-sm" :disabled="store.saving"
-        data-testid="pea-confirm-handover" @click="transferError = ''; showAccountant = true">
-        Kế toán xác nhận chuyển giao
-      </button>
-      <button v-if="doc?.can_transfer_to_hospital" class="btn-secondary text-sm" @click="transferError = ''; showTransfer = true">
-        Chuyển giao cho bệnh viện
-      </button>
-    </div>
 
     <BaseModal v-if="confirmAction" :title="`Xác nhận: ${confirmAction}`" size="sm" :error="actionError" @close="confirmAction = null">
       <p class="text-sm">Thực hiện «{{ confirmAction }}» cho hợp đồng {{ doc?.contract_no }}?</p>

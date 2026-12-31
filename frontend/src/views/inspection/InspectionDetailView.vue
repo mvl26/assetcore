@@ -14,6 +14,7 @@ import {
   INSPECTION_RESULT_OPTIONS, inspectionResultClass, inspectionStateClass, inspectionStateLabel,
 } from '@/constants/labels'
 import PageHeader from '@/components/common/PageHeader.vue'
+import AssetContextCard from '@/components/asset/AssetContextCard.vue'
 import DetailPageShell from '@/components/common/DetailPageShell.vue'
 import SourceCostPanel from '@/components/finance/SourceCostPanel.vue'
 import { useDetailAccess } from '@/composables/useDetailAccess'
@@ -184,6 +185,25 @@ onMounted(load)
       :breadcrumb="[{ label: 'IMM-11 · Kiểm định', to: '/inspection' }, { label: name }]" />
     </template>
 
+    <template #side>
+      <AssetContextCard :asset="doc?.asset" />
+      <SourceCostPanel v-if="doc" doctype="IMM Asset Inspection" :name="doc.name" />
+    </template>
+
+    <template v-if="doc" #actions>
+      <div class="ml-auto flex gap-2" data-testid="workflow-actions">
+          <button v-if="editable" class="btn-ghost" :disabled="busy" data-testid="btn-save" @click="save">Lưu</button>
+          <button v-for="t in doc.allowed_transitions" :key="t.action" class="btn-primary"
+            :disabled="busy" :data-testid="`action-${t.action}`" @click="runAction(t.action)">
+            {{ t.action }}
+          </button>
+          <button v-if="doc.can_cancel_submitted" class="btn-ghost text-red-700" :disabled="busy"
+            data-testid="btn-cancel-submitted" @click="reasonFor = 'cancel-submitted'; reason = ''">
+            Huỷ kết quả
+          </button>
+        </div>
+    </template>
+
     <template v-if="doc">
       <!-- Đầu trang -->
       <div class="card p-4 mb-4 flex flex-wrap items-center gap-3">
@@ -195,17 +215,6 @@ onMounted(load)
         </span>
         <span>{{ doc.device_type_name }} · {{ doc.inspection_type }}</span>
         <span class="text-xs text-gray-500">{{ doc.legal_reference }}</span>
-        <div class="ml-auto flex gap-2" data-testid="workflow-actions">
-          <button v-if="editable" class="btn-ghost" :disabled="busy" data-testid="btn-save" @click="save">Lưu</button>
-          <button v-for="t in doc.allowed_transitions" :key="t.action" class="btn-primary"
-            :disabled="busy" :data-testid="`action-${t.action}`" @click="runAction(t.action)">
-            {{ t.action }}
-          </button>
-          <button v-if="doc.can_cancel_submitted" class="btn-ghost text-red-700" :disabled="busy"
-            data-testid="btn-cancel-submitted" @click="reasonFor = 'cancel-submitted'; reason = ''">
-            Huỷ kết quả
-          </button>
-        </div>
       </div>
 
       <div v-if="formError" class="card p-3 mb-4 bg-red-50 text-red-700" role="alert" data-testid="form-error">
@@ -343,8 +352,6 @@ onMounted(load)
         <p v-if="!doc.linked_repair && !doc.suggested_repair && !doc.rejection_reason && !doc.cancel_reason"
           class="text-gray-400">Không có.</p>
       </div>
-      <!-- P1-E5 (BR-00-68/69): chi phí kiểm định → sổ chi phí vòng đời khi hoàn thành -->
-      <SourceCostPanel v-if="doc" doctype="IMM Asset Inspection" :name="doc.name" class="mt-4" />
     </template>
   </DetailPageShell>
 </template>

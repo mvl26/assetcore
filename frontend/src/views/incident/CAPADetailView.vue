@@ -11,6 +11,7 @@ import { useApi } from '@/composables/useApi'
 import type { CapaDetail, CapaWorkflowState } from '@/api/imm16'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import BaseModal from '@/components/common/BaseModal.vue'
+import AssetContextCard from '@/components/asset/AssetContextCard.vue'
 import DetailPageShell from '@/components/common/DetailPageShell.vue'
 import { loadErrorKind, toApiError, type DetailLoadKind } from '@/api/errors'
 import DateInput from '@/components/common/DateInput.vue'
@@ -198,8 +199,12 @@ onMounted(load)
     <template #title>
       <div class="flex items-center gap-3">
         <button class="text-slate-500 hover:text-slate-700 text-sm" @click="router.push('/capas')">← Quay lại</button>
-        <h1 class="text-xl font-semibold text-slate-800">Chi tiết hành động khắc phục/phòng ngừa</h1>
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">Chi tiết hành động khắc phục/phòng ngừa</h1>
       </div>
+    </template>
+
+    <template #side>
+      <AssetContextCard :asset="capa?.asset" />
     </template>
 
     <template #header>

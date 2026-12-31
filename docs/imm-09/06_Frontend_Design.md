@@ -135,7 +135,25 @@ export default routes
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-### CMDetail — Chi tiết WO (layout 60/40)
+### CMDetail — Phiếu sửa 3 cột (2026-12-29, màn mẫu)
+
+| Vùng | Nội dung |
+|---|---|
+| Đầu màn | Tên máy, mã phiếu · khoa · phòng, ưu tiên, vi phạm cam kết; dải bước `RepairStepper` theo đúng trạng thái BE |
+| Trái 240px | `RepairQueue`: phiếu của tôi / đang mở, chuyển phiếu không cần về danh sách |
+| Giữa | Khoa báo hỏng → chẩn đoán → checklist nghiệm thu → kết quả sửa |
+| Phải 330px | Phụ tùng, thời hạn cam kết, diễn biến, thiết bị, thao tác bị khoá kèm lý do, chi phí |
+| Đáy | `ActionBar`: “Còn thiếu: …” và CTA máy chủ cho phép |
+
+- **Chẩn đoán** nhập tại chỗ khi `submit_diagnosis` enabled; **checklist + trưởng khoa xác nhận** nhập tại chỗ khi
+  `close_work_order` enabled và phiếu có dòng checklist. Phiếu cũ 0 dòng vẫn đi qua màn CMChecklist. Hai màn
+  `/diagnose`, `/checklist` giữ nguyên.
+- Nội dung đang nhập lưu nháp theo từng phiếu (`useRepairForm`), chỉ giữ phần người dùng đã sửa.
+- `result` rỗng (`''` hoặc `null`) đều là **chưa kiểm tra**.
+- Bật/tắt CTA vẫn 100% theo `available_actions` (AC-CR-82); phần “Còn thiếu” chỉ hướng dẫn nhập liệu.
+- Dưới 1240px còn 2 cột, dưới 900px còn 1 cột (việc đang làm lên đầu, hàng việc xuống cuối).
+
+#### Bố cục 60/40 cũ (đã thay, giữ để truy vết)
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐

@@ -227,6 +227,10 @@ hiện thân chặt hơn của “slot tab” trong acceptance A9: slot cho phé
 phải trả — 27/32 màn tự chế), còn vùng prop-driven **ép** dùng `DetailTabBar` ⇒ `grep -c DetailTabBar
 DetailPageShell.vue` = 1 (A2). Xem **ADR-UX-07**.
 
+> **2026-12-29**: `#actions` hiện trong `ActionBar` dính đáy màn hình; không có nút nào được phép thì thanh tự ẩn. Thêm hai slot tuỳ chọn:
+> `#actions-message` (câu "Còn thiếu: …" bên trái thanh) và `#side` (cột phải 330px từ 1024px, dưới đó xếp xuống dưới).
+> Hàng việc bên trái (`WorkQueue`) do vỏ ứng dụng `AppLayout.vue` đặt, không thuộc khung này.
+
 ### 3.4 Khuôn template (cài đúng như dưới — đây là hợp đồng, không phải gợi ý)
 
 ```vue
@@ -1177,6 +1181,8 @@ Xem **ADR-UX-12** ở [`00_AUDIT_HIEN_TRANG.md` §9](./00_AUDIT_HIEN_TRANG.md) �
 > 2026-12-15 P1-E3 (kiểm kê thiết bị, gộp sau P1-E8): họ `*DetailView` **37 → 39** — `stocktake/StocktakeDetailView` + `asset-loss/AssetLossCaseDetailView` land **đã áp khuôn** (`DetailPageShell` là thẻ gốc + `useDetailAccess` + `.states.test.ts`), non-adopter vẫn **0**. `TOTAL_DETAIL_VIEWS` = **39**, `ACCESS_ADOPTION_TARGET` 26 → **28** (đổi CÙNG lượt).
 >
 > 2026-12-15 P1-E7 (tiếp nhận tài trợ, gộp sau P1-E3): họ `*DetailView` **39 → 40** — `commissioning/DonationOfferDetailView` land **đã áp khuôn** (`DetailPageShell` là thẻ gốc + `useDetailAccess` + `views/commissioning/tests/DonationOfferDetailView.states.test.ts`), non-adopter vẫn **0**. `TOTAL_DETAIL_VIEWS` = **40**, `ACCESS_ADOPTION_TARGET` 28 → **29** (đổi CÙNG lượt).
+>
+> 2026-12-29 đợt 5 nghiệp vụ mới: họ `*DetailView` **40 → 41** — `procurement/QuotationDetailView` land **đã áp khuôn** (`DetailPageShell` + `useDetailAccess` + `views/procurement/tests/QuotationDetailView.states.test.ts`), non-adopter vẫn **0**. `TOTAL_DETAIL_VIEWS` = **41**, `ACCESS_ADOPTION_TARGET` 29 → **30**.
 
 | Đại lượng | Lệnh (chạy tại `frontend/`) | **Đĩa 2026-08-04** | Prompt | Kết luận |
 |---|---|---|---|---|

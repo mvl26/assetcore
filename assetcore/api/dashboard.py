@@ -8,7 +8,7 @@ import frappe
 from frappe.utils import today, add_days, now_datetime
 
 from assetcore.utils.response import _ok, _err
-from assetcore.services.shared.ac_users import count_ac_users, get_ac_users
+from assetcore.services.shared.ac_users import count_ac_users, get_ac_users, user_department
 from assetcore.services.imm00 import (
     count_pending_approvals,
     byt_expiry_filter,
@@ -571,14 +571,7 @@ def _overview_payload() -> dict:
 
 def _current_dept() -> str | None:
     """Phòng/khoa của user hiện tại (clinical scope). Đọc field thật, None nếu trống."""
-    try:
-        emp = frappe.db.get_value("Employee", {"user_id": frappe.session.user}, "department")
-        if emp:
-            return emp
-        # Fallback: custom field ac_department trên User (nếu có)
-        return frappe.db.get_value("User", frappe.session.user, "ac_department")
-    except Exception:
-        return None
+    return user_department()
 
 
 def _stocktake_location_kpi() -> dict:
@@ -1004,6 +997,21 @@ _PERSONA_BUILDERS = {
     "qa": _build_qa,
     "admin": _build_admin,
 }
+
+
+@frappe.whitelist()
+def get_my_day() -> dict:
+    """GET /api/method/assetcore.api.dashboard.get_my_day — việc đang chờ tôi.
+
+    Session-scoped, không tham số. Logic ở ``services/today.get_my_day``.
+    """
+    from assetcore.services.today import get_my_day as _svc
+
+    try:
+        return _ok(_svc())
+    except Exception:
+        frappe.log_error(frappe.get_traceback(), "get_my_day error")
+        return _err("Không tải được việc hôm nay")
 
 
 @frappe.whitelist()

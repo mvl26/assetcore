@@ -25,6 +25,7 @@ from assetcore.services.imm00 import (
 )
 from assetcore.utils.lifecycle import create_lifecycle_event as _create_lifecycle_event
 from assetcore.utils.idempotency import resolve_idempotency_key
+from assetcore.services.repair_cost import assert_cost_approved
 from assetcore.services.shared import AssetStatus, ServiceError
 from assetcore.services.shared import rbac
 from assetcore.services.shared.filters import (assert_allowed_filter_keys,
@@ -2345,6 +2346,10 @@ def close_work_order(name: str, *, repair_summary: str, root_cause_category: str
     if spare_parts:
         _apply_spare_parts(doc, spare_parts)
 
+    # G6-15 — chi vượt hạn mức tự quyết phải được duyệt trước. Chưa lưu gì ⇒ bị chặn
+    # không để lại dấu vết trên phiếu.
+    assert_cost_approved(doc)
+
     # Set is_repeat_failure nếu asset đã có repair WO hoàn thành trong 30 ngày gần nhất
     doc.is_repeat_failure = 1 if check_repeat_failure(doc.asset_ref) else 0
 
@@ -2451,6 +2456,9 @@ def confirm_inspection(name: str) -> dict:
                 idxs=", ".join(f"#{i}" for i in _missing))},
             missing_count=len(_missing), missing_idxs=_missing,
         )
+
+    # G6-15 — tiền có thể được ghi thêm sau khi đóng phiếu, nên xét lại trước khi khoá.
+    assert_cost_approved(doc)
 
     doc.dept_head_confirmation_datetime = now_datetime()
     doc.flags.ignore_links = True

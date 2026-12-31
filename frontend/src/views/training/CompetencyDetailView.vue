@@ -429,7 +429,7 @@ onMounted(load)
         </div>
         <div class="flex justify-end gap-2">
           <button
-            class="px-4 py-2 text-sm border rounded-lg hover:bg-slate-50"
+            class="btn-secondary"
             @click="showRevokeModal = false; revokeReason = ''; revokeCapa = ''"
           >
             Quay lại
@@ -437,7 +437,7 @@ onMounted(load)
           <button
             data-testid="confirm-revoke"
             :disabled="api.loading.value || !revokeReason.trim()"
-            class="px-4 py-2 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors focus-visible:ring-2 focus-visible:ring-red-500"
+            class="btn-danger"
             @click="doRevoke"
           >
             {{ api.loading.value ? 'Đang xử lý...' : 'Xác nhận thu hồi' }}
@@ -459,7 +459,7 @@ onMounted(load)
         </div>
         <div class="flex justify-end gap-2">
           <button
-            class="px-4 py-2 text-sm border rounded-lg hover:bg-slate-50"
+            class="btn-secondary"
             @click="showRecertModal = false; recertSession = ''"
           >
             Quay lại
@@ -467,7 +467,7 @@ onMounted(load)
           <button
             data-testid="confirm-recertify"
             :disabled="api.loading.value || !recertSession.trim()"
-            class="px-4 py-2 text-sm bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50 transition-colors focus-visible:ring-2 focus-visible:ring-emerald-500"
+            class="btn-primary"
             @click="doRecertify"
           >
             {{ api.loading.value ? 'Đang xử lý...' : 'Xác nhận tái chứng nhận' }}
@@ -495,7 +495,7 @@ onMounted(load)
         </div>
         <div class="flex justify-end gap-2">
           <button
-            class="px-4 py-2 text-sm border rounded-lg hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-slate-400"
+            class="btn-secondary"
             @click="showSuspendModal = false; suspendReason = ''"
           >
             Quay lại
@@ -503,7 +503,7 @@ onMounted(load)
           <button
             data-testid="confirm-suspend"
             :disabled="api.loading.value || !suspendReason.trim()"
-            class="px-4 py-2 text-sm bg-amber-600 text-white rounded-lg hover:bg-amber-700 disabled:opacity-50 transition-colors focus-visible:ring-2 focus-visible:ring-amber-500"
+            class="btn-secondary"
             @click="doSuspend"
           >
             {{ api.loading.value ? 'Đang xử lý...' : 'Xác nhận tạm ngưng' }}
@@ -521,7 +521,7 @@ onMounted(load)
         </div>
         <div class="flex justify-end gap-2">
           <button
-            class="px-4 py-2 text-sm border rounded-lg hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-slate-400"
+            class="btn-secondary"
             @click="showRestoreModal = false"
           >
             Quay lại
@@ -529,7 +529,7 @@ onMounted(load)
           <button
             data-testid="confirm-restore"
             :disabled="api.loading.value"
-            class="px-4 py-2 text-sm bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50 transition-colors focus-visible:ring-2 focus-visible:ring-emerald-500"
+            class="btn-primary"
             @click="doRestore"
           >
             {{ api.loading.value ? 'Đang xử lý...' : 'Xác nhận khôi phục' }}

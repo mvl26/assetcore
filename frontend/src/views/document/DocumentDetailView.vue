@@ -11,6 +11,7 @@ import { MSG } from '@/locales/messages'
 import { toApiError } from '@/api/errors'
 import { formatDate } from '@/utils/docUtils'
 import PageHeader from '@/components/common/PageHeader.vue'
+import AssetContextCard from '@/components/asset/AssetContextCard.vue'
 import DetailPageShell from '@/components/common/DetailPageShell.vue'
 import { useDetailAccess } from '@/composables/useDetailAccess'
 import StatusBadge from '@/components/common/StatusBadge.vue'
@@ -292,18 +293,16 @@ async function handleReject(): Promise<void> {
       </PageHeader>
     </template>
 
-    <!-- Document detail -->
-    <template v-if="doc">
-      <!-- Actions card — server-driven CTA: nút chuyển trạng thái gate theo
-           (allowedTransitions BE + capability doc.approve), KHÔNG hardcode
-           doc.workflow_state === 'X' (GATE-8 / LL-FE-51). Cụm nằm TRONG nhánh content
-           của shell ⇒ 403/404 ⇒ 0 nút, đúng bằng CẤU TRÚC. -->
-      <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5 mb-4" data-testid="doc-actions">
-        <div class="flex flex-wrap gap-3">
+    <template #side>
+      <AssetContextCard :asset="doc?.asset_ref" />
+    </template>
+
+    <template v-if="doc" #actions>
+      <div class="flex flex-wrap gap-3" data-testid="doc-actions">
           <!-- Phê duyệt (→ Active) — allowedTransitions + capability doc.approve -->
           <button
             v-if="allowedTransitions.includes('Active') && canApprove"
-            class="px-4 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50"
+            class="btn-primary"
             :disabled="actionLoading"
             @click="handleApprove"
           >
@@ -312,7 +311,7 @@ async function handleReject(): Promise<void> {
           <!-- Từ chối (→ Rejected) — allowedTransitions + capability doc.approve -->
           <button
             v-if="allowedTransitions.includes('Rejected') && canApprove"
-            class="px-4 py-2 border border-red-300 text-red-600 text-sm rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50"
+            class="btn-secondary !text-danger-700"
             :disabled="actionLoading"
             @click="showRejectInput = !showRejectInput"
           >
@@ -322,7 +321,7 @@ async function handleReject(): Promise<void> {
           <!-- Edit button (Draft or Rejected, not already editing) -->
           <button
             v-if="canEdit && !isEditing"
-            class="px-4 py-2 bg-gray-100 text-gray-700 text-sm rounded-lg hover:bg-gray-200 transition-colors"
+            class="btn-secondary"
             @click="startEditing"
           >
             Chỉnh sửa
@@ -335,7 +334,7 @@ async function handleReject(): Promise<void> {
                render. -->
           <button
             v-if="allowedTransitions.includes('Pending Review') && !isEditing"
-            class="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
+            class="btn-primary"
             :disabled="actionLoading"
             @click="submitForReview"
           >
@@ -345,7 +344,7 @@ async function handleReject(): Promise<void> {
           <!-- Tải lên phiên bản mới (Active/Expired) — điều hướng, KHÔNG transition -->
           <button
             v-if="canUploadNewVersion"
-            class="px-4 py-2 border border-blue-300 text-blue-600 text-sm rounded-lg hover:bg-blue-50 transition-colors"
+            class="btn-secondary"
             @click="showUploadNewVersion = true"
           >
             Tải lên phiên bản mới
@@ -355,7 +354,7 @@ async function handleReject(): Promise<void> {
                NHÃN hiển thị, KHÔNG quyết định render nút. -->
           <button
             v-if="allowedTransitions.includes('Archived') && canApprove && !isEditing"
-            class="px-4 py-2 border border-gray-300 text-gray-600 text-sm rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
+            class="btn-secondary"
             :disabled="actionLoading"
             @click="handleArchive"
           >
@@ -370,9 +369,17 @@ async function handleReject(): Promise<void> {
             Tài liệu ở trạng thái cuối ({{ doc.workflow_state === 'Expired' ? 'Đã hết hạn' : 'Đã lưu trữ' }}) — chỉ xem. Theo NĐ98 (lưu trữ 10 năm) tài liệu không được phép xóa, chỉ lưu trữ.
           </p>
         </div>
+    </template>
+
+    <!-- Document detail -->
+    <template v-if="doc">
+      <!-- Actions card — server-driven CTA: nút chuyển trạng thái gate theo
+           (allowedTransitions BE + capability doc.approve), KHÔNG hardcode
+           doc.workflow_state === 'X' (GATE-8 / LL-FE-51). Cụm nằm TRONG nhánh content
+           của shell ⇒ 403/404 ⇒ 0 nút, đúng bằng CẤU TRÚC. -->
 
         <!-- Reject reason input -->
-        <div v-if="showRejectInput" class="mt-3">
+        <div v-if="showRejectInput" class="card">
           <textarea
             v-model="rejectReason"
             rows="2"
@@ -380,14 +387,13 @@ async function handleReject(): Promise<void> {
             class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-400"
           />
           <button
-            class="mt-2 px-4 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50"
+            class="btn-danger mt-2"
             :disabled="!rejectReason.trim() || actionLoading"
             @click="handleReject"
           >
             Xác nhận Từ chối
           </button>
         </div>
-      </div>
 
       <!-- Metadata card -->
       <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-4">
@@ -401,7 +407,7 @@ async function handleReject(): Promise<void> {
         <!-- Save / Cancel buttons (edit mode) -->
         <div v-if="isEditing" class="flex gap-3 mb-4">
           <button
-            class="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
+            class="btn-primary"
             :disabled="actionLoading"
             @click="saveEdits"
           >
@@ -409,7 +415,7 @@ async function handleReject(): Promise<void> {
             <span v-else>Lưu</span>
           </button>
           <button
-            class="px-4 py-2 border border-gray-300 text-gray-600 text-sm rounded-lg hover:bg-gray-50 transition-colors"
+            class="btn-secondary"
             :disabled="actionLoading"
             @click="cancelEditing"
           >
@@ -589,13 +595,13 @@ async function handleReject(): Promise<void> {
           <p class="text-sm text-gray-700 mb-4"><span class="font-medium">Loại tài liệu:</span> {{ doc.doc_type_detail }}</p>
           <div class="flex justify-end gap-3">
             <button
-              class="px-4 py-2 border border-gray-300 text-gray-600 text-sm rounded-lg hover:bg-gray-50 transition-colors"
+              class="btn-secondary"
               @click="showUploadNewVersion = false"
             >
               Hủy
             </button>
             <button
-              class="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors"
+              class="btn-primary"
               @click="navigateToNewVersion"
             >
               Tiếp tục

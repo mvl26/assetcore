@@ -527,7 +527,7 @@ onMounted(() => {
       <template #footer>
         <button class="btn-ghost text-sm" :disabled="deleting" @click="closeDeleteModal">Quay lại</button>
         <button
-          class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm disabled:opacity-50"
+          class="btn-danger"
           :disabled="deleting"
           data-testid="cal-schedule-delete-confirm"
           @click="confirmRemove"

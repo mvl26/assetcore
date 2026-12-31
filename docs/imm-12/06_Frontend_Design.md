@@ -126,6 +126,24 @@ State machine BE thật (khớp `imm_12_incident_workflow.json` + `_VALID_TRANSI
 └─────────────────────────────────────────────────────────────────┘
 ```
 
+#### 2.2.0 Báo hỏng trên điện thoại (2026-12-29, màn mẫu)
+
+`/incidents/new` (`IncidentCreateView`): màn rộng ≤ 760px hiện `QuickReport`, còn lại hiện biểu mẫu đầy đủ như cũ. Chọn một lần
+lúc mở màn. Từ bước chọn máy có liên kết sang biểu mẫu đầy đủ.
+
+| Người báo trả lời | Ghi vào báo cáo sự cố |
+|---|---|
+| Quét tem / tìm tên máy | `asset`, `source` (`qr-scan` / `manual`) |
+| Máy bị sao (nút chọn sẵn + chữ) | `description` |
+| Không lên nguồn; Gãy, vỡ; chỉ ghi chữ | `incident_type = Failure` |
+| Các dấu hiệu khác | `incident_type = Malfunction` |
+| Người bệnh bị ảnh hưởng | `Safety Event`, `patient_affected = 1`, `patient_impact_description` |
+| Nhân viên bị ảnh hưởng | `Safety Event`, ghi vào `description` (BE chưa có trường riêng) |
+| Khẩn cấp / Gấp / Thường | `severity` = Critical / High / Medium; Critical bắt buộc lý do → `clinical_impact` |
+
+- Gửi kèm `client_request_id`, giữ nguyên khi gửi lại ⇒ không tạo phiếu thứ hai. Ảnh gửi sau khi có mã báo cáo; ảnh lỗi gửi lại riêng.
+- Mất mạng thì báo cáo và ảnh được giữ trong máy rồi tự gửi khi có mạng lại; giới hạn xem [SPEC đợt 5 §2](../architecture/SPEC_nghiep_vu_moi_dot_5.md).
+
 #### 2.2.a V4-GATE — Field-lock + source propagation từ quét QR (BR-12-16, D3) ✅ CHỐT
 
 > **ADR:** `ADR-IMM12-REPORT-FAILURE.md` D3. **Gap (verify tại source):** `IncidentCreateView.vue` prefill `?asset` đúng (`:13`,`:29-30`) NHƯNG `SmartSelect` (`:91`) **luôn editable**; KHÔNG đọc `route.query.source`; `reportIncident({...})` (`:54-65`) KHÔNG có `source`.

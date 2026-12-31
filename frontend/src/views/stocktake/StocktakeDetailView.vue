@@ -220,6 +220,18 @@ onBeforeUnmount(stopTimer)
       </PageHeader>
     </template>
 
+    <template #actions>
+      <div class="flex flex-wrap justify-end gap-2">
+      <button
+        v-for="t in doc?.allowed_transitions || []" :key="t.action" class="btn-secondary text-sm"
+        :disabled="store.saving || closeBlocked(t.action)"
+        :title="closeBlocked(t.action) ? closeBlockerText : ''"
+        @click="openConfirm(t.action)">
+        {{ t.action }}
+      </button>
+    </div>
+    </template>
+
     <div
       v-if="closeBlockerText" class="mb-3 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
       role="status" data-testid="stk-close-blocker">
@@ -365,16 +377,6 @@ onBeforeUnmount(stopTimer)
       </ul>
     </section>
 
-    <!-- Nút workflow (server lái) -->
-    <div class="mt-4 flex flex-wrap justify-end gap-2">
-      <button
-        v-for="t in doc?.allowed_transitions || []" :key="t.action" class="btn-secondary text-sm"
-        :disabled="store.saving || closeBlocked(t.action)"
-        :title="closeBlocked(t.action) ? closeBlockerText : ''"
-        @click="openConfirm(t.action)">
-        {{ t.action }}
-      </button>
-    </div>
 
     <BaseModal v-if="confirmAction" :title="`Xác nhận: ${confirmAction}`" size="sm" :error="actionError" @close="confirmAction = null">
       <p class="text-sm">Thực hiện «{{ confirmAction }}» cho phiên «{{ doc?.title }}»?</p>

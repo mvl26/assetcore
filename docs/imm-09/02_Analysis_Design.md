@@ -732,3 +732,7 @@ stateDiagram-v2
 
 - [X] 7 nhóm NFR với target số
 - [X] Compliance NĐ98 + WHO HTM
+
+## Bổ sung 2026-12-29 — Hạn mức duyệt chi sửa chữa
+
+Quy tắc, dữ liệu, API và quy trình duyệt: [SPEC nghiệp vụ mới đợt 5 §6](../architecture/SPEC_nghiep_vu_moi_dot_5.md).

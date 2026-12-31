@@ -175,7 +175,7 @@ async function submit() {
           <label class="block text-sm font-medium text-gray-700">Thiết bị thuộc hợp đồng</label>
           <button
             type="button"
-            class="text-sm px-3 py-1.5 border border-blue-300 text-blue-700 rounded-lg hover:bg-blue-50 font-medium"
+            class="btn-secondary btn-sm"
             @click="addAssetRow"
           >+ Thêm thiết bị</button>
         </div>
@@ -203,7 +203,7 @@ async function submit() {
             />
             <button
               type="button"
-              class="px-3 py-2 text-sm border border-red-300 text-red-600 rounded-lg hover:bg-red-50"
+              class="btn-secondary !text-danger-700"
               title="Xóa dòng"
               @click="removeAssetRow(idx)"
             >Xóa</button>
@@ -218,7 +218,7 @@ async function submit() {
 
       <button
         :disabled="saving"
-        class="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white py-2.5 rounded-lg text-sm font-medium"
+        class="btn-primary w-full"
         @click="submit"
       >
 {{ saving ? 'Đang tạo...' : 'Tạo Hợp đồng' }}

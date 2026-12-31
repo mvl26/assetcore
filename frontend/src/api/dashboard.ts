@@ -34,6 +34,44 @@ export interface PersonaDashboard {
   sections: Record<string, unknown>
 }
 
+/** Một việc đang chờ người đăng nhập — khớp BE services/today._item. */
+export interface DayTask {
+  doctype: string
+  name: string
+  group: string
+  /** Câu nói rõ việc phải làm, máy chủ dựng sẵn. */
+  action: string
+  title: string
+  asset: string
+  asset_name: string
+  department: string
+  department_name: string
+  due: string
+  late_days: number
+  urgent: number
+  assigned_to_me: number
+  since: string
+  route: string
+}
+
+export interface MyDay {
+  date: string
+  items: DayTask[]
+  total: number
+  late: number
+  urgent: number
+  /** 1 = một loại phiếu vượt trần, danh sách chưa đủ. */
+  truncated: number
+  /** 1 = trưởng khoa chưa được gắn khoa nên chưa biết việc của khoa nào. */
+  needs_department: number
+  groups: { key: string; label: string; count: number }[]
+}
+
+/** Việc đang chờ chính người đăng nhập (không tham số, máy chủ lọc theo phiên). */
+export function getMyDay(): Promise<MyDay> {
+  return frappeGet(`${BASE}.get_my_day`)
+}
+
 /** GET get_persona_dashboard?persona=<code>. frappeGet đã unwrap envelope → trả T trực tiếp. */
 export function getPersonaDashboard(persona: PersonaCode | string): Promise<PersonaDashboard> {
   return frappeGet(`${BASE}.get_persona_dashboard`, { persona })

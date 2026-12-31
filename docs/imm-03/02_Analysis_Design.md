@@ -783,3 +783,7 @@ INVARIANT:  decision_count(S) == len(decision_list(S))   ∀ S ∈ {Awarded, Pen
 ### V. NFR
 - [x] 5 nhóm NFR với target số
 - [x] Compliance NĐ98 + WHO HTM + ISO 13485
+
+## Bổ sung 2026-12-29 — Hỏi giá và cổng nhà cung cấp
+
+Quy tắc, dữ liệu, API và quy trình duyệt: [SPEC nghiệp vụ mới đợt 5 §7](../architecture/SPEC_nghiep_vu_moi_dot_5.md).

@@ -904,8 +904,17 @@ Cột *Nợ* = các tiêu chí đang ❌ (Tải · Xương · Rỗng · Lỗi ·
 | 178 | `/reports/public-assets` | `frontend/src/views/report/PublicAssetReportView.vue` | Khác | E | P2 | — |
 | 179 | `/reports/public-asset-disclosure` | `frontend/src/views/report/PublicAssetDisclosureView.vue` | Khác | E | P2 | — |
 | 180 | `/reports/device-class` | `frontend/src/views/report/DeviceClassRegisterView.vue` | Khác | E | P2 | — |
+| 181 | `/daily-checks` | `frontend/src/views/asset/DailyCheckView.vue` | Khác | E | P2 | — |
+| 182 | `/radiation-safety` | `frontend/src/views/training/RadiationSafetyView.vue` | Khác | E | P2 | — |
+| 183 | `/replacement-plan` | `frontend/src/views/needs/ReplacementPlanView.vue` | Khác | E | P2 | — |
+| 184 | `/annual-budget` | `frontend/src/views/needs/AnnualBudgetView.vue` | Khác | E | P2 | — |
+| 185 | `/repair-cost-approvals` | `frontend/src/views/finance/RepairCostApprovalView.vue` | Khác | E | P2 | — |
+| 186 | `/quotations` | `frontend/src/views/procurement/QuotationListView.vue` | Danh sách | B | P2 | — |
+| 187 | `/quotations/:id` | `frontend/src/views/procurement/QuotationDetailView.vue` | Chi tiết | C | P2 | — |
+| 188 | `/supplier-portal` | `frontend/src/views/procurement/SupplierPortalView.vue` | Khác | E | P2 | — |
+| 189 | `/settings/zalo` | `frontend/src/views/settings/ZaloSettingsView.vue` | Khác | E | P2 | — |
 
-**Tổng: 180 route có view — Danh sách 51 · Chi tiết 44 · Biểu mẫu 30 · Bảng điều khiển 8 · Khác 47. Đợt A 11 · B 51 · C 42 · D 26 · E 50.**
+**Tổng: 189 route có view — Danh sách 52 · Chi tiết 45 · Biểu mẫu 30 · Bảng điều khiển 8 · Khác 54. Đợt A 11 · B 52 · C 43 · D 26 · E 57.**
 
 > 2026-12-15 P1-E6b: +4 route thiết bị đặt, mượn, thuê (#149–#152: `/procurement/placed-agreements*`, `/procurement/placed-equipment-report`).
 >
@@ -924,6 +933,8 @@ Cột *Nợ* = các tiêu chí đang ❌ (Tải · Xương · Rỗng · Lỗi ·
 > 2026-12-16 P1 follow-up: +1 `/settings/hospital-profile` (#25) · +1 `/procurement/tt57-grouping-report` (#155) · −1 `/finance/public-asset-declaration` (thành redirect) · +1 `/reports/public-asset-disclosure` (#179) ⇒ 179 route có view; đánh số lại.
 >
 > 2026-12-16 P1-E1 #22: +1 route `/reports/device-class` (#180, danh mục thiết bị theo loại A/B/C/D — nối cuối bảng) ⇒ 180 route có view.
+>
+> 2026-12-29 đợt 5 nghiệp vụ mới: +9 route (#181–#189, nối cuối bảng; spec `docs/architecture/SPEC_nghiep_vu_moi_dot_5.md`) ⇒ 189 route có view.
 
 ---
 

@@ -201,13 +201,13 @@ onMounted(load)
       <button
         v-if="canRecount"
         data-testid="cta-recount"
-        class="bg-amber-700 hover:bg-amber-800 text-white px-4 py-2 rounded-lg text-sm font-medium focus-visible:ring-2 focus-visible:ring-amber-500"
+        class="btn-secondary"
         @click="openRecountModal"
       >Sửa đếm lại</button>
       <button
         v-if="canPost"
         data-testid="cta-post"
-        class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-lg text-sm font-medium focus-visible:ring-2 focus-visible:ring-emerald-500"
+        class="btn-primary"
         @click="openPostModal"
       >Ghi nhận điều chỉnh</button>
     </template>

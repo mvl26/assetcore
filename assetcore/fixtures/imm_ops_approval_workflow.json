@@ -1,0 +1,678 @@
+[
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "icon": "",
+  "modified": "2026-12-29 00:00:00.000000",
+  "name": "Nháp",
+  "style": "Warning",
+  "workflow_state_name": "Nháp"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "icon": "",
+  "modified": "2026-12-29 00:00:00.000000",
+  "name": "Đã gửi",
+  "style": "Warning",
+  "workflow_state_name": "Đã gửi"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "icon": "",
+  "modified": "2026-12-29 00:00:00.000000",
+  "name": "Đã duyệt",
+  "style": "Success",
+  "workflow_state_name": "Đã duyệt"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "icon": "",
+  "modified": "2026-12-29 00:00:00.000000",
+  "name": "Chờ duyệt",
+  "style": "Warning",
+  "workflow_state_name": "Chờ duyệt"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "icon": "",
+  "modified": "2026-12-29 00:00:00.000000",
+  "name": "Từ chối",
+  "style": "Danger",
+  "workflow_state_name": "Từ chối"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "icon": "",
+  "modified": "2026-12-29 00:00:00.000000",
+  "name": "Chờ báo giá",
+  "style": "Warning",
+  "workflow_state_name": "Chờ báo giá"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "icon": "",
+  "modified": "2026-12-29 00:00:00.000000",
+  "name": "Đã báo giá",
+  "style": "Warning",
+  "workflow_state_name": "Đã báo giá"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "icon": "",
+  "modified": "2026-12-29 00:00:00.000000",
+  "name": "Đã đóng",
+  "style": "Inverse",
+  "workflow_state_name": "Đã đóng"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow Action Master",
+  "modified": "2026-12-29 00:00:00.000000",
+  "name": "Gửi dự toán",
+  "workflow_action_name": "Gửi dự toán"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow Action Master",
+  "modified": "2026-12-29 00:00:00.000000",
+  "name": "Duyệt dự toán",
+  "workflow_action_name": "Duyệt dự toán"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow Action Master",
+  "modified": "2026-12-29 00:00:00.000000",
+  "name": "Trả lại dự toán",
+  "workflow_action_name": "Trả lại dự toán"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow Action Master",
+  "modified": "2026-12-29 00:00:00.000000",
+  "name": "Duyệt kế hoạch thay máy",
+  "workflow_action_name": "Duyệt kế hoạch thay máy"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow Action Master",
+  "modified": "2026-12-29 00:00:00.000000",
+  "name": "Duyệt chi",
+  "workflow_action_name": "Duyệt chi"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow Action Master",
+  "modified": "2026-12-29 00:00:00.000000",
+  "name": "Từ chối chi",
+  "workflow_action_name": "Từ chối chi"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow Action Master",
+  "modified": "2026-12-29 00:00:00.000000",
+  "name": "Gửi báo giá",
+  "workflow_action_name": "Gửi báo giá"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow Action Master",
+  "modified": "2026-12-29 00:00:00.000000",
+  "name": "Đóng hỏi giá",
+  "workflow_action_name": "Đóng hỏi giá"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow",
+  "document_type": "IMM Annual Budget",
+  "is_active": 1,
+  "modified": "2026-12-29 00:00:00.000000",
+  "name": "IMM-01 Annual Budget Workflow",
+  "override_status": 1,
+  "send_email_alert": 0,
+  "states": [
+   {
+    "allow_edit": "Needs Manager",
+    "avoid_status_override": 0,
+    "doc_status": "0",
+    "is_optional_state": 0,
+    "parent": "IMM-01 Annual Budget Workflow",
+    "parentfield": "states",
+    "parenttype": "Workflow",
+    "send_email": 0,
+    "state": "Nháp"
+   },
+   {
+    "allow_edit": "Asset Accountant",
+    "avoid_status_override": 0,
+    "doc_status": "0",
+    "is_optional_state": 0,
+    "parent": "IMM-01 Annual Budget Workflow",
+    "parentfield": "states",
+    "parenttype": "Workflow",
+    "send_email": 0,
+    "state": "Đã gửi"
+   },
+   {
+    "allow_edit": "AssetCore Super Admin",
+    "avoid_status_override": 0,
+    "doc_status": "0",
+    "is_optional_state": 0,
+    "parent": "IMM-01 Annual Budget Workflow",
+    "parentfield": "states",
+    "parenttype": "Workflow",
+    "send_email": 0,
+    "state": "Đã duyệt"
+   }
+  ],
+  "transitions": [
+   {
+    "action": "Gửi dự toán",
+    "allow_self_approval": 1,
+    "allowed": "Needs Manager",
+    "next_state": "Đã gửi",
+    "parent": "IMM-01 Annual Budget Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Nháp"
+   },
+   {
+    "action": "Gửi dự toán",
+    "allow_self_approval": 1,
+    "allowed": "AssetCore Super Admin",
+    "next_state": "Đã gửi",
+    "parent": "IMM-01 Annual Budget Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Nháp"
+   },
+   {
+    "action": "Gửi dự toán",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "next_state": "Đã gửi",
+    "parent": "IMM-01 Annual Budget Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Nháp"
+   },
+   {
+    "action": "Duyệt dự toán",
+    "allow_self_approval": 1,
+    "allowed": "Asset Accountant",
+    "next_state": "Đã duyệt",
+    "parent": "IMM-01 Annual Budget Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Đã gửi"
+   },
+   {
+    "action": "Duyệt dự toán",
+    "allow_self_approval": 1,
+    "allowed": "AssetCore Super Admin",
+    "next_state": "Đã duyệt",
+    "parent": "IMM-01 Annual Budget Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Đã gửi"
+   },
+   {
+    "action": "Duyệt dự toán",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "next_state": "Đã duyệt",
+    "parent": "IMM-01 Annual Budget Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Đã gửi"
+   },
+   {
+    "action": "Trả lại dự toán",
+    "allow_self_approval": 1,
+    "allowed": "Asset Accountant",
+    "next_state": "Nháp",
+    "parent": "IMM-01 Annual Budget Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Đã gửi"
+   },
+   {
+    "action": "Trả lại dự toán",
+    "allow_self_approval": 1,
+    "allowed": "AssetCore Super Admin",
+    "next_state": "Nháp",
+    "parent": "IMM-01 Annual Budget Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Đã gửi"
+   },
+   {
+    "action": "Trả lại dự toán",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "next_state": "Nháp",
+    "parent": "IMM-01 Annual Budget Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Đã gửi"
+   }
+  ],
+  "workflow_name": "IMM-01 Annual Budget Workflow",
+  "workflow_state_field": "status"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow",
+  "document_type": "IMM Replacement Plan",
+  "is_active": 1,
+  "modified": "2026-12-29 00:00:00.000000",
+  "name": "IMM-13 Replacement Plan Workflow",
+  "override_status": 1,
+  "send_email_alert": 0,
+  "states": [
+   {
+    "allow_edit": "Needs User",
+    "avoid_status_override": 0,
+    "doc_status": "0",
+    "is_optional_state": 0,
+    "parent": "IMM-13 Replacement Plan Workflow",
+    "parentfield": "states",
+    "parenttype": "Workflow",
+    "send_email": 0,
+    "state": "Nháp"
+   },
+   {
+    "allow_edit": "AssetCore Super Admin",
+    "avoid_status_override": 0,
+    "doc_status": "0",
+    "is_optional_state": 0,
+    "parent": "IMM-13 Replacement Plan Workflow",
+    "parentfield": "states",
+    "parenttype": "Workflow",
+    "send_email": 0,
+    "state": "Đã duyệt"
+   }
+  ],
+  "transitions": [
+   {
+    "action": "Duyệt kế hoạch thay máy",
+    "allow_self_approval": 1,
+    "allowed": "Needs Manager",
+    "next_state": "Đã duyệt",
+    "parent": "IMM-13 Replacement Plan Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Nháp"
+   },
+   {
+    "action": "Duyệt kế hoạch thay máy",
+    "allow_self_approval": 1,
+    "allowed": "AssetCore Super Admin",
+    "next_state": "Đã duyệt",
+    "parent": "IMM-13 Replacement Plan Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Nháp"
+   },
+   {
+    "action": "Duyệt kế hoạch thay máy",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "next_state": "Đã duyệt",
+    "parent": "IMM-13 Replacement Plan Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Nháp"
+   }
+  ],
+  "workflow_name": "IMM-13 Replacement Plan Workflow",
+  "workflow_state_field": "status"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow",
+  "document_type": "IMM Repair Cost Approval",
+  "is_active": 1,
+  "modified": "2026-12-29 00:00:00.000000",
+  "name": "IMM-09 Repair Cost Approval Workflow",
+  "override_status": 1,
+  "send_email_alert": 0,
+  "states": [
+   {
+    "allow_edit": "Repair Manager",
+    "avoid_status_override": 0,
+    "doc_status": "0",
+    "is_optional_state": 0,
+    "parent": "IMM-09 Repair Cost Approval Workflow",
+    "parentfield": "states",
+    "parenttype": "Workflow",
+    "send_email": 0,
+    "state": "Chờ duyệt"
+   },
+   {
+    "allow_edit": "AssetCore Super Admin",
+    "avoid_status_override": 0,
+    "doc_status": "0",
+    "is_optional_state": 0,
+    "parent": "IMM-09 Repair Cost Approval Workflow",
+    "parentfield": "states",
+    "parenttype": "Workflow",
+    "send_email": 0,
+    "state": "Đã duyệt"
+   },
+   {
+    "allow_edit": "AssetCore Super Admin",
+    "avoid_status_override": 0,
+    "doc_status": "0",
+    "is_optional_state": 0,
+    "parent": "IMM-09 Repair Cost Approval Workflow",
+    "parentfield": "states",
+    "parenttype": "Workflow",
+    "send_email": 0,
+    "state": "Từ chối"
+   }
+  ],
+  "transitions": [
+   {
+    "action": "Duyệt chi",
+    "allow_self_approval": 1,
+    "allowed": "Repair Manager",
+    "next_state": "Đã duyệt",
+    "parent": "IMM-09 Repair Cost Approval Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Chờ duyệt"
+   },
+   {
+    "action": "Duyệt chi",
+    "allow_self_approval": 1,
+    "allowed": "Needs Manager",
+    "next_state": "Đã duyệt",
+    "parent": "IMM-09 Repair Cost Approval Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Chờ duyệt"
+   },
+   {
+    "action": "Duyệt chi",
+    "allow_self_approval": 1,
+    "allowed": "Asset Accountant",
+    "next_state": "Đã duyệt",
+    "parent": "IMM-09 Repair Cost Approval Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Chờ duyệt"
+   },
+   {
+    "action": "Duyệt chi",
+    "allow_self_approval": 1,
+    "allowed": "AssetCore Super Admin",
+    "next_state": "Đã duyệt",
+    "parent": "IMM-09 Repair Cost Approval Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Chờ duyệt"
+   },
+   {
+    "action": "Duyệt chi",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "next_state": "Đã duyệt",
+    "parent": "IMM-09 Repair Cost Approval Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Chờ duyệt"
+   },
+   {
+    "action": "Từ chối chi",
+    "allow_self_approval": 1,
+    "allowed": "Repair Manager",
+    "next_state": "Từ chối",
+    "parent": "IMM-09 Repair Cost Approval Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Chờ duyệt"
+   },
+   {
+    "action": "Từ chối chi",
+    "allow_self_approval": 1,
+    "allowed": "Needs Manager",
+    "next_state": "Từ chối",
+    "parent": "IMM-09 Repair Cost Approval Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Chờ duyệt"
+   },
+   {
+    "action": "Từ chối chi",
+    "allow_self_approval": 1,
+    "allowed": "Asset Accountant",
+    "next_state": "Từ chối",
+    "parent": "IMM-09 Repair Cost Approval Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Chờ duyệt"
+   },
+   {
+    "action": "Từ chối chi",
+    "allow_self_approval": 1,
+    "allowed": "AssetCore Super Admin",
+    "next_state": "Từ chối",
+    "parent": "IMM-09 Repair Cost Approval Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Chờ duyệt"
+   },
+   {
+    "action": "Từ chối chi",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "next_state": "Từ chối",
+    "parent": "IMM-09 Repair Cost Approval Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Chờ duyệt"
+   }
+  ],
+  "workflow_name": "IMM-09 Repair Cost Approval Workflow",
+  "workflow_state_field": "status"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow",
+  "document_type": "IMM Quotation Request",
+  "is_active": 1,
+  "modified": "2026-12-29 00:00:00.000000",
+  "name": "IMM-03 Quotation Request Workflow",
+  "override_status": 1,
+  "send_email_alert": 0,
+  "states": [
+   {
+    "allow_edit": "Procurement User",
+    "avoid_status_override": 0,
+    "doc_status": "0",
+    "is_optional_state": 0,
+    "parent": "IMM-03 Quotation Request Workflow",
+    "parentfield": "states",
+    "parenttype": "Workflow",
+    "send_email": 0,
+    "state": "Chờ báo giá"
+   },
+   {
+    "allow_edit": "Procurement User",
+    "avoid_status_override": 0,
+    "doc_status": "0",
+    "is_optional_state": 0,
+    "parent": "IMM-03 Quotation Request Workflow",
+    "parentfield": "states",
+    "parenttype": "Workflow",
+    "send_email": 0,
+    "state": "Đã báo giá"
+   },
+   {
+    "allow_edit": "AssetCore Super Admin",
+    "avoid_status_override": 0,
+    "doc_status": "0",
+    "is_optional_state": 0,
+    "parent": "IMM-03 Quotation Request Workflow",
+    "parentfield": "states",
+    "parenttype": "Workflow",
+    "send_email": 0,
+    "state": "Đã đóng"
+   }
+  ],
+  "transitions": [
+   {
+    "action": "Gửi báo giá",
+    "allow_self_approval": 1,
+    "allowed": "Vendor Engineer",
+    "next_state": "Đã báo giá",
+    "parent": "IMM-03 Quotation Request Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Chờ báo giá"
+   },
+   {
+    "action": "Gửi báo giá",
+    "allow_self_approval": 1,
+    "allowed": "AssetCore Super Admin",
+    "next_state": "Đã báo giá",
+    "parent": "IMM-03 Quotation Request Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Chờ báo giá"
+   },
+   {
+    "action": "Gửi báo giá",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "next_state": "Đã báo giá",
+    "parent": "IMM-03 Quotation Request Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Chờ báo giá"
+   },
+   {
+    "action": "Đóng hỏi giá",
+    "allow_self_approval": 1,
+    "allowed": "Procurement Manager",
+    "next_state": "Đã đóng",
+    "parent": "IMM-03 Quotation Request Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Chờ báo giá"
+   },
+   {
+    "action": "Đóng hỏi giá",
+    "allow_self_approval": 1,
+    "allowed": "Procurement User",
+    "next_state": "Đã đóng",
+    "parent": "IMM-03 Quotation Request Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Chờ báo giá"
+   },
+   {
+    "action": "Đóng hỏi giá",
+    "allow_self_approval": 1,
+    "allowed": "AssetCore Super Admin",
+    "next_state": "Đã đóng",
+    "parent": "IMM-03 Quotation Request Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Chờ báo giá"
+   },
+   {
+    "action": "Đóng hỏi giá",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "next_state": "Đã đóng",
+    "parent": "IMM-03 Quotation Request Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Chờ báo giá"
+   },
+   {
+    "action": "Đóng hỏi giá",
+    "allow_self_approval": 1,
+    "allowed": "Procurement Manager",
+    "next_state": "Đã đóng",
+    "parent": "IMM-03 Quotation Request Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Đã báo giá"
+   },
+   {
+    "action": "Đóng hỏi giá",
+    "allow_self_approval": 1,
+    "allowed": "Procurement User",
+    "next_state": "Đã đóng",
+    "parent": "IMM-03 Quotation Request Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Đã báo giá"
+   },
+   {
+    "action": "Đóng hỏi giá",
+    "allow_self_approval": 1,
+    "allowed": "AssetCore Super Admin",
+    "next_state": "Đã đóng",
+    "parent": "IMM-03 Quotation Request Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Đã báo giá"
+   },
+   {
+    "action": "Đóng hỏi giá",
+    "allow_self_approval": 1,
+    "allowed": "System Manager",
+    "next_state": "Đã đóng",
+    "parent": "IMM-03 Quotation Request Workflow",
+    "parentfield": "transitions",
+    "parenttype": "Workflow",
+    "send_email_to_creator": 0,
+    "state": "Đã báo giá"
+   }
+  ],
+  "workflow_name": "IMM-03 Quotation Request Workflow",
+  "workflow_state_field": "status"
+ }
+]

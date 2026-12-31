@@ -286,7 +286,7 @@ id="eqa-cost" v-model.number="quickCost" type="number" min="0" step="1000"
               </div>
               <div class="col-span-4 md:col-span-2">
                 <button
-                  class="w-full text-xs px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium disabled:opacity-50"
+                  class="btn-primary btn-sm w-full"
                   :disabled="!quickModel || quickCount < 1"
                   @click="quickAddDevices"
                 >

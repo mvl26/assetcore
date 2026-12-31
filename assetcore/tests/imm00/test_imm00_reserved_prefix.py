@@ -40,6 +40,22 @@ from assetcore.tests._helpers._asset_cleanup import purge_asset
 from assetcore.tests._helpers.paths import APP_ROOT
 
 
+def _list_all_assets(**kw) -> dict:
+    """Gom MỌI trang của `list_assets` — cùng shape `{items, pagination}`.
+
+    API chặn 100 dòng/trang; đọc một trang rồi so với `total` sẽ đỏ oan khi site có
+    hơn 100 thiết bị, và `assertNotIn` trên một trang thì xanh giả.
+    """
+    items: list[dict] = []
+    page = 1
+    while True:
+        data = list_assets(page=page, page_size=100, **kw)["data"]
+        items.extend(data["items"])
+        if page >= data["pagination"]["total_pages"]:
+            return {"items": items, "pagination": data["pagination"]}
+        page += 1
+
+
 def _insert_asset(data: dict):
     prev = frappe.flags.in_install
     frappe.flags.in_install = "frappe"
@@ -183,7 +199,7 @@ class TestListAssetsExcludesReserved(_SeedMixin, FrappeTestCase):
         super().tearDownClass()
 
     def _all_names(self, **kw):
-        items = list_assets(page_size=500, **kw)["data"]["items"]
+        items = _list_all_assets(**kw)["items"]
         return {i["name"] for i in items}
 
     def test_reserved_name_prefix_excluded(self):
@@ -226,13 +242,12 @@ class TestCountEqualsListInvariant(_SeedMixin, FrappeTestCase):
         super().tearDownClass()
 
     def test_nonsearch_total_equals_len_items(self):
-        # page_size đủ lớn để 1 trang chứa toàn bộ tập đã lọc của site test
-        res = list_assets(page_size=2000)["data"]
+        res = _list_all_assets()
         self.assertEqual(res["pagination"]["total"], len(res["items"]),
                          "non-search: total (count) != len(items) — count bỏ sót predicate")
 
     def test_search_total_equals_len_items(self):
-        res = list_assets(search="inv", page_size=2000)["data"]
+        res = _list_all_assets(search="inv")
         self.assertEqual(res["pagination"]["total"], len(res["items"]),
                          "search: raw-SQL count != len(items) — count chưa loại reserved")
 
@@ -491,7 +506,7 @@ class TestListAssetsVendorScopeReserved(_VendorSeedMixin, FrappeTestCase):
         import assetcore.services.shared.scope as scope
         with patch.object(scope.frappe, "get_roles", _mock_vendor_roles), \
              patch.object(scope, "_resolve_vendor_assigned_assets", lambda u: list(assigned)):
-            return list_assets(page_size=2000, **kw)["data"]
+            return _list_all_assets(**kw)
 
     def test_vendor_sees_only_assigned_minus_reserved(self):
         # Vendor được giao [assigned-thật, assigned-reserved]; outside KHÔNG giao.
@@ -539,7 +554,7 @@ class TestListAssetsVendorScopeReserved(_VendorSeedMixin, FrappeTestCase):
 
     def test_admin_invariant_unchanged(self):
         # KHÔNG mock → Administrator (bypass scope). Baseline GIỮ.
-        data = list_assets(page_size=2000)["data"]
+        data = _list_all_assets()
         names = {i["name"] for i in data["items"]}
         self.assertEqual(data["pagination"]["total"], len(data["items"]),
                          "admin: total != len(items) (regression)")

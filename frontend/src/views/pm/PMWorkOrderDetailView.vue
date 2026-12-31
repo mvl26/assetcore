@@ -5,6 +5,7 @@ import { MSG } from '@/locales/messages'
 import DateInput from '@/components/common/DateInput.vue'
 import RelatedRecords from '@/components/common/RelatedRecords.vue'
 import SourceCostPanel from '@/components/finance/SourceCostPanel.vue'
+import AssetContextCard from '@/components/asset/AssetContextCard.vue'
 import DetailPageShell from '@/components/common/DetailPageShell.vue'
 import { onMounted, computed, ref } from 'vue'
 import { useImm08Store } from '@/stores/imm08'
@@ -375,9 +376,70 @@ function runServerAction(a: AvailableAction): void {
           </span>
           <span class="text-[11.5px] text-slate-400 font-medium">IMM-08 · Bảo trì định kỳ</span>
         </div>
-        <h1 class="text-xl font-semibold text-slate-900 mt-1 truncate">{{ wo?.asset_name || wo?.asset_ref || 'Phiếu bảo trì' }}</h1>
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">{{ wo?.asset_name || wo?.asset_ref || 'Phiếu bảo trì' }}</h1>
       </div>
     </div>
+    </template>
+
+    <template #side>
+      <AssetContextCard :asset="wo?.asset_ref" />
+      <SourceCostPanel doctype="PM Work Order" :name="props.id" />
+    </template>
+
+    <template #actions>
+      <div v-if="canReportMajor || canCompleteRender" class="flex w-full flex-wrap justify-end gap-2">
+        <button v-if="canReportMajor" data-testid="cta-major" class="btn-danger" @click="showMajorModal = true; majorFailureDesc = ''; majorFailureError = ''">
+          Báo lỗi nghiêm trọng
+        </button>
+
+        <div v-if="canCompleteRender" class="relative group ml-auto">
+          <button
+            data-testid="cta-complete"
+            :disabled="!canSubmit || submitting"
+            class="btn-success"
+            @click="canSubmit && !submitting ? showSubmitModal = true : undefined"
+          >
+            Hoàn thành bảo trì
+          </button>
+          <div v-if="!canSubmit"
+            class="absolute bottom-full right-0 mb-2 w-64 bg-slate-800 text-white text-xs rounded-md px-2.5 py-1.5 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
+            {{ completionBlockReason }}
+          </div>
+        </div>
+      </div>
+      <div v-if="isServerDriven" data-testid="pm-cta-bar" class="w-full">
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <button
+            v-for="a in serverActions"
+            :key="a.key"
+            type="button"
+            :data-testid="CTA_TESTID[a.key]"
+            :data-action-key="a.key"
+            :class="CTA_CLASS[a.key] || 'btn-secondary'"
+            :disabled="!actionEnabled(a) || actionBusy(a)"
+            :aria-disabled="actionEnabled(a) ? undefined : 'true'"
+            :title="actionReason(a) || undefined"
+            :aria-label="actionReason(a) ? `${actionLabel(a)} — không khả dụng: ${actionReason(a)}` : actionLabel(a)"
+            :aria-describedby="actionReason(a) ? `pm-cta-reason-${a.key}` : undefined"
+            @click="runServerAction(a)"
+          >
+            {{ actionBusy(a) ? 'Đang xử lý…' : actionLabel(a) }}
+          </button>
+        </div>
+        <!-- Lý do khoá dạng chữ (KHÔNG chỉ tooltip/màu) — nút disabled không nhận
+             focus nên screen-reader không đọc được `title`. -->
+        <ul v-if="blockedActions.length" aria-live="polite" class="mt-3 space-y-1">
+          <li
+            v-for="a in blockedActions"
+            :id="`pm-cta-reason-${a.key}`"
+            :key="`pm-cta-reason-${a.key}`"
+            class="flex items-start gap-1.5 text-xs text-slate-500"
+          >
+            <span aria-hidden="true">🔒</span>
+            <span><span class="font-medium">{{ actionLabel(a) }}:</span> {{ actionReason(a) }}</span>
+          </li>
+        </ul>
+      </div>
     </template>
 
     <!-- Thanh tab HOISTING lên prop shell (ADR-UX-25): shell là nơi DUY NHẤT vẽ thanh tab,
@@ -574,62 +636,9 @@ function runServerAction(a: AvailableAction): void {
            vì bấm rồi ăn 403 câm) và KHÔNG BAO GIỜ vẽ được CTA ma (server không phát
            'Cancelled' vì không có endpoint). Payload thiếu khoá ⇒ khối này không render
            và các nút FALLBACK bên dưới/bên trên hiện y như cũ. -->
-      <div v-if="isServerDriven" data-testid="pm-cta-bar" class="card-sm">
-        <div class="flex flex-wrap items-center justify-end gap-2">
-          <button
-            v-for="a in serverActions"
-            :key="a.key"
-            type="button"
-            :data-testid="CTA_TESTID[a.key]"
-            :data-action-key="a.key"
-            :class="CTA_CLASS[a.key] || 'btn-secondary'"
-            :disabled="!actionEnabled(a) || actionBusy(a)"
-            :aria-disabled="actionEnabled(a) ? undefined : 'true'"
-            :title="actionReason(a) || undefined"
-            :aria-label="actionReason(a) ? `${actionLabel(a)} — không khả dụng: ${actionReason(a)}` : actionLabel(a)"
-            :aria-describedby="actionReason(a) ? `pm-cta-reason-${a.key}` : undefined"
-            @click="runServerAction(a)"
-          >
-            {{ actionBusy(a) ? 'Đang xử lý…' : actionLabel(a) }}
-          </button>
-        </div>
-        <!-- Lý do khoá dạng chữ (KHÔNG chỉ tooltip/màu) — nút disabled không nhận
-             focus nên screen-reader không đọc được `title`. -->
-        <ul v-if="blockedActions.length" aria-live="polite" class="mt-3 space-y-1">
-          <li
-            v-for="a in blockedActions"
-            :id="`pm-cta-reason-${a.key}`"
-            :key="`pm-cta-reason-${a.key}`"
-            class="flex items-start gap-1.5 text-xs text-slate-500"
-          >
-            <span aria-hidden="true">🔒</span>
-            <span><span class="font-medium">{{ actionLabel(a) }}:</span> {{ actionReason(a) }}</span>
-          </li>
-        </ul>
-      </div>
 
       <!-- FALLBACK (payload thiếu available_actions) — gate theo (capability &&
            allowed_transitions BE), KHÔNG hardcode wo.status === 'X' (GATE-8 / LL-FE-51). -->
-      <div v-if="canReportMajor || canCompleteRender" class="flex justify-between items-center">
-        <button v-if="canReportMajor" data-testid="cta-major" class="btn-danger" @click="showMajorModal = true; majorFailureDesc = ''; majorFailureError = ''">
-          Báo lỗi nghiêm trọng
-        </button>
-
-        <div v-if="canCompleteRender" class="relative group ml-auto">
-          <button
-            data-testid="cta-complete"
-            :disabled="!canSubmit || submitting"
-            class="btn-success"
-            @click="canSubmit && !submitting ? showSubmitModal = true : undefined"
-          >
-            Hoàn thành bảo trì
-          </button>
-          <div v-if="!canSubmit"
-            class="absolute bottom-full right-0 mb-2 w-64 bg-slate-800 text-white text-xs rounded-md px-2.5 py-1.5 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
-            {{ completionBlockReason }}
-          </div>
-        </div>
-      </div>
 
       <!-- Completed summary -->
       <div v-if="wo.status === 'Completed'" class="alert-success">
@@ -638,8 +647,6 @@ function runServerAction(a: AvailableAction): void {
           <div class="text-sm">Kết quả: {{ overallResultLabel(wo.overall_result) }} · Ngày: {{ wo.completion_date }}</div>
         </div>
       </div>
-      <!-- P1-E5 (BR-00-68/69): chi phí phiếu → sổ chi phí vòng đời khi hoàn thành -->
-      <SourceCostPanel doctype="PM Work Order" :name="wo.name" class="mt-4" />
       </div>
 
       <!-- Bản ghi liên quan: TAB RIÊNG, mount LƯỜI (v-if) — nội dung do đồ thị liên kết

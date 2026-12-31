@@ -18,7 +18,7 @@ const emit = defineEmits<{ close: [] }>()
 
 const PRINT_STYLE = '<style>body{font-family:system-ui,sans-serif;padding:24px;color:#111}'
   + 'table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top}'
-  + 'th{background:#f3f4f6}@media print{body{padding:0}}</style>'
+  + 'th{background:#eef2f4}@media print{body{padding:0}}</style>'
 
 const data = ref<ReportPrint | null>(null)
 const srcdoc = ref('')

@@ -262,5 +262,38 @@
   "legal_reference": "Tài liệu COO §5.6",
   "effective_from": "2026-01-01",
   "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-RADIATION_DOSE_LIMIT_YEAR_MSV-2026-01-01",
+  "param_code": "RADIATION_DOSE_LIMIT_YEAR_MSV",
+  "value": "20",
+  "value_type": "Số",
+  "description": "Giới hạn liều nghề nghiệp mỗi năm (mSv).",
+  "legal_reference": "TT 19/2012/TT-BKHCN (chờ pháp chế bệnh viện xác nhận)",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-RADIATION_DOSE_WARN_YEAR_MSV-2026-01-01",
+  "param_code": "RADIATION_DOSE_WARN_YEAR_MSV",
+  "value": "5",
+  "value_type": "Số",
+  "description": "Mức cảnh báo nội bộ mỗi năm (mSv).",
+  "legal_reference": "Quy định nội bộ của bệnh viện",
+  "effective_from": "2026-01-01",
+  "effective_to": null
+ },
+ {
+  "doctype": "IMM Legal Parameter",
+  "name": "LP-RADIATION_HEALTH_CHECK_MONTHS-2026-01-01",
+  "param_code": "RADIATION_HEALTH_CHECK_MONTHS",
+  "value": "12",
+  "value_type": "Số",
+  "description": "Nhân viên bức xạ khám sức khỏe định kỳ, tính theo tháng.",
+  "legal_reference": "TT 19/2012/TT-BKHCN (chờ pháp chế bệnh viện xác nhận)",
+  "effective_from": "2026-01-01",
+  "effective_to": null
  }
 ]

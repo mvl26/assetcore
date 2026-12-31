@@ -11,7 +11,9 @@ from __future__ import annotations
 import frappe
 
 from assetcore.services import notifications as svc
-from assetcore.utils.api_handler import handle
+from assetcore.services import zalo
+from assetcore.services.shared import rbac
+from assetcore.utils.api_handler import handle, parse_json
 
 
 @frappe.whitelist()
@@ -50,3 +52,24 @@ def get_delivery_kpi(days: str = "30") -> dict:
     except (TypeError, ValueError):
         days_int = 30
     return handle(svc.get_delivery_kpi, days_int)
+
+
+@frappe.whitelist()
+def get_zalo_settings() -> dict:
+    """Cấu hình gửi tin Zalo (không trả khóa, mã)."""
+    rbac.require("zalo.configure")
+    return handle(zalo.get_settings)
+
+
+@frappe.whitelist(methods=["POST"])
+def save_zalo_settings(payload: str = "") -> dict:
+    """Lưu cấu hình Zalo."""
+    rbac.require("zalo.configure")
+    return handle(zalo.save_settings, parse_json(payload, default={}))
+
+
+@frappe.whitelist(methods=["POST"])
+def send_zalo_test() -> dict:
+    """Gửi tin thử cho chính mình."""
+    rbac.require("zalo.configure")
+    return handle(zalo.send_test)

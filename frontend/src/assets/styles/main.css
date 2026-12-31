@@ -4,59 +4,62 @@
 
 /* ─── CSS Variables ──────────────────────────────────────────────────────── */
 :root {
-  --sidebar-width:          256px;
-  --sidebar-collapsed-width: 64px;
   --topbar-height:          56px;
-  --radius-card:            10px;
-  --radius-btn:             7px;
+  --radius-card:            8px;
+  --radius-btn:             8px;
 
   /* Brand */
-  --color-primary:     #2563eb;
-  --color-primary-dim: #dbeafe;
-  --color-success:     #059669;
-  --color-warning:     #d97706;
-  --color-danger:      #dc2626;
-  --color-info:        #2563eb;   /* MỚI — :root trước đây thiếu 'info' dù .alert-info đã dùng họ blue */
-  --color-neutral:     #64748b;
+  --color-primary:     #0b7468;
+  --color-primary-dim: #c9f2ec;
+  --color-success:     #1e7a4c;
+  --color-warning:     #9a5b00;
+  --color-danger:      #b42318;
+  --color-info:        #0b7468;
+  --color-neutral:     #55626d;
 
   /* Token màu NGỮ NGHĨA — đối ứng 1-1 với theme.extend.colors trong tailwind.config.js.
-     Guard parity 2 chiều: src/design/tokens.parity.test.ts (AC-UX-032).
-     Bậc 500 trùng byte-per-byte với 5 biến --color-* ở trên ⇒ 0 đổi màu hiển thị.
-     Việc di trú các class @layer bên dưới sang var(--ac-color-*) thuộc vòng sau. */
-  --ac-color-success-50:  #ecfdf5;
-  --ac-color-success-500: #059669;
-  --ac-color-success-700: #047857;
-  --ac-color-warning-50:  #fffbeb;
-  --ac-color-warning-500: #d97706;
-  --ac-color-warning-700: #b45309;
-  --ac-color-danger-50:   #fef2f2;
-  --ac-color-danger-500:  #dc2626;
-  --ac-color-danger-700:  #b91c1c;
-  --ac-color-info-50:     #eff6ff;
-  --ac-color-info-500:    #2563eb;
-  --ac-color-info-700:    #1d4ed8;
-  --ac-color-neutral-50:  #f8fafc;
-  --ac-color-neutral-500: #64748b;
-  --ac-color-neutral-700: #334155;
+     Guard parity 2 chiều: src/guards/designTokens.guard.test.ts (AC-UX-032).
+     Bậc 500 trùng byte-per-byte với 5 biến --color-* ở trên. */
+  --ac-color-success-50:  #e8f5ee;
+  --ac-color-success-500: #1e7a4c;
+  --ac-color-success-700: #17613c;
+  --ac-color-warning-50:  #fff4e0;
+  --ac-color-warning-500: #9a5b00;
+  --ac-color-warning-700: #7a4800;
+  --ac-color-danger-50:   #fdecea;
+  --ac-color-danger-500:  #b42318;
+  --ac-color-danger-700:  #8f1c13;
+  --ac-color-info-50:     #e6faf7;
+  --ac-color-info-500:    #0b7468;
+  --ac-color-info-700:    #095c53;
+  --ac-color-neutral-50:  #f3f6f7;
+  --ac-color-neutral-500: #55626d;
+  --ac-color-neutral-700: #333e48;
+
+  /* Vỏ ứng dụng — thanh trên và thanh hành động nền đá, điểm nhấn xanh ngọc sáng */
+  --shell-bg:          #333e48;
+  --shell-bg-strong:   #232c34;
+  --shell-text:        #dfe6ea;
+  --shell-accent:      #34d9c3;
 
   /* Surface */
-  --color-bg:          #f4f6fa;
+  --color-bg:          #f3f6f7;
   --color-surface:     #ffffff;
-  --color-border:      #e2e8f0;
-  --color-border-strong: #cbd5e1;
+  --color-border:      #e6ebee;
+  --color-border-strong: #c3ced4;
 
   /* Text */
-  --color-text-primary:   #0f172a;
-  --color-text-secondary: #475569;
-  --color-text-muted:     #94a3b8;
+  --color-text-primary:   #1e262d;
+  --color-text-secondary: #4a5661;
+  --color-text-muted:     #7d8a94;
 }
 
 /* ─── Base ───────────────────────────────────────────────────────────────── */
 @layer base {
   html {
-    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     font-size: 15px;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     background-color: var(--color-bg);
@@ -64,8 +67,8 @@
   }
 
   h1, h2, h3, h4 {
-    font-family: 'Manrope', 'Inter', system-ui, sans-serif;
-    letter-spacing: -0.015em;
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+    letter-spacing: -0.01em;
   }
 
   code, pre, kbd, samp, .font-mono {
@@ -79,13 +82,13 @@
   /* Custom scrollbar */
   ::-webkit-scrollbar        { width: 6px; height: 6px; }
   ::-webkit-scrollbar-track  { background: transparent; }
-  ::-webkit-scrollbar-thumb  { background: #cbd5e1; border-radius: 99px; }
-  ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  ::-webkit-scrollbar-thumb  { background: #c3ced4; border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: #7d8a94; }
 
   /* Smooth focus ring reset */
   *:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.20);
+    box-shadow: 0 0 0 3px rgba(11, 116, 104, 0.35);
   }
 }
 
@@ -96,15 +99,16 @@
   .btn {
     @apply inline-flex items-center gap-2 px-4 py-2.5 text-base font-medium
            transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1
-           disabled:opacity-50 disabled:cursor-not-allowed select-none;
+           disabled:opacity-50 disabled:cursor-not-allowed select-none justify-center;
     border-radius: var(--radius-btn);
+    min-height: 44px;
   }
   .btn-primary {
-    @apply btn bg-brand-600 text-white hover:bg-brand-700 focus-visible:ring-brand-500;
+    @apply btn bg-slate-700 text-white hover:bg-slate-800 focus-visible:ring-brand-600;
   }
   .btn-secondary {
-    @apply btn bg-white text-slate-700 border border-slate-300 hover:bg-slate-50
-           focus-visible:ring-slate-400 shadow-sm;
+    @apply btn bg-white text-slate-700 border border-slate-400 hover:bg-slate-50
+           focus-visible:ring-brand-600;
   }
   .btn-danger {
     @apply btn bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500;
@@ -112,19 +116,21 @@
   .btn-success {
     @apply btn bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500;
   }
+  .btn-outline { @apply btn-secondary; }
+  .btn-warning { @apply btn-secondary; }
+  .btn-sm, .btn-xs { @apply px-3 py-1.5 text-sm; min-height: 36px; }
   .btn-ghost {
     @apply btn text-slate-600 hover:bg-slate-100 focus-visible:ring-slate-400;
   }
 
   /* Card */
   .card {
-    @apply bg-white rounded-[10px] border border-slate-200 p-7;
-    box-shadow: var(--tw-shadow, 0 1px 3px 0 rgba(0,0,0,.06), 0 0 0 1px rgba(0,0,0,.04));
+    @apply bg-white rounded-card border border-slate-200 p-5;
   }
   .card-sm { @apply card p-4; }
   .card-interactive {
     @apply card cursor-pointer transition-all duration-200
-           hover:-translate-y-0.5 hover:shadow-card-hover;
+           hover:border-slate-400;
   }
 
   /* Form elements */
@@ -158,7 +164,7 @@
     overscroll-behavior-x: contain;
   }
   .table-header {
-    @apply px-5 py-3.5 text-left text-sm font-semibold text-slate-600 uppercase tracking-wide
+    @apply px-5 py-3.5 text-left text-sm font-semibold text-slate-600
            bg-slate-50 border-b border-slate-200 whitespace-nowrap;
   }
   .table-cell {
@@ -206,7 +212,7 @@
   }
   .kpi-card::before {
     content: '';
-    @apply absolute inset-x-0 top-0 h-[3px] rounded-t-[10px];
+    @apply absolute inset-x-0 top-0 h-[3px] rounded-t-card;
     background: var(--kpi-color, var(--color-primary));
   }
 
@@ -330,9 +336,6 @@
 
   /* Less horizontal padding on page containers */
   .page-container { padding-left: 0.875rem; padding-right: 0.875rem; }
-
-  /* Wider tap targets for buttons */
-  .btn { min-height: 44px; }
 
   /* Prevent page title overflow in topbar */
   .page-title-truncate { max-width: calc(100vw - 180px); }

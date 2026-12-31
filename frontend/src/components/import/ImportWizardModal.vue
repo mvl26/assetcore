@@ -332,10 +332,7 @@ defineProps<{
             </div>
             <button
               :disabled="!ctx.canImport.value"
-              :class="['px-4 py-2 text-sm rounded-lg font-medium transition-colors flex items-center gap-2',
-                !ctx.canImport.value
-                  ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                  : 'bg-emerald-600 hover:bg-emerald-700 text-white']"
+              class="btn-primary gap-2"
               @click="ctx.runImport"
             >
               <div v-if="ctx.importLoading.value"
@@ -435,7 +432,7 @@ defineProps<{
               @click="ctx.importStep.value = 'upload'">
               ← Import lô khác
             </button>
-            <button class="ml-auto px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+            <button class="btn-primary ml-auto"
               @click="ctx.close">
               Đóng
             </button>

@@ -403,8 +403,8 @@ onMounted(load)
           </div>
         </div>
         <div class="flex justify-end gap-2">
-          <button class="px-4 py-2 text-sm border border-gray-300 rounded-lg" @click="showForm = false">Hủy</button>
-          <button class="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg" @click="save">Lưu</button>
+          <button class="btn-secondary" @click="showForm = false">Hủy</button>
+          <button class="btn-primary" @click="save">Lưu</button>
         </div>
       </div>
   </div>

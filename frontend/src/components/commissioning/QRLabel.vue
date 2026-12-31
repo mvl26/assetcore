@@ -175,7 +175,7 @@ onMounted(fetchLabel)
     top: 0;
     left: 0;
     width: 280px;
-    border: 2px solid #1f2937 !important;
+    border: 2px solid #232c34 !important;
     margin: 0;
     padding: 16px;
     box-shadow: none;

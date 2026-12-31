@@ -389,8 +389,8 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.link-cell { background: none; border: none; padding: 0; color: #334155; cursor: pointer; text-align: left; font: inherit; }
-.link-cell:hover { color: #2563eb; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 2px; }
+.link-cell { background: none; border: none; padding: 0; color: #333e48; cursor: pointer; text-align: left; font: inherit; }
+.link-cell:hover { color: #0b7468; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 2px; }
 
 /* Priority pills (4 levels) — DS semantic palette */
 .priority-pill {
@@ -403,8 +403,8 @@ onMounted(async () => {
 .priority-pill:hover { box-shadow: 0 0 0 2px rgba(0,0,0,0.06); }
 .priority-P1 { background: #fef2f2; color: #b91c1c; }
 .priority-P2 { background: #fffbeb; color: #a16207; }
-.priority-P3 { background: #eff6ff; color: #1d4ed8; }
-.priority-P4 { background: #f1f5f9; color: #475569; }
+.priority-P3 { background: #e6faf7; color: #095c53; }
+.priority-P4 { background: #eef2f4; color: #4a5661; }
 
 /* Phiếu quá hạn (> 30 ngày ở Đã gửi/Đang rà soát) — cảnh báo trực quan */
 .nr-overdue-row { background: #fffbeb; }

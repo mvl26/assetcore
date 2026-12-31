@@ -262,11 +262,8 @@ function actionLabel(action: string): string {
 }
 
 function actionClass(action: string): string {
-  if (isApproveAction(action)) return 'bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
-  if (action === 'Giữ lâm sàng') return 'bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
-  if (['Trả lại nhà cung cấp', 'Báo cáo DOA', 'Báo cáo sự cố'].includes(action)) return 'bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
-  if (['Báo cáo lỗi baseline', 'Yêu cầu bổ sung tài liệu'].includes(action)) return 'bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
-  if (['Gửi kiểm tra tài liệu', 'Xác nhận đủ tài liệu', 'Bắt đầu lắp đặt', 'Lắp đặt hoàn thành', 'Bắt đầu kiểm tra', 'Khắc phục xong'].includes(action))
+  if (['Trả lại nhà cung cấp', 'Báo cáo DOA', 'Báo cáo sự cố'].includes(action)) return 'btn-danger'
+  if (isApproveAction(action) || ['Gửi kiểm tra tài liệu', 'Xác nhận đủ tài liệu', 'Bắt đầu lắp đặt', 'Lắp đặt hoàn thành', 'Bắt đầu kiểm tra', 'Khắc phục xong'].includes(action))
     return 'btn-primary disabled:opacity-50 disabled:cursor-not-allowed'
   return 'btn-secondary disabled:opacity-50 disabled:cursor-not-allowed'
 }
@@ -357,14 +354,14 @@ const uniqueTransitions = computed(() => {
       <div v-if="decisionError" class="text-xs text-red-600 mb-2">{{ decisionError }}</div>
       <div class="flex gap-2">
         <button
-          class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+          class="btn-primary flex-1"
           :disabled="decisionSaving"
           @click="handleDecision('Approve')"
         >
           {{ decisionSaving ? '...' : '✓ Duyệt' }}
         </button>
         <button
-          class="flex-1 bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+          class="btn-danger flex-1"
           :disabled="decisionSaving"
           @click="handleDecision('Reject')"
         >
@@ -376,7 +373,7 @@ const uniqueTransitions = computed(() => {
     <!-- ─── Submit for Approval button ──────────────────────────────────────── -->
     <button
       v-if="canSubmitForApproval"
-      class="w-full bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-colors"
+      class="btn-primary w-full"
       @click="showSubmitModal = true"
     >
       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">

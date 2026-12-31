@@ -218,14 +218,8 @@ onMounted(load)
         :breadcrumb="[{ label: 'IMM-10 · Thu hồi', to: '/recalls' }, { label: name }]" />
     </template>
 
-    <template v-if="doc">
-      <div class="card p-4 mb-4">
-        <div class="flex flex-wrap items-center gap-3 mb-3">
-          <span class="badge" :class="recallStateClass(doc.workflow_state)" data-testid="state-badge">
-            {{ recallStateLabel(doc.workflow_state) }}
-          </span>
-          <span>{{ doc.notice_type || 'Thu hồi' }}</span>
-          <div class="ml-auto flex flex-wrap gap-2" data-testid="workflow-actions">
+    <template v-if="doc" #actions>
+      <div class="ml-auto flex flex-wrap gap-2" data-testid="workflow-actions">
             <button v-if="doc.can_edit" class="btn-ghost" data-testid="btn-edit"
               @click="router.push(`/recalls/${doc.name}/edit`)">Sửa</button>
             <button v-if="doc.can_match" class="btn-ghost" :disabled="busy" data-testid="btn-match" @click="match">
@@ -236,6 +230,15 @@ onMounted(load)
               {{ a.label }}
             </button>
           </div>
+    </template>
+
+    <template v-if="doc">
+      <div class="card p-4 mb-4">
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+          <span class="badge" :class="recallStateClass(doc.workflow_state)" data-testid="state-badge">
+            {{ recallStateLabel(doc.workflow_state) }}
+          </span>
+          <span>{{ doc.notice_type || 'Thu hồi' }}</span>
         </div>
         <dl class="grid md:grid-cols-3 gap-x-6 gap-y-1 text-sm">
           <div><dt class="inline text-gray-500">Nguồn: </dt><dd class="inline">{{ recallSourceLabel(doc.source) }}</dd></div>

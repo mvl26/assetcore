@@ -511,18 +511,18 @@ onMounted(async () => {
 <style scoped>
 .actions-col { display: flex; gap: 0.5rem; }
 .warn-text { color: #b45309; font-weight: 600; margin-left: 0.5rem; }
-.btn-mini { padding: 0.3rem 0.6rem; font-size: 0.8rem; border-radius: 6px; border: 1px solid #cbd5e1; cursor: pointer; font: inherit; }
+.btn-mini { padding: 0.3rem 0.6rem; font-size: 0.8rem; border-radius: 6px; border: 1px solid #c3ced4; cursor: pointer; font: inherit; }
 .btn-mini.btn-success { background: #059669; color: white; border-color: #059669; }
 .btn-mini.btn-danger  { background: #dc2626; color: white; border-color: #dc2626; }
 .btn-mini.btn-warning { background: #d97706; color: white; border-color: #d97706; }
 .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; }
 .modal { background: white; border-radius: 8px; width: 480px; max-width: 90vw; }
-.modal-head { display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-bottom: 1px solid #e5e7eb; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-bottom: 1px solid #e6ebee; }
 .modal-head h3 { margin: 0; }
 .btn-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; }
 .modal-body { padding: 1rem; }
 .modal-body label { display: block; margin-bottom: 1rem; font-weight: 500; }
-.modal-body input { display: block; width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 6px; margin-top: 0.25rem; }
-.modal-foot { padding: 1rem; border-top: 1px solid #e5e7eb; display: flex; justify-content: flex-end; gap: 0.5rem; }
+.modal-body input { display: block; width: 100%; padding: 0.5rem; border: 1px solid #c3ced4; border-radius: 6px; margin-top: 0.25rem; }
+.modal-foot { padding: 1rem; border-top: 1px solid #e6ebee; display: flex; justify-content: flex-end; gap: 0.5rem; }
 .req { color: #ef4444; }
 </style>

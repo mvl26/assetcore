@@ -40,10 +40,10 @@ function goHome() {
       </div>
       <pre v-if="err.stack" class="mt-3 text-[11px] bg-white rounded p-3 max-h-40 overflow-auto text-slate-600">{{ err.stack }}</pre>
       <div class="flex gap-3 mt-5">
-        <button class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium" @click="retry">
+        <button class="btn-danger" @click="retry">
           Tải lại trang
         </button>
-        <button class="bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm hover:bg-gray-50" @click="goHome">
+        <button class="btn-secondary" @click="goHome">
           Về Dashboard
         </button>
       </div>

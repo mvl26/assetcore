@@ -175,7 +175,7 @@ describe('AssetScanInfoView — dòng "Bảo hành" + badge "Hết bảo hành" 
   const stripComments = (src: string) =>
     src
       .replace(/<!--[\s\S]*?-->/g, '')
-      .split('\n')
+      .split(/\r?\n/)
       .map((l) => l.replace(/\/\/.*$/, ''))
       .join('\n')
 

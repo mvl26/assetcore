@@ -26,7 +26,23 @@ Chuyển sidebar điều hướng từ **MODULE-scoped** (cũ: `route.meta.modul
 
 Persona **KHÔNG phải security boundary** — nó là **client preference** để lọc giao diện. Một user cố sửa `localStorage.ac_persona` sang persona không đủ quyền KHÔNG được phép thấy nav đó (vì `derivePersonas` loại bỏ persona không hợp lệ), và kể cả nếu thấy link thì BE DocPerm vẫn chặn mọi thao tác. Đổi persona KHÔNG sinh audit record (không phải hành vi nghiệp vụ).
 
+
+### 1.2 Vỏ điều hướng hiện hành — tab ngang (2026-12-29, thay sidebar cố định)
+
+- **Từ 1024px**: `AppNavTabs.vue` nằm trên thanh trên. Mỗi group là một tab có menu; tab không vừa bề ngang nằm trong
+  “Tất cả chức năng”, nơi cũng ghim được nhóm hay dùng.
+- **Dưới 1024px**: `AppSidebar.vue` là ngăn kéo mở bằng nút menu.
+- Cả hai đọc chung `useAppNav.ts` ⇒ cùng group, cùng lọc capability. **Luật nav theo role (§7.ter) và RBAC không đổi.**
+- Không còn chế độ thu sidebar về icon: `useSidebar` chỉ giữ trạng thái mở/đóng ngăn kéo. §6.1 và §7.bis chỉ còn giá trị lịch sử
+  về bề rộng, màu nền và chế độ icon.
+
 ---
+
+### 1.3 Mục điều hướng mới (2026-12-29)
+
+`/daily-checks`, `/radiation-safety`, `/replacement-plan`, `/annual-budget`, `/repair-cost-approvals`, `/quotations`,
+`/supplier-portal`, `/settings/zalo`. Mỗi mục lọc theo capability như các mục cũ. Người của nhà cung cấp chỉ có cổng nhà cung cấp và
+phiếu được giao. Nghiệp vụ: [SPEC đợt 5](./SPEC_nghiep_vu_moi_dot_5.md).
 
 ## 2. Tập 8 Persona (chốt theo prototype `docs/fe/index.html`)
 

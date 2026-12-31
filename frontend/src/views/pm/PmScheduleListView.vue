@@ -494,9 +494,9 @@ onMounted(load)
           </div>
         </div>
         <div class="flex justify-end gap-2">
-          <button class="px-4 py-2 text-sm border border-slate-300 rounded-lg" :disabled="saving" @click="showForm = false">Hủy</button>
+          <button class="btn-secondary" :disabled="saving" @click="showForm = false">Hủy</button>
           <button
-            class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg inline-flex items-center gap-2"
+            class="btn-primary"
             :disabled="saving"
             @click="save"
           >

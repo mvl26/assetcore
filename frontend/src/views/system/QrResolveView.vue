@@ -122,7 +122,7 @@ onMounted(resolve)
     >
       <div class="flex flex-col items-center gap-2">
         <span class="text-3xl" aria-hidden="true">⚠️</span>
-        <h1 class="text-lg font-semibold text-slate-800">
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 break-words">
           <template v-if="errorKind === 'forbidden'">Không đủ quyền xem thiết bị</template>
           <template v-else-if="errorKind === 'notfound'">Không tìm thấy thiết bị</template>
           <template v-else>Không thể tra cứu thiết bị</template>

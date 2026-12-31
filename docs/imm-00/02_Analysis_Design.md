@@ -1654,3 +1654,7 @@ PLAN §1.2 ghi "L-03…L-07 vẫn còn mở". Đọc code nhánh `feature/p1-fou
 | OQ-E5-21 | BC-15 (báo cáo kê khai) làm đợt nào? | Giữ Đợt 5 theo PLAN (cần `IMM Report Template` và xác nhận mẫu nộp); Đợt 3 chỉ làm trường kê khai trên `AC Asset` | Đã chốt 15/12/2026 — theo đề xuất BA |
 | OQ-E5-22 | `is_public_asset` nhập tay hay tính? | Tính, chỉ đọc (BR-00-71); `asset_origin` nhập tay, mặc định theo đường mint | Đã chốt 15/12/2026 — theo đề xuất BA |
 | OQ-E5-23 | Coi L-03…L-07 là đã sửa? | Có (bảng §P1-E5.8); E5 chỉ bỏ fallback `nowdate()` (L-06), chạy lại kịch bản audit trên staging và cập nhật báo cáo audit | Đã chốt 15/12/2026 — theo đề xuất BA |
+
+## Bổ sung 2026-12-29 — Kênh Zalo của thông báo
+
+Quy tắc, dữ liệu, API và quy trình duyệt: [SPEC nghiệp vụ mới đợt 5 §8](../architecture/SPEC_nghiep_vu_moi_dot_5.md).

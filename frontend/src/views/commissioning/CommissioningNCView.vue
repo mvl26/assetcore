@@ -166,14 +166,14 @@ onMounted(loadNCs)
       </div>
       <div class="flex gap-3">
         <button
-          class="px-4 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50"
+          class="btn-danger"
           :disabled="store.loading"
           @click="createNC"
         >
           {{ store.loading ? 'Đang tạo...' : 'Tạo sự không phù hợp' }}
         </button>
         <button
-          class="px-4 py-2 border border-gray-300 text-gray-600 text-sm rounded-lg hover:bg-gray-50 transition-colors"
+          class="btn-secondary"
           @click="showCreateForm = false"
         >
           Hủy
@@ -217,13 +217,13 @@ onMounted(loadNCs)
       </div>
       <div class="flex gap-3">
         <button
-          class="px-4 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition-colors"
+          class="btn-primary"
           @click="confirmCloseNC"
         >
           Xác nhận đóng sự không phù hợp
         </button>
         <button
-          class="px-4 py-2 border border-gray-300 text-gray-600 text-sm rounded-lg hover:bg-gray-50 transition-colors"
+          class="btn-secondary"
           @click="cancelClose"
         >
           Hủy
@@ -299,7 +299,7 @@ onMounted(loadNCs)
           </div>
           <button
             v-if="nc.resolution_status === 'Open'"
-            class="shrink-0 px-3 py-1.5 text-xs font-medium bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+            class="btn-primary btn-sm shrink-0"
             @click="openCloseDialog(nc.name)"
           >
             Đóng sự không phù hợp

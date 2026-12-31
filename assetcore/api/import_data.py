@@ -546,7 +546,7 @@ def _update_flat_record(doctype: str, name: str, clean: dict) -> None:
 
 
 def _group_key_of(
-    doctype: str, cfg: dict, row: dict, cache: dict | None = None,
+    doctype: str, cfg: dict, row: dict, cache: dict,
 ) -> tuple:
     """Khoá định danh của nhóm — đã chuẩn hoá tên→mã và nhãn VI→giá trị lưu.
 
@@ -556,8 +556,6 @@ def _group_key_of(
     600 truy vấn cho đúng vài giá trị lặp lại.
     """
     resolvable = _RESOLVABLE_LINKS_BY_DOCTYPE.get(doctype, {})
-    if cache is None:
-        cache = {}
     key: list[str] = []
     for field in cfg["group_key_fields"]:
         value = str(row.get(field, "")).strip()
@@ -797,19 +795,18 @@ def _friendly_frappe_error(msg: str) -> str:
 
 def _do_import_users(
     rows: list[dict],
-    invalid_idx: set[int] | None = None,
-    skipped_rows: list[dict] | None = None,
+    invalid_idx: set[int],
+    skipped_rows: list[dict],
 ) -> dict:
     """Upsert Frappe Users — insert new, update existing; assign roles additively.
 
     Resolves `ac_department` display name → AC-DEPT-#### code (LL-BE-26).
     `invalid_idx` = các dòng đã bị pre-validate loại khi bật 'bỏ qua dòng lỗi'.
     """
-    invalid_idx = invalid_idx or set()
     results: dict = {
         "total": len(rows), "success": 0, "failed": 0,
         "skipped": len(invalid_idx), "errors": [],
-        "skipped_rows": skipped_rows or [],
+        "skipped_rows": skipped_rows,
     }
     _USER_FIELDS = ("first_name", "last_name", "mobile_no", "ac_department", "imm_approval_status")
     user_resolvable = _RESOLVABLE_LINKS_BY_DOCTYPE.get("User", {})
